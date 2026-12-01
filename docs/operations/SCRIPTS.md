@@ -77,6 +77,34 @@ Or with media files:
 - 🚪 Every session is signed out, because the dump would otherwise bring back the sessions that were live when it was taken
 - ↩️ Anything erased or anonymised since the backup was taken is back after the restore: repeat those GDPR erasures and anonymisations
 
+## 🧪 Testing a Backup
+
+```bash
+./dev.py restore-test                          # the newest backup
+./dev.py restore-test --dir /path/on/usb       # the newest backup on an external copy
+./dev.py restore-test <db_backup_file>         # a particular one
+./dev.py restore-test --offline --dir <dir>    # type the passphrase and FERNET_KEY yourself
+```
+
+Unlike `restore`, this never touches the real data. It restores into a throwaway stack
+(`docker-compose.restore-test.yml`: database and media in memory, no network access) with
+the same code `restore` uses, migrates it to this checkout's schema, and then:
+
+- runs `manage.py encryption check`: the key must open every encrypted value and file
+- fails if a file the database names is not in the backup (one that is also gone from the
+  live media is only reported)
+- compares media checksums and record counts with the live data, which is only read.
+  Differences are normal for anything changed since the backup; a table that has rows live
+  and none after the restore fails
+
+It then removes the stack and the decrypted archives, also after a failure or Ctrl-C, and
+prints a line for your log. `--offline` reads the passphrase and `FERNET_KEY` from you
+instead of `.env`, which tests the copies you would have after losing the machine. It
+needs a git checkout and the image `./dev.py build` makes.
+
+**Not covered:** `documents/` and `questionnaires/` under `MY_PRACTICE_DATA_DIR` are not
+part of the backup archives, so back them up separately.
+
 ## 🤖 Automatic Timers and Auto-Start (systemd)
 
 The unit files live in `scripts/` (source of truth) and are installed as **system** units
@@ -213,6 +241,6 @@ In an emergency (e.g. data loss):
 
 - **Before major changes**: Always run `./scripts/backup.sh` manually
 - **Before Django migrations**: Create a backup
-- **Test regularly**: Perform a restore on a test system monthly
+- **Test regularly**: `./dev.py restore-test` monthly (see Testing a Backup)
 - **Monitoring**: `journalctl -u my-practice-backup.service` for the timer's runs; the dashboard warns when the newest backup is too old
 - **Retention**: 30 days, `BACKUP_RETENTION_DAYS` in `prod.py`

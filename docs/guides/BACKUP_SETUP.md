@@ -35,6 +35,16 @@ The in-app checklist (`/backups/checklist/quarterly/`) walks through the process
 
 ---
 
+## Monthly restore test
+
+In a git checkout, `./dev.py restore-test --dir <copy on USB or NAS>` restores a backup
+into a throwaway stack and checks it, without touching the real data; add `--offline` to
+type the passphrase and `FERNET_KEY` from your separate copies. Details:
+[SCRIPTS.md § Testing a Backup](../operations/SCRIPTS.md#-testing-a-backup). If the copy
+is a Pika snapshot, extract the backup files from it first.
+
+---
+
 ## Without a git checkout (`prod.py` only)
 
 A self-hosted installation set up with `./prod.py setup` has no `scripts/` directory.

@@ -1,0 +1,60 @@
+# Throwaway stack for `./dev.py restore-test`: a backup is restored into it,
+# checked, and the stack removed. Not for real deployments.
+#
+# It briefly holds a full copy of the practice's data, so:
+# - the database and media live in memory (tmpfs), never in a volume
+# - the network is internal: no published ports, no way out (no mail, no calendar)
+# - ./app is mounted read-only, and nothing else from the host
+# The RESTORE_TEST_* variables are set by scripts/restore_test.py. Their own
+# names keep the dev stack's .env from filling them in.
+services:
+  postgres:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    environment:
+      - POSTGRES_DB=${RESTORE_TEST_DB_NAME}
+      - POSTGRES_USER=${RESTORE_TEST_DB_USER}
+      - POSTGRES_PASSWORD=${RESTORE_TEST_DB_PASSWORD}
+    tmpfs:
+      - /var/lib/postgresql
+    networks: [isolated]
+    healthcheck:
+      # Over TCP: while initialising, the image runs a socket-only server that
+      # would pass a socket check and then restart.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U ${RESTORE_TEST_DB_USER} -d ${RESTORE_TEST_DB_NAME}']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # The image ./dev.py builds, running this checkout's code: what a real
+  # restore on this machine would run.
+  django:
+    image: my-practice-django
+    pull_policy: never
+    init: true
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./app:/app:ro
+    tmpfs:
+      - /app/media:mode=1777
+    networks: [isolated]
+    environment:
+      - HOME=/tmp
+      - DJANGO_SECRET_KEY=${RESTORE_TEST_SECRET_KEY}
+      - POSTGRES_DB=${RESTORE_TEST_DB_NAME}
+      - POSTGRES_USER=${RESTORE_TEST_DB_USER}
+      - POSTGRES_PASSWORD=${RESTORE_TEST_DB_PASSWORD}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - FERNET_KEY=${RESTORE_TEST_FERNET_KEY}
+    command: sleep infinity
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+networks:
+  isolated:
+    internal: true
