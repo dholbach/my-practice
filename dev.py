@@ -1168,6 +1168,12 @@ def cmd_smoke(args):
             pass
 
 
+def cmd_restore_test(args):
+    """Restore a backup into a throwaway stack and check it (scripts/restore_test.py)."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts", "restore_test.py")
+    return subprocess.run([sys.executable, script, *args])
+
+
 def cmd_install_hooks(_args):
     """Install the pre-commit hooks from .pre-commit-config.yaml.
 
@@ -1290,6 +1296,7 @@ COMMANDS = {
     "format": cmd_format,
     "calendar-auth": cmd_calendar_auth,
     "smoke": cmd_smoke,
+    "restore-test": cmd_restore_test,
     "install-hooks": cmd_install_hooks,
     "run": cmd_run,
     "exec": cmd_exec,
@@ -1346,6 +1353,9 @@ def print_help():
     print("  smoke --no-pull      - Use the image already on this machine")
     print("  smoke --keep         - Leave the smoke stack running for manual inspection")
     print("  smoke --down         - Tear down a smoke stack left running by --keep")
+    print("  restore-test [file]  - Restore a backup into a throwaway stack and check it")
+    print("  restore-test --dir D - Same, with the newest backup in D (external drive)")
+    print("  restore-test --offline - Type passphrase and FERNET_KEY yourself")
     print("  install-hooks        - Install the pre-commit hooks (run once after clone)")
     print("\nExamples:")
     print("  ./dev.py start                                # Start all containers")

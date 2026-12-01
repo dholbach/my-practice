@@ -1134,6 +1134,8 @@ def _restore_database(compose_cmd, plain_db):
             "ON_ERROR_STOP=1",
         ],
         stdin=subprocess.PIPE,
+        # The dump's SELECTs would print a table per sequence; errors go to stderr.
+        stdout=subprocess.DEVNULL,
     )
     try:
         # pg_dump --clean only drops objects the *dumped* database had.

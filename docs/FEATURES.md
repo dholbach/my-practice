@@ -350,6 +350,7 @@ chronological record; this document only tracks current state.
 - ✅ Backup/Restore scripts
 - ✅ `./prod.py backup` / `restore` for installations without a git checkout — the one implementation `scripts/backup.sh` wraps; verified archives, optional gpg encryption (`BACKUP_PASSPHRASE_FILE`); restore checks both archives first, runs in one transaction and swaps media only after unpacking succeeded
 - ✅ `./prod.py update` backs up before the new version migrates (`--skip-backup` to opt out)
+- ✅ Restore test (`./dev.py restore-test`) — restores a backup into a throwaway, offline stack and checks keys, files and record counts, without touching the real data
 - ✅ Dashboard warns when the newest backup is older than 48 hours (`BACKUP_MAX_AGE_HOURS`) — catches a backup timer that failed, stopped or was never installed
 - ✅ Development scripts
 - ✅ Management commands
