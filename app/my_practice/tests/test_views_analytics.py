@@ -95,6 +95,13 @@ class AnalyticsDashboardViewTest(TestCase):
         for tab in ("revenue", "clients", "capacity", "expenses"):
             self.assertContains(response, f'id="{tab}-tab"')
 
+    def test_month_names_are_readable_as_dataset_keys(self):
+        """analytics_charts.js reads dataset["month0".."month11"]. A dash before the
+        digit ("data-month-0") would give dataset["month-0"] and "undefined" axis labels."""
+        response = self.client_instance.get(reverse("analytics"))
+        for i in range(12):
+            self.assertContains(response, f" data-month{i}=")
+
     def test_analytics_dashboard_has_revenue_data(self):
         """Test that analytics dashboard includes revenue trends."""
         response = self.client_instance.get(reverse("analytics"))
