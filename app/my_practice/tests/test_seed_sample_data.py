@@ -13,7 +13,16 @@ from django.core.management import call_command
 from django.test import TestCase
 
 from ..management.commands.seed_sample_data import DEMO_SLUG
-from ..models import CapacityPeriod, Client, Invoice, Practice, PracticeTodo, Session, TimeOff
+from ..models import (
+    CapacityPeriod,
+    Client,
+    ClinicalFact,
+    Invoice,
+    Practice,
+    PracticeTodo,
+    Session,
+    TimeOff,
+)
 from ..models.gebueh import Leistungserfassung
 from ..utils.gebueh_helpers import build_gebueh_blocks, gebueh_total_for_blocks
 
@@ -60,6 +69,21 @@ class SeedSampleDataCommandTests(TestCase):
         for invoice in with_breakdown:
             for block in build_gebueh_blocks(invoice):
                 self.assertLessEqual(block["gebueh_sum"], block["vereinbarter_betrag"])
+
+        # Case sheets: two thirds of the clients get a worked sheet (rows beyond diagnosis,
+        # history and themes), one carries earlier wordings of the hypothesis, and the rest
+        # stay short so the demo shows both.
+        facts = ClinicalFact.objects.filter(client__practice=practice)
+        kinds_per_client = {}
+        for kind, client_id in facts.values_list("kind", "client_id"):
+            kinds_per_client.setdefault(client_id, set()).add(kind)
+        self.assertEqual(len(kinds_per_client), client_count)
+        worked = [k for k in kinds_per_client.values() if "resources" in k]
+        self.assertGreater(len(worked), client_count // 2)
+        self.assertLess(len(worked), client_count)
+        self.assertTrue(
+            facts.filter(kind="hypothesis", status=ClinicalFact.Status.SUPERSEDED).exists()
+        )
 
         # Capacity tab: utilisation needs a weekly target, and the cancellation
         # chart needs cancelled sessions. Billing one as therapy would clear its

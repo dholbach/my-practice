@@ -308,6 +308,96 @@ SESSION_LOG_TEMPLATES: dict[str, list[tuple[str, str, str, list[str], str]]] = {
     ],
 }
 
+# Fuller case sheets for the demo: (kind, sub, text, days ago the line was noted). Two
+# variants, handed to every client in turn except each third one, which keeps just the
+# three lines above, so the demo shows both a worked sheet and a sparse one. A variant is
+# complete in itself, diagnosis and history included. Cells with no line (first trigger,
+# duration, shame/guilt) stay empty on purpose: the review page lists them as "still empty".
+RICH_SHEET_LINES: tuple[tuple[tuple[str, str, str, int], ...], ...] = (
+    (
+        ("diagnosis", "", "Anpassungsstörung (F43.2)", 52),
+        (
+            "history",
+            "",
+            "Car accident two years ago; no psychiatric history; stable partnership",
+            180,
+        ),
+        ("concern", "", "Sleep through the night again; feel less on edge", 180),
+        ("symptoms", "onset", "Spring 2025", 180),
+        ("symptoms", "change", "Since the change of team", 52),
+        ("physical", "", "Tight chest, jaw clenched", 180),
+        ("physical", "", "Neck, mostly in the evening", 26),
+        ("affective", "", "Irritability, short spikes of panic in the evening", 180),
+        ("current_triggers", "", "Loud voices in the open-plan office", 180),
+        ("current_triggers", "", "Phone ringing", 19),
+        ("ans", "arousal", "High sympathetic arousal, tips quickly into exhaustion", 47),
+        ("limbic", "closeness", "Seeks closeness, then withdraws", 180),
+        ("limbic", "empathy", "High for others", 180),
+        ("neocortical", "presence", "Good when resourced", 180),
+        ("beliefs", "", "“I have to manage this on my own.”", 180),
+        ("sibam", "preferred", "Image, meaning", 180),
+        ("sibam", "missing", "Sensation", 26),
+        ("resources", "", "Walks in the forest", 180),
+        ("resources", "", "Dog", 12),
+        ("resources", "", "Brother (phone calls)", 12),
+        ("goal", "", "“Being able to switch off in the evening.”", 180),
+        ("safety", "", "Unpredictable noise, time pressure", 90),
+        ("process", "", "Resources, then pendulation, then small steps towards the memory", 60),
+        ("in_their_words", "", "“As if I'm always under current.”", 180),
+        ("in_their_words", "", "“Today the current was quieter.”", 12),
+        ("themes", "", "Letting go of control", 90),
+        ("themes", "", "Performance as a support", 90),
+        ("family", "", "Eldest of three, took responsibility early", 90),
+        ("challenges", "", "Tips into overwhelm quickly: keep titration small", 47),
+        ("future_work", "", "Prepare the confrontation with the place of the accident", 47),
+        ("future_work", "", "Raise sleep hygiene", 19),
+    ),
+    (
+        (
+            "diagnosis",
+            "",
+            "Rezidivierende depressive Störung, gegenwärtig leichte Episode (F33.0)",
+            120,
+        ),
+        (
+            "history",
+            "",
+            "Two earlier episodes, both in winter; outpatient treatment at 24; no medication",
+            150,
+        ),
+        ("concern", "", "Understand why the old low returns every autumn", 150),
+        ("symptoms", "onset", "Adolescence, worse for the past two winters", 150),
+        ("physical", "", "Heavy limbs, early waking", 150),
+        ("affective", "", "Flat mood, guilt about not coping", 150),
+        ("first_trigger", "", "Death of a grandparent at 15", 120),
+        ("current_triggers", "", "Short days, anniversaries", 120),
+        ("ans", "arousal", "Low arousal, shut-down pattern", 60),
+        ("limbic", "loyalty", "Strong sense of obligation towards the family", 60),
+        ("neocortical", "mentalization", "Good, reflects on others more than on self", 60),
+        ("beliefs", "", "“Being a burden is the worst thing.”", 150),
+        ("resources", "", "Choir on Thursdays", 150),
+        ("resources", "", "Close friend from university", 33),
+        ("goal", "", "“To plan something for the winter instead of enduring it.”", 150),
+        ("process", "", "Activation first, grief work once the winter routine holds", 33),
+        ("in_their_words", "", "“I know it will pass, I just can't feel it yet.”", 33),
+        ("themes", "", "Obligation and rest", 90),
+        ("family", "", "Mother often ill, patient took over the household", 90),
+        ("future_work", "", "Agree a winter plan with the GP", 33),
+    ),
+)
+
+# Earlier wordings of the working hypothesis, oldest first, as (text, days ago). Only the
+# first variant gets them, so one client shows "earlier versions" on the case sheet and
+# in the review.
+HYPOTHESIS_HISTORY: tuple[tuple[str, int], ...] = (
+    ("Sleep disturbance, cause unclear", 180),
+    ("Hyperarousal caused by workload", 90),
+)
+HYPOTHESIS_CURRENT = (
+    "Chronic hyperarousal since the accident, amplified by pressure at work. "
+    "Is the bond with the brother the carrying resource?"
+)
+
 # ── Case sheet templates per archetype ────────────────────────────────────────
 # (diagnosis, history, themes): one line each in the diagnosis, history and themes rows
 # ICD-10 labels are kept in their official German wording — they are catalogue

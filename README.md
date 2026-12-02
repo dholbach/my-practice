@@ -92,6 +92,12 @@ Once the probationary phase looks complete, the reminder escalates:
 
 ![Client detail, escalated diagnosis reminder](docs/screenshots/client-detail-escalated.png)
 
+### Case sheet
+The case formulation as dated lines, one row per topic. Changing a line keeps the earlier wording ("2 earlier lines" under the working hypothesis), and cells with no line yet stay empty:
+
+![Case sheet, light theme](docs/screenshots/case-sheet.png)
+![Case sheet, dark theme](docs/screenshots/case-sheet-dark.png)
+
 ### Batch invoicing
 ![Batch invoicing](docs/screenshots/batch-invoicing.png)
 

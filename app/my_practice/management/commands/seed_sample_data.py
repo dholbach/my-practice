@@ -54,7 +54,10 @@ from ._seed_data import (
     GEBUEH_ZIFFER_ANAMNESE,
     GEBUEH_ZIFFER_EXPLORATION,
     GEBUEH_ZIFFER_THERAPY,
+    HYPOTHESIS_CURRENT,
+    HYPOTHESIS_HISTORY,
     NOTE_TEMPLATES,
+    RICH_SHEET_LINES,
     SESSION_LOG_TEMPLATES,
 )
 
@@ -547,7 +550,7 @@ class Command(BaseCommand):
         char_map: dict[int, tuple],
         rng: random.Random,
     ) -> None:
-        """Give each client a small case sheet: a diagnosis, the intake text and the themes."""
+        """Give each client a case sheet: a worked one for two thirds, a short one for the rest."""
         from django.conf import settings
 
         if not settings.FERNET_KEY:
@@ -555,20 +558,37 @@ class Command(BaseCommand):
             return
 
         count = 0
-        for client in clients:
+        today = timezone.localdate()
+        for index, client in enumerate(clients):
             if client.clinical_facts.exists():
                 continue
             code, _, archetype, _, _ = char_map[client.pk]
-            diagnosis, history, themes = rng.choice(CASE_SHEET_TEMPLATES[archetype])
             # Probationary-phase clients have no working diagnosis yet — that is
             # what surfaces the diagnosis callout on the client detail page.
-            if GEBUEH_CLIENT_MODES.get(code, "").startswith("probatorik"):
-                diagnosis = ""
-            add_line(client, "diagnosis", "", diagnosis)
-            add_line(client, "history", "", history)
-            add_line(client, "themes", "", themes)
+            probation = GEBUEH_CLIENT_MODES.get(code, "").startswith("probatorik")
+            if index % 3 != 2:
+                # A worked sheet; the others get the short one below.
+                variant = (index // 3) % len(RICH_SHEET_LINES)
+                self._add_rich_lines(client, variant, today, with_diagnosis=not probation)
+            else:
+                diagnosis, history, themes = rng.choice(CASE_SHEET_TEMPLATES[archetype])
+                add_line(client, "diagnosis", "", "" if probation else diagnosis)
+                add_line(client, "history", "", history)
+                add_line(client, "themes", "", themes)
             count += 1
         self.stdout.write(f"  ✓ Created {count} case sheets")
+
+    @staticmethod
+    def _add_rich_lines(client: Client, variant: int, today: date, *, with_diagnosis: bool) -> None:
+        """Fill the case sheet with a worked variant, each line dated some days back."""
+        for kind, sub, text, days_ago in RICH_SHEET_LINES[variant]:
+            if kind == "diagnosis" and not with_diagnosis:
+                continue
+            add_line(client, kind, sub, text, today=today - timedelta(days=days_ago))
+        if variant == 0:
+            # Reworded twice, so the sheet shows earlier versions of the hypothesis.
+            for text, days_ago in (*HYPOTHESIS_HISTORY, (HYPOTHESIS_CURRENT, 47)):
+                add_line(client, "hypothesis", "", text, today=today - timedelta(days=days_ago))
 
     # ── GebüH service entries ─────────────────────────────────────────────────
 
