@@ -16,8 +16,10 @@ from ..management.commands.seed_sample_data import DEMO_SLUG
 from ..models import (
     CapacityPeriod,
     Client,
+    ClientInquiry,
     ClinicalFact,
     Invoice,
+    MarketingPeriod,
     Practice,
     PracticeTodo,
     Session,
@@ -84,6 +86,18 @@ class SeedSampleDataCommandTests(TestCase):
         self.assertTrue(
             facts.filter(kind="hypothesis", status=ClinicalFact.Status.SUPERSEDED).exists()
         )
+
+        # Inquiries: a pipeline that looks lived in, with response times to average and
+        # a marketing campaign to overlay on the monthly chart.
+        inquiries = ClientInquiry.objects.filter(practice=practice)
+        self.assertGreater(inquiries.count(), 50)
+        self.assertTrue(inquiries.filter(status="converted").exists())
+        self.assertTrue(inquiries.filter(language="en").exists())
+        self.assertGreater(inquiries.values("source").distinct().count(), 4)
+        self.assertTrue(
+            inquiries.filter(contacted_date__isnull=False, intro_date__isnull=False).exists()
+        )
+        self.assertEqual(MarketingPeriod.objects.filter(practice=practice).count(), 1)
 
         # Capacity tab: utilisation needs a weekly target, and the cancellation
         # chart needs cancelled sessions. Billing one as therapy would clear its

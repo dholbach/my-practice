@@ -33,6 +33,7 @@ from ...models import (
     ExpenseCategoryRule,
     Invoice,
     InvoiceItem,
+    MarketingPeriod,
     PendingCalendarEvent,
     Practice,
     PracticeTodo,
@@ -55,9 +56,12 @@ from ._seed_data import (
     GEBUEH_ZIFFER_EXPLORATION,
     GEBUEH_ZIFFER_THERAPY,
     HYPOTHESES,
+    INQUIRIES,
+    MARKETING_PERIODS,
     NOTE_TEMPLATES,
     SESSION_LOG_TEMPLATES,
     WORKED_SHEETS,
+    inquiry_milestones,
 )
 
 DEMO_SLUG = "demo"
@@ -75,19 +79,6 @@ RECURRING_EXPENSES: list[tuple[str, str, str, int, int]] = [
     ("verband", "Professional association fee", "60.00", 1, 12),
 ]
 
-# ── Inquiry seed data ─────────────────────────────────────────────────────────
-INQUIRIES: list[tuple[str, str, str, str, int]] = [
-    # (full_name, source, status, notes_snippet, days_ago)
-    ("Voldemort Riddle", "google_organic", "new", "Getting in touch after a long gap.", 2),
-    ("Sauron Maia", "referral", "new", "Referred by a colleague.", 5),
-    ("Circe Aiaia", "website", "contacted", "First appointment arranged.", 14),
-    ("Jadis Narnia", "directory", "intro_meeting", "Intro meeting went well.", 21),
-    ("Draco Malfoy", "google_organic", "waitlist", "Added to the waiting list.", 30),
-    ("Tom Ripley", "referral", "in_intake", "Intake process under way.", 45),
-    ("Iago Othello", "website", "declined", "Not a match, referred on.", 60),
-    ("Ursula Thornton", "network", "unreachable", "Tried three times, no call back.", 20),
-]
-
 SEED_TODO_TITLES: frozenset[str] = frozenset(
     [
         "File 2024 tax return",
@@ -102,7 +93,7 @@ SEED_TODO_TITLES: frozenset[str] = frozenset(
 # Derived sets for idempotency checks and cleanup
 SEED_CODES: frozenset[str] = frozenset(c[0] for c in CHARACTERS)
 SEED_NAMES: frozenset[str] = frozenset(c[1] for c in CHARACTERS)
-SEED_INQUIRY_NAMES: frozenset[str] = frozenset(i[0] for i in INQUIRIES)
+SEED_INQUIRY_NAMES: frozenset[str] = frozenset(i.full_name for i in INQUIRIES)
 SEED_TAG_NAMES: frozenset[str] = frozenset(
     ["Individual therapy", "Long-term client", "Short-term intervention", "Group therapy"]
 )
@@ -816,17 +807,30 @@ class Command(BaseCommand):
 
     def _create_inquiries(self, practice: Practice, rng: random.Random) -> None:
         today = timezone.localdate()
-        for full_name, source, status, notes, days_ago in INQUIRIES:
+        for seed in INQUIRIES:
+            received, contacted, intro, decision, converted = inquiry_milestones(seed, today)
             ClientInquiry.objects.create(
                 practice=practice,
-                full_name=full_name,
-                email=f"{slugify(full_name.split()[0])}@example.com",
-                source=source,
-                status=status,
-                notes=notes,
-                inquiry_date=today - timedelta(days=days_ago),
+                full_name=seed.full_name,
+                email=f"{slugify(seed.full_name.split()[0])}@example.com",
+                source=seed.source,
+                status=seed.status,
+                notes=seed.notes,
+                language=seed.language,
+                inquiry_date=received,
+                contacted_date=contacted,
+                intro_date=intro,
+                decision_date=decision,
+                converted_date=converted,
             )
-        self.stdout.write(f"  ✓ Created {len(INQUIRIES)} inquiries")
+        for start_days_ago, end_days_ago, description in MARKETING_PERIODS:
+            MarketingPeriod.objects.create(
+                practice=practice,
+                start_date=today - timedelta(days=start_days_ago),
+                end_date=None if end_days_ago is None else today - timedelta(days=end_days_ago),
+                description=description,
+            )
+        self.stdout.write(f"  ✓ Created {len(INQUIRIES)} inquiries and a marketing campaign")
 
     # ── Todos ─────────────────────────────────────────────────────────────────
 
