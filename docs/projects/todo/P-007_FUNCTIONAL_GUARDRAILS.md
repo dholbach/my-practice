@@ -1,6 +1,6 @@
 # P-007 Functional guardrails
 
-**Status**: planned · **Opened**: 2026-12-02
+**Status**: steps 1–5, 7 and 8 done 2026-12-02/03; steps 4 (decision) and 6 wait on the owner · **Opened**: 2026-12-02
 
 The existing guardrails (`test_template_conventions.py`, `test_numbered_patterns.py`,
 `test_i18n_coverage.py`, `test_privacy_coverage.py`, `test_practice_scoping.py`, …) check
@@ -156,6 +156,15 @@ already guards it, the gap, the shape of the guardrail and what the survey found
   It needs no guardrail unless that changes.
 
 ## Next steps
+
+Done: 1 (`test_functional_guardrails.py`), 2 (`test_route_contracts.py`), 3 (`test_model_registry.py`),
+4 as a pin only (`test_on_delete_rules.py`), 5 (`test_cross_practice_ids.py`), 7
+(`test_money_invariants.py`), 8 (standards doc). Left: the decision in 4 and all of 6.
+
+**Step 6 survey** (2026-12-03): an invoice's status is written in `Invoice.mark_paid`,
+`api_views.update_invoice_status`, `email_views` (draft → sent), `invoice_views` (lines 54,
+223, 367, 499), two admin actions (back to sent, to cancelled) and the invoice edit form,
+whose `status` field is a plain select. Only locked → draft is refused today.
 
 Each step is one PR, smallest first.
 

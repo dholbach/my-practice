@@ -6,6 +6,9 @@ a rule. The rules are the ones the survey of 2026-12-02 found a live case of:
 * **Time**: the clock is read through ``timezone`` (``USE_TZ`` with ``Europe/Berlin``).
   ``date.today()`` reads the container's clock, which is UTC, so between midnight and
   01:00/02:00 Berlin time it names yesterday.
+* **Money**: an amount is never passed through ``float()``. ``float(Decimal("0.1") * 3)``
+  is not ``0.3``; a total built from floats drifts from the invoice it should equal. The
+  few conversions that feed a chart or a percentage are listed with their reason.
 * **Email**: every client email is built by ``build_email``, so the From address (with
   the practice's display name) and anything added later are decided in one place. The
   GDPR deletion notice once went out from the bare address because it built its own.
@@ -16,6 +19,7 @@ name.
 """
 
 import ast
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -26,6 +30,20 @@ APP_DIR = Path(settings.BASE_DIR) / "my_practice"
 # "path:line" of a deliberate exception. Shrink, never grow.
 KNOWN_NAIVE_TIME: set[str] = set()
 KNOWN_OTHER_EMAIL_BUILDERS: set[str] = set()
+
+# "path:function" -> why a money-named value goes through float(). Shrink, never grow.
+FLOAT_MONEY_ALLOWED = {
+    "templatetags/payment_tags.py:percentage": "a ratio of two amounts, shown to one decimal",
+    "utils/analytics_utils.py:calculate_yearly": "chart payload (JSON has no Decimal)",
+    "utils/analytics_utils.py:get_expense_breakdown": "chart payload and a percentage share",
+    "utils/analytics_utils.py:get_yearly_comparison": "chart payload (JSON has no Decimal)",
+}
+
+# A float() argument that mentions one of these is taken for an amount.
+MONEY_WORDS = re.compile(
+    r"amount|price|total|fee|net|gross|tax|revenue|expense|income|cost|paid|balance|rate",
+    re.IGNORECASE,
+)
 
 # Where an EmailMessage may be built.
 EMAIL_BUILDER = "utils/email_utils.py"
@@ -87,6 +105,37 @@ class NoNaiveTimeTests(SimpleTestCase):
             self.assertTrue(_naive_time_nodes(ast.parse(source)), source)
         for source in passed:
             self.assertFalse(_naive_time_nodes(ast.parse(source)), source)
+
+
+def _enclosing_functions(tree: ast.AST):
+    """Yield ``(function name, call)`` for every call, the name being ``<module>`` outside one."""
+
+    def visit(node: ast.AST, function: str):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
+                yield from visit(child, child.name)
+            else:
+                if isinstance(child, ast.Call):
+                    yield function, child
+                yield from visit(child, function)
+
+    yield from visit(tree, "<module>")
+
+
+class NoFloatMoneyTests(SimpleTestCase):
+    def test_amounts_are_not_converted_to_float(self):
+        found = set()
+        for path, tree in _non_test_python():
+            for function, call in _enclosing_functions(tree):
+                is_float = _name(call.func) in {"float", "to_float"} and call.args
+                if is_float and MONEY_WORDS.search(ast.unparse(call.args[0])):
+                    found.add(f"{path.relative_to(APP_DIR)}:{function}")
+        self.assertEqual(
+            sorted(found - set(FLOAT_MONEY_ALLOWED)),
+            [],
+            "keep the Decimal; convert at the edge (a chart payload) and list it here",
+        )
+        self.assertEqual(sorted(set(FLOAT_MONEY_ALLOWED) - found), [], "stale entry, remove it")
 
 
 class SingleEmailSenderTests(SimpleTestCase):

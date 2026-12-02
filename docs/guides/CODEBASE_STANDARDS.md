@@ -24,7 +24,9 @@ and provides the anti-patterns checklist used during periodic reviews
 
 `TimeOff`, `ClientTag`, the operational checklists and `GebuhZiffer` are deliberately
 shared across practices (the practitioner's absences, a tag vocabulary, instance
-operations, a fee schedule). A count or sum over them that reaches practice data
+operations, a fee schedule). `tests/model_registry.py` is the table, kept complete by
+`test_model_registry.py`: every model is practice-owned (with its lookup to `Practice`),
+shared, or infrastructure, with the reason. A count or sum over them that reaches practice data
 (e.g. `Count("clients")` on a tag) still needs the practice filter — see
 `annotate_client_counts`. `test_practice_scoping.py` also flags any `Model.objects`
 query on a practice-owned model in `utils/`/`views/`/`templatetags/` that nothing
@@ -699,7 +701,12 @@ grow them.
 | `test_privacy_coverage.py` | Personal fields blurred, non-personal fields not (M-PAT-08) |
 | `test_template_conventions.py` | A page that sets the header `page_title` also sets `page_icon` and `page_subtitle` (the icon never as an emoji inside the title) and has no `<h1>` repeating it; every POST form carries `{% csrf_token %}` (the test client skips CSRF); every full page sets a tab title; every form with a textarea carries `data-draft-guard` unless `DRAFT_GUARD_EXEMPT` lists it (M-PAT-06); `|safe` only where `SAFE_FILTER_ALLOWED` lists it; every `{% url %}` / `reverse()` / `redirect()` name, `{% static %}` file, `{% include %}` / `{% extends %}` target and view `template_name` exists; a URL path written out in `static/js` still matches a route (prefer a `data-*` URL from `{% url %}`); every `<button>` in a form has a `type`. Reads sources as text: markup from included templates or views, and URLs assembled at runtime, are not seen |
 | `test_numbered_patterns.py` | M-PAT-02: `invoice_date__year`/`__month` only where `INVOICE_DATE_FILTER_ALLOWED` lists it, with the reason; M-PAT-03: `new Chart(` only in `charts.js`; M-PAT-04: `<style>` only in the four PDF templates; M-PAT-05: no `days * 5/7`. Spelled-out forms only: a filter built from a variable is not seen |
-| `test_functional_guardrails.py` | P-007: no `date.today()` / `datetime.now()` / `utcnow()` (the container clock is UTC; use `timezone.localdate()`), and `EmailMessage` / `send_mail` only inside `utils/email_utils.build_email`. A clock read through an alias, or a message class imported under another name, is not seen |
+| `test_functional_guardrails.py` | P-007: no `date.today()` / `datetime.now()` / `utcnow()` (the container clock is UTC; use `timezone.localdate()`), and `EmailMessage` / `send_mail` only inside `utils/email_utils.build_email`. No `float()` of an amount (`FLOAT_MONEY_ALLOWED` lists the chart payloads and ratios). A clock read through an alias, or a message class imported under another name, is not seen |
+| `test_route_contracts.py` | P-007: the public views are exactly `PUBLIC_ROUTES` (each with its reason); every other route, with any id, redirects an anonymous visitor to sign-in; a signed-in GET of every argument-free route answers without a 5xx and changes no row (`GET_MAY_WRITE` lists the exceptions). Routes that need an id are only checked anonymously |
+| `test_model_registry.py` | P-007: every model is in exactly one of `PRACTICE_PATH` (with a lookup that really ends on `Practice`), `SHARED_MODELS` or `INFRASTRUCTURE_MODELS`, each shared/infrastructure entry with its reason; a shared model with a `practice` key fails. Says nothing about whether the views filter on the path |
+| `test_on_delete_rules.py` | P-007: `ON_DELETE` pins the rule of every foreign key between the app's models (a new key or a changed rule fails until the table says so); a retained record (`Invoice`, `Session`, expenses, withdrawals, `Leistungserfassung`) never has a `CASCADE` key. Open: whether bank statement rows count as retained |
+| `test_cross_practice_ids.py` | P-007: as a member of practice A, a GET and an empty POST on every route that takes an id, with the ids of B's rows, never answer 200 and change no row; `ROUTE_PARAMETERS` names the model of each id and a route missing from it (or from `NOT_PRACTICE_ROUTES`) fails. Mixed parents (A's client, B's session) are not tried |
+| `test_money_invariants.py` | P-007: for rates, quantities and tax rates with awkward cents, an item's total is rate × quantity to the cent, the subtotal is the sum of the items, the tax is within half a cent of exact, the total is subtotal + tax, and recalculating or removing an item keeps it so. A view that computes its own figure is not seen |
 | `test_code_language_policy.py` | English identifiers and comments (P-038) |
 | `test_responsive_layout.py` | Button groups wrap; tables scroll instead of crushing (M-PAT-09) |
 | `test_practice_scoping.py` | No query helper defaults `practice` to `None`; no `if practice:` filters; a user without a practice sees no data |
@@ -729,6 +736,24 @@ Do the change in two releases: expand first (add the column nullable or with a
 `db_default`, keep the old one), contract once nothing reads the old name. It
 sees operations, not `RunPython` bodies, and it cannot tell whether a `# contract:`
 claim is true.
+
+### Functional expectations (P-007)
+
+What the app promises, with the test that enforces each line. A line with no test is a
+known gap, and goes in [P-007](../projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md).
+
+| Promise | Enforced by |
+| --- | --- |
+| Nothing is reachable without signing in unless `PUBLIC_ROUTES` says so, with the reason | `test_route_contracts.py` |
+| Every page without an id renders; a GET writes nothing | `test_route_contracts.py` |
+| No route serves, changes or deletes another practice's row, whatever its id | `test_cross_practice_ids.py` |
+| Every model is practice-owned (with its lookup), shared on purpose, or infrastructure | `test_model_registry.py` |
+| What a delete takes with it is a decision; retained records are never cascaded away | `test_on_delete_rules.py` |
+| An invoice's figures add up; amounts are never `float` | `test_money_invariants.py`, `test_functional_guardrails.py` |
+| The clock is read through `timezone`; a client email is built by `build_email` | `test_functional_guardrails.py` |
+| An issued invoice is frozen; deletion respects retention | `test_invoice_lock.py` |
+| Which status changes an invoice may make | **gap**: any status but locked → draft is accepted (`api_views.update_invoice_status`, the edit form's status field, two admin actions) |
+| Whether bank statement rows are retained records | **gap**: `BankTransaction` cascades from `Practice` (owner decision) |
 
 ### What CI checks that a local run does not
 
