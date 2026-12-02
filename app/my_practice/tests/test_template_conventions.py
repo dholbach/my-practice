@@ -244,6 +244,9 @@ APP_DIR = Path(settings.BASE_DIR) / "my_practice"
 # Routes Django supplies that this project's own URLconf does not list by name.
 # ``admin:*`` names are read from the admin's own URLconf, so they need no entry.
 FRAMEWORK_URL_NAMES = {"set_language"}
+# Build output that is gitignored: present after ``./dev.py lint``, absent on a fresh
+# CI checkout. Whether it builds is the Tailwind step's job.
+BUILT_STATIC_FILES = {"css/tailwind.out.css"}
 
 
 def _url_names(patterns=None, prefix=""):
@@ -304,7 +307,7 @@ class TemplateReferencesResolveTests(SimpleTestCase):
             f"{name}: {ref}"
             for name, text in _templates()
             for ref in set(STATIC_PATH.findall(text))
-            if not (STATIC_DIR / ref).exists()
+            if ref not in BUILT_STATIC_FILES and not (STATIC_DIR / ref).exists()
         )
         self.assertEqual(missing, [], "These {% static %} files are not in app/static.")
 
