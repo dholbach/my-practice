@@ -54,11 +54,10 @@ from ._seed_data import (
     GEBUEH_ZIFFER_ANAMNESE,
     GEBUEH_ZIFFER_EXPLORATION,
     GEBUEH_ZIFFER_THERAPY,
-    HYPOTHESIS_CURRENT,
-    HYPOTHESIS_HISTORY,
+    HYPOTHESES,
     NOTE_TEMPLATES,
-    RICH_SHEET_LINES,
     SESSION_LOG_TEMPLATES,
+    WORKED_SHEETS,
 )
 
 DEMO_SLUG = "demo"
@@ -567,9 +566,9 @@ class Command(BaseCommand):
             # what surfaces the diagnosis callout on the client detail page.
             probation = GEBUEH_CLIENT_MODES.get(code, "").startswith("probatorik")
             if index % 3 != 2:
-                # A worked sheet; the others get the short one below.
-                variant = (index // 3) % len(RICH_SHEET_LINES)
-                self._add_rich_lines(client, variant, today, with_diagnosis=not probation)
+                # A worked sheet that matches the client's session logs; the others
+                # get the short one below.
+                self._add_worked_sheet(client, archetype, today, with_diagnosis=not probation)
             else:
                 diagnosis, history, themes = rng.choice(CASE_SHEET_TEMPLATES[archetype])
                 add_line(client, "diagnosis", "", "" if probation else diagnosis)
@@ -579,16 +578,17 @@ class Command(BaseCommand):
         self.stdout.write(f"  ✓ Created {count} case sheets")
 
     @staticmethod
-    def _add_rich_lines(client: Client, variant: int, today: date, *, with_diagnosis: bool) -> None:
-        """Fill the case sheet with a worked variant, each line dated some days back."""
-        for kind, sub, text, days_ago in RICH_SHEET_LINES[variant]:
+    def _add_worked_sheet(
+        client: Client, archetype: str, today: date, *, with_diagnosis: bool
+    ) -> None:
+        """Fill the case sheet with the worked sheet of the archetype, each line dated back."""
+        for kind, sub, text, days_ago in WORKED_SHEETS[archetype]:
             if kind == "diagnosis" and not with_diagnosis:
                 continue
             add_line(client, kind, sub, text, today=today - timedelta(days=days_ago))
-        if variant == 0:
-            # Reworded twice, so the sheet shows earlier versions of the hypothesis.
-            for text, days_ago in (*HYPOTHESIS_HISTORY, (HYPOTHESIS_CURRENT, 47)):
-                add_line(client, "hypothesis", "", text, today=today - timedelta(days=days_ago))
+        # Reworded over time, so the sheet shows earlier versions of the hypothesis.
+        for text, days_ago in HYPOTHESES[archetype]:
+            add_line(client, "hypothesis", "", text, today=today - timedelta(days=days_ago))
 
     # ── GebüH service entries ─────────────────────────────────────────────────
 
