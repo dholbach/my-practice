@@ -205,7 +205,7 @@ class SendQuestionnairePdfEmailViewTest(TestCase):
         )
         self.assertRedirects(response, reverse("client_detail", kwargs={"pk": self.test_client.pk}))
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_attaches_pdf(self, mock_email):
         mock_instance = MagicMock()
         mock_email.return_value = mock_instance

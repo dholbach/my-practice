@@ -275,7 +275,7 @@ class ClientGdprDeleteTest(TestCase):
         self.assertRedirects(response, reverse("client_list"))
         self.assertTrue(Client.objects.filter(pk=self.eligible_client.pk).exists())
 
-    @patch("my_practice.views.client_views.EmailMessage.send")
+    @patch("my_practice.utils.email_utils.EmailMessage.send")
     def test_delete_erases_client_and_sends_notification(self, mock_send):
         client_pk = self.eligible_client.pk
         content = b"%PDF-1.0\n1 0 obj<</Type /Catalog>>endobj\n"
@@ -291,7 +291,7 @@ class ClientGdprDeleteTest(TestCase):
         mock_send.assert_called_once()
 
     @patch(
-        "my_practice.views.client_views.EmailMessage.send",
+        "my_practice.utils.email_utils.EmailMessage.send",
         side_effect=RuntimeError("smtp down"),
     )
     def test_delete_continues_when_email_send_fails(self, mock_send):
@@ -303,7 +303,7 @@ class ClientGdprDeleteTest(TestCase):
         page_messages = list(response.context["messages"])
         self.assertTrue(any("konnte nicht gesendet werden" in str(m) for m in page_messages))
 
-    @patch("my_practice.views.client_views.EmailMessage.send")
+    @patch("my_practice.utils.email_utils.EmailMessage.send")
     def test_delete_anonymises_source_inquiry_and_drops_calendar_events(self, mock_send):
         inquiry = ClientInquiry.objects.create(
             practice=self.practice,
@@ -339,7 +339,7 @@ class ClientGdprDeleteTest(TestCase):
             duration_minutes=60,
         )
 
-    @patch("my_practice.views.client_views.EmailMessage.send")
+    @patch("my_practice.utils.email_utils.EmailMessage.send")
     def test_delete_drops_unmatched_events_naming_the_client(self, mock_send):
         # The sync matches by code only, so these have no link to the client.
         ClientAlias.objects.create(client=self.eligible_client, alias_name="Hans Mustermann")
@@ -356,7 +356,7 @@ class ClientGdprDeleteTest(TestCase):
             ["code-inside-word", "unrelated"],
         )
 
-    @patch("my_practice.views.client_views.EmailMessage.send")
+    @patch("my_practice.utils.email_utils.EmailMessage.send")
     def test_delete_keeps_bank_transactions_and_says_so(self, mock_send):
         BankTransaction.objects.create(
             practice=self.practice,
@@ -374,13 +374,13 @@ class ClientGdprDeleteTest(TestCase):
         )
         self.assertContains(confirm, "Bankbuchungen")
 
-        with patch("my_practice.views.client_views.EmailMessage") as message:
+        with patch("my_practice.utils.email_utils.EmailMessage") as message:
             self.http.post(reverse("client_gdpr_delete", kwargs={"pk": self.eligible_client.pk}))
 
         self.assertTrue(BankTransaction.objects.filter(payer_name="Max Mustermann").exists())
         self.assertIn("Kontoauszügen", message.call_args.kwargs["body"])
 
-    @patch("my_practice.views.client_views.EmailMessage.send")
+    @patch("my_practice.utils.email_utils.EmailMessage.send")
     def test_delete_succeeds_for_client_with_gebueh_services(self, mock_send):
         # Leistungserfassung.session is PROTECT: it used to abort the erasure
         # after the "your data has been deleted" email had already gone out.
@@ -401,7 +401,7 @@ class ClientGdprDeleteTest(TestCase):
         self.assertFalse(Client.objects.filter(pk=client_pk).exists())
         mock_send.assert_called_once()
 
-    @patch("my_practice.views.client_views.EmailMessage.send")
+    @patch("my_practice.utils.email_utils.EmailMessage.send")
     def test_no_notification_when_erasure_fails(self, mock_send):
         with (
             patch.object(Client, "delete", side_effect=RuntimeError("db down")),
@@ -414,7 +414,7 @@ class ClientGdprDeleteTest(TestCase):
     def test_delete_client_without_email_skips_notification(self):
         self.eligible_client.email = ""
         self.eligible_client.save()
-        with patch("my_practice.views.client_views.EmailMessage.send") as mock_send:
+        with patch("my_practice.utils.email_utils.EmailMessage.send") as mock_send:
             response = self.http.post(
                 reverse("client_gdpr_delete", kwargs={"pk": self.eligible_client.pk})
             )

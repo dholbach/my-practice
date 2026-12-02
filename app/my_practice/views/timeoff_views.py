@@ -3,7 +3,6 @@
 import logging
 
 from django.contrib import messages
-from django.core.mail import EmailMessage
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
@@ -14,9 +13,9 @@ from ..email_forms import TimeOffNoticeForm
 from ..forms import TimeOffForm
 from ..models import Client, TimeOff
 from ..utils.email_utils import (
+    build_email,
     get_salutation_for_client,
     get_timeoff_notice_default_content,
-    make_from_email,
     render_email_template,
 )
 from .crud_mixins import (
@@ -139,8 +138,6 @@ class SendTimeOffNoticeView(View):
         body_de = form.cleaned_data["body_de"]
         subject_en = form.cleaned_data["subject_en"]
         body_en = form.cleaned_data["body_en"]
-        from_email = make_from_email(practice)
-
         sent_count = 0
         failed_clients: list[str] = []
         for client in recipients:
@@ -154,9 +151,7 @@ class SendTimeOffNoticeView(View):
             )
 
             try:
-                result = EmailMessage(
-                    subject=subject, body=body, from_email=from_email, to=[client.email]
-                ).send()
+                result = build_email(practice, client.email, subject, body).send()
                 if result == 1:
                     sent_count += 1
                 else:

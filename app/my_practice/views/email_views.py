@@ -18,6 +18,7 @@ from django.views import View
 from ..email_forms import InvoiceEmailForm
 from ..models import Client, Invoice, Practice
 from ..utils.email_utils import (
+    build_email,
     get_cancellation_email_content,
     get_contract_email_content,
     get_intake_email_content,
@@ -25,7 +26,6 @@ from ..utils.email_utils import (
     get_payment_reminder_email_content,
     get_questionnaire_email_content,
     get_questionnaire_pdf_email_content,
-    make_from_email,
 )
 from ..utils.pdf_generation import (
     generate_contract_pdf_bytes,
@@ -210,15 +210,7 @@ class BaseClientEmailView(View):
             messages.error(request, _("Error creating attachment. Details are in the server log."))
             return self._redirect_to_detail(pk)
 
-        msg = EmailMessage(
-            subject=subject,
-            body=body,
-            from_email=make_from_email(practice),
-            to=[recipient],
-        )
-        if attachment:
-            fname, fbytes, fmime = attachment
-            msg.attach(fname, fbytes, fmime)
+        msg = build_email(practice, recipient, subject, body, [attachment] if attachment else None)
 
         self.after_send(client)
 
@@ -344,13 +336,9 @@ class SendInvoiceEmailView(View):
             if invoice.client.language == Client.Language.DE
             else f"Invoice_{invoice.invoice_number}.pdf"
         )
-        msg = EmailMessage(
-            subject=subject,
-            body=body,
-            from_email=make_from_email(practice),
-            to=[recipient],
+        msg = build_email(
+            practice, recipient, subject, body, [(filename, pdf_content, "application/pdf")]
         )
-        msg.attach(filename, pdf_content, "application/pdf")
 
         def _mark_invoice_sent() -> None:
             if invoice.status == Invoice.Status.DRAFT:

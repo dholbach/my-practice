@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -96,9 +97,11 @@ def supervision_item_resolve(request, pk, item_pk):
 
     resolved_date_str = request.POST.get("resolved_date", "").strip()
     try:
-        resolved_date = date.fromisoformat(resolved_date_str) if resolved_date_str else date.today()
+        resolved_date = (
+            date.fromisoformat(resolved_date_str) if resolved_date_str else timezone.localdate()
+        )
     except ValueError:
-        resolved_date = date.today()
+        resolved_date = timezone.localdate()
 
     item.status = SupervisionItem.Status.BESPROCHEN
     item.resolution_notes = request.POST.get("resolution_notes", "").strip()

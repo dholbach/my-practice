@@ -249,7 +249,7 @@ class SendTimeOffNoticeViewTest(TestCase):
         response = self.client_instance.get(reverse("timeoff_notify"))
         self.assertEqual(response.status_code, 404)
 
-    @patch("my_practice.views.timeoff_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_post_sends_to_selected_recipients_only(self, mock_email):
         mock_instance = MagicMock()
         mock_email.return_value = mock_instance
@@ -271,7 +271,7 @@ class SendTimeOffNoticeViewTest(TestCase):
         call_kwargs = mock_email.call_args.kwargs
         self.assertEqual(call_kwargs["to"], ["anna@example.com"])
 
-    @patch("my_practice.views.timeoff_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_post_sends_language_specific_content_and_salutation(self, mock_email):
         mock_instance = MagicMock()
         mock_email.return_value = mock_instance

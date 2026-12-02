@@ -5,6 +5,8 @@ Email utility functions for invoice sending.
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from django.core.mail import EmailMessage
+
 from ..models import Client
 from ..validators import PLACEHOLDER_RE
 from .formatting import format_currency_de
@@ -18,6 +20,25 @@ def make_from_email(practice: "Practice") -> str:
     if practice.email_from_name:
         return f"{practice.email_from_name} <{practice.email}>"
     return practice.email
+
+
+def build_email(
+    practice: "Practice",
+    to: str,
+    subject: str,
+    body: str,
+    attachments: "list[tuple[str, bytes, str]] | None" = None,
+) -> EmailMessage:
+    """The one way to build a client email: the practice's From address, one recipient.
+
+    Attachments are ``(filename, content, mimetype)`` triples. Anything every client
+    email should carry later (a copy to the practice, a log row) belongs here.
+    ``test_email_single_sender`` rejects ``EmailMessage(`` anywhere else.
+    """
+    msg = EmailMessage(subject=subject, body=body, from_email=make_from_email(practice), to=[to])
+    for filename, content, mimetype in attachments or []:
+        msg.attach(filename, content, mimetype)
+    return msg
 
 
 _GERMAN_MONTHS = {

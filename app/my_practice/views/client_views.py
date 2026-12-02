@@ -10,7 +10,6 @@ from typing import cast
 
 from django.contrib import messages
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
-from django.core.mail import EmailMessage
 from django.db import models, transaction
 from django.db.models import Max, Q, QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -37,7 +36,7 @@ from ..utils import (
     annotate_client_counts,
     sort_tags_by_category,
 )
-from ..utils.email_utils import get_gdpr_deletion_email_content
+from ..utils.email_utils import build_email, get_gdpr_deletion_email_content
 from ..utils.file_processing import process_upload
 from ..utils.google_calendar import CalendarEventParser
 from ..utils.view_helpers import get_object_or_403, get_scoped_client, json_error
@@ -318,9 +317,9 @@ def client_document_upload(request: HttpRequest, pk: int) -> JsonResponse:
     description = request.POST.get("description", "")[:200]
     doc_date_str = request.POST.get("document_date", "")
     try:
-        doc_date = date_type.fromisoformat(doc_date_str) if doc_date_str else date_type.today()
+        doc_date = date_type.fromisoformat(doc_date_str) if doc_date_str else timezone.localdate()
     except ValueError:
-        doc_date = date_type.today()
+        doc_date = timezone.localdate()
 
     doc = ClientDocument.objects.create(
         client=client,
@@ -428,12 +427,7 @@ def _send_gdpr_deletion_email(request: HttpRequest, client: Client, practice) ->
         return
     try:
         subject, body = get_gdpr_deletion_email_content(client, practice)
-        EmailMessage(
-            subject=subject,
-            body=body,
-            from_email=practice.email,
-            to=[client.email],
-        ).send()
+        build_email(practice, client.email, subject, body).send()
         logger.info("GDPR deletion email sent for %s", client.client_code)
     except Exception:
         logger.exception("Failed to send GDPR deletion email for %s", client.client_code)

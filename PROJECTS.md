@@ -47,6 +47,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ### Concept / Mid-term
 
+- **P-007 Functional guardrails**: ratchets for what the app promises rather than how code is written. Route walks (public allowlist, anonymous redirect, every page renders, GET writes nothing, no cross-practice ids), a model registry (owned / shared / infrastructure), an `on_delete` retention table, one invoice transition table, a Decimal-only money scan, no naive `date.today()`, one email sender; eight PRs, two owner decisions → [docs/projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md](docs/projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md)
+
 - **P-006 Clinical documentation that stays up to date**: one clinical page (case sheet over sessions, billing in an Admin view), a lighter log form with context, a "for next time" scratchpad, dated and sourced case sheet lines (`ClinicalFact`), a one-line digest after each log, and a cheap review view; six PRs → [docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md](docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md)
 
 - **P-122 General Freelance Practice Type**: Phase 1 (free-form invoice items) done — Phase 2 (standard VAT + advance-payment report) deferred until the Kleinunternehmer election is actually dropped → [docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md](docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md)
