@@ -84,19 +84,13 @@ A Verzeichnis von Verarbeitungstätigkeiten as required under GDPR Art. 30 — t
 ![Inquiries](docs/screenshots/inquiries.png)
 
 ### Client detail
-While the working diagnosis is still open, the profile reminds you that invoices show "Probationary phase":
+The clinical mode puts the case sheet (the case formulation as dated lines, one row per topic; a changed line keeps its earlier wording) between the reminders and the session timeline. While the working diagnosis is still open, the page reminds you that invoices show "Probationary phase":
 
 ![Client detail](docs/screenshots/client-detail.png)
 
 Once the probationary phase looks complete, the reminder escalates:
 
 ![Client detail, escalated diagnosis reminder](docs/screenshots/client-detail-escalated.png)
-
-### Case sheet
-The case formulation as dated lines, one row per topic. Changing a line keeps the earlier wording ("2 earlier lines" under the working hypothesis), and cells with no line yet stay empty:
-
-![Case sheet, light theme](docs/screenshots/case-sheet.png)
-![Case sheet, dark theme](docs/screenshots/case-sheet-dark.png)
 
 ### Batch invoicing
 ![Batch invoicing](docs/screenshots/batch-invoicing.png)
