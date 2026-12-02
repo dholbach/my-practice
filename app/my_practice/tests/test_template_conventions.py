@@ -11,14 +11,24 @@ how a page reads.
   token only fails in a browser),
 - every full page sets a tab title,
 - every form with a textarea opts into the draft guard (M-PAT-06), unless listed,
-- ``|safe`` appears only where listed, with the reason.
+- ``|safe`` appears only where listed, with the reason,
+- every ``{% url %}``, ``reverse()``/``redirect()`` name, ``{% static %}`` path,
+  ``{% include %}``/``{% extends %}`` target and view ``template_name`` exists (a typo
+  only fails when a test happens to render that branch; a missing static file only
+  fails behind the production manifest),
+- a URL path written out in JavaScript still resolves to a route,
+- every ``<button>`` inside a form says its ``type``, so a click-handler button added
+  to a form later does not submit it.
 """
 
+import ast
 import re
 from pathlib import Path
 
 from django.conf import settings
 from django.test import SimpleTestCase
+from django.urls import Resolver404, get_resolver, resolve
+from django.urls.resolvers import URLPattern, URLResolver
 
 TEMPLATES_DIR = Path(settings.BASE_DIR) / "templates"
 
@@ -223,3 +233,159 @@ class SafeFilterAllowlistTests(SimpleTestCase):
             "|safe is allowed only where SAFE_FILTER_ALLOWED lists it. Escape the value "
             "or build the markup with format_html in Python; shrink the list, never grow it.",
         )
+
+
+TEMPLATE_URL_NAME = re.compile(r"""{%\s*url\s+['"]([^'"]+)['"]""")
+STATIC_PATH = re.compile(r"""{%\s*static\s+['"]([^'"]+)['"]""")
+TEMPLATE_REF = re.compile(r"""{%\s*(?:include|extends)\s+['"]([^'"]+)['"]""")
+STATIC_DIR = Path(settings.BASE_DIR) / "static"
+APP_DIR = Path(settings.BASE_DIR) / "my_practice"
+
+# Routes Django supplies that this project's own URLconf does not list by name.
+# ``admin:*`` names are read from the admin's own URLconf, so they need no entry.
+FRAMEWORK_URL_NAMES = {"set_language"}
+
+
+def _url_names(patterns=None, prefix=""):
+    """Every name the URLconf can reverse, namespaced as ``ns:name``."""
+    names = set()
+    for entry in get_resolver().url_patterns if patterns is None else patterns:
+        if isinstance(entry, URLResolver):
+            ns = f"{prefix}{entry.namespace}:" if entry.namespace else prefix
+            names |= _url_names(entry.url_patterns, ns)
+        elif isinstance(entry, URLPattern) and entry.name:
+            names.add(f"{prefix}{entry.name}")
+    return names
+
+
+def _non_test_python():
+    for path in sorted(APP_DIR.rglob("*.py")):
+        if "tests" not in path.relative_to(APP_DIR).parts and "migrations" not in path.parts:
+            yield path
+
+
+class TemplateReferencesResolveTests(SimpleTestCase):
+    """A name or path in a template that points nowhere fails only on the branch that
+    renders it (``{% url %}`` raises there), or only in production (a static file
+    missing from the manifest)."""
+
+    def test_url_names_in_templates_exist(self):
+        known = _url_names() | FRAMEWORK_URL_NAMES
+        missing = sorted(
+            f"{name}: {ref}"
+            for name, text in _templates()
+            for ref in set(TEMPLATE_URL_NAME.findall(text))
+            if ref not in known
+        )
+        self.assertEqual(missing, [], "These {% url %} names are not in the URLconf.")
+
+    def test_url_names_in_python_exist(self):
+        known = _url_names() | FRAMEWORK_URL_NAMES
+        missing = set()
+        for path in _non_test_python():
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Call) and node.args):
+                    continue
+                func = node.func
+                called = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
+                first = node.args[0]
+                if called not in {"reverse", "reverse_lazy", "redirect"}:
+                    continue
+                if not (isinstance(first, ast.Constant) and isinstance(first.value, str)):
+                    continue
+                # redirect() also takes a literal URL or a dotted view path.
+                if re.fullmatch(r"[\w:-]+", first.value) and first.value not in known:
+                    missing.add(f"{path.name}:{node.lineno}: {first.value}")
+        self.assertEqual(sorted(missing), [], "These reverse()/redirect() names do not exist.")
+
+    def test_static_files_exist(self):
+        missing = sorted(
+            f"{name}: {ref}"
+            for name, text in _templates()
+            for ref in set(STATIC_PATH.findall(text))
+            if not (STATIC_DIR / ref).exists()
+        )
+        self.assertEqual(missing, [], "These {% static %} files are not in app/static.")
+
+    def test_included_and_extended_templates_exist(self):
+        missing = sorted(
+            f"{name}: {ref}"
+            for name, text in _templates()
+            for ref in set(TEMPLATE_REF.findall(text))
+            if not (TEMPLATES_DIR / ref).exists()
+        )
+        self.assertEqual(missing, [], "These {% include %}/{% extends %} targets are missing.")
+
+    def test_template_names_in_python_exist(self):
+        missing = set()
+        for path in _non_test_python():
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if (
+                    isinstance(node, ast.Constant)
+                    and isinstance(node.value, str)
+                    and node.value.endswith(".html")
+                    and re.fullmatch(r"[\w/.-]+", node.value)
+                    and not (TEMPLATES_DIR / node.value).exists()
+                ):
+                    missing.add(f"{path.name}:{node.lineno}: {node.value}")
+        self.assertEqual(sorted(missing), [], "These .html template names do not exist.")
+
+
+JS_DIR = Path(settings.BASE_DIR) / "static" / "js"
+# A path literal such as '/invoices/new/' or `/clients/${id}/edit/` that is navigated to.
+JS_PATH_LITERAL = re.compile(r"""["'`](/[a-z](?:\${[^}]*}|[\w./-])*)""")
+JS_NAVIGATION = re.compile(r"location|fetch\(|\burl\s*:")
+
+
+class JavaScriptPathsResolveTests(SimpleTestCase):
+    """A path written out in JavaScript is not reversed from the URLconf, so renaming
+    a route breaks the script without any test failing. Better is a ``data-*`` URL
+    from ``{% url %}``; a literal must at least still match a route."""
+
+    def test_path_literals_in_scripts_match_a_route(self):
+        stale = []
+        for path in sorted(JS_DIR.glob("*.js")):
+            if path.name.endswith((".test.js", ".min.js")) or path.name == "chart.umd.min.js":
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if not JS_NAVIGATION.search(line):
+                    continue
+                for literal in JS_PATH_LITERAL.findall(line):
+                    url = re.sub(r"\${[^}]*}", "1", literal).split("?")[0]
+                    try:
+                        resolve(url)
+                    except Resolver404:
+                        stale.append(f"{path.name}:{number}: {literal}")
+        self.assertEqual(stale, [], "These script paths match no route in urls.py.")
+
+    def test_the_check_sees_a_path_and_fills_in_ids(self):
+        line = "window.location.href = `/clients/${match[1]}/edit/`;"
+        self.assertTrue(JS_NAVIGATION.search(line))
+        (literal,) = JS_PATH_LITERAL.findall(line)
+        self.assertEqual(re.sub(r"\${[^}]*}", "1", literal), "/clients/1/edit/")
+
+
+BUTTON = re.compile(r"<button\b[^>]*>", re.IGNORECASE)
+
+
+class ButtonsInFormsHaveATypeTests(SimpleTestCase):
+    """A ``<button>`` without ``type`` submits its form. One meant only for a click
+    handler (Alpine ``x-on:click``, ``data-*`` helpers) does so as soon as someone
+    wraps it in a form."""
+
+    def test_every_button_in_a_form_has_a_type(self):
+        offenders = []
+        for name, text in _templates():
+            for _attrs, body in FORM.findall(text):
+                offenders.extend(
+                    f"{name}: {' '.join(tag.split())[:70]}"
+                    for tag in BUTTON.findall(body)
+                    if not re.search(r"\btype\s*=", tag)
+                )
+        self.assertEqual(offenders, [], 'Add type="button" or type="submit".')
+
+    def test_the_check_sees_a_button_without_a_type(self):
+        text = '<form method="post"><button class="btn">Go</button></form>'
+        ((_attrs, body),) = FORM.findall(text)
+        self.assertFalse(re.search(r"\btype\s*=", BUTTON.findall(body)[0]))

@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-02 — More guardrails**: template references (`{% url %}`, `reverse()`, `{% static %}`, includes, `template_name`) and URL paths written out in JavaScript must resolve; a `<button>` in a form says its `type`; `test_numbered_patterns.py` enforces M-PAT-02 to M-PAT-05 (revenue lookups, `new Chart`, `<style>` blocks, `5/7` arithmetic).
 - **2026-12-02 — Template conventions**: `test_template_conventions.py` checks that every page sets its header the same way (icon, title, subtitle), that POST forms carry a CSRF token, that full pages set a tab title, and that long-text forms keep drafts; the client-note and supervision forms now do.
-- **2026-12-02 — Demo case sheets**: `seed_sample_data` gives two thirds of the demo clients a worked case sheet (two variants, earlier hypothesis wordings, some cells left empty) and the README's client-detail screenshots are retaken with the case sheet in place.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
