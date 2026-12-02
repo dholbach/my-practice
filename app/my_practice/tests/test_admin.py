@@ -19,7 +19,6 @@ from my_practice.admin import (
     ClientAliasAdmin,
     ClientInquiryAdmin,
     ClientNoteAdmin,
-    ClientProfileAdmin,
     ClientTagAdmin,
     CompanyExpenseAdmin,
     CompanyWithdrawalAdmin,
@@ -47,7 +46,6 @@ from my_practice.models import (
     ClientAlias,
     ClientInquiry,
     ClientNote,
-    ClientProfile,
     ClientTag,
     CompanyExpense,
     CompanyWithdrawal,
@@ -182,11 +180,6 @@ class RemainingAdminConfigTestCase(TestCase):
         admin_instance = ExpenseCategoryRuleAdmin(ExpenseCategoryRule, self.site)
         self.assertIn("match_key", admin_instance.list_display)
         self.assertIn("category", admin_instance.list_filter)
-
-    def test_client_profile_admin_registered(self):
-        admin_instance = ClientProfileAdmin(ClientProfile, self.site)
-        self.assertIn("client", admin_instance.list_display)
-        self.assertIn("arbeitsdiagnose_preview", admin_instance.list_display)
 
     def test_session_log_admin_registered(self):
         admin_instance = SessionLogAdmin(SessionLog, self.site)

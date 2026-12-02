@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-02 — Old client profile retired**: the intake notes, case notes and working diagnosis fields (`ClientProfile`) are gone after every client's case sheet was checked against them; the "Previous notes" block with them (#739, P-006).
 - **2026-12-01 — Restore test**: `./dev.py restore-test` restores a backup into a throwaway stack and checks keys, files and record counts (#114).
-- **2026-11-28 — Unreviewed auto-expense notice**: the tax year summary and quarter overview show how many auto-booked bank expenses of the year are still unreviewed (#570).
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

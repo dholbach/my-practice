@@ -1,8 +1,8 @@
 """
 The case sheet (P-006): a client's case formulation as dated, sourced lines.
 
-Replaces the two markdown blobs on ClientProfile (intake notes, case notes) and its
-working diagnosis field. A ``ClinicalFact`` is one line in one cell of the sheet; changing
+Replaced the two markdown blobs of the former ClientProfile model (intake notes, case notes)
+and its working diagnosis field; migration 0019 split them into lines and 0022 dropped the model. A ``ClinicalFact`` is one line in one cell of the sheet; changing
 a line supersedes it with a new one and closing it marks it resolved, so what was written
 before, and when, stays on record (the corrections-leave-the-original rule of § 630f BGB).
 

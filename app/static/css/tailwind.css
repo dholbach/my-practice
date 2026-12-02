@@ -633,7 +633,6 @@
   .cs-history { margin-top: 0.25rem; font-size: 0.8rem; }
   .cs-history > summary { color: var(--color-text-secondary); cursor: pointer; }
   .cs-old { padding: 0.25rem 0; color: var(--color-text-secondary); }
-  .cs-legacy > summary { cursor: pointer; font-weight: 600; }
   /* "Anything for the case sheet?" card shown after saving a log (P-006) */
   .digest-card { border-left: 3px solid var(--color-primary); }
   .digest-form { display: flex; flex-direction: column; gap: 0.4rem; max-width: 40rem; }

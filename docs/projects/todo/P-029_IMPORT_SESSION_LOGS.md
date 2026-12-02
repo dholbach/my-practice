@@ -24,8 +24,8 @@ python app/odt_to_json.py Behandlung.odt --pretty
 
 | ODT section | Target | Behaviour |
 | ----------- | ------ | --------- |
-| Anamnesis table | `ClientProfile.intake_notes` (Markdown) | Only if empty |
-| Topics / family dynamics / I-You / challenges / future work | `ClientProfile.case_notes` (Markdown) | Only if empty |
+| Anamnesis table | case sheet lines (`ClinicalFact`; `ClientProfile` was dropped in #739) | Only if the client has none |
+| Topics / family dynamics / I-You / challenges / future work | case sheet lines (`ClinicalFact`) | Only if the client has none |
 | Supervision questions (list) | `ClientNote` (note_type=supervision), one per item, date=today | Always created |
 | Session table (date, observations, …) | `Session` + `SessionLog` per row | `get_or_create` — skips if log already exists |
 
@@ -48,7 +48,7 @@ python app/odt_to_json.py Behandlung.odt --pretty
 
 ## Relevant files
 
-- `app/my_practice/models/clinical.py` — `Session`, `SessionLog`, `ClientProfile`
+- `app/my_practice/models/clinical.py` — `Session`, `SessionLog`
 
 ## Status
 

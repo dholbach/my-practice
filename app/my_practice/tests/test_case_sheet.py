@@ -1,15 +1,14 @@
-"""The case sheet (P-006 PR 4): lines, versions, views, the page, and the migration that fills it."""
+"""The case sheet (P-006 PR 4): lines, versions, views, the page, and the parser of migration 0019."""
 
 import importlib
 from datetime import date
 from decimal import Decimal
 
-from django.apps import apps
 from django.db import connection
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
-from ..models import Client, ClientProfile, ClinicalFact, Session, SessionLog
+from ..models import Client, ClinicalFact, Session, SessionLog
 from ..models.case_sheet import CASE_SHEET_ROWS, ROWS_BY_KIND, cell_keys
 from ..utils.case_sheet import (
     add_line,
@@ -400,17 +399,6 @@ class CaseSheetPageTests(ClinicalTestBase):
         self.assertNotIn("client-profile-form", html)
         self.assertNotIn('name="intake_notes"', html)
 
-    def test_previous_notes_show_read_only_only_when_there_are_some(self):
-        self.assertNotIn("cs-legacy", self._html())
-        ClientProfile.objects.create(client=self.client_obj, intake_notes="## Anliegen\nSchlaf")
-        html = self._html()
-        self.assertIn("cs-legacy", html)
-        self.assertNotIn("<textarea", html.split("cs-legacy")[1].split("</details>")[0])
-
-    def test_opening_the_page_does_not_create_a_profile(self):
-        self._html()
-        self.assertFalse(ClientProfile.objects.filter(client=self.client_obj).exists())
-
     def test_the_missing_diagnosis_callout_points_at_the_diagnosis_row(self):
         self.client_obj.needs_gebueh_invoice = True
         self.client_obj.save()
@@ -519,55 +507,3 @@ class LegacySplitTests(SimpleTestCase):
     def test_empty_input(self):
         self.assertEqual(self._split("", "", ""), [])
         self.assertEqual(self._split(None, None, None), [])
-
-
-@override_settings(FERNET_KEY=TEST_FERNET_KEY)
-class LegacySplitMigrationTests(ClinicalTestBase):
-    """The data step itself, run against the real models."""
-
-    def _profile(self, **fields):
-        return ClientProfile.objects.create(client=self.client_obj, **fields)
-
-    def _run(self):
-        migration.split_profiles(apps, None)
-
-    def test_a_profile_is_split_into_lines_dated_with_its_last_save(self):
-        profile = self._profile(
-            intake_notes="## Anliegen\nSchlaf",
-            case_notes="## Themen\n- Kontrolle",
-            arbeitsdiagnose="F43.2",
-        )
-        self._run()
-        facts = list(ClinicalFact.objects.filter(client=self.client_obj).order_by("pk"))
-        self.assertEqual(
-            [(f.kind, f.sub, f.content) for f in facts],
-            [("diagnosis", "", "F43.2"), ("concern", "", "Schlaf"), ("themes", "", "Kontrolle")],
-        )
-        self.assertTrue(
-            all(f.noted_on == profile.updated_at.date() and f.status == "active" for f in facts)
-        )
-
-    def test_the_old_fields_are_left_untouched(self):
-        self._profile(intake_notes="## Anliegen\nSchlaf", arbeitsdiagnose="F43.2")
-        self._run()
-        profile = ClientProfile.objects.get()
-        self.assertEqual(
-            (profile.intake_notes, profile.arbeitsdiagnose), ("## Anliegen\nSchlaf", "F43.2")
-        )
-
-    def test_running_it_twice_does_not_duplicate_lines(self):
-        self._profile(intake_notes="## Anliegen\nSchlaf")
-        self._run()
-        self._run()
-        self.assertEqual(ClinicalFact.objects.count(), 1)
-
-    def test_a_client_who_already_has_lines_is_skipped(self):
-        add_line(self.client_obj, "resources", "", "Hund")
-        self._profile(intake_notes="## Anliegen\nSchlaf")
-        self._run()
-        self.assertEqual(ClinicalFact.objects.count(), 1)
-
-    def test_an_empty_profile_makes_no_lines(self):
-        self._profile()
-        self._run()
-        self.assertFalse(ClinicalFact.objects.exists())

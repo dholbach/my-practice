@@ -24,7 +24,6 @@ from .client_alias import ClientAliasAdmin
 # Clinical admin
 from .clinical import (
     ClientNoteAdmin,
-    ClientProfileAdmin,
     SessionLogAdmin,
     SupervisionItemAdmin,
 )
@@ -78,7 +77,6 @@ __all__ = [
     "ClientDocumentInline",
     "ClientInquiryAdmin",
     "ClientNoteAdmin",
-    "ClientProfileAdmin",
     "ClientTagAdmin",
     "CompanyExpenseAdmin",
     "CompanyWithdrawalAdmin",

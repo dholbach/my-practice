@@ -130,8 +130,10 @@ As built (migrations 0018 and 0019):
   heading, the old "Verlauf" section) goes to "Weitere Notizen" with its heading. The `arbeitsdiagnose` field
   becomes the diagnosis line and wins over the intake section's text, which is kept as a note when it differs.
   A client who already has lines is skipped, so running it again duplicates nothing.
-- The old fields stay in the database and show read-only under "Previous notes" until you have checked the
-  split on real data. Retiring them (fields, the section in the page) is a follow-up once that is confirmed.
+- The old fields stayed in the database and showed read-only under "Previous notes" until the split was
+  checked on real data (24 clients with text, every one compared line by line and confirmed, 2026-12-02).
+  Migration 0022 then dropped `ClientProfile`, its admin and that section (#739). It cannot be undone; a
+  backup is the way back.
 - The working diagnosis (invoices, the header, the stat card, the missing-diagnosis callout) is the diagnosis
   row's current line. The log form's side panel and "For next time" read the sheet as well.
 - Row and cell labels are authored German vocabulary (the same i18n exemption as the old template). Other
