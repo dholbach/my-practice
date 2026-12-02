@@ -1,6 +1,5 @@
 """Forms for client inquiry / lead tracking."""
 
-from datetime import date
 from typing import Any
 
 from django import forms
@@ -20,7 +19,7 @@ from .models import (
 class InquiryForm(StyledFormMixin, forms.ModelForm):
     """Form for creating and editing a ClientInquiry."""
 
-    inquiry_date = DateFormField(label=_("Date received"), initial=date.today)
+    inquiry_date = DateFormField(label=_("Date received"), initial=timezone.localdate)
 
     # Milestone dates — all optional; auto-filled when status reaches the corresponding stage
     contacted_date = DateFormField(label=_("Responded on"), required=False)

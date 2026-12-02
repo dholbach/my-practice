@@ -113,7 +113,7 @@ class SendInvoiceEmailViewTest(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_email_quick_mode(self, mock_email):
         """Test quick send without customization"""
         # Mock email sending
@@ -133,7 +133,7 @@ class SendInvoiceEmailViewTest(TestCase):
         self.assertTrue(mock_email.called)
         mock_instance.send.assert_called_once()
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_email_custom_mode(self, mock_email):
         """Test sending with custom content"""
         mock_instance = MagicMock()
@@ -175,7 +175,7 @@ class SendInvoiceEmailViewTest(TestCase):
         self.assertIn("form", response.context)
         self.assertTrue(response.context["form"].errors)
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_email_updates_invoice_date_to_today(self, mock_email):
         """Test that invoice date is updated to today when sending email"""
         # Set invoice date to yesterday
@@ -222,7 +222,7 @@ class SendInvoiceEmailViewTest(TestCase):
         self.assertRedirects(response, reverse("invoice_detail", kwargs={"pk": self.invoice.pk}))
         self.assertFalse(any("boom" in str(m) for m in response.context["messages"]))
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_exception_shows_error(self, mock_email):
         mock_instance = MagicMock()
         mock_email.return_value = mock_instance
@@ -238,7 +238,7 @@ class SendInvoiceEmailViewTest(TestCase):
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.status, "draft")
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_result_not_one_shows_error_and_keeps_draft(self, mock_email):
         mock_instance = MagicMock()
         mock_email.return_value = mock_instance
@@ -252,7 +252,7 @@ class SendInvoiceEmailViewTest(TestCase):
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.status, "draft")
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_email_keeps_current_date_if_today(self, mock_email):
         """Test that invoice date is not modified if already today"""
         # Invoice date is already today (from setUp)
@@ -320,7 +320,7 @@ class SendIntakeFormEmailViewTest(TestCase):
         )
         self.assertRedirects(response, reverse("client_detail", kwargs={"pk": self.test_client.pk}))
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_attaches_pdf_and_sets_intake_sent_date(self, mock_email):
         """POST sends the email with the fillable PDF attached and marks the step done."""
         mock_instance = MagicMock()
@@ -509,7 +509,7 @@ class SendPaymentReminderViewTest(TestCase):
         body = response.context["form"].initial["body"]
         self.assertNotIn("Testbank", body)
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_post_sends_reminder(self, mock_email):
         mock_instance = MagicMock()
         mock_email.return_value = mock_instance
@@ -592,7 +592,7 @@ class SendCancellationEmailViewTest(TestCase):
         form = response.context["form"]
         self.assertIn("Hallo Herr Else,", form.initial["body"])
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_post_sends_cancellation(self, mock_email):
         mock_instance = MagicMock()
         mock_email.return_value = mock_instance
@@ -626,7 +626,7 @@ class SendCancellationEmailViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["form"].errors)
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_result_not_one_shows_error(self, mock_email):
         """Shared _dispatch_email(): a non-1 send result shows an error, still redirects."""
         mock_instance = MagicMock()
@@ -647,7 +647,7 @@ class SendCancellationEmailViewTest(TestCase):
         messages_list = list(response.context["messages"])
         self.assertTrue(any(m.tags == "error" for m in messages_list))
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_exception_shows_error(self, mock_email):
         """Shared _dispatch_email(): an exception during send() is caught and shown."""
         mock_instance = MagicMock()
@@ -718,7 +718,7 @@ class SendQuestionnaireEmailViewTest(TestCase):
         self.assertEqual(response.context["docx_name"], "Anamnesebogen.docx")
         self.assertEqual(response.context["form"].initial["recipient"], "quest@example.com")
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_post_attaches_docx_and_sets_questionnaire_sent_date(self, mock_email):
         mock_instance = MagicMock()
         mock_email.return_value = mock_instance
@@ -772,7 +772,7 @@ class SendContractEmailViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["filename"], "Behandlungsvertrag_TC.pdf")
 
-    @patch("my_practice.views.email_views.EmailMessage")
+    @patch("my_practice.utils.email_utils.EmailMessage")
     def test_post_attaches_pdf_and_sends(self, mock_email):
         mock_instance = MagicMock()
         mock_email.return_value = mock_instance
