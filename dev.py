@@ -16,6 +16,7 @@ import time
 CONTAINER_NAME = "my-practice-django"
 # Commands run here, not in the web container: only this one can write to ./app.
 TOOLS_CONTAINER = "my-practice-tools"
+DB_CONTAINER = "my-practice-db"
 COMPOSE = ["docker", "compose"]
 
 # Python that lives outside ./app and so is invisible to the container's
@@ -48,6 +49,19 @@ def _root_ruff_target_version():
     except OSError:
         pass
     return None
+
+
+def run_psql(psql_args, interactive=False):
+    """Run psql in the database container, as the user and database it was created with.
+
+    The tools container has no database and no PG* variables, so psql there has nothing to
+    connect to. The shell wrapper reads the credentials from the container's own environment.
+    """
+    flags = ["-it"] if interactive else []
+    script = 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"'
+    return subprocess.run(
+        ["docker", "exec", *flags, DB_CONTAINER, "sh", "-c", script, "psql", *psql_args]
+    )
 
 
 def run_docker_command(args, interactive=False, **run_kwargs):
@@ -1258,13 +1272,13 @@ def cmd_sql(args):
         with open(query, "r") as f:
             query = f.read()
 
-    return run_docker_command(["psql", "-U", "my_practice", "-d", "my_practice", "-c", query])
+    return run_psql(["-c", query])
 
 
 def cmd_psql(args):
     """Open interactive PostgreSQL shell"""
     print("Opening PostgreSQL shell...")
-    return run_docker_command(["psql", "-U", "my_practice", "-d", "my_practice"], interactive=True)
+    return run_psql([], interactive=True)
 
 
 def cmd_backup(args):
