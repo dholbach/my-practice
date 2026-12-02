@@ -15,7 +15,7 @@ The following fields are encrypted at rest in the database:
 
 | Model | Encrypted fields |
 |---|---|
-| `ClientProfile` | `intake_notes`, `case_notes`, `arbeitsdiagnose` |
+| `ClinicalFact` | `content` (the case sheet lines) |
 | `SessionLog` | `summary`, `content`, `interventions`, `therapist_reflection`, `next_session_ideas` |
 | `SupervisionItem` | `content`, `resolution_notes` |
 | `ClientNote` | `content` |

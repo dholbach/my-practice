@@ -3,7 +3,6 @@ Tests for P-009 clinical documentation models and views.
 
 Covers:
   - Session model creation and constraints
-  - ClientProfile get_or_create + Fernet field round-trip
   - SessionLog creation with mood_tags
   - SupervisionItem create + status toggle
   - clinical_views: session_log_create / session_log_edit, client notes, client_triage_summary
@@ -20,7 +19,6 @@ from django.urls import reverse
 from ..models import (
     Client,
     ClientNote,
-    ClientProfile,
     Session,
     SessionLog,
     SupervisionItem,
@@ -101,43 +99,6 @@ class SessionModelTests(ClinicalTestBase):
         self.assertTrue(created1)
         self.assertFalse(created2)
         self.assertEqual(s1.pk, s2.pk)
-
-
-@override_settings(FERNET_KEY=TEST_FERNET_KEY)
-class ClientProfileTests(ClinicalTestBase):
-    """Tests for ClientProfile with Fernet-encrypted fields."""
-
-    def test_profile_created_on_get_or_create(self):
-        """ClientProfile can be created via get_or_create."""
-        profile, created = ClientProfile.objects.get_or_create(client=self.client_obj)
-        self.assertTrue(created)
-        self.assertEqual(profile.client, self.client_obj)
-
-    def test_encrypted_field_roundtrip(self):
-        """Arbeitsdiagnose is encrypted at rest and decrypted on access."""
-        profile = ClientProfile.objects.create(
-            client=self.client_obj,
-            arbeitsdiagnose="Depressive Episode (F32.1)",
-            intake_notes="Erstgespräch verlief gut.",
-        )
-        # Reload from DB — should decrypt transparently
-        fresh = ClientProfile.objects.get(pk=profile.pk)
-        self.assertEqual(fresh.arbeitsdiagnose, "Depressive Episode (F32.1)")
-        self.assertEqual(fresh.intake_notes, "Erstgespräch verlief gut.")
-
-    def test_blank_encrypted_field_stays_blank(self):
-        """Empty string encrypted fields remain empty after round-trip."""
-        profile = ClientProfile.objects.create(client=self.client_obj, case_notes="")
-        fresh = ClientProfile.objects.get(pk=profile.pk)
-        self.assertEqual(fresh.case_notes, "")
-
-    def test_one_profile_per_client(self):
-        """Creating two profiles for the same client raises IntegrityError."""
-        from django.db import IntegrityError
-
-        ClientProfile.objects.create(client=self.client_obj)
-        with self.assertRaises(IntegrityError):
-            ClientProfile.objects.create(client=self.client_obj)
 
 
 @override_settings(FERNET_KEY=TEST_FERNET_KEY)

@@ -6,7 +6,6 @@ Session metadata (mood_tags, session_type) is stored unencrypted to enable
 triage signals without requiring the Fernet key.
 
 Models:
-  ClientProfile  — per-client intake notes + running case notes + diagnosis
   SessionLog     — per-session reflection entry
   SupervisionItem — supervision agenda items, cross-client queue
   ClientNote     — dated freeform note per client
@@ -66,50 +65,6 @@ class MoodTag(models.TextChoices):
 
 
 # ─── Models ───────────────────────────────────────────────────────────────────
-
-
-class ClientProfile(TimestampedModel):
-    """
-    Per-client intake record and running case notes.
-
-    Created automatically on first access to the client documentation page.
-    All content fields are Fernet-encrypted — only accessible through application code.
-    """
-
-    client = models.OneToOneField(
-        Client,
-        on_delete=models.CASCADE,
-        related_name="profile",
-        verbose_name=_("Client"),
-    )
-
-    # Zone 1: intake assessment (rarely updated after intake)
-    intake_notes = EncryptedTextField(
-        blank=True,
-        verbose_name=_("Intake & anamnesis"),
-        help_text=_("Initial session + clinical assessment (encrypted)"),
-    )
-
-    # Zone 2: evolving case formulation
-    case_notes = EncryptedTextField(
-        blank=True,
-        verbose_name=_("Case notes"),
-        help_text=_("Themes, dynamics, challenges, future work (encrypted)"),
-    )
-
-    # Quick-reference diagnosis label — visible on client page overview
-    arbeitsdiagnose = EncryptedCharField(
-        blank=True,
-        verbose_name=_("Working diagnosis"),
-        help_text=_("Clinical working diagnosis (encrypted)"),
-    )
-
-    class Meta:
-        verbose_name = _("Client profile")
-        verbose_name_plural = _("Client profiles")
-
-    def __str__(self) -> str:
-        return f"{_('Profile')}: {self.client.client_code}"
 
 
 class SessionLog(TimestampedModel):

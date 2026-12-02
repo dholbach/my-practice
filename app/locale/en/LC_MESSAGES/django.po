@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 08:26+0100\n"
+"POT-Creation-Date: 2026-12-02 16:41+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -14,15 +14,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: my_practice/admin/__init__.py:105
+#: my_practice/admin/__init__.py:103
 msgid "Therapy Practice Management"
 msgstr ""
 
-#: my_practice/admin/__init__.py:106
+#: my_practice/admin/__init__.py:104
 msgid "Payments Admin"
 msgstr ""
 
-#: my_practice/admin/__init__.py:107
+#: my_practice/admin/__init__.py:105
 msgid "Welcome to Therapy Practice Management"
 msgstr ""
 
@@ -41,7 +41,7 @@ msgstr ""
 #: my_practice/admin/bank_statement.py:76 my_practice/admin/client.py:110
 #: my_practice/admin/timeoff.py:43 my_practice/admin/todo.py:49
 #: my_practice/models/calendar.py:141 my_practice/models/case_sheet.py:156
-#: my_practice/models/clinical.py:233 my_practice/models/inquiry.py:130
+#: my_practice/models/clinical.py:188 my_practice/models/inquiry.py:130
 #: my_practice/models/invoice.py:134
 #: templates/includes/calendar_preflight_widget.html:28
 #: templates/my_practice/analytics_tab_clients.html:62
@@ -104,12 +104,11 @@ msgid "Invoice"
 msgstr ""
 
 #: my_practice/admin/calendar.py:28 my_practice/admin/client_alias.py:37
-#: my_practice/admin/clinical.py:23 my_practice/admin/clinical.py:110
-#: my_practice/models/calendar.py:127 my_practice/models/case_sheet.py:127
-#: my_practice/models/case_sheet.py:192 my_practice/models/client.py:175
-#: my_practice/models/client.py:247 my_practice/models/client_alias.py:32
-#: my_practice/models/clinical.py:83 my_practice/models/clinical.py:221
-#: my_practice/models/clinical.py:278 my_practice/models/clinical.py:316
+#: my_practice/admin/clinical.py:79 my_practice/models/calendar.py:127
+#: my_practice/models/case_sheet.py:127 my_practice/models/case_sheet.py:192
+#: my_practice/models/client.py:175 my_practice/models/client.py:247
+#: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
+#: my_practice/models/clinical.py:233 my_practice/models/clinical.py:271
 #: my_practice/models/invoice.py:121 my_practice/models/session.py:22
 #: templates/my_practice/billing_open_overview.html:59
 #: templates/my_practice/calendar_import.html:97
@@ -184,10 +183,9 @@ msgstr ""
 msgid "Additional"
 msgstr ""
 
-#: my_practice/admin/client.py:105 my_practice/admin/clinical.py:29
-#: my_practice/admin/clinical.py:61 my_practice/admin/clinical.py:87
-#: my_practice/admin/clinical.py:114 my_practice/admin/invoice.py:210
-#: my_practice/admin/tag.py:35
+#: my_practice/admin/client.py:105 my_practice/admin/clinical.py:30
+#: my_practice/admin/clinical.py:56 my_practice/admin/clinical.py:83
+#: my_practice/admin/invoice.py:210 my_practice/admin/tag.py:35
 msgid "Timestamps"
 msgstr ""
 
@@ -215,7 +213,7 @@ msgstr "Inactive"
 msgid "Format"
 msgstr ""
 
-#: my_practice/admin/client.py:121 my_practice/models/clinical.py:58
+#: my_practice/admin/client.py:121 my_practice/models/clinical.py:57
 msgid "Online"
 msgstr ""
 
@@ -223,7 +221,7 @@ msgstr ""
 msgid "On-site"
 msgstr ""
 
-#: my_practice/admin/client.py:127 my_practice/admin/clinical.py:66
+#: my_practice/admin/client.py:127 my_practice/admin/clinical.py:35
 #: my_practice/models/client.py:166 templates/includes/command_palette.html:71
 #: templates/my_practice/client_detail_tab_overview.html:60
 #: templates/my_practice/client_list_cards.html:24
@@ -253,41 +251,33 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
-#: my_practice/admin/clinical.py:25
-msgid "Clinical Fields (Fernet-encrypted)"
-msgstr ""
-
-#: my_practice/admin/clinical.py:34
-msgid "Working Diagnosis"
-msgstr ""
-
-#: my_practice/admin/clinical.py:54 my_practice/admin/invoice.py:281
-#: my_practice/models/calendar.py:149 my_practice/models/clinical.py:135
+#: my_practice/admin/clinical.py:23 my_practice/admin/invoice.py:281
+#: my_practice/models/calendar.py:149 my_practice/models/clinical.py:90
 #: my_practice/models/gebueh.py:89 my_practice/models/invoice.py:428
 #: my_practice/models/session.py:63
 msgid "Session"
 msgstr ""
 
-#: my_practice/admin/clinical.py:55
+#: my_practice/admin/clinical.py:24
 msgid "Metadata (unencrypted)"
 msgstr ""
 
-#: my_practice/admin/clinical.py:57 my_practice/admin/clinical.py:85
-#: my_practice/admin/clinical.py:112
+#: my_practice/admin/clinical.py:26 my_practice/admin/clinical.py:54
+#: my_practice/admin/clinical.py:81
 msgid "Content (Fernet-encrypted)"
 msgstr ""
 
-#: my_practice/admin/clinical.py:84
+#: my_practice/admin/clinical.py:53
 msgid "Client & Status"
 msgstr ""
 
-#: my_practice/admin/clinical.py:92 my_practice/admin/clinical.py:119
-#: my_practice/models/case_sheet.py:135 my_practice/models/clinical.py:225
-#: my_practice/models/clinical.py:287
+#: my_practice/admin/clinical.py:61 my_practice/admin/clinical.py:88
+#: my_practice/models/case_sheet.py:135 my_practice/models/clinical.py:180
+#: my_practice/models/clinical.py:242
 msgid "Content"
 msgstr ""
 
-#: my_practice/admin/clinical.py:111
+#: my_practice/admin/clinical.py:80
 msgid "Metadata"
 msgstr ""
 
@@ -756,7 +746,7 @@ msgid "Fee 90 min (€)"
 msgstr ""
 
 #: my_practice/forms.py:153 my_practice/forms.py:177
-#: my_practice/models/calendar.py:118 my_practice/models/clinical.py:282
+#: my_practice/models/calendar.py:118 my_practice/models/clinical.py:237
 #: my_practice/models/financial.py:56 my_practice/models/financial.py:144
 #: templates/my_practice/bank_import.html:84
 #: templates/my_practice/bank_review.html:187
@@ -1568,243 +1558,205 @@ msgstr ""
 msgid "Client aliases"
 msgstr ""
 
-#: my_practice/models/clinical.py:45
+#: my_practice/models/clinical.py:44
 msgid "Heavy"
 msgstr ""
 
-#: my_practice/models/clinical.py:46 my_practice/models/todo.py:96
+#: my_practice/models/clinical.py:45 my_practice/models/todo.py:96
 msgid "Medium"
 msgstr ""
 
-#: my_practice/models/clinical.py:47
+#: my_practice/models/clinical.py:46
 msgid "Light"
 msgstr ""
 
-#: my_practice/models/clinical.py:50
+#: my_practice/models/clinical.py:49
 msgid "High activation"
 msgstr ""
 
-#: my_practice/models/clinical.py:51
+#: my_practice/models/clinical.py:50
 msgid "Good resources"
 msgstr ""
 
-#: my_practice/models/clinical.py:52
+#: my_practice/models/clinical.py:51
 msgid "Crisis"
 msgstr ""
 
-#: my_practice/models/clinical.py:53
+#: my_practice/models/clinical.py:52
 msgid "Low affect"
 msgstr ""
 
-#: my_practice/models/clinical.py:54
+#: my_practice/models/clinical.py:53
 msgid "Dissociation"
 msgstr ""
 
-#: my_practice/models/clinical.py:55
+#: my_practice/models/clinical.py:54
 msgid "Uncertain"
 msgstr ""
 
-#: my_practice/models/clinical.py:61
+#: my_practice/models/clinical.py:60
 msgid "Progress"
 msgstr ""
 
-#: my_practice/models/clinical.py:62
+#: my_practice/models/clinical.py:61
 msgid "Update / chitchat"
 msgstr ""
 
-#: my_practice/models/clinical.py:63
+#: my_practice/models/clinical.py:62
 msgid "Setback"
 msgstr ""
 
-#: my_practice/models/clinical.py:64
+#: my_practice/models/clinical.py:63
 msgid "Breakthrough"
 msgstr ""
 
-#: my_practice/models/clinical.py:65
+#: my_practice/models/clinical.py:64
 msgid "Directionless"
 msgstr ""
 
-#: my_practice/models/clinical.py:89
-msgid "Intake & anamnesis"
-msgstr ""
-
-#: my_practice/models/clinical.py:90
-msgid "Initial session + clinical assessment (encrypted)"
-msgstr ""
-
-#: my_practice/models/clinical.py:96 templates/includes/case_sheet.html:32
-#: templates/includes/for_next_time.html:50
-msgid "Case notes"
-msgstr "Case notes"
-
-#: my_practice/models/clinical.py:97
-msgid "Themes, dynamics, challenges, future work (encrypted)"
-msgstr ""
-
-#: my_practice/models/clinical.py:103 templates/includes/case_sheet.html:36
-#: templates/my_practice/client_detail_tab_overview.html:7
-msgid "Working diagnosis"
-msgstr "Working diagnosis"
-
-#: my_practice/models/clinical.py:104
-msgid "Clinical working diagnosis (encrypted)"
-msgstr ""
-
-#: my_practice/models/clinical.py:108
-msgid "Client profile"
-msgstr ""
-
-#: my_practice/models/clinical.py:109
-msgid "Client profiles"
-msgstr ""
-
-#: my_practice/models/clinical.py:112
-msgid "Profile"
-msgstr "Profile"
-
-#: my_practice/models/clinical.py:125
+#: my_practice/models/clinical.py:80
 msgid "Initial session"
 msgstr ""
 
-#: my_practice/models/clinical.py:126
+#: my_practice/models/clinical.py:81
 msgid "Standard"
 msgstr ""
 
-#: my_practice/models/clinical.py:127
+#: my_practice/models/clinical.py:82
 msgid "Crisis intervention"
 msgstr ""
 
-#: my_practice/models/clinical.py:128
+#: my_practice/models/clinical.py:83
 msgid "Closing phase"
 msgstr ""
 
-#: my_practice/models/clinical.py:129
+#: my_practice/models/clinical.py:84
 msgid "No-show / cancellation"
 msgstr ""
 
-#: my_practice/models/clinical.py:142
+#: my_practice/models/clinical.py:97
 #: templates/my_practice/session_log_form.html:45
 msgid "Session type"
 msgstr ""
 
-#: my_practice/models/clinical.py:148
+#: my_practice/models/clinical.py:103
 #: templates/my_practice/session_log_form.html:58
 msgid "Mood tags"
 msgstr ""
 
-#: my_practice/models/clinical.py:149
+#: my_practice/models/clinical.py:104
 msgid "Selection from predefined signals (unencrypted, for triage)"
 msgstr ""
 
-#: my_practice/models/clinical.py:160
+#: my_practice/models/clinical.py:115
 msgid "Short summary"
 msgstr ""
 
-#: my_practice/models/clinical.py:161
+#: my_practice/models/clinical.py:116
 msgid "One-liner for the overview (encrypted, max. 120 characters)"
 msgstr ""
 
-#: my_practice/models/clinical.py:166
+#: my_practice/models/clinical.py:121
 #: templates/my_practice/client_detail_tab_protocol.html:115
 #: templates/my_practice/session_log_form.html:79
 msgid "Session note"
 msgstr ""
 
-#: my_practice/models/clinical.py:168
+#: my_practice/models/clinical.py:123
 msgid "Pre-filled: feeling afterward / perception / session / what helped (encrypted)"
 msgstr ""
 
-#: my_practice/models/clinical.py:174
+#: my_practice/models/clinical.py:129
 #: templates/my_practice/session_log_form.html:113
 msgid "Interventions"
 msgstr ""
 
-#: my_practice/models/clinical.py:175
+#: my_practice/models/clinical.py:130
 msgid "Techniques and interventions applied (encrypted)"
 msgstr ""
 
-#: my_practice/models/clinical.py:180 templates/my_practice/case_review.html:34
+#: my_practice/models/clinical.py:135 templates/my_practice/case_review.html:34
 #: templates/my_practice/client_detail_tab_protocol.html:119
 #: templates/my_practice/session_log_form.html:98
 msgid "Own reflection"
 msgstr "Own reflection"
 
-#: my_practice/models/clinical.py:181
+#: my_practice/models/clinical.py:136
 msgid "How I felt about it — countertransference (encrypted, separate)"
 msgstr ""
 
-#: my_practice/models/clinical.py:186 templates/my_practice/case_review.html:29
+#: my_practice/models/clinical.py:141 templates/my_practice/case_review.html:29
 #: templates/my_practice/client_detail_tab_protocol.html:125
 #: templates/my_practice/session_log_form.html:119
 msgid "Ideas for next session"
 msgstr ""
 
-#: my_practice/models/clinical.py:187
+#: my_practice/models/clinical.py:142
 msgid "Themes, interventions, homework for the next session (encrypted)"
 msgstr ""
 
-#: my_practice/models/clinical.py:191
+#: my_practice/models/clinical.py:146
 #: templates/my_practice/session_log_form.html:5
 #: templates/my_practice/session_log_form.html:6
 msgid "Session log"
 msgstr ""
 
-#: my_practice/models/clinical.py:192
+#: my_practice/models/clinical.py:147
 msgid "Session logs"
 msgstr ""
 
-#: my_practice/models/clinical.py:214
+#: my_practice/models/clinical.py:169
 #: templates/includes/command_palette.html:99
 #: templates/my_practice/bank_import.html:129
 msgid "Open"
 msgstr ""
 
-#: my_practice/models/clinical.py:215
+#: my_practice/models/clinical.py:170
 msgid "Discussed"
 msgstr ""
 
-#: my_practice/models/clinical.py:226
+#: my_practice/models/clinical.py:181
 msgid "Supervision question or topic (encrypted)"
 msgstr ""
 
-#: my_practice/models/clinical.py:240
+#: my_practice/models/clinical.py:195
 msgid "Resolution notes"
 msgstr ""
 
-#: my_practice/models/clinical.py:241
+#: my_practice/models/clinical.py:196
 msgid "Feedback or outcome once discussed (optional, encrypted)"
 msgstr ""
 
-#: my_practice/models/clinical.py:247
+#: my_practice/models/clinical.py:202
 #: templates/my_practice/client_detail_tab_protocol.html:226
 msgid "Discussed on"
 msgstr ""
 
-#: my_practice/models/clinical.py:251
+#: my_practice/models/clinical.py:206
 msgid "Supervision topic"
 msgstr ""
 
-#: my_practice/models/clinical.py:252
+#: my_practice/models/clinical.py:207
 msgid "Supervision topics"
 msgstr ""
 
-#: my_practice/models/clinical.py:283
+#: my_practice/models/clinical.py:238
 msgid "Date of the entry (e.g. call, note)"
 msgstr ""
 
-#: my_practice/models/clinical.py:288
+#: my_practice/models/clinical.py:243
 msgid "Note content (encrypted, markdown supported)"
 msgstr ""
 
-#: my_practice/models/clinical.py:292
+#: my_practice/models/clinical.py:247
 msgid "Client note"
 msgstr ""
 
-#: my_practice/models/clinical.py:293
+#: my_practice/models/clinical.py:248
 msgid "Client notes"
 msgstr ""
 
-#: my_practice/models/clinical.py:300 my_practice/models/gebueh.py:44
+#: my_practice/models/clinical.py:255 my_practice/models/gebueh.py:44
 #: templates/includes/calendar_preflight_widget.html:29
 #: templates/my_practice/calendar_approval_queue.html:23
 #: templates/my_practice/inquiry_form.html:122
@@ -1812,28 +1764,28 @@ msgstr ""
 msgid "Note"
 msgstr ""
 
-#: my_practice/models/clinical.py:321 my_practice/models/clinical.py:352
+#: my_practice/models/clinical.py:276 my_practice/models/clinical.py:307
 #: templates/includes/command_palette.html:97
 msgid "Reminder"
 msgstr ""
 
-#: my_practice/models/clinical.py:322
+#: my_practice/models/clinical.py:277
 msgid "Short reminder for next time (encrypted, max. 300 characters)"
 msgstr ""
 
-#: my_practice/models/clinical.py:329
+#: my_practice/models/clinical.py:284
 msgid "Covered on"
 msgstr ""
 
-#: my_practice/models/clinical.py:340
+#: my_practice/models/clinical.py:295
 msgid "Covered in session"
 msgstr ""
 
-#: my_practice/models/clinical.py:344
+#: my_practice/models/clinical.py:299
 msgid "Reminder for next time"
 msgstr ""
 
-#: my_practice/models/clinical.py:345
+#: my_practice/models/clinical.py:300
 msgid "Reminders for next time"
 msgstr ""
 
@@ -3505,7 +3457,7 @@ msgstr ""
 msgid "Update emergency access plan (P-010) if needed"
 msgstr ""
 
-#: my_practice/utils/client_detail_builder.py:180
+#: my_practice/utils/client_detail_builder.py:179
 #, python-format
 msgid "since %(start)s"
 msgstr ""
@@ -4864,18 +4816,6 @@ msgstr ""
 msgid "Lines are dated. Changing one keeps the earlier wording."
 msgstr ""
 
-#: templates/includes/case_sheet.html:25
-msgid "Previous notes (read-only)"
-msgstr ""
-
-#: templates/includes/case_sheet.html:26
-msgid "The text these notes held was split into the case sheet above. This copy stays until you have checked that nothing is missing."
-msgstr ""
-
-#: templates/includes/case_sheet.html:28
-msgid "Intake & Anamnesis"
-msgstr "Intake & Anamnesis"
-
 #: templates/includes/case_sheet_cell.html:3
 #: templates/includes/focus_queue_row.html:55
 #: templates/my_practice/client_detail_tab_protocol.html:134
@@ -5275,6 +5215,10 @@ msgstr ""
 #: templates/includes/for_next_time.html:44
 msgid "Ideas"
 msgstr ""
+
+#: templates/includes/for_next_time.html:50
+msgid "Case notes"
+msgstr "Case notes"
 
 #: templates/includes/for_next_time.html:57
 msgid "New reminder"
@@ -7072,6 +7016,10 @@ msgstr ""
 #: templates/my_practice/client_detail_tab_billing.html:231
 msgid "Source inquiry"
 msgstr ""
+
+#: templates/my_practice/client_detail_tab_overview.html:7
+msgid "Working diagnosis"
+msgstr "Working diagnosis"
 
 #: templates/my_practice/client_detail_tab_overview.html:11
 #: templates/my_practice/client_list_cards.html:107
@@ -9745,6 +9693,12 @@ msgstr ""
 #: templates/registration/two_factor_settings.html:86
 msgid "Turn on two-factor sign-in"
 msgstr ""
+
+#~ msgid "Profile"
+#~ msgstr "Profile"
+
+#~ msgid "Intake & Anamnesis"
+#~ msgstr "Intake & Anamnesis"
 
 #~ msgid "Clinical initial assessment…"
 #~ msgstr "Clinical initial assessment…"

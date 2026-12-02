@@ -31,13 +31,13 @@ income and expense tracking for tax purposes.
 | Session data | Date, duration, service type, fee | Art. 9(2)(h) GDPR |
 | Financial data | Invoice numbers, amounts, payment date | Art. 6(1)(c) GDPR (§ 147 AO) |
 | Client code | Anonymised reference code (e.g. AB-1) | — |
-| Clinical notes | `ClientProfile.intake_notes`, `case_notes`, diagnosis field | Art. 9(2)(h) GDPR |
+| Clinical notes | `ClinicalFact.content` (case sheet lines, including the diagnosis) | Art. 9(2)(h) GDPR |
 | Session reflections | `SessionLog.content`, `therapist_reflection` | Art. 9(2)(h) GDPR |
 | Session metadata | `SessionLog.session_type` (unencrypted) | Art. 9(2)(h) GDPR |
 | Supervision content | `SupervisionItem.content` | Art. 9(2)(h) GDPR |
 
 > **Note on clinical fields**: `SessionLog.content`, `therapist_reflection`,
-> `ClientProfile.intake_notes`, `case_notes`, and `SupervisionItem.content` are
+> `ClinicalFact.content`, and `SupervisionItem.content` are
 > stored encrypted (Fernet / AES-128-CBC) in the database. Only the `FERNET_KEY`
 > holder can read plaintext. Adjust this table if you disable field encryption.
 

@@ -308,11 +308,11 @@ SESSION_LOG_TEMPLATES: dict[str, list[tuple[str, str, str, list[str], str]]] = {
     ],
 }
 
-# ── Client profile templates per archetype ────────────────────────────────────
-# (arbeitsdiagnose, intake_notes, case_notes)
+# ── Case sheet templates per archetype ────────────────────────────────────────
+# (diagnosis, history, themes): one line each in the diagnosis, history and themes rows
 # ICD-10 labels are kept in their official German wording — they are catalogue
 # entries, not UI text, and that is what appears on a German invoice.
-PROFILE_TEMPLATES: dict[str, list[tuple[str, str, str]]] = {
+CASE_SHEET_TEMPLATES: dict[str, list[tuple[str, str, str]]] = {
     "hero": [
         (
             "Anpassungsstörung mit depressiver Reaktion (F43.2)",

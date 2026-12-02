@@ -12,7 +12,6 @@ from django.utils.translation import gettext as _
 from ..models import (
     ClientDocument,
     ClientNote,
-    ClientProfile,
     ClientTag,
     Invoice,
     InvoiceItem,
@@ -244,15 +243,12 @@ class ClientDetailContextBuilder:
     def _build_clinical_context(self) -> dict:
         from ..models import SessionLog
 
-        # The old free-text notes, shown read-only below the case sheet until they are retired.
-        profile = ClientProfile.objects.filter(client=self.client).first()
         case_sheet = build_case_sheet(self.client)
         supervision_items = list(self.client.supervision_items.order_by("-created_at"))
         log_entries = self._log_entries(supervision_items)
         recent_sessions_needing_log, no_log_needed_session_ids = self._sessions_needing_log()
 
         return {
-            "legacy_profile": profile,
             "case_sheet": case_sheet,
             # Named like the field it stands for, so privacy mode treats it as personal data.
             "case_summary": {"arbeitsdiagnose": working_diagnosis(self.client, sheet=case_sheet)},

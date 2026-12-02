@@ -1,40 +1,9 @@
-"""Admin configuration for ClientProfile, SessionLog, SupervisionItem, ClientNote."""
+"""Admin configuration for SessionLog, SupervisionItem, ClientNote."""
 
 from django.contrib import admin
 from django.utils.translation import gettext_lazy
 
-from ..models import ClientNote, ClientProfile, SessionLog, SupervisionItem
-
-
-@admin.register(ClientProfile)
-class ClientProfileAdmin(admin.ModelAdmin):
-    """
-    ClientProfile admin — read-only for encrypted fields.
-    Fields are displayed but content is Fernet-encrypted at rest.
-    """
-
-    list_display = ["client", "arbeitsdiagnose_preview", "updated_at"]
-    search_fields = ["client__client_code", "client__full_name"]
-    ordering = ["client__client_code"]
-    readonly_fields = ["created_at", "updated_at"]
-    autocomplete_fields = ["client"]
-
-    fieldsets = (
-        (gettext_lazy("Client"), {"fields": ("client",)}),
-        (
-            gettext_lazy("Clinical Fields (Fernet-encrypted)"),
-            {"fields": ("arbeitsdiagnose", "intake_notes", "case_notes")},
-        ),
-        (
-            gettext_lazy("Timestamps"),
-            {"fields": ("created_at", "updated_at"), "classes": ("collapse",)},
-        ),
-    )
-
-    @admin.display(description=gettext_lazy("Working Diagnosis"))
-    def arbeitsdiagnose_preview(self, obj):
-        val = obj.arbeitsdiagnose or ""
-        return val[:60] + "…" if len(val) > 60 else val or "—"
+from ..models import ClientNote, SessionLog, SupervisionItem
 
 
 @admin.register(SessionLog)

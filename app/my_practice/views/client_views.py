@@ -524,7 +524,7 @@ def client_gdpr_delete(request: HttpRequest, pk: int) -> HttpResponse:
         Leistungserfassung.objects.filter(session__client=client).delete()
         client.invoices.all().delete()  # cascades InvoiceItem
         client.sessions.all().delete()  # cascades SessionLog
-        client.delete()  # cascades ClientDocument records, ClientProfile,
+        client.delete()  # cascades ClientDocument records, ClinicalFact,
         # SupervisionItem, ClientNote, ClientAlias
 
     # Only after the erasure has committed: the email says it has happened.

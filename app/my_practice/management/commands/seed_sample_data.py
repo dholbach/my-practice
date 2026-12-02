@@ -48,13 +48,13 @@ from ...utils.case_sheet import add_line
 from ...utils.date_helpers import DateRangeHelper
 from ...utils.invoice_helpers import get_next_invoice_number
 from ._seed_data import (
+    CASE_SHEET_TEMPLATES,
     CHARACTERS,
     GEBUEH_CLIENT_MODES,
     GEBUEH_ZIFFER_ANAMNESE,
     GEBUEH_ZIFFER_EXPLORATION,
     GEBUEH_ZIFFER_THERAPY,
     NOTE_TEMPLATES,
-    PROFILE_TEMPLATES,
     SESSION_LOG_TEMPLATES,
 )
 
@@ -192,7 +192,7 @@ class Command(BaseCommand):
         self._create_capacity_periods(practice, sessions_by_client)
         self._create_notes(clients, char_map, sessions_by_client, rng)
         self._create_session_logs(clients, char_map, sessions_by_client, rng)
-        self._create_profiles(clients, char_map, rng)
+        self._create_case_sheets(clients, char_map, rng)
         self._create_gebueh_leistungen(clients, char_map, sessions_by_client)
         self._create_invoices(practice, sessions_by_client, service_60, service_90, cancel_fee, rng)
         self._create_pending_events(practice, clients, char_map, service_60, rng)
@@ -541,7 +541,7 @@ class Command(BaseCommand):
                 count += 1
         self.stdout.write(f"  ✓ Created {count} session logs")
 
-    def _create_profiles(
+    def _create_case_sheets(
         self,
         clients: list[Client],
         char_map: dict[int, tuple],
@@ -559,14 +559,14 @@ class Command(BaseCommand):
             if client.clinical_facts.exists():
                 continue
             code, _, archetype, _, _ = char_map[client.pk]
-            arbeitsdiagnose, intake_notes, case_notes = rng.choice(PROFILE_TEMPLATES[archetype])
+            diagnosis, history, themes = rng.choice(CASE_SHEET_TEMPLATES[archetype])
             # Probationary-phase clients have no working diagnosis yet — that is
             # what surfaces the diagnosis callout on the client detail page.
             if GEBUEH_CLIENT_MODES.get(code, "").startswith("probatorik"):
-                arbeitsdiagnose = ""
-            add_line(client, "diagnosis", "", arbeitsdiagnose)
-            add_line(client, "history", "", intake_notes)
-            add_line(client, "themes", "", case_notes)
+                diagnosis = ""
+            add_line(client, "diagnosis", "", diagnosis)
+            add_line(client, "history", "", history)
+            add_line(client, "themes", "", themes)
             count += 1
         self.stdout.write(f"  ✓ Created {count} case sheets")
 

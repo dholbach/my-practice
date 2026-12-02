@@ -23,7 +23,7 @@ app/my_practice/
 │   ├── calendar.py             # PendingCalendarEventAdmin
 │   ├── client.py               # ClientAdmin
 │   ├── client_alias.py         # ClientAliasAdmin
-│   ├── clinical.py             # ClientProfileAdmin, SessionLogAdmin, SupervisionItemAdmin, ClientNoteAdmin
+│   ├── clinical.py             # SessionLogAdmin, SupervisionItemAdmin, ClientNoteAdmin
 │   ├── expense_category_rule.py # ExpenseCategoryRuleAdmin
 │   ├── financial.py            # CompanyWithdrawalAdmin, CompanyExpenseAdmin
 │   ├── gebueh.py               # GebuhZifferAdmin, LeistungserfassungAdmin
@@ -45,7 +45,7 @@ app/my_practice/
 │   ├── client.py              # Client management
 │   ├── client_alias.py        # ClientAlias / search name
 │   ├── case_sheet.py          # CASE_SHEET_ROWS, ClinicalFact, CaseReview (P-006)
-│   ├── clinical.py            # ClientProfile, SessionLog, SupervisionItem, ClientNote, ScratchItem
+│   ├── clinical.py            # SessionLog, SupervisionItem, ClientNote, ScratchItem
 │   ├── expense_category_rule.py # ExpenseCategoryRule — learned counterparty→category mapping
 │   ├── financial.py           # CompanyWithdrawal, CompanyExpense
 │   ├── gebueh.py              # GebuhZiffer, Leistungserfassung (P-046)

@@ -11,7 +11,6 @@ from .client import Client, ClientDocument
 from .client_alias import ClientAlias
 from .clinical import (
     ClientNote,
-    ClientProfile,
     MoodTag,
     ScratchItem,
     SessionLog,
@@ -65,7 +64,6 @@ __all__ = [
     "MarketingPeriod",
     "ClientAlias",
     "ClientTag",
-    "ClientProfile",
     "CaseReview",
     "ClinicalFact",
     "ClientNote",
