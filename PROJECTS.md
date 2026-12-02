@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-02 — Old client profile retired**: the intake notes, case notes and working diagnosis fields (`ClientProfile`) are gone after every client's case sheet was checked against them; the "Previous notes" block with them (#739, P-006).
 - **2026-12-02 — Template conventions**: `test_template_conventions.py` checks that every page sets its header the same way (icon, title, subtitle), that POST forms carry a CSRF token, that full pages set a tab title, and that long-text forms keep drafts; the client-note and supervision forms now do.
+- **2026-12-02 — Demo case sheets**: `seed_sample_data` gives two thirds of the demo clients a worked case sheet (two variants, earlier hypothesis wordings, some cells left empty) and the README's client-detail screenshots are retaken with the case sheet in place.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
