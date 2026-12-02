@@ -24,7 +24,9 @@ and provides the anti-patterns checklist used during periodic reviews
 
 `TimeOff`, `ClientTag`, the operational checklists and `GebuhZiffer` are deliberately
 shared across practices (the practitioner's absences, a tag vocabulary, instance
-operations, a fee schedule). A count or sum over them that reaches practice data
+operations, a fee schedule). `tests/model_registry.py` is the table, kept complete by
+`test_model_registry.py`: every model is practice-owned (with its lookup to `Practice`),
+shared, or infrastructure, with the reason. A count or sum over them that reaches practice data
 (e.g. `Count("clients")` on a tag) still needs the practice filter — see
 `annotate_client_counts`. `test_practice_scoping.py` also flags any `Model.objects`
 query on a practice-owned model in `utils/`/`views/`/`templatetags/` that nothing
@@ -701,6 +703,7 @@ grow them.
 | `test_numbered_patterns.py` | M-PAT-02: `invoice_date__year`/`__month` only where `INVOICE_DATE_FILTER_ALLOWED` lists it, with the reason; M-PAT-03: `new Chart(` only in `charts.js`; M-PAT-04: `<style>` only in the four PDF templates; M-PAT-05: no `days * 5/7`. Spelled-out forms only: a filter built from a variable is not seen |
 | `test_functional_guardrails.py` | P-007: no `date.today()` / `datetime.now()` / `utcnow()` (the container clock is UTC; use `timezone.localdate()`), and `EmailMessage` / `send_mail` only inside `utils/email_utils.build_email`. A clock read through an alias, or a message class imported under another name, is not seen |
 | `test_route_contracts.py` | P-007: the public views are exactly `PUBLIC_ROUTES` (each with its reason); every other route, with any id, redirects an anonymous visitor to sign-in; a signed-in GET of every argument-free route answers without a 5xx and changes no row (`GET_MAY_WRITE` lists the exceptions). Routes that need an id are only checked anonymously |
+| `test_model_registry.py` | P-007: every model is in exactly one of `PRACTICE_PATH` (with a lookup that really ends on `Practice`), `SHARED_MODELS` or `INFRASTRUCTURE_MODELS`, each shared/infrastructure entry with its reason; a shared model with a `practice` key fails. Says nothing about whether the views filter on the path |
 | `test_code_language_policy.py` | English identifiers and comments (P-038) |
 | `test_responsive_layout.py` | Button groups wrap; tables scroll instead of crushing (M-PAT-09) |
 | `test_practice_scoping.py` | No query helper defaults `practice` to `None`; no `if practice:` filters; a user without a practice sees no data |
