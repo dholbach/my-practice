@@ -3,7 +3,8 @@
 
 {% block title %}{% trans "Send invoice" %}{% endblock %}
 
-{% block page_title %}📧 {% trans "Send invoice" %}{% endblock %}
+{% block page_icon %}📧{% endblock %}
+{% block page_title %}{% trans "Send invoice" %}{% endblock %}
 {% block page_subtitle %}{% trans "Invoice" %} {{ invoice.invoice_number }} - <span class="sensitive-data">{{ invoice.client.full_name }}</span>{% endblock %}
 
 {% block content %}

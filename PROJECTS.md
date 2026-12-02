@@ -31,7 +31,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 ## 🔍 Recent Activity
 
 - **2026-12-02 — Old client profile retired**: the intake notes, case notes and working diagnosis fields (`ClientProfile`) are gone after every client's case sheet was checked against them; the "Previous notes" block with them (#739, P-006).
-- **2026-12-02 — v0.17.0**: drops the old client profile (migration 0022, irreversible: upgrade through v0.16.0 first), adds the backup restore test and the palette reminder capture.
+- **2026-12-02 — Template conventions**: `test_template_conventions.py` checks that every page sets its header the same way (icon, title, subtitle), that POST forms carry a CSRF token, that full pages set a tab title, and that long-text forms keep drafts; the client-note and supervision forms now do.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

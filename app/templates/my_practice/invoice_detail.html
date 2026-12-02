@@ -5,6 +5,7 @@
 
 {% block title %}{% trans "Invoice" %} {{ invoice.invoice_number }}{% endblock %}
 
+{% block page_icon %}📄{% endblock %}
 {% block page_title %}{% trans "Invoice" %} {{ invoice.invoice_number }}{% endblock %}
 {% block page_subtitle %}<span class="sensitive-data">{{ invoice.client.full_name }}</span>{% endblock %}
 

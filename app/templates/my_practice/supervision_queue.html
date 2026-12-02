@@ -2,7 +2,8 @@
 {% load i18n %}
 
 {% block title %}{% trans "Supervision – Open topics" %}{% endblock %}
-{% block page_title %}🔍 {% trans "Supervision" %}{% endblock %}
+{% block page_icon %}🔍{% endblock %}
+{% block page_title %}{% trans "Supervision" %}{% endblock %}
 {% block page_subtitle %}{% blocktrans count counter=total_open %}{{ counter }} open topic{% plural %}{{ counter }} open topics{% endblocktrans %}{% endblock %}
 
 

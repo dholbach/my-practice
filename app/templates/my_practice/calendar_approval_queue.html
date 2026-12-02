@@ -3,6 +3,7 @@
 {% get_current_language as CURRENT_LANGUAGE %}
 
 {% block title %}{% trans "Approve calendar events" %}{% endblock %}
+{% block page_icon %}📅{% endblock %}
 {% block page_title %}{% trans "Approve calendar events" %}{% endblock %}
 {% block page_subtitle %}{% blocktrans count counter=total_pending %}{{ counter }} pending event{% plural %}{{ counter }} pending events{% endblocktrans %}{% endblock %}
 

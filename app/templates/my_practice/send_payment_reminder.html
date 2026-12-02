@@ -4,7 +4,8 @@
 
 {% block title %}{% trans "Send payment reminder" %}{% endblock %}
 
-{% block page_title %}📧 {% trans "Send payment reminder" %}{% endblock %}
+{% block page_icon %}📧{% endblock %}
+{% block page_title %}{% trans "Send payment reminder" %}{% endblock %}
 {% block page_subtitle %}<span class="sensitive-data">{{ client.full_name }}</span> ({{ client.client_code }}) &mdash; {% if client.language == 'en' %}🇬🇧 English{% else %}🇩🇪 Deutsch{% endif %}{% endblock %}
 
 {% block content %}

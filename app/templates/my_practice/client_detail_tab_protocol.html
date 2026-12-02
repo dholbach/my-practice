@@ -40,7 +40,12 @@
     </div>
 
     <div x-show="showNote">
-        <form method="post" action="{% url 'client_note_create' client.pk %}" class="cn-note-new-form">
+        <form method="post" action="{% url 'client_note_create' client.pk %}" class="cn-note-new-form"
+              id="client-note-new-form"
+              data-draft-guard
+              data-draft-message="{% trans "You have an unsaved draft from an earlier attempt." %}"
+              data-draft-restore-label="{% trans "Restore draft" %}"
+              data-draft-discard-label="{% trans "Discard" %}">
             {% csrf_token %}
             <div class="cn-note-new-row">
                 <input type="date" name="note_date" class="form-control" required value="{% now 'Y-m-d' %}">
@@ -53,7 +58,12 @@
     <!-- Supervision items themselves are interleaved with the timeline below -->
     <div class="cn-supervision-section" x-show="showSupervision">
         <h3 class="cn-supervision-heading">🔍 {% trans "Supervision" %}</h3>
-        <form method="post" action="{% url 'supervision_item_create' client.pk %}" class="cn-field cn-supervision-new-form">
+        <form method="post" action="{% url 'supervision_item_create' client.pk %}" class="cn-field cn-supervision-new-form"
+              id="supervision-new-form"
+              data-draft-guard
+              data-draft-message="{% trans "You have an unsaved draft from an earlier attempt." %}"
+              data-draft-restore-label="{% trans "Restore draft" %}"
+              data-draft-discard-label="{% trans "Discard" %}">
             {% csrf_token %}
             <textarea name="content" id="supervision-new-content" class="cn-textarea-small"
                       placeholder="{% trans 'Supervision topic or question…' %}" rows="3"></textarea>
@@ -195,7 +205,12 @@
         </div>
         <div class="cn-note-content md-rendered cn-searchable">{{ note.content|render_markdown }}</div>
         <div class="cn-note-edit-form" x-show="editing">
-            <form method="post" action="{% url 'client_note_update' client.pk note.pk %}">
+            <form method="post" action="{% url 'client_note_update' client.pk note.pk %}"
+                  id="client-note-edit-{{ note.pk }}"
+                  data-draft-guard
+                  data-draft-message="{% trans "You have an unsaved draft from an earlier attempt." %}"
+                  data-draft-restore-label="{% trans "Restore draft" %}"
+                  data-draft-discard-label="{% trans "Discard" %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.path }}#ptab-protokoll">
                 <div class="cn-note-edit-date-row">
@@ -243,7 +258,12 @@
         </div>
         {% if item.status == "offen" %}
         <div class="cn-supervision-resolve-form" x-show="resolving">
-            <form method="post" action="{% url 'supervision_item_resolve' client.pk item.pk %}">
+            <form method="post" action="{% url 'supervision_item_resolve' client.pk item.pk %}"
+                  id="supervision-resolve-{{ item.pk }}"
+                  data-draft-guard
+                  data-draft-message="{% trans "You have an unsaved draft from an earlier attempt." %}"
+                  data-draft-restore-label="{% trans "Restore draft" %}"
+                  data-draft-discard-label="{% trans "Discard" %}">
                 {% csrf_token %}
                 <input type="date" name="resolved_date" class="form-control" value="{% now 'Y-m-d' %}">
                 <textarea name="resolution_notes" class="cn-textarea-small" rows="3" placeholder="{% trans 'Feedback or outcome (optional, Markdown)…' %}"></textarea>
