@@ -1,6 +1,6 @@
 # P-007 Functional guardrails
 
-**Status**: steps 1–5, 7 and 8 done 2026-12-02/03; steps 4 (decision) and 6 wait on the owner · **Opened**: 2026-12-02
+**Status**: steps 1–5, 7 and 8 merged (#777, #778) 2026-12-03; step 4's decision and step 6 are open · **Opened**: 2026-12-02
 
 The existing guardrails (`test_template_conventions.py`, `test_numbered_patterns.py`,
 `test_i18n_coverage.py`, `test_privacy_coverage.py`, `test_practice_scoping.py`, …) check
@@ -154,6 +154,21 @@ already guards it, the gap, the shape of the guardrail and what the survey found
   (`test_exception_text_not_shown.py`), JSON error shape (`test_json_error_shape.py`).
 - Admin is not practice-scoped, by design: it is superuser-only, for a single operator.
   It needs no guardrail unless that changes.
+
+## Resume here
+
+Two PRs from `main`, not stacked:
+
+1. **Bank statement retention** (small). Recommended: `BankTransaction.practice` becomes
+   `PROTECT` and `BankTransaction` joins `RETAINED` in `test_on_delete_rules.py`;
+   `TaxYearNote` and `ClientInquiry` stay `CASCADE`. Waiting on the owner's yes/no.
+2. **Invoice status transitions**. Proposed table: draft → sent, cancelled; sent → paid,
+   cancelled, written off; paid → sent (undo); cancelled and written off final. Sent → draft
+   stays refused (cancel-and-correct is the way back). Check first whether the bank importer
+   ever needs written off → paid. Then `Invoice.transition_to()`, the four views, two admin
+   actions and the edit form's status select go through it, a test for every pair outside
+   the table, an AST scan for `.status =` outside it, and sessions on an issued invoice
+   are locked (the backlog item). Waiting on the owner's table.
 
 ## Next steps
 
