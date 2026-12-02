@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-03 — Functional guardrails (P-007)**: `test_route_contracts.py` (public routes listed with reasons, anonymous redirect on every route, every page renders and a GET writes nothing), `test_cross_practice_ids.py` (another practice's ids are never served or changed), `test_model_registry.py`, `test_on_delete_rules.py`, `test_money_invariants.py`, and `test_functional_guardrails.py` (no naive clock, one email builder, no `float` of an amount); the supervision, document-upload and inquiry dates and the GDPR deletion email were fixed on the way.
 - **2026-12-02 — More guardrails**: template references (`{% url %}`, `reverse()`, `{% static %}`, includes, `template_name`) and URL paths written out in JavaScript must resolve; a `<button>` in a form says its `type`; `test_numbered_patterns.py` enforces M-PAT-02 to M-PAT-05 (revenue lookups, `new Chart`, `<style>` blocks, `5/7` arithmetic).
-- **2026-12-02 — Template conventions**: `test_template_conventions.py` checks that every page sets its header the same way (icon, title, subtitle), that POST forms carry a CSRF token, that full pages set a tab title, and that long-text forms keep drafts; the client-note and supervision forms now do.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
@@ -47,7 +47,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ### Concept / Mid-term
 
-- **P-007 Functional guardrails**: ratchets for what the app promises rather than how code is written. Route walks (public allowlist, anonymous redirect, every page renders, GET writes nothing, no cross-practice ids), a model registry (owned / shared / infrastructure), an `on_delete` retention table, one invoice transition table, a Decimal-only money scan, no naive `date.today()`, one email sender; eight PRs, two owner decisions → [docs/projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md](docs/projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md)
+- **P-007 Functional guardrails**: ratchets for what the app promises rather than how code is written. Done: route walks, model registry, `on_delete` pin, cross-practice ids, money scan, clock and email sender. Left: the invoice status-transition table and the bank-transaction retention call (both owner decisions) → [docs/projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md](docs/projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md)
 
 - **P-006 Clinical documentation that stays up to date**: one clinical page (case sheet over sessions, billing in an Admin view), a lighter log form with context, a "for next time" scratchpad, dated and sourced case sheet lines (`ClinicalFact`), a one-line digest after each log, and a cheap review view; six PRs → [docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md](docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md)
 

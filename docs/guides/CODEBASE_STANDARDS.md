@@ -737,6 +737,24 @@ Do the change in two releases: expand first (add the column nullable or with a
 sees operations, not `RunPython` bodies, and it cannot tell whether a `# contract:`
 claim is true.
 
+### Functional expectations (P-007)
+
+What the app promises, with the test that enforces each line. A line with no test is a
+known gap, and goes in [P-007](../projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md).
+
+| Promise | Enforced by |
+| --- | --- |
+| Nothing is reachable without signing in unless `PUBLIC_ROUTES` says so, with the reason | `test_route_contracts.py` |
+| Every page without an id renders; a GET writes nothing | `test_route_contracts.py` |
+| No route serves, changes or deletes another practice's row, whatever its id | `test_cross_practice_ids.py` |
+| Every model is practice-owned (with its lookup), shared on purpose, or infrastructure | `test_model_registry.py` |
+| What a delete takes with it is a decision; retained records are never cascaded away | `test_on_delete_rules.py` |
+| An invoice's figures add up; amounts are never `float` | `test_money_invariants.py`, `test_functional_guardrails.py` |
+| The clock is read through `timezone`; a client email is built by `build_email` | `test_functional_guardrails.py` |
+| An issued invoice is frozen; deletion respects retention | `test_invoice_lock.py` |
+| Which status changes an invoice may make | **gap**: any status but locked → draft is accepted (`api_views.update_invoice_status`, the edit form's status field, two admin actions) |
+| Whether bank statement rows are retained records | **gap**: `BankTransaction` cascades from `Practice` (owner decision) |
+
 ### What CI checks that a local run does not
 
 - `gitleaks detect` over the full git history.
