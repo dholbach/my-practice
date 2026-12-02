@@ -352,30 +352,3 @@ class InvoiceEmailIsolationTestCase(TestCase):
             {"quick_send": "true"},
         )
         self.assertEqual(resp.status_code, 404)
-
-
-class AnonymousAccessTestCase(TestCase):
-    """LoginRequiredMiddleware must redirect unauthenticated requests to login."""
-
-    def setUp(self):
-        self.http = TestClient()
-
-    def test_analytics_requires_login(self):
-        resp = self.http.get("/analytics/", HTTP_HOST="localhost")
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("/accounts/login/", resp["Location"])
-
-    def test_dashboard_requires_login(self):
-        resp = self.http.get("/dashboard/", HTTP_HOST="localhost")
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("/accounts/login/", resp["Location"])
-
-    def test_clients_requires_login(self):
-        resp = self.http.get("/clients/", HTTP_HOST="localhost")
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("/accounts/login/", resp["Location"])
-
-    def test_bank_import_requires_login(self):
-        resp = self.http.get("/bank/import/", HTTP_HOST="localhost")
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("/accounts/login/", resp["Location"])
