@@ -5,6 +5,7 @@
 
 {% block title %}{{ client.client_code }} - {% trans "Client" %}{% endblock %}
 
+{% block page_icon %}📋{% endblock %}
 {% block page_title %}
 <span class="client-detail-title-code">{{ client.client_code }}</span>
 {% if client.active %}<span class="cd-status-pill cd-status-active">● {% trans "Active" %}</span>{% else %}<span class="cd-status-pill cd-status-inactive">● {% trans "Inactive" %}</span>{% endif %}

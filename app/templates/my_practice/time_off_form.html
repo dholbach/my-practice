@@ -3,6 +3,7 @@
 
 {% block title %}{% if time_off %}{% trans "Edit time off" %}{% else %}{% trans "New time off" %}{% endif %}{% endblock %}
 
+{% block page_icon %}🌴{% endblock %}
 {% block page_title %}{% if time_off %}{% trans "Edit time off" %}{% else %}{% trans "New time off" %}{% endif %}{% endblock %}
 {% block page_subtitle %}{% if time_off %}{{ time_off.title }}{% else %}{% trans "Record a new time-off period" %}{% endif %}{% endblock %}
 

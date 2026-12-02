@@ -2,7 +2,8 @@
 {% load i18n payment_tags %}
 
 {% block title %}{% trans "Triage overview – Emergency access" %}{% endblock %}
-{% block page_title %}🚨 {% trans "Triage overview" %}{% endblock %}
+{% block page_icon %}🚨{% endblock %}
+{% block page_title %}{% trans "Triage overview" %}{% endblock %}
 {% block page_subtitle %}{% blocktrans with date=generated_date|date:"d.m.Y" %}Generated on {{ date }} — Metadata only (no clinical content){% endblocktrans %}{% endblock %}
 
 

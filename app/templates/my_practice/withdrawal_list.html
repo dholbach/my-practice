@@ -1,6 +1,7 @@
 {% extends 'base.html' %}{% load payment_tags %}{% load i18n %}
 {% block title %}{% trans "Company Withdrawals" %}{% endblock %}
 
+{% block page_icon %}💶{% endblock %}
 {% block page_title %}{% trans "Company Withdrawals" %}{% if current_year != 'all' %} {{ current_year }}{% endif %}{% endblock %}
 {% block page_subtitle %}{% trans "Overview of all withdrawals" %}{% endblock %}
 

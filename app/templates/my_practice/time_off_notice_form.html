@@ -3,7 +3,8 @@
 
 {% block title %}{% trans "Send heads-up email" %}{% endblock %}
 
-{% block page_title %}📧 {% trans "Send heads-up email" %}{% endblock %}
+{% block page_icon %}📧{% endblock %}
+{% block page_title %}{% trans "Send heads-up email" %}{% endblock %}
 {% block page_subtitle %}{% for time_off in time_offs %}{{ time_off.title }} ({{ time_off.start_date|date:"d.m.Y" }} – {{ time_off.end_date|date:"d.m.Y" }}){% if not forloop.last %}, {% endif %}{% endfor %}{% endblock %}
 
 {% block content %}

@@ -2,6 +2,7 @@
 {% load i18n %}
 
 {% block title %}{% trans "GebüH record" %} – {{ client.client_code }}{% endblock %}
+{% block page_icon %}🧾{% endblock %}
 {% block page_title %}{% trans "GebüH record" %}{% endblock %}
 {% block page_subtitle %}{{ client.client_code }} – {{ session.session_date|date:"d.m.Y" }} ({{ session.duration }} {% trans "min" %}){% endblock %}
 

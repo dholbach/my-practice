@@ -2,7 +2,8 @@
 {% load i18n payment_tags markdown_filters %}
 
 {% block title %}{% trans "Case review" %} – {{ client.client_code }}{% endblock %}
-{% block page_title %}🔎 {% trans "Case review" %}{% endblock %}
+{% block page_icon %}🔎{% endblock %}
+{% block page_title %}{% trans "Case review" %}{% endblock %}
 {% block page_subtitle %}<span class="sensitive-data">{{ client.full_name }}</span> ({{ client.client_code }}){% endblock %}
 
 {% block content %}
