@@ -697,7 +697,7 @@ grow them.
 | `test_i18n_coverage.py` | Templates wrapped, no German msgids, no fuzzy `.po` entries (P-039) |
 | `test_css_tokens.py` | No undefined `var(--x)`, no new hardcoded hex on semantic classes (M-PAT-07) |
 | `test_privacy_coverage.py` | Personal fields blurred, non-personal fields not (M-PAT-08) |
-| `test_page_title_not_repeated.py` | A template that sets the header `page_title` has no `<h1>` of its own, so the title is not shown twice. Reads templates as text: an `<h1>` in an included template is not seen |
+| `test_template_conventions.py` | The header `page_title` is not repeated by an `<h1>`; every POST form carries `{% csrf_token %}` (the test client skips CSRF); every full page sets a tab title; `|safe` only where `SAFE_FILTER_ALLOWED` lists it. Reads templates as text: markup from included templates or views is not seen |
 | `test_code_language_policy.py` | English identifiers and comments (P-038) |
 | `test_responsive_layout.py` | Button groups wrap; tables scroll instead of crushing (M-PAT-09) |
 | `test_practice_scoping.py` | No query helper defaults `practice` to `None`; no `if practice:` filters; a user without a practice sees no data |
