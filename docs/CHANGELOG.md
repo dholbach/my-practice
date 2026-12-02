@@ -2,6 +2,23 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-02 — v0.17.0 minor release
+
+The old client profile (intake notes, case notes, working diagnosis) is removed for good, together with the "Previous notes" block on the client page. Two quick additions (a "for next time" reminder from the command palette, a warning about unreviewed auto-booked expenses), a backup restore test, a calendar-queue fix series, and the sixth refactoring review's cleanups. Two migrations (0021 and 0022). No compose-file change beyond the version.
+
+**Upgrading — read this first:** migration 0022 drops the old `ClientProfile` table and cannot be undone by rolling the image back. Upgrade **through v0.16.0 first** (it splits the old notes into the case sheet and keeps them readable), compare each client's case sheet with the old notes there, and only then move to v0.17.0. Take a backup before upgrading (`./prod.py update` does; on the dev stack run your backup and `./dev.py restore-test` first). Going back to v0.16.0 after the upgrade means restoring that backup. Then download the new `prod.py` (`./prod.py update` prints the command) and run `./prod.py update`; on the dev stack `./dev.py restart --force`.
+
+- **Feature — old client profile retired (#739)**: `ClientProfile`, its admin page and the "Previous notes" block are gone; migration `0022_drop_client_profile` drops the table. Migration 0019 (v0.16.0) had already copied the content into the case sheet.
+- **Feature — quick reminder capture**: `note XX-1 ask about sleep` in the command palette saves a "For next time" reminder for that client (#738).
+- **Feature — unreviewed expenses on the tax pages**: auto-booked expenses that nobody reviewed are flagged on the tax pages (#570).
+- **Feature — backup restore test**: `./dev.py restore-test` restores a backup into a throwaway, offline stack and checks keys, files and record counts (#114).
+- **Fix — calendar queue**: pending events are cleared when their session is invoiced elsewhere; past events flagged missing are settled by looking them up; an unreachable Google is told apart from a rejected token (#750, #756); the quick-action import refuses a session billed under another type (#751).
+- **Fix — bank**: auto-contribution and correction rows are trusted, processed and not counted for review (#725).
+- **Fix — analytics month labels**: chart axes read "undefined" for the month names; the data attributes now read back as dataset keys.
+- **Fix — `./dev.py sql` and `psql`** run in the database container.
+- **Refactor — review 6 (#742)**: `clinical_views` split by concern, `test_clinical.py` split to match, one definition of held sessions, twelve more modules on the strict mypy list.
+- **Deps**: PostgreSQL stays on 17 (a 19 bump broke existing data directories; Dependabot no longer proposes major Postgres bumps, tracked in #768); routine Python and stub updates.
+
 ## 2026-11-26 — v0.16.0 minor release
 
 Clinical documentation, version 1 (P-006): the client page, the session log form and the case notes are reworked so that documenting stays light and the case formulation stays up to date. This is a first version of P-006; it will be iterated on from daily use. Five migrations (0016–0020): two small tables for reminders, one for case sheet lines, one for case reviews, and a data migration that splits the old intake and case notes into case sheet lines. No compose-file change beyond the version.
