@@ -1,12 +1,12 @@
 """Admin configuration for ServiceType."""
 
 from django.contrib import admin
-from django.utils.html import format_html
 from django.utils.safestring import SafeString
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from ..models import ServiceType
+from .badges import label
 
 
 @admin.register(ServiceType)
@@ -27,6 +27,4 @@ class ServiceTypeAdmin(admin.ModelAdmin):
     def practice_scope(self, obj: ServiceType) -> str | SafeString:
         if obj.practice:
             return obj.practice.name
-        return format_html(
-            '<span style="color: #667eea; font-weight: bold;">🌍 {}</span>', _("GLOBAL")
-        )
+        return label(f"🌍 {_('GLOBAL')}", "blue", bold=True)

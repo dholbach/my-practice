@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy
 
 from ..models import BankTransaction
 from ..utils.formatting import format_currency_de
+from .badges import label, pill
 
 
 @admin.register(BankTransaction)
@@ -96,13 +97,11 @@ class BankTransactionAdmin(admin.ModelAdmin):
     @admin.display(description=gettext_lazy("Amount"), ordering="amount")
     def amount_display(self, obj):
         """Display amount with color coding."""
-        color = "#16a34a" if obj.is_income else "#dc2626"  # green : red
         sign = "+" if obj.amount > 0 else ""
-        return format_html(
-            '<span style="color: {}; font-weight: 600;">{}{}</span>',
-            color,
-            sign,
-            format_currency_de(obj.amount),
+        return label(
+            f"{sign}{format_currency_de(obj.amount)}",
+            "green" if obj.is_income else "red",
+            bold=True,
         )
 
     @admin.display(description=gettext_lazy("Match"), ordering="match_confidence")
@@ -114,24 +113,19 @@ class BankTransactionAdmin(admin.ModelAdmin):
         out of sync with the model's own translated choices.
         """
         confidence = BankTransaction.Confidence
-        created = "background: #bfdbfe; color: #1e3a8a;"
-        badge_styles = {
-            confidence.EXACT: "background: #bbf7d0; color: #14532d;",
-            confidence.FUZZY: "background: #fef3c7; color: #713f12;",
-            confidence.MANUAL: "background: #ddd6fe; color: #4c1d95;",
-            confidence.IGNORED: "background: #e5e7eb; color: #374151;",
-            confidence.UNMATCHED: "background: #fecaca; color: #7f1d1d;",
-            confidence.AUTO_WITHDRAWAL: created,
-            confidence.AUTO_EXPENSE: created,
-            confidence.AUTO_CONTRIBUTION: created,
-            confidence.AUTO_CORRECTION: created,
+        tones = {
+            confidence.EXACT: "green",
+            confidence.FUZZY: "yellow",
+            confidence.MANUAL: "violet",
+            confidence.IGNORED: "gray",
+            confidence.UNMATCHED: "red",
+            # A record the importer created on its own
+            confidence.AUTO_WITHDRAWAL: "blue",
+            confidence.AUTO_EXPENSE: "blue",
+            confidence.AUTO_CONTRIBUTION: "blue",
+            confidence.AUTO_CORRECTION: "blue",
         }
-        style = badge_styles.get(obj.match_confidence, badge_styles[confidence.UNMATCHED])
-        return format_html(
-            '<span style="{}; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600;">{}</span>',
-            style,
-            obj.get_match_confidence_display(),
-        )
+        return pill(obj.get_match_confidence_display(), tones.get(obj.match_confidence, "red"))
 
     @admin.display(description=gettext_lazy("Invoice"), ordering="matched_invoice")
     def matched_invoice_link(self, obj):

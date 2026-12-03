@@ -8,7 +8,7 @@ from django.contrib import admin, messages
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth.models import User
 from django.test import Client as TestClient
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -569,3 +569,24 @@ class AdminBadgeEscapingTests(TestCase):
         for badge in badges:
             self.assertNotIn("<script>", badge)
             self.assertIn("&lt;script&gt;", badge)
+
+
+class AdminBadgePaletteTests(SimpleTestCase):
+    """admin/badges.py: the one palette the admin's coloured columns use."""
+
+    def test_pill_and_label_escape_their_text(self):
+        from ..admin.badges import label, pill
+
+        self.assertNotIn("<b>", pill("<b>x</b>", "green"))
+        self.assertNotIn("<b>", label("<b>x</b>", "red"))
+
+    def test_styles_come_from_the_palette(self):
+        from ..admin.badges import LABEL_TONES, PILL_TONES, label, pill
+
+        background, color = PILL_TONES["violet"]
+        html = pill("Manual", "violet", upper=True)
+        self.assertIn(background, html)
+        self.assertIn(color, html)
+        self.assertIn("uppercase", html)
+        self.assertIn(LABEL_TONES["gray"], label("Done", "gray", strike=True))
+        self.assertIn("line-through", label("Done", "gray", strike=True))
