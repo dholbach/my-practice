@@ -170,7 +170,12 @@ class BankTransaction(models.Model):
         # payer_iban is part of the key: two payers can send the same amount
         # with the same reference on the same day. The importer's duplicate
         # check additionally treats a missing IBAN as matching any.
-        unique_together = [["practice", "transaction_date", "amount", "reference", "payer_iban"]]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["practice", "transaction_date", "amount", "reference", "payer_iban"],
+                name="banktransaction_uniq",
+            ),
+        ]
         ordering = ["-transaction_date"]
         verbose_name = gettext_lazy("Bank Transaction")
         verbose_name_plural = gettext_lazy("Bank Transactions")

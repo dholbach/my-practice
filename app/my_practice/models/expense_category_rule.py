@@ -42,7 +42,11 @@ class ExpenseCategoryRule(TimestampedModel):
     objects = PracticeScopedManager()
 
     class Meta:
-        unique_together = [["practice", "match_key"]]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["practice", "match_key"], name="expensecategoryrule_practice_match_key_uniq"
+            ),
+        ]
         verbose_name = _("Expense category rule")
         verbose_name_plural = _("Expense category rules")
 
