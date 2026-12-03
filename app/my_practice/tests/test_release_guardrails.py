@@ -67,7 +67,25 @@ class ProductionCollectstaticTests(SimpleTestCase):
             }
             with override_settings(STATIC_ROOT=static_root, STORAGES=storages):
                 # Same flags as the command in docker-compose.prod.yml.
-                call_command("collectstatic", "--noinput", "--ignore", "tailwind.css", verbosity=0)
+                call_command(
+                    "collectstatic",
+                    "--noinput",
+                    "--ignore",
+                    "tailwind.css",
+                    "--ignore",
+                    "*.test.js",
+                    verbosity=0,
+                )
+            self.assertEqual(
+                [p.name for p in Path(static_root).rglob("*.test.js")],
+                [],
+                "Jest files must not be served from /static/.",
+            )
+
+    def test_every_compose_file_skips_the_test_files(self):
+        for name in ("docker-compose.yml", "docker-compose.prod.yml", "docker-compose.smoke.yml"):
+            text = (REPO_ROOT / name).read_text(encoding="utf-8")
+            self.assertIn('--ignore "*.test.js"', text, f"{name} would ship the *.test.js files")
 
 
 class VersionConsistencyTests(SimpleTestCase):
