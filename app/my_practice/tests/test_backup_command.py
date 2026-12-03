@@ -52,6 +52,10 @@ elif args[0] == "psql":
         out.write(" ".join(args).encode() + b"\\n")
         out.write(sys.stdin.buffer.read())
     sys.exit(1 if mode == "psql_fails" else 0)
+elif args[0] == "python":
+    with open(os.environ["FAKE_PSQL_OUT"] + ".migrate", "w") as out:
+        out.write(" ".join(args))
+    sys.exit(1 if mode == "migrate_fails" else 0)
 elif args[0] == "sh":
     if mode == "media_fails":
         sys.exit(1)
@@ -238,6 +242,16 @@ class RestoreTests(BackupFixture):
         self.assertIn(b"--single-transaction", psql.splitlines()[0])
         self.assertTrue(psql.rstrip().endswith(b"TRUNCATE public.django_session;"))
         self.assertEqual(sorted(p.name for p in self.current.iterdir()), ["a.pdf", "b.pdf"])
+
+    def test_restore_applies_the_migrations_an_older_backup_lacks(self):
+        self.assertEqual(self._restore(self.db, self.media), (0, ""))
+        migrate = (self.root / "restored.sql.migrate").read_text()
+        self.assertEqual(migrate, "python manage.py migrate --noinput")
+
+    def test_failed_migration_after_a_restore_is_a_warning_not_a_failure(self):
+        code, err = self._restore(self.db, self.media, mode="migrate_fails")
+        self.assertEqual(code, 0)
+        self.assertIn("./prod.py manage migrate", err)
 
     def test_unreadable_media_archive_aborts_before_the_database(self):
         garbage = self.root / "garbage.tar.gz"
