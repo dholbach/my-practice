@@ -10,6 +10,8 @@ from .billing_helpers import (
     create_invoice_item_for_session,
     is_session_already_billed,
     resolve_session_rate,
+    service_type_for_minutes,
+    session_fee,
 )
 from .calculations import (
     count_session_hours,
@@ -70,6 +72,8 @@ __all__ = [
     "create_invoice_item_for_session",
     "is_session_already_billed",
     "resolve_session_rate",
+    "service_type_for_minutes",
+    "session_fee",
     "RevenueCalculator",
     "DateRangeHelper",
     "format_month_key",

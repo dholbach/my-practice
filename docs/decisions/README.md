@@ -37,3 +37,4 @@ a new record and add a line at the top of the old one pointing at it.
 | [ADR-0006](ADR-0006-minimum-supported-window-width.md) | The minimum supported window is 768px, and wide tables scroll |
 | [ADR-0007](ADR-0007-invoice-retention-ten-years.md) | Issued invoices are kept ten years, not the eight § 147 AO now requires |
 | [ADR-0008](ADR-0008-doc-uploads-accepted-risk.md) | `.doc` uploads are accepted, with the macro risk on the opener |
+| [ADR-0009](ADR-0009-prorated-session-fees.md) | A session of an unusual length scales the nearest charged type's fee; matching lengths and groups keep the type's price |

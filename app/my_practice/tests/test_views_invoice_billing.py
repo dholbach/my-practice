@@ -766,3 +766,27 @@ class MonthlyBillingOverviewTests(TestCase):
         response = self.client_instance.get(reverse("billing_open_overview"))
         self.assertEqual(response.context["total_unbilled_sessions"], 0)
         self.assertEqual(response.context["total_unbilled_fees"], Decimal("0"))
+
+    def test_unmatched_length_is_prorated_not_priced_by_the_cancellation_type(self):
+        # The cancellation type (0 min) sorts first by code; it used to be the
+        # fallback for any length without a type, so a 50-min session cost nothing.
+        ServiceType.objects.get_or_create(
+            code="cancellation",
+            practice=self.practice,
+            defaults={"name": "Cancellation", "default_duration": 0},
+        )
+        Session.objects.create(client=self.test_client, session_date=date.today(), duration=50)
+        response = self.client_instance.get(reverse("billing_open_overview"))
+        # 50/60 of hourly_rate_60=90.00
+        self.assertEqual(response.context["total_unbilled_fees"], Decimal("75.00"))
+
+    def test_invoice_list_banner_prices_like_the_overview(self):
+        today = date.today()
+        Session.objects.create(client=self.test_client, session_date=today, duration=60)
+        Session.objects.create(client=self.test_client, session_date=today, duration=30)
+        banner = self.client_instance.get(reverse("invoice_list")).context["unbilled"]
+        overview = self.client_instance.get(reverse("billing_open_overview")).context
+        # The banner used to charge the full 60-min rate for a 30-min session (180.00).
+        self.assertEqual(banner["amount"], Decimal("135.00"))
+        self.assertEqual(banner["amount"], overview["total_unbilled_fees"])
+        self.assertEqual(banner["client_count"], 1)

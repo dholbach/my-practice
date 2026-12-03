@@ -2,7 +2,7 @@
  * Invoice create and edit forms: line items.
  *
  * Both pages share the item behaviour (the rate and duration follow the service
- * type, "add item" clones a row); #add-item says which page this is with
+ * type, editing the duration prorates the rate, "add item" clones a row); #add-item says which page this is with
  * data-mode="new" | "edit". The client hourly rates come from #client-rates-data
  * ({clientId: {code, rate_60, rate_90}}), the "Item" label from data-item-label
  * and the invoice-number suggestion URL from data-next-number-url.
@@ -108,6 +108,27 @@
         if (rates && rateField) rateField.value = rate;
     }
 
+    // Editing the duration re-suggests a prorated fee (ADR-0009): under 90 minutes
+    // a share of the 60-min rate, from 90 on a share of the 90-min rate. A length
+    // the service type itself names keeps that type's flat fee, and cancellations
+    // keep theirs. The rate stays editable.
+    function prorateForDuration(durationField) {
+        const row = durationField.closest(".formset-item");
+        const rates = ratesForClient();
+        if (!row || !rates) return;
+        const rateField = row.querySelector("[data-item-rate]");
+        const select = row.querySelector("[data-item-service]");
+        const serviceText = select?.options[select.selectedIndex]?.text || "";
+        const minutes = parseInt(durationField.value, 10);
+        if (!rateField || !(minutes > 0)) return;
+        if (serviceText.toLowerCase().includes("cancellation")) return;
+        if (new RegExp("(^|\\D)" + minutes + "(\\D|$)").test(serviceText)) return;
+        const fee = minutes >= 90
+            ? parseFloat(rates.rate_90 || rates.rate_60) * minutes / 90
+            : parseFloat(rates.rate_60) * minutes / 60;
+        rateField.value = fee.toFixed(2);
+    }
+
     function addItem() {
         const container = document.getElementById("items-container");
         const totalForms = document.querySelector("#id_items-TOTAL_FORMS");
@@ -165,6 +186,7 @@
 
     document.addEventListener("change", function (e) {
         if (e.target.matches("[data-item-service]")) applyServiceType(e.target);
+        if (e.target.matches('input[name*="duration"]')) prorateForDuration(e.target);
         if (!isEdit && e.target.matches('input[name*="session_date"]')) updateInvoiceDateToLatest();
         if (isEdit && e.target.type === "checkbox" && e.target.name.includes("DELETE")) {
             const item = e.target.closest(".formset-item");

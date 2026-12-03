@@ -17,6 +17,7 @@ from ..utils.billing_helpers import (
     create_invoice_item_for_session,
     is_session_already_billed,
     resolve_session_rate,
+    service_type_for_minutes,
 )
 from .test_helpers import create_test_client, create_test_invoice, create_test_practice
 
@@ -140,6 +141,87 @@ class ResolveSessionRateTests(TestCase):
             practice=self.practice,
         )
         self.assertEqual(resolve_session_rate(self.client, st30), Decimal("50.00"))
+
+
+class ProratedSessionRateTests(TestCase):
+    """A length no service type has is prorated (ADR-0009); a matching one keeps its price."""
+
+    def setUp(self):
+        self.practice = create_test_practice(name="Prorate Practice", slug="prorate-test")
+        self.st60, self.st90, self.st_free, self.st15 = _make_service_types(self.practice)
+        self.st120 = ServiceType.objects.create(
+            code="group_120", name="120-Min Group", default_duration=120, practice=self.practice
+        )
+        self.client = _make_client(self.practice)
+
+    def rate(self, service_type, minutes, group_size=1):
+        return resolve_session_rate(
+            self.client, service_type, minutes=minutes, group_size=group_size
+        )
+
+    def test_half_a_session_suggests_half_the_60min_fee(self):
+        self.assertEqual(self.rate(self.st60, 30), Decimal("50.00"))
+
+    def test_under_90_minutes_prorates_from_the_60min_rate(self):
+        self.assertEqual(self.rate(self.st60, 45), Decimal("75.00"))
+        self.assertEqual(self.rate(self.st60, 75), Decimal("125.00"))
+
+    def test_from_90_minutes_prorates_from_the_90min_rate(self):
+        self.assertEqual(self.rate(self.st90, 100), Decimal("166.67"))
+
+    def test_matching_lengths_keep_the_type_price(self):
+        self.assertEqual(self.rate(self.st60, 60), Decimal("100.00"))
+        self.assertEqual(self.rate(self.st90, 90), Decimal("150.00"))
+        self.assertEqual(self.rate(self.st120, 120), Decimal("150.00"))
+
+    def test_group_sessions_keep_the_type_price(self):
+        self.assertEqual(self.rate(self.st120, 110, group_size=8), Decimal("150.00"))
+
+    def test_initial_consultation_stays_free(self):
+        self.assertEqual(self.rate(self.st_free, 20), Decimal("0"))
+
+    def test_scales_from_any_charged_type(self):
+        # A 15-min type costs a quarter of the 60-min fee, so 25 min from it is 25/60.
+        self.assertEqual(self.rate(self.st15, 25), Decimal("41.67"))
+
+    def test_existing_session_item_uses_its_own_length(self):
+        session = _make_session(self.client, duration=45)
+        item = create_invoice_item_for_session(
+            _make_invoice(self.client), session, build_service_type_map(self.practice), self.st60
+        )
+        self.assertEqual(item.rate, Decimal("75.00"))
+
+
+class ServiceTypeForMinutesTests(TestCase):
+    def setUp(self):
+        self.practice = create_test_practice(name="Nearest Practice", slug="nearest-type")
+        self.st60, self.st90, _st_free, _st15 = _make_service_types(self.practice)
+        self.cancellation = ServiceType.objects.create(
+            code="cancellation", name="Cancellation", default_duration=0, practice=self.practice
+        )
+        self.map = build_service_type_map(self.practice)
+
+    def test_exact_match_wins(self):
+        self.assertEqual(service_type_for_minutes(self.map, 90), self.st90)
+
+    def test_nearest_length_otherwise(self):
+        self.assertEqual(service_type_for_minutes(self.map, 50), self.st60)
+        self.assertEqual(service_type_for_minutes(self.map, 100), self.st90)
+
+    def test_tie_goes_to_the_shorter_type(self):
+        self.assertEqual(service_type_for_minutes(self.map, 75), self.st60)
+
+    def test_never_falls_back_to_the_free_consultation(self):
+        # 22 min is nearest the free 20-min intro call; the 15-min check-in, the
+        # nearest charged type, prices it instead of 0.
+        st15 = self.map[15]
+        self.assertEqual(service_type_for_minutes(self.map, 22), st15)
+        self.assertEqual(service_type_for_minutes(self.map, 20).code, "initial_consultation")
+
+    def test_never_falls_back_to_a_zero_length_type(self):
+        only_cancellation = {0: self.cancellation}
+        self.assertIsNone(service_type_for_minutes(only_cancellation, 50))
+        self.assertNotEqual(service_type_for_minutes(self.map, 5), self.cancellation)
 
 
 class IsSessionAlreadyBilledTests(TestCase):
