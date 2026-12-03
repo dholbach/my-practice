@@ -223,6 +223,10 @@ class InvoiceCreateFormValidTests(TestCase):
         # No invoice (not even an orphan draft) should be left behind when the
         # item formset fails validation.
         self.assertFalse(Invoice.objects.filter(client=self.test_client).exists())
+        # Reported like the edit page: once, per field ("Item 1 - rate: …").
+        rate_messages = [str(m) for m in response.context["messages"] if "rate" in str(m)]
+        self.assertEqual(len(rate_messages), 1, rate_messages)
+        self.assertRegex(rate_messages[0], r"1 \S rate:")
 
     def test_create_exception_path_shows_error_message(self):
         # Force an unexpected exception inside the atomic block to exercise
