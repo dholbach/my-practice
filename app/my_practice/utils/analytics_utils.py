@@ -22,6 +22,7 @@ from ..models import (
     TimeOff,
 )
 from ..models.base import PracticeScope, scope_to_practice
+from ..type_aliases import StrOrPromise
 from .calculations import count_session_hours, count_sessions, held_sessions
 from .chart_helpers import format_month_key, format_month_label
 from .date_helpers import DateRangeHelper
@@ -612,12 +613,10 @@ class ExpenseAnalyzer:
             expense_qs.values("category").annotate(total=Sum("amount")).order_by("-total")
         )
 
+        category_names: dict[str, StrOrPromise] = dict(CompanyExpense.CATEGORY_CHOICES)
         categories = []
         for item in category_data:
-            # Get human-readable category name
-            category_name = dict(CompanyExpense.CATEGORY_CHOICES).get(
-                item["category"], item["category"]
-            )
+            category_name = category_names.get(item["category"], item["category"])
 
             categories.append(
                 {

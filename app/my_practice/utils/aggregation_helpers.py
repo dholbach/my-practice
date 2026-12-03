@@ -7,6 +7,8 @@ from typing import Any, cast
 
 from django.db.models import Count, Q, QuerySet, Sum
 
+from ..type_aliases import StrOrPromise
+
 
 def get_yearly_totals(
     queryset: QuerySet,
@@ -45,7 +47,7 @@ def get_category_breakdown(
     queryset: QuerySet,
     category_field: str = "category",
     amount_field: str = "amount",
-    category_choices: dict[str, str] | None = None,
+    category_choices: dict[str, StrOrPromise] | None = None,
     order_by_total: bool = True,
 ) -> list[dict[str, Any]]:
     """

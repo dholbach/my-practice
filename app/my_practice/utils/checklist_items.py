@@ -1,6 +1,18 @@
 """The operational checklist items (P-012), shared by the checklist views and the dashboard widget."""
 
+from typing import TypedDict
+
 from django.utils.translation import gettext_lazy
+
+from ..type_aliases import StrOrPromise
+
+
+class ChecklistItem(TypedDict):
+    """One checklist step: a stable ``id`` (stored in ChecklistItemPause.item_id) and its label."""
+
+    id: str
+    title: StrOrPromise
+
 
 # Checklist items per type.
 #
@@ -9,7 +21,7 @@ from django.utils.translation import gettext_lazy
 # engine (completion tracking, pausing, dashboard widget) is fully reusable —
 # but you MUST replace the items below with steps that match your own backup
 # and operational procedures. See docs/operations/SECURITY.md for context.
-CHECKLIST_ITEMS: dict[str, list[dict[str, str]]] = {
+CHECKLIST_ITEMS: dict[str, list[ChecklistItem]] = {
     "weekly": [
         {"id": "connect_usb", "title": gettext_lazy("Connect external USB drive to laptop")},
         {

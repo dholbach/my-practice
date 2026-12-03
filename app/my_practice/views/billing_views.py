@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from ..models import Client, Invoice, InvoiceItem, PendingCalendarEvent, Session, scope_to_practice
+from ..type_aliases import StrOrPromise
 from ..utils.billing_helpers import build_service_type_map, session_fee
 
 
@@ -236,7 +237,7 @@ def _determine_client_billing_status(
     unbilled_count: int,
     pending_count: int,
     cancelled_billed_count: int,
-) -> tuple[str, str, str]:
+) -> tuple[str, StrOrPromise, str]:
     """Return (status, label, icon) for a client row in the billing overview."""
     if cancelled_billed_count > 0:
         return "warning", _("Cancelled session billed"), "🚫"

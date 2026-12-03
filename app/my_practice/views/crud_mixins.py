@@ -14,6 +14,7 @@ from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
+from ..type_aliases import StrOrPromise
 from ..utils.practice_helpers import is_practice_owner
 from ..utils.view_helpers import safe_next
 
@@ -179,7 +180,9 @@ class _PracticeScopedQuerysetMixin:
 class _ObjectSuccessMessageMixin:
     """The ``success_message`` shared by the create, update and delete views."""
 
-    success_message: str | None = None  # Override in subclass, supports .format(obj=instance)
+    success_message: StrOrPromise | None = (
+        None  # Override in subclass, supports .format(obj=instance)
+    )
 
     def add_success_message(self) -> None:
         """Flash ``success_message`` formatted with ``self.object``, when one is set."""
