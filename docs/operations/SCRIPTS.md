@@ -228,7 +228,7 @@ Run as `./dev.py manage <command>` (or `./prod.py manage <command>` on a self-ho
 | `check_media` | Lists media files with no database record and records whose file is gone |
 | `compress_media` | Compresses existing images and PDFs under `MEDIA_ROOT` (`--path`, `--force`, `--rotate-pages`) |
 | `remove_financial_duplicates` | Removes duplicate expense and withdrawal records, keeping linked ones |
-| `clearbanktransactions` | Clears bank transactions so a statement can be imported again; **not scoped to one practice** |
+| `clearbanktransactions` | Clears one practice's bank transactions so a statement can be imported again: `--practice <slug>` (required), then unprocessed by default or one of `--all`, `--since`, `--imported-on`, `--today`; `--dry-run` previews |
 
 ## 📤 External Backups
 

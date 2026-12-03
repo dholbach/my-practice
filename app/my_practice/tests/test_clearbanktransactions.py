@@ -41,10 +41,10 @@ def _make_transaction(practice, **kwargs):
     return BankTransaction.objects.create(practice=practice, **defaults)
 
 
-def _run(*args):
-    """Run the command and return stdout."""
+def _run(practice, *args):
+    """Run the command for ``practice`` and return stdout."""
     out = StringIO()
-    call_command("clearbanktransactions", *args, "--yes", stdout=out)
+    call_command("clearbanktransactions", "--practice", practice.slug, *args, "--yes", stdout=out)
     return out.getvalue()
 
 
@@ -56,7 +56,9 @@ class ClearDefaultModeTest(TestCase):
 
     def test_deletes_unprocessed(self):
         _make_transaction(self.practice, processed=False)
-        output = _run()
+        output = _run(
+            self.practice,
+        )
         self.assertEqual(BankTransaction.objects.count(), 0)
         self.assertIn("deleted", output)
 
@@ -64,12 +66,14 @@ class ClearDefaultModeTest(TestCase):
         _make_transaction(
             self.practice, processed=True, reference="Processed Ref", match_confidence="manual"
         )
-        _run()
+        _run(
+            self.practice,
+        )
         self.assertEqual(BankTransaction.objects.count(), 1)
 
     def test_no_transactions_prints_error(self):
         out = StringIO()
-        call_command("clearbanktransactions", "--yes", stdout=out)
+        call_command("clearbanktransactions", "--practice", self.practice.slug, "--yes", stdout=out)
         self.assertIn("No", out.getvalue())
 
 
@@ -82,7 +86,7 @@ class ClearAllFlagTest(TestCase):
         _make_transaction(
             self.practice, processed=True, reference="Done", match_confidence="manual"
         )
-        _run("--all")
+        _run(self.practice, "--all")
         self.assertEqual(BankTransaction.objects.count(), 0)
 
 
@@ -93,14 +97,21 @@ class ClearSinceDateTest(TestCase):
     def test_deletes_on_or_after_date(self):
         _make_transaction(self.practice, transaction_date=date(2026, 1, 15), reference="Ref A")
         _make_transaction(self.practice, transaction_date=date(2026, 1, 10), reference="Ref B")
-        _run("--since", "2026-01-12")
+        _run(self.practice, "--since", "2026-01-12")
         # Ref A (Jan 15) deleted; Ref B (Jan 10) kept
         self.assertEqual(BankTransaction.objects.count(), 1)
         self.assertEqual(BankTransaction.objects.first().reference, "Ref B")
 
     def test_invalid_date_raises(self):
         with self.assertRaises(CommandError):
-            call_command("clearbanktransactions", "--since", "not-a-date", "--yes")
+            call_command(
+                "clearbanktransactions",
+                "--practice",
+                self.practice.slug,
+                "--since",
+                "not-a-date",
+                "--yes",
+            )
 
 
 class ClearImportedOnTest(TestCase):
@@ -111,18 +122,25 @@ class ClearImportedOnTest(TestCase):
         # imported_at is auto_now_add so transactions created now have today's date
         _make_transaction(self.practice)
         today_str = date.today().isoformat()
-        _run("--imported-on", today_str)
+        _run(self.practice, "--imported-on", today_str)
         self.assertEqual(BankTransaction.objects.count(), 0)
 
     def test_different_date_keeps_transaction(self):
         _make_transaction(self.practice)
         yesterday_str = (date.today() - timedelta(days=1)).isoformat()
-        _run("--imported-on", yesterday_str)
+        _run(self.practice, "--imported-on", yesterday_str)
         self.assertEqual(BankTransaction.objects.count(), 1)
 
     def test_invalid_date_raises(self):
         with self.assertRaises(CommandError):
-            call_command("clearbanktransactions", "--imported-on", "32.13.2026", "--yes")
+            call_command(
+                "clearbanktransactions",
+                "--practice",
+                self.practice.slug,
+                "--imported-on",
+                "32.13.2026",
+                "--yes",
+            )
 
 
 class ClearTodayFlagTest(TestCase):
@@ -131,7 +149,7 @@ class ClearTodayFlagTest(TestCase):
 
     def test_today_deletes_todays_imports(self):
         _make_transaction(self.practice)
-        _run("--today")
+        _run(self.practice, "--today")
         self.assertEqual(BankTransaction.objects.count(), 0)
 
 
@@ -157,7 +175,7 @@ class ClearWithFinancialsTest(TestCase):
         trans.linked_expense = expense
         trans.save()
 
-        _run("--since", "2026-01-01", "--with-financials")
+        _run(self.practice, "--since", "2026-01-01", "--with-financials")
 
         self.assertEqual(BankTransaction.objects.count(), 0)
         self.assertFalse(CompanyExpense.objects.filter(id=expense.id).exists())
@@ -180,7 +198,7 @@ class ClearWithFinancialsTest(TestCase):
         trans.linked_withdrawal = wd
         trans.save()
 
-        _run("--since", "2026-01-01", "--with-financials")
+        _run(self.practice, "--since", "2026-01-01", "--with-financials")
 
         self.assertEqual(BankTransaction.objects.count(), 0)
         self.assertFalse(CompanyWithdrawal.objects.filter(id=wd.id).exists())
@@ -195,7 +213,7 @@ class ClearWithFinancialsTest(TestCase):
         )
         _make_transaction(self.practice, reference="Some import", linked_expense=expense)
 
-        _run("--imported-on", date.today().isoformat(), "--with-financials")
+        _run(self.practice, "--imported-on", date.today().isoformat(), "--with-financials")
 
         self.assertEqual(BankTransaction.objects.count(), 0)
         self.assertFalse(CompanyExpense.objects.filter(id=expense.id).exists())
@@ -212,7 +230,7 @@ class ClearWithFinancialsTest(TestCase):
         )
         _make_transaction(self.practice, reference="Some import")
 
-        _run("--imported-on", date.today().isoformat(), "--with-financials")
+        _run(self.practice, "--imported-on", date.today().isoformat(), "--with-financials")
 
         self.assertEqual(BankTransaction.objects.count(), 0)
         self.assertTrue(CompanyExpense.objects.filter(id=manual.id).exists())
@@ -227,12 +245,57 @@ class ClearDryRunTest(TestCase):
     def test_dry_run_deletes_nothing_even_with_yes(self):
         _make_transaction(self.practice)
         out = StringIO()
-        call_command("clearbanktransactions", "--dry-run", "--yes", stdout=out)
+        call_command(
+            "clearbanktransactions",
+            "--practice",
+            self.practice.slug,
+            "--dry-run",
+            "--yes",
+            stdout=out,
+        )
         self.assertEqual(BankTransaction.objects.count(), 1)
         self.assertIn("DRY RUN", out.getvalue())
 
     def test_dry_run_does_not_prompt(self):
         _make_transaction(self.practice)
         with mock.patch("builtins.input", side_effect=AssertionError("prompted")):
-            call_command("clearbanktransactions", "--dry-run", stdout=StringIO())
+            call_command(
+                "clearbanktransactions",
+                "--practice",
+                self.practice.slug,
+                "--dry-run",
+                stdout=StringIO(),
+            )
         self.assertEqual(BankTransaction.objects.count(), 1)
+
+
+class PracticeScopeTest(TestCase):
+    """Only the named practice's transactions are touched; no practice, no run."""
+
+    def setUp(self):
+        self.practice = _make_practice("cmd-scope-a")
+        self.other = create_test_practice(slug="cmd-scope-b", iban="DE02120300000000202051")
+
+    def test_other_practices_transactions_stay(self):
+        _make_transaction(self.practice, reference="Mine")
+        _make_transaction(self.other, reference="Theirs")
+        _run(self.practice, "--all")
+        self.assertEqual(
+            list(BankTransaction.objects.values_list("reference", flat=True)), ["Theirs"]
+        )
+
+    def test_practice_is_required(self):
+        with self.assertRaises(CommandError):
+            call_command("clearbanktransactions", "--all", "--yes")
+
+    def test_unknown_practice_is_an_error(self):
+        with self.assertRaises(CommandError):
+            call_command("clearbanktransactions", "--practice", "nope", "--all", "--yes")
+
+    def test_date_options_exclude_each_other(self):
+        with self.assertRaises(CommandError):
+            _run(self.practice, "--today", "--since", "2026-01-01")
+
+    def test_financials_without_a_date_option_is_an_error(self):
+        with self.assertRaises(CommandError):
+            _run(self.practice, "--all", "--with-financials")
