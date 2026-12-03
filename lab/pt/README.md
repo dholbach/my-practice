@@ -10,8 +10,8 @@ Demo data only.
 `A-lan` (setup option 3), `B-proxy` (`../tools/lab-mode-proxy.sh`: Caddy `tls internal`, loopback
 bind), `two-practices` (`fixture_two_practices.py`), `B-2fa` (`fixture_2fa.py`, then
 `REQUIRE_TWO_FACTOR=true`). Fixtures run in the VM: `./prod.py manage shell < fixture_x.py`
-(put the file there with `../tools/lab-put.py`). Set `PT_TOTP_SECRET` (printed by
-`fixture_2fa.py`) so `web.Session.login` completes the second factor.
+(put the file there with `../tools/lab-put.py`). Set `PT_TOTP_SECRET` (`fixture_2fa.py` writes it to `/tmp/pt-totp-secret` in the app
+container: `docker exec my-practice-django cat /tmp/pt-totp-secret`) so `web.Session.login` completes the second factor.
 
 ## Tests
 

@@ -32,6 +32,7 @@ class _Conn(http.client.HTTPSConnection):
     def connect(self):
         http.client.HTTPConnection.connect(self)
         ctx = ssl.create_default_context()
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE  # the lab CA is Caddy's internal one
         self.sock = ctx.wrap_socket(self.sock, server_hostname=HOST)
