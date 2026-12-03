@@ -17,7 +17,7 @@ from django.utils import timezone
 from ..models import CapacityPeriod, Session
 from ..models.base import PracticeScope, scope_to_practice
 from .date_helpers import DateRangeHelper
-from .practice_days import berlin_public_holidays_between
+from .holidays import berlin_public_holidays_between
 from .timeoff_helpers import calculate_timeoff_for_period, workdays_within
 
 

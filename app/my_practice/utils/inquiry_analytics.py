@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from ..models import CLOSED_INQUIRY_STATUSES, ClientInquiry, InquiryStatus, MarketingPeriod
 from ..models.base import scope_to_practice
 from .date_helpers import DateRangeHelper
-from .practice_days import berlin_public_holidays
+from .holidays import berlin_public_holidays
 
 # Source display labels keyed by value — used in analytics
 _SOURCE_LABELS = dict(ClientInquiry._meta.get_field("source").choices)

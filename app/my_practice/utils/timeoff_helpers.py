@@ -8,7 +8,7 @@ other time-off statistics.
 from datetime import date
 
 from .date_helpers import DateRangeHelper
-from .practice_days import berlin_public_holidays_between
+from .holidays import berlin_public_holidays_between
 
 
 def overlap(time_off, start_date, end_date):

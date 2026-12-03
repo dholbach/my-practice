@@ -8,12 +8,11 @@ from decimal import Decimal
 from django.test import TestCase
 
 from my_practice.models import Client, Practice, Session
+from my_practice.utils.holidays import berlin_public_holidays, berlin_public_holidays_between
 from my_practice.utils.practice_days import (
     HOME_OFFICE_MAX_DAYS,
     HomeOfficeDayCalculator,
     PracticeDayCalculator,
-    berlin_public_holidays,
-    berlin_public_holidays_between,
 )
 
 
