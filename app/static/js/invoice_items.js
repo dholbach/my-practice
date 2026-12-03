@@ -27,7 +27,7 @@
     const statusField = document.querySelector('select[name="status"]');
 
     function today() {
-        return new Date().toISOString().split("T")[0];
+        return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
     }
 
     function ratesForClient() {

@@ -73,7 +73,7 @@ function load({ withStrip = true } = {}) {
 
 (async () => {
     console.log("inquiry_form.js");
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
 
     {
         const { ids } = load();

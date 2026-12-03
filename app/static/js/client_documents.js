@@ -24,7 +24,7 @@
     const progress = document.getElementById("docProgress");
     const dateInput = document.getElementById("docDate");
 
-    dateInput.value = new Date().toISOString().slice(0, 10);
+    dateInput.value = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
 
     let selectedFile = null;
 

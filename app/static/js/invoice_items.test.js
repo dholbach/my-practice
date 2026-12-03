@@ -38,7 +38,7 @@ function select(options, index) {
     return field("items-0-service_type", { options, selectedIndex: index, value: "", matches: (sel) => sel === "[data-item-service]", closest: () => null, dispatchEvent() {} });
 }
 
-function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = "" } = {}) {
+function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = "", DateImpl = Date } = {}) {
     const clientSelect = field("client", { value: clientId, dispatchEvent(e) { (this.listeners[e.type] || (() => {}))(); } });
     const invoiceNumber = field("invoice_number");
     const invoiceDateField = field("invoice_date", { value: invoiceDate });
@@ -56,7 +56,7 @@ function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = ""
         querySelector: (sel) => (sel === 'input[name="invoice_date"]' ? invoiceDateField : sel === 'select[name="status"]' ? statusField : null),
         querySelectorAll: (sel) => (sel === 'input[name*="session_date"]' ? sessionDates : []),
     };
-    vm.runInNewContext(SOURCE, { document, fetch: () => Promise.resolve({ ok: false }), console, Event: class { constructor(type) { this.type = type; } }, Date, Array, RegExp, parseInt, JSON });
+    vm.runInNewContext(SOURCE, { document, fetch: () => Promise.resolve({ ok: false }), console, Event: class { constructor(type) { this.type = type; } }, Date: DateImpl, Array, RegExp, parseInt, JSON });
     return { change: (target) => docListeners.change({ target }), service, row, invoiceDateField, sessionDates, statusField, clientSelect, addButton };
 }
 
@@ -86,7 +86,12 @@ console.log("invoice_items.js");
     const issued = load({ status: "sent", invoiceDate: "2026-02-01" });
     issued.change(issued.sessionDates[1]);
     check("an issued invoice keeps its date", issued.invoiceDateField.value === "2026-02-01");
-    check("an empty invoice date defaults to today", load().invoiceDateField.value === new Date().toISOString().split("T")[0]);
+    check("an empty invoice date defaults to today", load().invoiceDateField.value === new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }));
+    // 00:30 in Berlin on 1 July is still 30 June in UTC: "today" is Berlin's.
+    class JustAfterBerlinMidnight extends Date {
+        constructor(...args) { super(...(args.length ? args : ["2026-06-30T22:30:00Z"])); }
+    }
+    check("today is the Berlin date, not the UTC one", load({ DateImpl: JustAfterBerlinMidnight }).invoiceDateField.value === "2026-07-01");
 })();
 
 (function () {
