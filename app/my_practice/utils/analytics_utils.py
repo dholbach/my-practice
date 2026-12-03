@@ -30,32 +30,6 @@ from .formatting import round_money
 from .revenue_helpers import RevenueCalculator
 
 
-def _resolve_month_range(
-    start_year: int = 2020,
-    end_date: date | None = None,
-    start_date: date | None = None,
-) -> tuple[date, date]:
-    """
-    Resolve the (start_date, end_date) bounds for a monthly trend series.
-
-    Only shows complete months — excludes the current partial month so the
-    last data point isn't anomalously low (same guard as get_capacity_trends).
-    """
-    if end_date is None:
-        end_date = timezone.localdate()
-
-    from datetime import timedelta
-
-    first_of_current_month = timezone.localdate().replace(day=1)
-    if end_date >= first_of_current_month:
-        end_date = first_of_current_month - timedelta(days=1)
-
-    if start_date is None:
-        start_date = date(start_year, 1, 1)
-
-    return start_date, end_date
-
-
 def _build_monthly_series(
     monthly_totals: dict,
     start_date: date,
@@ -71,12 +45,9 @@ def _build_monthly_series(
         list: Monthly data with {month, month_name, year, value_key, date}
     """
     monthly_data = []
-    current_date = start_date
-
-    while current_date <= end_date:
+    for current_date in DateRangeHelper.iter_months(start_date, end_date):
         month_key = format_month_key(current_date)
         value = monthly_totals.get(month_key, 0)
-
         monthly_data.append(
             {
                 "month": format_month_label(month_key, "short"),
@@ -86,10 +57,6 @@ def _build_monthly_series(
                 "date": current_date,
             }
         )
-
-        # Move to next month
-        current_date = DateRangeHelper.add_months(current_date, 1)
-
     return monthly_data
 
 
@@ -188,7 +155,9 @@ class RevenueAnalyzer:
         Args:
             practice: Practice instance for multi-practice filtering
         """
-        start_date, end_date = _resolve_month_range(start_year, end_date, start_date)
+        start_date, end_date = DateRangeHelper.complete_month_range(
+            start_year, end_date, start_date
+        )
 
         qs = (
             Invoice.objects.filter(status=Invoice.Status.PAID)
@@ -567,7 +536,9 @@ class ExpenseAnalyzer:
         Args:
             practice: Practice instance for multi-practice filtering
         """
-        start_date, end_date = _resolve_month_range(start_year, end_date, start_date)
+        start_date, end_date = DateRangeHelper.complete_month_range(
+            start_year, end_date, start_date
+        )
 
         expense_qs = CompanyExpense.objects.filter(
             date__year__gte=start_date.year, date__year__lte=end_date.year

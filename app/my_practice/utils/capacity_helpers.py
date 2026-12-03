@@ -283,17 +283,9 @@ def get_capacity_trends(
     from ..models import TimeOff
     from . import format_month_key, format_month_label
 
-    if end_date is None:
-        end_date = timezone.localdate()
-
-    # Only show complete months — exclude the current partial month so the last
-    # data point isn't anomalously low (e.g. 2 working days = 8h capacity).
-    first_of_current_month = timezone.localdate().replace(day=1)
-    if end_date >= first_of_current_month:
-        end_date = first_of_current_month - timedelta(days=1)
-
-    if start_date is None:
-        start_date = date(start_year, 1, 1)
+    # Complete months only: a partial current month (2 working days = 8h capacity)
+    # would make the last point anomalously low.
+    start_date, end_date = DateRangeHelper.complete_month_range(start_year, end_date, start_date)
 
     # Query 1: Get all booked therapist hours grouped by month (single query).
     # Excludes cancelled sessions; divides by group_size so group sessions count
@@ -331,9 +323,7 @@ def get_capacity_trends(
 
     # Build capacity data iterating through months (no DB queries in loop)
     capacity_data = []
-    current_date = start_date
-
-    while current_date <= end_date:
+    for current_date in DateRangeHelper.iter_months(start_date, end_date):
         # Calculate month boundaries
         month_start = current_date.replace(day=1)
         month_end = DateRangeHelper.get_last_of_month(current_date)
@@ -378,8 +368,5 @@ def get_capacity_trends(
                 "timeoff_days": timeoff_days,
             }
         )
-
-        # Move to next month
-        current_date = DateRangeHelper.add_months(current_date, 1)
 
     return capacity_data

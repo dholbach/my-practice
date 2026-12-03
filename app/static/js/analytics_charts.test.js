@@ -29,7 +29,7 @@ const LABELS = {
     avg: "Avg", days: "days", invoices: "Invoices", cancellationRate: "Cancellation rate",
     cancelled: "Cancelled",
 };
-for (let i = 0; i < 12; i++) LABELS["month" + i] = "M" + i;
+LABELS.monthNames = Array.from({ length: 12 }, (_, i) => "M" + i).join(",");
 
 function load(data) {
     const calls = [];
