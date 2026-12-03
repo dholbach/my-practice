@@ -12,7 +12,7 @@ from ..models import (
     Session,
     SessionLog,
 )
-from .test_clinical import TEST_FERNET_KEY, ClinicalTestBase
+from .bases import TEST_FERNET_KEY, ClinicalTestBase
 
 
 class SessionDurationEditViewTests(ClinicalTestBase):

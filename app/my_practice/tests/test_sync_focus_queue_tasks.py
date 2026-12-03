@@ -18,9 +18,8 @@ from ..models import (
     SupervisionItem,
     allow_issued_invoice_writes,
 )
+from .bases import TEST_FERNET_KEY
 from .test_helpers import create_test_client, create_test_practice
-
-TEST_FERNET_KEY = "7zIJPIlZkdMSPifNsPuNBjIAIqiUkFHmRJN8HGG8ytQ="  # gitleaks:allow
 
 
 def _period_start(checklist_type: str) -> date:

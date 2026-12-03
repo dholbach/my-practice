@@ -12,49 +12,16 @@ Covers:
 from datetime import date, time
 from decimal import Decimal
 
-from django.test import Client as TestClient
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 
 from ..models import (
-    Client,
     ClientNote,
     Session,
     SessionLog,
     SupervisionItem,
 )
-from .test_helpers import create_test_practice, create_test_user
-
-# ──────────────────────────────────────────────────────────────────────────────
-# Use a deterministic test Fernet key so encrypted fields work in tests.
-# Key must be a URL-safe base64-encoded 32-byte value.
-# Generated once with: Fernet.generate_key().decode()
-# ──────────────────────────────────────────────────────────────────────────────
-TEST_FERNET_KEY = "7zIJPIlZkdMSPifNsPuNBjIAIqiUkFHmRJN8HGG8ytQ="  # gitleaks:allow
-
-
-class ClinicalTestBase(TestCase):
-    """Shared setUp for all clinical tests."""
-
-    def setUp(self):
-        self.practice = create_test_practice(
-            name="Test Practice", slug="clinical-test-1", email="test@practice.example"
-        )
-        self.user = create_test_user(
-            self.practice, username="clinicaltestuser", password="testpass123"
-        )
-
-        self.client_obj = Client.objects.create(
-            client_code="AB-1",
-            full_name="Anna Schmidt",
-            email="anna@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
-
-        self.http = TestClient()
-        self.http.login(username="clinicaltestuser", password="testpass123")
-
+from .bases import TEST_FERNET_KEY, ClinicalTestBase
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Model tests

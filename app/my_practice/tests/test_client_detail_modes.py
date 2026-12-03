@@ -5,7 +5,7 @@ from datetime import date
 from django.test import override_settings
 from django.urls import reverse
 
-from .test_clinical import TEST_FERNET_KEY, ClinicalTestBase
+from .bases import TEST_FERNET_KEY, ClinicalTestBase
 
 
 @override_settings(FERNET_KEY=TEST_FERNET_KEY)

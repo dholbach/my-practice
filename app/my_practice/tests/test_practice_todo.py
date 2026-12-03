@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from my_practice.models import Client, Invoice, Practice, PracticeTodo, Session, SupervisionItem
 
-TEST_FERNET_KEY = "7zIJPIlZkdMSPifNsPuNBjIAIqiUkFHmRJN8HGG8ytQ="  # gitleaks:allow
+from .bases import TEST_FERNET_KEY
 
 
 class PracticeTodoModelTests(TestCase):

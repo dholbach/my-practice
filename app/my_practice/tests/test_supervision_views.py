@@ -11,7 +11,7 @@ from ..models import (
     Session,
     SupervisionItem,
 )
-from .test_clinical import TEST_FERNET_KEY, ClinicalTestBase
+from .bases import TEST_FERNET_KEY, ClinicalTestBase
 
 
 @override_settings(FERNET_KEY=TEST_FERNET_KEY)

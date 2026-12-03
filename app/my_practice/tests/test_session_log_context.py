@@ -10,7 +10,7 @@ from django.urls import reverse
 from ..models import Client, ClinicalFact, Session, SessionLog
 from ..utils.case_sheet import add_line
 from ..utils.session_log_helpers import build_log_context
-from .test_clinical import TEST_FERNET_KEY, ClinicalTestBase
+from .bases import TEST_FERNET_KEY, ClinicalTestBase
 
 
 @override_settings(FERNET_KEY=TEST_FERNET_KEY)
