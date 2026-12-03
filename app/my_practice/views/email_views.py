@@ -149,7 +149,7 @@ class BaseClientEmailView(View):
         return None
 
     def after_send(self, client: Client) -> None:
-        """Optional side-effect called just before the email is dispatched."""
+        """Optional side-effect, run once the email has been sent successfully."""
 
     # ── shared machinery ───────────────────────────────────────────────────
 
@@ -217,13 +217,12 @@ class BaseClientEmailView(View):
 
         msg = build_email(practice, recipient, subject, body, [attachment] if attachment else None)
 
-        self.after_send(client)
-
         return _dispatch_email(
             request,
             msg,
             success_html=self.get_success_html(recipient),
             redirect_url=reverse("client_detail", kwargs={"pk": client.pk}),
+            on_success=lambda: self.after_send(client),
         )
 
 

@@ -68,22 +68,6 @@ def percentage(part, total):
         return "–"
 
 
-@register.filter(name="hours")
-def hours(value):
-    """
-    Format hours with 'h' suffix.
-    Usage: {{ value|hours }}
-    """
-    if value is None:
-        return "–"
-
-    try:
-        value = float(value)
-        return f"{value:.1f}h"
-    except ValueError, TypeError:
-        return value
-
-
 @register.filter(name="format_hours")
 def format_hours(value):
     """Format hours: show integer if whole number, otherwise 1 decimal.

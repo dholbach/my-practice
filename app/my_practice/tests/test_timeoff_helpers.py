@@ -7,7 +7,6 @@ from datetime import date
 from django.test import TestCase
 
 from my_practice.models import TimeOff
-from my_practice.utils.date_helpers import DateRangeHelper
 from my_practice.utils.timeoff_helpers import (
     calculate_timeoff_for_period,
     calculate_timeoff_for_year,
@@ -17,59 +16,6 @@ from my_practice.utils.timeoff_helpers import (
 )
 
 from .test_helpers import create_test_practice
-
-
-class DateRangeHelperYearOverlapTestCase(TestCase):
-    """Tests for DateRangeHelper.calculate_year_overlap_days"""
-
-    def test_period_entirely_in_year(self):
-        """Period completely within target year"""
-        result = DateRangeHelper.calculate_year_overlap_days(
-            date(2025, 8, 9), date(2025, 8, 25), 2025
-        )
-        self.assertEqual(result, 17)
-
-    def test_period_spans_year_boundary_start(self):
-        """Period starts in previous year, ends in target year"""
-        result = DateRangeHelper.calculate_year_overlap_days(
-            date(2024, 12, 23), date(2025, 1, 5), 2025
-        )
-        self.assertEqual(result, 5)  # Jan 1-5 = 5 days
-
-    def test_period_spans_year_boundary_end(self):
-        """Period starts in target year, ends in next year"""
-        result = DateRangeHelper.calculate_year_overlap_days(
-            date(2025, 12, 22), date(2026, 1, 5), 2025
-        )
-        self.assertEqual(result, 10)  # Dec 22-31 = 10 days
-
-    def test_period_no_overlap_before_year(self):
-        """Period completely before target year"""
-        result = DateRangeHelper.calculate_year_overlap_days(
-            date(2024, 1, 1), date(2024, 12, 31), 2025
-        )
-        self.assertEqual(result, 0)
-
-    def test_period_no_overlap_after_year(self):
-        """Period completely after target year"""
-        result = DateRangeHelper.calculate_year_overlap_days(
-            date(2026, 1, 1), date(2026, 12, 31), 2025
-        )
-        self.assertEqual(result, 0)
-
-    def test_single_day_in_year(self):
-        """Single day period in target year"""
-        result = DateRangeHelper.calculate_year_overlap_days(
-            date(2025, 6, 15), date(2025, 6, 15), 2025
-        )
-        self.assertEqual(result, 1)
-
-    def test_year_as_date_object(self):
-        """Pass target_year as date object instead of int"""
-        result = DateRangeHelper.calculate_year_overlap_days(
-            date(2025, 8, 9), date(2025, 8, 25), date(2025, 6, 15)
-        )
-        self.assertEqual(result, 17)
 
 
 class CalculateTimeoffForYearTestCase(TestCase):

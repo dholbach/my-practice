@@ -395,7 +395,7 @@
   .widget-content .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
   .widget-content .section-header h4 { font-size: 0.875rem; font-weight: 600; color: var(--color-text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem; }
   /* Empty-state family — shared base; each variant overrides only what differs */
-  .empty-state, .widget-empty-state, .cn-empty-state, .empty-state-msg, .bank-empty-state {
+  .empty-state, .cn-empty-state, .empty-state-msg, .bank-empty-state {
     text-align: center;
     color: var(--color-text-secondary);
   }
@@ -452,7 +452,7 @@
   .chart-legend span { display: flex; align-items: center; gap: 0.5rem; }
   /* .yearly-summary / .year-card — not in analytics template, dead code skipped */
   .session-types-list, .busiest-months, .seasonality-bars { list-style: none; padding: 0; margin: 0; }
-  .client-name, .month-name { color: var(--color-text-primary); }
+  .client-name { color: var(--color-text-primary); }
   .session-types-list li { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--color-border); }
   .session-types-list li:last-child { border-bottom: none; }
   .type-indicator { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 0.5rem; }
@@ -465,9 +465,14 @@
   .type-indicator.chart-dot-7 { background: var(--color-chart-7); }
   .type-indicator.chart-dot-8 { background: var(--color-chart-8); }
   .busiest-months li { display: grid; grid-template-columns: 52px 80px 1fr 52px 90px; align-items: center; gap: 0.75rem; padding: 0.5rem 0; }
-  .seasonality-bar-track, .bar-track { height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.06); }
+  .bar-track { height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.06); }
   .month-bar { height: 100%; background: linear-gradient(to right, var(--color-brand-start), var(--color-brand-end)); border-radius: 4px; min-width: 0; }
   /* Year color palette — single source of truth via CSS custom props */
+  /* Years past 2026 reuse the chart tokens; test_year_palette.py fails when the palette stops short of the next years. */
+  .year-2030 { --year-color: var(--color-chart-7); }
+  .year-2029 { --year-color: var(--color-chart-8); }
+  .year-2028 { --year-color: var(--color-chart-4); }
+  .year-2027 { --year-color: var(--color-chart-1); }
   .year-2026 { --year-color: #f59e0b; --year-text: #111; }
   .year-2025 { --year-color: #22c55e; --year-text: #111; }
   .year-2024 { --year-color: #0ea5e9; }
@@ -574,7 +579,7 @@
   .cn-label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--color-text-secondary); margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.02em; }
   .cn-textarea-large  { width: 100%; min-height: 520px; font-family: "Fira Mono", "Courier New", monospace; font-size: 0.875rem; line-height: 1.7; resize: vertical; padding: 0.85rem 1rem; border: 1.5px solid var(--color-border); border-radius: 6px; background: var(--color-input-bg); color: var(--color-text-primary); transition: border-color 0.18s, box-shadow 0.18s; box-sizing: border-box; }
   .cn-textarea-small  { width: 100%; min-height: 80px; font-size: 0.875rem; resize: vertical; padding: 0.5rem 0.75rem; border: 1.5px solid var(--color-border); border-radius: 6px; background: var(--color-input-bg); color: var(--color-text-primary); transition: border-color 0.18s; box-sizing: border-box; }
-  .cn-textarea-large:focus, .cn-textarea-medium:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15); background: var(--color-surface); }
+  .cn-textarea-large:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15); background: var(--color-surface); }
   .cn-textarea-small:focus  { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15); }
   .cn-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1rem; }
   /* Session log form: the form and its context side by side, stacked below ~900px (M-PAT-09) */
@@ -807,8 +812,6 @@
   .badge-info     { background: rgba(33, 150, 243, 0.2); color: var(--color-info); }
   .badge-active   { background: var(--color-badge-green-bg); color: var(--color-badge-green-text); }
   .badge-inactive { background: var(--color-badge-red-bg);   color: var(--color-badge-red-text); }
-  .badge-de       { background: var(--color-badge-blue-bg);  color: var(--color-badge-blue-text); }
-  .badge-en       { background: var(--color-badge-amber-bg); color: var(--color-badge-amber-text); }
   .badge-owner    { background: var(--color-btn-primary); color: white; }
   .badge-current  { background: var(--color-success-bg); color: var(--color-success); }
 
@@ -1082,7 +1085,7 @@
   .placeholder-warning { margin-top: 1.5rem; padding: 1rem; background: var(--color-status-cancelled-bg); border-left: 4px solid var(--color-badge-red-text); border-radius: 4px; color: var(--color-status-cancelled-text); }
   .placeholder-warning a { color: var(--color-status-cancelled-text); text-decoration: underline; font-weight: 600; }
   .client-actions { margin-top: 1.5rem; margin-bottom: 2rem; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
-  .client-actions-left, .client-actions-right { display: flex; flex-wrap: wrap; gap: 1rem; }
+  .client-actions-left { display: flex; flex-wrap: wrap; gap: 1rem; }
   /* Compound selectors: these are always used as `class="btn btn-invoice-*"`, and
      .btn is defined further down the file. At equal specificity the later rule
      wins, so the plain .btn-invoice-* forms lost to .btn's own background and the
@@ -1370,7 +1373,6 @@
   .match-badge--fuzzy  { background: var(--color-warning-bg); color: var(--color-warning); }
   .match-badge--manual { background: var(--color-info-bg);    color: var(--color-info); }
   .trans-card { background: var(--color-bg-secondary); border-radius: 8px; padding: 1.5rem; margin-bottom: 1rem; border: 1px solid var(--color-border); scroll-margin-top: 2rem; }
-  .trans-card__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
   .trans-card__info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
   .field-label { font-size: 0.75rem; color: var(--color-text-secondary); text-transform: uppercase; font-weight: 600; margin-bottom: 0.25rem; }
   .monospace-ref { font-family: monospace; font-size: 0.875rem; background: var(--color-bg-primary); padding: 0.5rem; border-radius: 4px; color: var(--color-text-primary); }
@@ -1442,9 +1444,7 @@
   .year-card { padding: 10px 20px; border: 2px solid var(--color-border); border-radius: 8px; cursor: pointer; text-decoration: none; text-align: center; background: var(--color-surface); color: var(--color-text-primary); transition: all 0.2s; min-width: 130px; align-self: flex-start; }
   .year-card:hover { border-color: var(--color-link); background: var(--color-dropdown-hover); }
   .year-card.active { border-color: var(--color-link); background: var(--color-link); color: white; }
-  .year-card .year-label { font-size: 0.8em; color: inherit; }
   .year-card .year { font-size: 1.2em; font-weight: bold; color: inherit; }
-  .year-card .year-amount { font-size: 0.85em; margin-top: 4px; color: inherit; }
   .year-card .amount { font-weight: bold; text-align: center; }
   .category-breakdown { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
   .category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
@@ -1669,9 +1669,7 @@
   .billing-summary__total { margin-left: auto; }
   .billing-table { width: 100%; }
   .billing-row--warning { background: rgba(255, 243, 205, 0.3); }
-  .billing-row--error   { background: rgba(254, 215, 215, 0.3); }
   [data-theme="dark"] .billing-row--warning { background: rgba(61, 42, 0, 0.3); }
-  [data-theme="dark"] .billing-row--error   { background: rgba(69, 10, 10, 0.25); }
   .billing-row__client  { font-weight: 600; }
   .billing-row__actions { white-space: nowrap; }
   .action-link {
@@ -1688,11 +1686,9 @@
   .billing-status.billing-status--sent    { color: var(--color-status-sent-text); }
   .billing-status.billing-status--draft   { color: var(--color-text-secondary); }
   .billing-status.billing-status--warning { color: var(--color-warning); font-weight: 700; }
-  .billing-status.billing-status--error   { color: var(--color-danger); font-weight: 700; }
   [data-theme="dark"] .billing-status.billing-status--ok      { color: #6ee7b7; }
   [data-theme="dark"] .billing-status.billing-status--sent    { color: #fbd38d; }
   [data-theme="dark"] .billing-status.billing-status--warning { color: #fbd38d; }
-  [data-theme="dark"] .billing-status.billing-status--error   { color: #fca5a5; }
   .billing-open-month { margin-bottom: 2.5rem; }
   .billing-open-month__header {
     display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;

@@ -351,6 +351,19 @@ class SendIntakeFormEmailViewTest(TestCase):
         self.test_client.refresh_from_db()
         self.assertEqual(self.test_client.intake_sent_date, date.today())
 
+    @patch("my_practice.utils.email_utils.EmailMessage")
+    def test_failed_send_does_not_mark_intake_sent(self, mock_email):
+        """A send that returns 0 leaves the onboarding step open."""
+        mock_email.return_value.send.return_value = 0
+
+        self.client_http.post(
+            reverse("send_intake_form_email", kwargs={"pk": self.test_client.pk}),
+            {"recipient": "max@example.com", "subject": "Aufnahmebogen", "body": "Hallo"},
+        )
+
+        self.test_client.refresh_from_db()
+        self.assertIsNone(self.test_client.intake_sent_date)
+
 
 class SendPaymentReminderViewTest(TestCase):
     """Tests for SendPaymentReminderView."""

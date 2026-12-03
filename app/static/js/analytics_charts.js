@@ -13,6 +13,8 @@
     const YEAR_COLORS = {
         2020: "#374151", 2021: "#64748b", 2022: "#14b8a6",
         2023: "#8b5cf6", 2024: "#0ea5e9", 2025: "#22c55e", 2026: "#f59e0b",
+        // 2027+ mirror the --color-chart-* tokens (see the .year-<n> rules in tailwind.css).
+        2027: "#667eea", 2028: "#fc8181", 2029: "#38b2ac", 2030: "#9f7aea",
     };
 
     function labels() {

@@ -64,23 +64,6 @@ class DateRangeHelper:
         return month_start, month_end
 
     @staticmethod
-    def get_first_of_month(month_date: date) -> date:
-        """
-        Get the first day of the month for a given date.
-
-        Args:
-            month_date: date object
-
-        Returns:
-            date: First day of the month
-
-        Example:
-            >>> DateRangeHelper.get_first_of_month(date(2025, 3, 15))
-            date(2025, 3, 1)
-        """
-        return month_date.replace(day=1)
-
-    @staticmethod
     def get_last_of_month(month_date: date) -> date:
         """
         Get the last day of the month for a given date.
@@ -117,105 +100,6 @@ class DateRangeHelper:
             date(2025, 2, 15)
         """
         return start_date + relativedelta(months=months)
-
-    @staticmethod
-    def add_years(start_date: date, years: int) -> date:
-        """
-        Add or subtract years from a date.
-
-        Args:
-            start_date: date object
-            years: int (positive to add, negative to subtract)
-
-        Returns:
-            date: New date with years added/subtracted
-
-        Example:
-            >>> DateRangeHelper.add_years(date(2025, 3, 15), 1)
-            date(2026, 3, 15)
-            >>> DateRangeHelper.add_years(date(2025, 3, 15), -2)
-            date(2023, 3, 15)
-        """
-        return start_date + relativedelta(years=years)
-
-    @staticmethod
-    def months_between(start_date: date, end_date: date) -> int:
-        """
-        Calculate number of months between two dates.
-
-        Args:
-            start_date: date object
-            end_date: date object
-
-        Returns:
-            int: Number of months between dates (can be negative)
-
-        Example:
-            >>> DateRangeHelper.months_between(date(2025, 1, 1), date(2025, 4, 1))
-            3
-            >>> DateRangeHelper.months_between(date(2025, 4, 1), date(2025, 1, 1))
-            -3
-        """
-        return (end_date.year - start_date.year) * 12 + (end_date.month - start_date.month)
-
-    @staticmethod
-    def generate_month_range(start_date: date, end_date: date) -> list[date]:
-        """
-        Generate a list of first-of-month dates between start and end.
-
-        Args:
-            start_date: date object
-            end_date: date object
-
-        Returns:
-            list: List of date objects (first day of each month)
-
-        Example:
-            >>> DateRangeHelper.generate_month_range(
-            ...     date(2025, 1, 15),
-            ...     date(2025, 4, 20)
-            ... )
-            [date(2025, 1, 1), date(2025, 2, 1), date(2025, 3, 1), date(2025, 4, 1)]
-        """
-        months = []
-        current = DateRangeHelper.get_first_of_month(start_date)
-        end_first = DateRangeHelper.get_first_of_month(end_date)
-
-        while current <= end_first:
-            months.append(current)
-            current = DateRangeHelper.add_months(current, 1)
-
-        return months
-
-    @staticmethod
-    def get_current_month_first() -> date:
-        """
-        Get the first day of the current month.
-
-        Returns:
-            date: First day of current month
-
-        Example:
-            >>> # If today is 2025-12-22
-            >>> DateRangeHelper.get_current_month_first()
-            date(2025, 12, 1)
-        """
-        return DateRangeHelper.get_first_of_month(timezone.localdate())
-
-    @staticmethod
-    def get_current_year_start() -> date:
-        """
-        Get the first day of the current year.
-
-        Returns:
-            date: January 1st of current year
-
-        Example:
-            >>> # If today is 2025-12-22
-            >>> DateRangeHelper.get_current_year_start()
-            date(2025, 1, 1)
-        """
-        return date(timezone.localdate().year, 1, 1)
 
     @staticmethod
     def format_month_year(month_date: date, short: bool = False) -> str:
@@ -283,51 +167,6 @@ class DateRangeHelper:
         quarter = (target_date.month - 1) // 3 + 1
         start, end = DateRangeHelper.get_quarter_range(target_date.year, quarter)
         return quarter, start, end
-
-    @staticmethod
-    def calculate_year_overlap_days(
-        period_start: date, period_end: date, target_year: int | date
-    ) -> int:
-        """
-        Calculate days that overlap with a specific year.
-
-        Useful for calculating vacation days, sick leave, etc. that may
-        span multiple calendar years.
-
-        Args:
-            period_start: Start date of the period
-            period_end: End date of the period
-            target_year: Year to calculate overlap for (int or date object)
-
-        Returns:
-            int: Number of days in the period that fall within target_year
-
-        Example:
-            >>> # Period that spans two years
-            >>> DateRangeHelper.calculate_year_overlap_days(
-            ...     date(2024, 12, 23), date(2025, 1, 5), 2025
-            ... )
-            5
-            >>> # Full period in target year
-            >>> DateRangeHelper.calculate_year_overlap_days(
-            ...     date(2025, 8, 9), date(2025, 8, 25), 2025
-            ... )
-            17
-        """
-        if isinstance(target_year, date):
-            target_year = target_year.year
-
-        year_start = date(target_year, 1, 1)
-        year_end = date(target_year, 12, 31)
-
-        # Calculate overlap with the target year
-        actual_start = max(period_start, year_start)
-        actual_end = min(period_end, year_end)
-
-        # Only count if there's actual overlap
-        if actual_start <= actual_end:
-            return (actual_end - actual_start).days + 1
-        return 0
 
     @staticmethod
     def count_working_days(

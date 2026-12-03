@@ -367,6 +367,15 @@ class BillSessionTest(TestCase):
         self.assertIn("abgerechnet", msg)
         self.assertEqual(InvoiceItem.objects.count(), 1)  # still only one
 
+    def test_session_on_a_cancelled_invoice_can_be_billed_again(self):
+        bill_session(self.session, self.practice)
+        Invoice.objects.update(status=Invoice.Status.CANCELLED)
+
+        success, msg = bill_session(self.session, self.practice)
+
+        self.assertTrue(success, msg)
+        self.assertEqual(InvoiceItem.objects.count(), 2)
+
     def test_no_service_type_fails(self):
         """If no service type exists returns failure message."""
         ServiceType.objects.filter(code="therapy_60").delete()
