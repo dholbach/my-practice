@@ -15,6 +15,9 @@ class Session(models.Model):
     and without a SessionLog (e.g., historical billing data before P-009).
     """
 
+    # Sessions this short or shorter (minutes) are never billed or listed as unbilled.
+    MIN_BILLABLE_MINUTES = 20
+
     client = models.ForeignKey(
         Client,
         on_delete=models.PROTECT,

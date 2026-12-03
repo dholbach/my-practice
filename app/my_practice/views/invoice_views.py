@@ -139,7 +139,7 @@ class InvoiceListView(PracticeScopedListView):
         unbilled = (
             Session.objects.filter(client__practice=practice, cancelled=False, billable=True)
             .exclude(id__in=billed_ids)
-            .exclude(duration__lte=20)
+            .exclude(duration__lte=Session.MIN_BILLABLE_MINUTES)
         )
 
         agg = unbilled.annotate(
