@@ -20,7 +20,7 @@ from ..utils.case_sheet import (
     valid_cell,
     working_diagnosis,
 )
-from .test_clinical import TEST_FERNET_KEY, ClinicalTestBase
+from .bases import TEST_FERNET_KEY, ClinicalTestBase
 from .test_helpers import create_test_practice
 
 migration = importlib.import_module("my_practice.migrations.0019_split_profile_notes_into_facts")

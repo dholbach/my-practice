@@ -10,9 +10,8 @@ from django.urls import reverse
 
 from ..models import Invoice, InvoiceItem, ServiceType, Session, UserPractice
 from ..models.gebueh import GebuhZiffer, Leistungserfassung
+from .bases import TEST_FERNET_KEY
 from .test_helpers import create_test_client, create_test_practice, create_test_user
-
-TEST_FERNET_KEY = "7zIJPIlZkdMSPifNsPuNBjIAIqiUkFHmRJN8HGG8ytQ="  # gitleaks:allow
 
 
 def _make_practice(slug="gebueh-test"):

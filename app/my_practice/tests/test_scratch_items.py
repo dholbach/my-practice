@@ -11,7 +11,7 @@ from django.utils import timezone
 from ..models import Client, ScratchItem, Session, SessionLog
 from ..utils.case_sheet import add_line
 from ..utils.for_next_time import COVERED_SHOWN, build_for_next_time, clean_reminder
-from .test_clinical import TEST_FERNET_KEY, ClinicalTestBase
+from .bases import TEST_FERNET_KEY, ClinicalTestBase
 from .test_helpers import create_test_practice
 
 

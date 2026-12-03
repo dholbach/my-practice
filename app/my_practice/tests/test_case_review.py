@@ -17,7 +17,7 @@ from ..utils.case_review import (
     sessions_since,
 )
 from ..utils.case_sheet import add_line, change_line
-from .test_clinical import TEST_FERNET_KEY, ClinicalTestBase
+from .bases import TEST_FERNET_KEY, ClinicalTestBase
 from .test_helpers import create_test_practice
 
 

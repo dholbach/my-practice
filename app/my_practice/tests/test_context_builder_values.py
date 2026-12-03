@@ -16,61 +16,26 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory
 
 from my_practice.models import (
     Client,
     CompanyExpense,
-    Invoice,
-    Practice,
     Session,
     TimeOff,
-    UserPractice,
-    allow_issued_invoice_writes,
 )
 from my_practice.utils.dashboard_context_builder import DashboardContextAssembler
 from my_practice.utils.tax_context_builder import TaxYearContextBuilder, available_data_years
+
+from .bases import BuilderTestBase
 
 User = get_user_model()
 
 YEAR = 2026
 
 
-class BuilderTestBase(TestCase):
-    """One practice, one user, one client. Subclasses add the data under test."""
-
-    def setUp(self):
-        self.user = User.objects.create_user(username="builder-user", password="testpass123")
-        self.practice = self.make_practice("Main Practice", "builder-main")
-        self.client_a = Client.objects.create(
-            client_code="AB-1", full_name="Max Mustermann", practice=self.practice
-        )
-
-    def make_practice(self, name, slug, link_user=True):
-        practice = Practice.objects.create(name=name, slug=slug, city="Berlin")
-        if link_user:
-            UserPractice.objects.create(user=self.user, practice=practice, is_owner=True)
-        return practice
-
-    @allow_issued_invoice_writes()
-    def make_invoice(
-        self, *, practice=None, client=None, total, status, invoice_date, paid_date=None
-    ):
-        practice = practice or self.practice
-        client = client or self.client_a
-        invoice = Invoice.objects.create(
-            client=client,
-            invoice_number=f"INV-{Invoice.objects.count() + 1:03d}",
-            status=status,
-            total=Decimal(total),
-            practice=practice,
-        )
-        # Invoice.save() forces invoice_date to today when creating a draft, so
-        # the dates under test have to be written afterwards.
-        invoice.invoice_date = invoice_date
-        invoice.paid_date = paid_date
-        invoice.save(update_fields=["invoice_date", "paid_date"])
-        return invoice
+class TaxBuilderTestBase(BuilderTestBase):
+    """The shared builder base plus expenses and claimable deductions."""
 
     def make_expense(self, *, practice=None, amount, expense_date, deductible=True):
         return CompanyExpense.objects.create(
@@ -105,7 +70,7 @@ class BuilderTestBase(TestCase):
 # ── TaxYearContextBuilder ─────────────────────────────────────────────────────
 
 
-class TaxYearRevenueTest(BuilderTestBase):
+class TaxYearRevenueTest(TaxBuilderTestBase):
     def test_only_paid_invoices_count_towards_revenue(self):
         paid = self.make_invoice(
             total="100.00", status="paid", invoice_date=date(YEAR, 3, 1), paid_date=date(YEAR, 3, 5)
@@ -196,7 +161,7 @@ class TaxYearRevenueTest(BuilderTestBase):
         )
 
 
-class TaxYearExpenseTest(BuilderTestBase):
+class TaxYearExpenseTest(TaxBuilderTestBase):
     def test_only_tax_deductible_expenses_count(self):
         self.make_expense(amount="100.00", expense_date=date(YEAR, 4, 1))
         self.make_expense(amount="900.00", expense_date=date(YEAR, 4, 1), deductible=False)
@@ -248,7 +213,7 @@ class TaxYearExpenseTest(BuilderTestBase):
         self.assertEqual(context["expense_sort"], "date")
 
 
-class TaxYearGrossProfitTest(BuilderTestBase):
+class TaxYearGrossProfitTest(TaxBuilderTestBase):
     """gross_profit = revenue − expenses − Fahrtkosten − home office."""
 
     def test_revenue_minus_expenses_when_no_deductions_configured(self):
@@ -300,7 +265,7 @@ class TaxYearGrossProfitTest(BuilderTestBase):
         self.assertEqual(context["gross_profit"], Decimal("-500.00"))
 
 
-class TaxYearPracticeSplitTest(BuilderTestBase):
+class TaxYearPracticeSplitTest(TaxBuilderTestBase):
     """The multi-practice allocation ratios shown on the tax page."""
 
     def test_no_split_for_a_single_practice(self):
@@ -404,7 +369,7 @@ class TaxYearPracticeSplitTest(BuilderTestBase):
         self.assertEqual(context["active_practice_count"], 1)
 
 
-class AvailableDataYearsTest(BuilderTestBase):
+class AvailableDataYearsTest(TaxBuilderTestBase):
     def test_descending_and_merges_invoice_and_expense_years(self):
         self.make_invoice(
             total="10.00", status="paid", invoice_date=date(2024, 5, 1), paid_date=date(2024, 5, 2)
@@ -431,7 +396,7 @@ class AvailableDataYearsTest(BuilderTestBase):
 # ── DashboardContextAssembler ─────────────────────────────────────────────────
 
 
-class DashboardBuilderTestBase(BuilderTestBase):
+class DashboardBuilderTestBase(TaxBuilderTestBase):
     def build_dashboard(self, today=None, practice=None):
         request = RequestFactory().get("/")
         request.user = self.user

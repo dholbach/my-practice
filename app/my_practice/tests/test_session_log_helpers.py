@@ -13,9 +13,8 @@ from ..utils.session_log_helpers import (
     parse_duration,
     set_session_duration,
 )
+from .bases import TEST_FERNET_KEY
 from .test_helpers import create_test_practice
-
-TEST_FERNET_KEY = "7zIJPIlZkdMSPifNsPuNBjIAIqiUkFHmRJN8HGG8ytQ="  # gitleaks:allow
 
 
 class ParseDurationTests(TestCase):
