@@ -125,7 +125,7 @@
                     <div class="chart-wrapper chart-wrapper--xs">
                         <canvas id="inquiryMonthlyChart"
                                 data-series-label="{% trans "Inquiries" %}"
-                                data-month-names="{% trans "Jan" %},{% trans "Feb" %},{% trans "Mar" %},{% trans "Apr" %},{% trans "May" %},{% trans "Jun" %},{% trans "Jul" %},{% trans "Aug" %},{% trans "Sep" %},{% trans "Oct" %},{% trans "Nov" %},{% trans "Dec" %}"></canvas>
+                                {% include "includes/month_names_attr.html" %}></canvas>
                     </div>
                 </div>
 

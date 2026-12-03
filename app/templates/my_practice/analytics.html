@@ -31,8 +31,7 @@
      data-invoices="{% trans 'Invoices' %}"
      data-cancellation-rate="{% trans 'Cancellation rate' %}"
      data-cancelled="{% trans 'Cancelled' %}"
-     data-month0="{% trans 'Jan' %}"
-     data-month1="{% trans 'Feb' %}" data-month2="{% trans 'Mar' %}" data-month3="{% trans 'Apr' %}" data-month4="{% trans 'May' %}" data-month5="{% trans 'Jun' %}" data-month6="{% trans 'Jul' %}" data-month7="{% trans 'Aug' %}" data-month8="{% trans 'Sep' %}" data-month9="{% trans 'Oct' %}" data-month10="{% trans 'Nov' %}" data-month11="{% trans 'Dec' %}"></div>
+     {% include "includes/month_names_attr.html" %}></div>
 
 <!-- Time Period Filter -->
 <div class="analytics-card analytics-card--filter-header">

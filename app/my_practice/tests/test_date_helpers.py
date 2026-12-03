@@ -275,3 +275,34 @@ class ChecklistPeriodStartTests(TestCase):
             "my_practice.utils.date_helpers.timezone.localdate", return_value=date(2026, 5, 20)
         ):
             self.assertEqual(checklist_period_start("monthly"), date(2026, 5, 1))
+
+
+class MonthSeriesTests(TestCase):
+    """complete_month_range and iter_months: the shared frame of every monthly trend."""
+
+    @patch("my_practice.utils.date_helpers.timezone.localdate", return_value=date(2026, 5, 14))
+    def test_range_ends_with_the_last_complete_month(self, _today):
+        self.assertEqual(
+            DateRangeHelper.complete_month_range(2025),
+            (date(2025, 1, 1), date(2026, 4, 30)),
+        )
+        # An end inside the current month is cut back too; an earlier one stays.
+        self.assertEqual(
+            DateRangeHelper.complete_month_range(2025, end_date=date(2026, 5, 10))[1],
+            date(2026, 4, 30),
+        )
+        self.assertEqual(
+            DateRangeHelper.complete_month_range(2025, end_date=date(2026, 2, 28))[1],
+            date(2026, 2, 28),
+        )
+        self.assertEqual(
+            DateRangeHelper.complete_month_range(start_date=date(2026, 3, 1))[0],
+            date(2026, 3, 1),
+        )
+
+    def test_iter_months_steps_one_month_up_to_the_end(self):
+        self.assertEqual(
+            list(DateRangeHelper.iter_months(date(2025, 11, 1), date(2026, 2, 28))),
+            [date(2025, 11, 1), date(2025, 12, 1), date(2026, 1, 1), date(2026, 2, 1)],
+        )
+        self.assertEqual(list(DateRangeHelper.iter_months(date(2026, 3, 1), date(2026, 2, 1))), [])

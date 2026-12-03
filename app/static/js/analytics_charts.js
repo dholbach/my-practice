@@ -22,8 +22,7 @@
     }
 
     function monthNames() {
-        const text = labels();
-        return Array.from({ length: 12 }, (_, i) => text["month" + i]);
+        return labels().monthNames.split(",");
     }
 
     function rows(name) {

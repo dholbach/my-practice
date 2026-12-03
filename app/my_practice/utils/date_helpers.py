@@ -4,6 +4,7 @@ Centralized logic for date calculations and range handling.
 """
 
 import calendar
+from collections.abc import Iterator
 from datetime import date, timedelta
 
 from dateutil.relativedelta import relativedelta
@@ -80,6 +81,29 @@ class DateRangeHelper:
         """
         last_day = calendar.monthrange(month_date.year, month_date.month)[1]
         return date(month_date.year, month_date.month, last_day)
+
+    @staticmethod
+    def complete_month_range(
+        start_year: int = 2020, end_date: date | None = None, start_date: date | None = None
+    ) -> tuple[date, date]:
+        """Bounds of a monthly trend series that ends with the last complete month.
+
+        The current month is cut off even when ``end_date`` lies inside it, so the
+        last data point isn't anomalously low (two working days are not a month).
+        Without ``start_date`` the series starts on 1 January of ``start_year``.
+        """
+        last_complete = timezone.localdate().replace(day=1) - timedelta(days=1)
+        if end_date is None or end_date > last_complete:
+            end_date = last_complete
+        return start_date or date(start_year, 1, 1), end_date
+
+    @staticmethod
+    def iter_months(start_date: date, end_date: date) -> Iterator[date]:
+        """``start_date`` and the same day of each following month up to ``end_date``."""
+        current = start_date
+        while current <= end_date:
+            yield current
+            current = DateRangeHelper.add_months(current, 1)
 
     @staticmethod
     def add_months(start_date: date, months: int) -> date:
