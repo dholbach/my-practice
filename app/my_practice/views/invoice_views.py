@@ -191,16 +191,16 @@ class InvoiceCreateView(InvoiceFormsetMixin, PracticeScopedCreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        return self.get_formset_context(context, formset_key="items")
+        return self.get_formset_context(context)
 
     def form_valid(self, form):
         context = self.get_context_data()
         items = context["items"]
 
         # Validate the item formset *before* touching the DB, so an invalid
-        # formset never leaves a stray draft invoice behind.
+        # formset never leaves a stray draft invoice behind. form_invalid()
+        # (InvoiceFormsetMixin) reports its errors.
         if not items.is_valid():
-            self._add_item_formset_errors(items)
             return self.form_invalid(form)
 
         try:
@@ -242,20 +242,6 @@ class InvoiceCreateView(InvoiceFormsetMixin, PracticeScopedCreateView):
             _("Invoice %(num)s created successfully!") % {"num": self.object.invoice_number},
         )
         return redirect(self.success_url)
-
-    def _add_item_formset_errors(self, items):
-        """Surface per-row and non-form errors from the item formset as messages."""
-        for i, form_errors in enumerate(items.errors):
-            if form_errors:
-                messages.error(
-                    self.request,
-                    _("Item %(n)s: %(errors)s") % {"n": i + 1, "errors": form_errors},
-                )
-        if items.non_form_errors():
-            messages.error(
-                self.request,
-                _("Formset errors: %(errors)s") % {"errors": items.non_form_errors()},
-            )
 
 
 class InvoiceDetailView(DetailView):
@@ -304,6 +290,7 @@ class InvoiceEditView(NextRedirectMixin, InvoiceFormsetMixin, PracticeScopedUpda
     form_class = InvoiceForm
     template_name = "my_practice/invoice_edit.html"
     context_object_name = "invoice"
+    formset_context_key = "formset"
     success_message = _("Invoice {obj.invoice_number} updated successfully!")
 
     def get_queryset(self):
@@ -339,7 +326,7 @@ class InvoiceEditView(NextRedirectMixin, InvoiceFormsetMixin, PracticeScopedUpda
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context: dict[str, Any] = super().get_context_data(**kwargs)
-        return self.get_formset_context(context, formset_key="formset")
+        return self.get_formset_context(context)
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
@@ -353,8 +340,7 @@ class InvoiceEditView(NextRedirectMixin, InvoiceFormsetMixin, PracticeScopedUpda
         formset = context["formset"]
 
         if not formset.is_valid():
-            # form_invalid() re-derives and reports the same formset errors,
-            # so don't emit them here too (would show every error twice).
+            # form_invalid() (InvoiceFormsetMixin) reports the formset errors.
             return self.form_invalid(form)
 
         try:
@@ -394,45 +380,6 @@ class InvoiceEditView(NextRedirectMixin, InvoiceFormsetMixin, PracticeScopedUpda
         self.object = invoice
         # Success message handled by PracticeScopedUpdateView
         return redirect(self.get_success_url())
-
-    def _emit_formset_errors(self, formset):
-        """Report per-field and non-form errors from the item formset as messages."""
-        for i, form_errors in enumerate(formset.errors):
-            if form_errors:
-                for field, errors in form_errors.items():
-                    for error in errors:
-                        messages.error(
-                            self.request,
-                            _("Item %(n)s - %(field)s: %(error)s")
-                            % {"n": i + 1, "field": field, "error": error},
-                        )
-        if formset.non_form_errors():
-            for error in formset.non_form_errors():
-                messages.error(self.request, _("Formset: %(error)s") % {"error": error})
-
-    def _emit_form_field_errors(self, form):
-        """Report main-form field errors as messages."""
-        for field, errors in form.errors.items():
-            for error in errors:
-                field_label = form.fields.get(field).label if field in form.fields else field
-                messages.error(
-                    self.request,
-                    _("%(label)s: %(error)s") % {"label": field_label, "error": error},
-                )
-
-    def form_invalid(self, form):
-        self._emit_form_field_errors(form)
-
-        # Also check formset errors (formset validation might happen even if form is invalid)
-        context = self.get_context_data(form=form)
-        formset = context.get("formset")
-        if formset and hasattr(formset, "errors"):
-            self._emit_formset_errors(formset)
-
-        if not form.errors and (not formset or not formset.errors):
-            messages.error(self.request, _("Please correct the errors in the form."))
-
-        return super().form_invalid(form)
 
 
 @login_required

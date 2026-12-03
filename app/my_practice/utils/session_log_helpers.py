@@ -21,12 +21,16 @@ def parse_duration(raw: str | None) -> int | None:
     return minutes if 0 < minutes <= MAX_SESSION_MINUTES else None
 
 
-def find_or_create_session(client: Client, session_date: date, duration: int) -> Session:
-    """The session a new log on ``session_date`` attaches to, created if there is none.
+def find_or_create_session(
+    client: Client, session_date: date, duration: int, *, free_of: str = "log"
+) -> Session:
+    """The session on ``session_date`` a new log (or invoice item) attaches to, created
+    if there is none.
 
     A client can have several sessions on one date (calendar import keys on date +
     time, and a reschedule can leave a cancelled twin behind), so this takes the
-    first live one still without a log rather than get_or_create, which raises
+    first live one still free of ``free_of`` ("log" for a session log,
+    "invoice_items" for an invoice item) rather than get_or_create, which raises
     MultipleObjectsReturned. Cancelled sessions are only considered when no live
     one exists that day.
     """
@@ -35,7 +39,7 @@ def find_or_create_session(client: Client, session_date: date, duration: int) ->
     )
     live = same_day.filter(cancelled=False)
     pool = live if live.exists() else same_day
-    session = pool.filter(log__isnull=True).first() or pool.first()
+    session = pool.filter(**{f"{free_of}__isnull": True}).first() or pool.first()
     if session is None:
         session = Session.objects.create(
             client=client, session_date=session_date, duration=duration

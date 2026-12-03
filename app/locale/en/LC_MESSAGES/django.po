@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 21:59+0100\n"
+"POT-Creation-Date: 2026-12-03 22:50+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -39,10 +39,10 @@ msgid "Matching"
 msgstr ""
 
 #: my_practice/admin/bank_statement.py:76 my_practice/admin/client.py:110
-#: my_practice/admin/timeoff.py:43 my_practice/admin/todo.py:49
+#: my_practice/admin/timeoff.py:43 my_practice/admin/todo.py:50
 #: my_practice/models/calendar.py:141 my_practice/models/case_sheet.py:156
-#: my_practice/models/clinical.py:188 my_practice/models/inquiry.py:130
-#: my_practice/models/invoice.py:156
+#: my_practice/models/clinical.py:188 my_practice/models/inquiry.py:131
+#: my_practice/models/invoice.py:157
 #: templates/includes/calendar_preflight_widget.html:28
 #: templates/my_practice/analytics_tab_clients.html:62
 #: templates/my_practice/bank_import.html:88
@@ -91,7 +91,7 @@ msgid "Match"
 msgstr ""
 
 #: my_practice/admin/bank_statement.py:136 my_practice/admin/session.py:44
-#: my_practice/models/invoice.py:198 my_practice/models/invoice.py:458
+#: my_practice/models/invoice.py:199 my_practice/models/invoice.py:458
 #: templates/my_practice/bank_review.html:264
 #: templates/my_practice/bank_review.html:354
 #: templates/my_practice/billing_open_overview.html:63
@@ -109,7 +109,7 @@ msgstr ""
 #: my_practice/models/client.py:181 my_practice/models/client.py:253
 #: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
 #: my_practice/models/clinical.py:233 my_practice/models/clinical.py:271
-#: my_practice/models/invoice.py:143 my_practice/models/session.py:25
+#: my_practice/models/invoice.py:144 my_practice/models/session.py:56
 #: templates/my_practice/billing_open_overview.html:59
 #: templates/my_practice/calendar_import.html:97
 #: templates/my_practice/client_detail.html:6
@@ -171,7 +171,7 @@ msgstr ""
 msgid "Standard hourly rates for this client"
 msgstr ""
 
-#: my_practice/admin/client.py:86 my_practice/admin/todo.py:45
+#: my_practice/admin/client.py:86 my_practice/admin/todo.py:46
 msgid "Organization"
 msgstr ""
 
@@ -179,13 +179,13 @@ msgstr ""
 msgid "Tags for organizing and categorizing clients"
 msgstr ""
 
-#: my_practice/admin/client.py:93 my_practice/admin/invoice.py:232
+#: my_practice/admin/client.py:93 my_practice/admin/invoice.py:234
 msgid "Additional"
 msgstr ""
 
 #: my_practice/admin/client.py:105 my_practice/admin/clinical.py:30
 #: my_practice/admin/clinical.py:56 my_practice/admin/clinical.py:83
-#: my_practice/admin/invoice.py:234 my_practice/admin/tag.py:35
+#: my_practice/admin/invoice.py:236 my_practice/admin/tag.py:35
 msgid "Timestamps"
 msgstr ""
 
@@ -234,16 +234,16 @@ msgid "Assignment"
 msgstr ""
 
 #: my_practice/admin/client_alias.py:30 my_practice/admin/financial.py:21
-#: my_practice/admin/financial.py:97 my_practice/admin/invoice.py:307
+#: my_practice/admin/financial.py:97 my_practice/admin/invoice.py:309
 msgid "Details"
 msgstr ""
 
 #: my_practice/admin/client_alias.py:46 my_practice/admin/financial.py:24
-#: my_practice/forms.py:134 my_practice/forms.py:221
-#: my_practice/import_forms.py:67 my_practice/models/bank_statement.py:128
+#: my_practice/forms.py:136 my_practice/forms.py:223
+#: my_practice/import_forms.py:69 my_practice/models/bank_statement.py:128
 #: my_practice/models/client.py:83 my_practice/models/client_alias.py:41
-#: my_practice/models/financial.py:64 my_practice/models/inquiry.py:145
-#: my_practice/models/invoice.py:192 my_practice/models/operational.py:56
+#: my_practice/models/financial.py:64 my_practice/models/inquiry.py:146
+#: my_practice/models/invoice.py:193 my_practice/models/operational.py:56
 #: my_practice/models/timeoff.py:54 templates/my_practice/checklist.html:119
 #: templates/my_practice/time_off_confirm_delete.html:15
 #: templates/my_practice/withdrawal_list.html:63
@@ -251,10 +251,10 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
-#: my_practice/admin/clinical.py:23 my_practice/admin/invoice.py:305
+#: my_practice/admin/clinical.py:23 my_practice/admin/invoice.py:307
 #: my_practice/models/calendar.py:149 my_practice/models/clinical.py:90
 #: my_practice/models/gebueh.py:89 my_practice/models/invoice.py:492
-#: my_practice/models/session.py:66
+#: my_practice/models/session.py:97
 msgid "Session"
 msgstr ""
 
@@ -283,8 +283,8 @@ msgstr ""
 
 #: my_practice/admin/expense_category_rule.py:19
 #: my_practice/admin/financial.py:109 my_practice/admin/tag.py:64
-#: my_practice/admin/todo.py:82 my_practice/forms.py:169
-#: my_practice/forms.py:198 my_practice/models/expense_category_rule.py:39
+#: my_practice/admin/todo.py:83 my_practice/forms.py:171
+#: my_practice/forms.py:200 my_practice/models/expense_category_rule.py:39
 #: my_practice/models/financial.py:70 my_practice/models/financial.py:156
 #: my_practice/models/tag.py:77
 #: templates/my_practice/bank_financial_review.html:33
@@ -339,10 +339,10 @@ msgstr[1] ""
 msgid "General"
 msgstr ""
 
-#: my_practice/admin/financial.py:102 my_practice/forms.py:170
-#: my_practice/forms.py:197 my_practice/models/client.py:275
+#: my_practice/admin/financial.py:102 my_practice/forms.py:172
+#: my_practice/forms.py:199 my_practice/models/client.py:275
 #: my_practice/models/financial.py:151 my_practice/models/gebueh.py:29
-#: my_practice/models/inquiry.py:268 my_practice/models/invoice.py:500
+#: my_practice/models/inquiry.py:270 my_practice/models/invoice.py:500
 #: my_practice/models/tag.py:84
 #: templates/my_practice/expense_confirm_delete.html:11
 #: templates/my_practice/expense_list.html:79
@@ -354,66 +354,66 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-#: my_practice/admin/invoice.py:97 my_practice/views/api_views.py:189
+#: my_practice/admin/invoice.py:99 my_practice/views/api_views.py:190
 msgid "An issued invoice cannot be set back to draft. Cancel it and create a corrected copy instead."
 msgstr ""
 
-#: my_practice/admin/invoice.py:103 my_practice/views/api_views.py:200
+#: my_practice/admin/invoice.py:105 my_practice/views/api_views.py:201
 #, python-format
 msgid "An invoice cannot go from %(from)s to %(to)s."
 msgstr ""
 
-#: my_practice/admin/invoice.py:158
+#: my_practice/admin/invoice.py:160
 #, python-format
 msgid "Invoice %(number)s could not be changed: %(error)s"
 msgstr ""
 
-#: my_practice/admin/invoice.py:166
+#: my_practice/admin/invoice.py:168
 msgid "Mark as sent"
 msgstr ""
 
-#: my_practice/admin/invoice.py:174
+#: my_practice/admin/invoice.py:176
 #, python-format
 msgid "%(count)s invoice marked as sent."
 msgid_plural "%(count)s invoices marked as sent."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/admin/invoice.py:180
+#: my_practice/admin/invoice.py:182
 msgid "Mark as paid"
 msgstr ""
 
-#: my_practice/admin/invoice.py:188
+#: my_practice/admin/invoice.py:190
 #, python-format
 msgid "%(count)s invoice marked as paid."
 msgid_plural "%(count)s invoices marked as paid."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/admin/invoice.py:194
+#: my_practice/admin/invoice.py:196
 msgid "Mark as cancelled"
 msgstr ""
 
-#: my_practice/admin/invoice.py:202
+#: my_practice/admin/invoice.py:204
 #, python-format
 msgid "%(count)s invoice marked as cancelled."
 msgid_plural "%(count)s invoices marked as cancelled."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/admin/invoice.py:212
+#: my_practice/admin/invoice.py:214
 msgid "Invoice Information"
 msgstr ""
 
-#: my_practice/admin/invoice.py:224
+#: my_practice/admin/invoice.py:226
 msgid "Amounts"
 msgstr ""
 
-#: my_practice/admin/invoice.py:228
+#: my_practice/admin/invoice.py:230
 msgid "Amounts are calculated automatically from invoice items"
 msgstr ""
 
-#: my_practice/admin/invoice.py:239 my_practice/models/invoice.py:472
+#: my_practice/admin/invoice.py:241 my_practice/models/invoice.py:472
 #: templates/my_practice/bank_review.html:72
 #: templates/my_practice/invoice_detail.html:89
 #: templates/my_practice/invoice_list.html:21
@@ -421,14 +421,14 @@ msgstr ""
 msgid "Total"
 msgstr ""
 
-#: my_practice/admin/invoice.py:261
+#: my_practice/admin/invoice.py:263
 #, python-format
 msgid "%(count)s issued invoice was kept: it is still within its retention period."
 msgid_plural "%(count)s issued invoices were kept: they are still within their retention period."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/admin/invoice.py:306 templates/includes/command_palette.html:55
+#: my_practice/admin/invoice.py:308 templates/includes/command_palette.html:55
 msgid "Billing"
 msgstr ""
 
@@ -436,7 +436,7 @@ msgstr ""
 msgid "Basic information about the practice"
 msgstr ""
 
-#: my_practice/admin/practice.py:31 my_practice/forms.py:124
+#: my_practice/admin/practice.py:31 my_practice/forms.py:126
 #: my_practice/models/client.py:74
 #: templates/my_practice/client_detail_tab_billing.html:121
 #: templates/my_practice/practice_form.html:79
@@ -577,124 +577,124 @@ msgstr ""
 msgid "Past"
 msgstr ""
 
-#: my_practice/admin/todo.py:41
+#: my_practice/admin/todo.py:42
 msgid "Task Information"
 msgstr ""
 
-#: my_practice/admin/todo.py:53
+#: my_practice/admin/todo.py:54
 msgid "Focus Queue (P-050)"
 msgstr ""
 
-#: my_practice/admin/todo.py:57
+#: my_practice/admin/todo.py:58
 msgid "Set automatically for materialized tasks — not manually editable."
 msgstr ""
 
-#: my_practice/admin/todo.py:72 my_practice/models/todo.py:160
+#: my_practice/admin/todo.py:73 my_practice/models/todo.py:160
 msgid "Task"
 msgstr ""
 
-#: my_practice/admin/todo.py:100
+#: my_practice/admin/todo.py:101
 msgid "Priority"
 msgstr ""
 
-#: my_practice/admin/todo.py:116 templates/includes/focus_queue_row.html:14
+#: my_practice/admin/todo.py:117 templates/includes/focus_queue_row.html:14
 msgid "Mark as completed"
 msgstr ""
 
-#: my_practice/admin/todo.py:126
+#: my_practice/admin/todo.py:127
 #, python-format
 msgid "%(count)s task marked as completed."
 msgid_plural "%(count)s tasks marked as completed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/admin/todo.py:134
+#: my_practice/admin/todo.py:135
 msgid "Mark as incomplete"
 msgstr ""
 
-#: my_practice/admin/todo.py:144
+#: my_practice/admin/todo.py:145
 #, python-format
 msgid "%(count)s task marked as incomplete."
 msgid_plural "%(count)s tasks marked as incomplete."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/admin/todo.py:152
+#: my_practice/admin/todo.py:153
 msgid "Set high priority"
 msgstr ""
 
-#: my_practice/admin/todo.py:159
+#: my_practice/admin/todo.py:160
 #, python-format
 msgid "%(count)s task set to high priority."
 msgid_plural "%(count)s tasks set to high priority."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/email_forms.py:18
+#: my_practice/email_forms.py:20
 msgid "Recipient"
 msgstr ""
 
-#: my_practice/email_forms.py:22
+#: my_practice/email_forms.py:24
 msgid "Subject"
 msgstr ""
 
-#: my_practice/email_forms.py:27
+#: my_practice/email_forms.py:29
 msgid "Message"
 msgstr ""
 
-#: my_practice/email_forms.py:44
+#: my_practice/email_forms.py:46
 #: templates/my_practice/time_off_notice_form.html:19
 msgid "Recipients"
 msgstr ""
 
-#: my_practice/email_forms.py:46
+#: my_practice/email_forms.py:48
 msgid "Subject (German)"
 msgstr ""
 
-#: my_practice/email_forms.py:47
+#: my_practice/email_forms.py:49
 msgid "Message (German)"
 msgstr ""
 
-#: my_practice/email_forms.py:48
+#: my_practice/email_forms.py:50
 msgid "Subject (English)"
 msgstr ""
 
-#: my_practice/email_forms.py:50
+#: my_practice/email_forms.py:52
 msgid "Message (English)"
 msgstr ""
 
-#: my_practice/forms.py:79 my_practice/models/client.py:65
+#: my_practice/forms.py:81 my_practice/models/client.py:65
 msgid "Date of birth"
 msgstr ""
 
-#: my_practice/forms.py:102
+#: my_practice/forms.py:104
 msgid "e.g. DE, JM"
 msgstr ""
 
-#: my_practice/forms.py:103 my_practice/forms.py:121
+#: my_practice/forms.py:105 my_practice/forms.py:123
 #: my_practice/models/client.py:64
 msgid "Full name"
 msgstr ""
 
-#: my_practice/forms.py:107
+#: my_practice/forms.py:109
 msgid "Street, postal code city"
 msgstr ""
 
-#: my_practice/forms.py:110
+#: my_practice/forms.py:112
 msgid "e.g. self-pay, Allianz PKV, Beihilfe"
 msgstr ""
 
-#: my_practice/forms.py:117
+#: my_practice/forms.py:119
 msgid "Additional notes"
 msgstr ""
 
-#: my_practice/forms.py:120 my_practice/inquiry_forms.py:93
+#: my_practice/forms.py:122 my_practice/inquiry_forms.py:93
 #: my_practice/models/client.py:61
 msgid "Client code"
 msgstr ""
 
-#: my_practice/forms.py:122 my_practice/models/client.py:72
-#: my_practice/models/inquiry.py:119 my_practice/models/practice.py:86
+#: my_practice/forms.py:124 my_practice/models/client.py:72
+#: my_practice/models/inquiry.py:120 my_practice/models/practice.py:86
 #: templates/my_practice/client_detail_tab_billing.html:112
 #: templates/my_practice/client_list_cards.html:109
 #: templates/my_practice/inquiry_convert_confirm.html:22
@@ -703,8 +703,8 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: my_practice/forms.py:123 my_practice/models/client.py:73
-#: my_practice/models/financial.py:117 my_practice/models/inquiry.py:120
+#: my_practice/forms.py:125 my_practice/models/client.py:73
+#: my_practice/models/financial.py:117 my_practice/models/inquiry.py:121
 #: my_practice/models/practice.py:103
 #: templates/my_practice/bank_expense_review.html:8
 #: templates/my_practice/client_detail_tab_billing.html:116
@@ -713,44 +713,44 @@ msgstr ""
 msgid "Phone"
 msgstr ""
 
-#: my_practice/forms.py:125 my_practice/models/client.py:78
+#: my_practice/forms.py:127 my_practice/models/client.py:78
 #: templates/my_practice/client_detail_tab_billing.html:126
 msgid "Cost carrier"
 msgstr ""
 
-#: my_practice/forms.py:126 my_practice/models/client.py:140
+#: my_practice/forms.py:128 my_practice/models/client.py:140
 msgid "Preferred language"
 msgstr ""
 
-#: my_practice/forms.py:127
+#: my_practice/forms.py:129
 msgid "Custom Email Salutation"
 msgstr ""
 
-#: my_practice/forms.py:128
+#: my_practice/forms.py:130
 msgid "Active client"
 msgstr ""
 
-#: my_practice/forms.py:129
+#: my_practice/forms.py:131
 msgid "Online client (video sessions)"
 msgstr ""
 
-#: my_practice/forms.py:130
+#: my_practice/forms.py:132
 msgid "GebüH-Abrechnung"
 msgstr ""
 
-#: my_practice/forms.py:131 my_practice/models/client.py:159
+#: my_practice/forms.py:133 my_practice/models/client.py:159
 msgid "No diagnosis on invoice"
 msgstr ""
 
-#: my_practice/forms.py:132
+#: my_practice/forms.py:134
 msgid "Fee 60 min (€)"
 msgstr ""
 
-#: my_practice/forms.py:133
+#: my_practice/forms.py:135
 msgid "Fee 90 min (€)"
 msgstr ""
 
-#: my_practice/forms.py:153 my_practice/forms.py:177
+#: my_practice/forms.py:155 my_practice/forms.py:179
 #: my_practice/models/calendar.py:118 my_practice/models/clinical.py:237
 #: my_practice/models/financial.py:56 my_practice/models/financial.py:144
 #: templates/my_practice/bank_import.html:84
@@ -776,44 +776,44 @@ msgstr ""
 msgid "Date"
 msgstr ""
 
-#: my_practice/forms.py:163
+#: my_practice/forms.py:165
 msgid "Optional: purpose or notes"
 msgstr ""
 
-#: my_practice/forms.py:168 my_practice/forms.py:199
+#: my_practice/forms.py:170 my_practice/forms.py:201
 msgid "Amount (€)"
 msgstr ""
 
-#: my_practice/forms.py:192
+#: my_practice/forms.py:194
 msgid "Description of the expense"
 msgstr ""
 
-#: my_practice/forms.py:200 my_practice/models/financial.py:159
+#: my_practice/forms.py:202 my_practice/models/financial.py:159
 #: templates/my_practice/bank_expense_review.html:35
 #: templates/my_practice/expense_list.html:26
 msgid "Tax deductible"
 msgstr ""
 
-#: my_practice/forms.py:201 my_practice/models/financial.py:158
+#: my_practice/forms.py:203 my_practice/models/financial.py:158
 #: templates/my_practice/bank_expense_review.html:31
 msgid "Invoice available"
 msgstr ""
 
-#: my_practice/forms.py:202 my_practice/models/financial.py:161
+#: my_practice/forms.py:204 my_practice/models/financial.py:161
 #: templates/my_practice/expense_list.html:84
 #: templates/my_practice/expense_list.html:121
 msgid "Filed in tax return"
 msgstr ""
 
-#: my_practice/forms.py:209 my_practice/models/timeoff.py:39
+#: my_practice/forms.py:211 my_practice/models/timeoff.py:39
 msgid "Start Date"
 msgstr ""
 
-#: my_practice/forms.py:210 my_practice/models/timeoff.py:40
+#: my_practice/forms.py:212 my_practice/models/timeoff.py:40
 msgid "End Date"
 msgstr ""
 
-#: my_practice/forms.py:219 my_practice/models/timeoff.py:45
+#: my_practice/forms.py:221 my_practice/models/timeoff.py:45
 #: templates/my_practice/analytics_tab_clients.html:65
 #: templates/my_practice/tax_workday_audit.html:63
 #: templates/my_practice/time_off_confirm_delete.html:11
@@ -822,7 +822,7 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
-#: my_practice/forms.py:220 my_practice/models/timeoff.py:49
+#: my_practice/forms.py:222 my_practice/models/timeoff.py:49
 #: templates/my_practice/calendar_approval_queue.html:95
 #: templates/my_practice/time_off_confirm_delete.html:10
 #: templates/my_practice/time_off_list.html:33
@@ -830,107 +830,107 @@ msgstr ""
 msgid "Title"
 msgstr ""
 
-#: my_practice/forms.py:226
+#: my_practice/forms.py:228
 msgid "Monday"
 msgstr ""
 
-#: my_practice/forms.py:227
+#: my_practice/forms.py:229
 msgid "Tuesday"
 msgstr ""
 
-#: my_practice/forms.py:228
+#: my_practice/forms.py:230
 msgid "Wednesday"
 msgstr ""
 
-#: my_practice/forms.py:229
+#: my_practice/forms.py:231
 msgid "Thursday"
 msgstr ""
 
-#: my_practice/forms.py:230
+#: my_practice/forms.py:232
 msgid "Friday"
 msgstr ""
 
-#: my_practice/forms.py:241 my_practice/models/practice.py:330
+#: my_practice/forms.py:243 my_practice/models/practice.py:330
 #: templates/my_practice/practice_form.html:269
 msgid "Practice days (weekdays)"
 msgstr ""
 
-#: my_practice/forms.py:242 templates/my_practice/practice_form.html:277
+#: my_practice/forms.py:244 templates/my_practice/practice_form.html:277
 msgid "Weekdays on which you commute to the practice."
 msgstr ""
 
-#: my_practice/forms.py:302 my_practice/models/practice.py:388
+#: my_practice/forms.py:304 my_practice/models/practice.py:388
 #: templates/my_practice/practice_form.html:292
 msgid "Valid from"
 msgstr ""
 
-#: my_practice/forms.py:336 my_practice/models/financial.py:253
+#: my_practice/forms.py:338 my_practice/models/financial.py:253
 msgid "Tax back payment / refund"
 msgstr ""
 
-#: my_practice/forms.py:338 my_practice/models/financial.py:261
+#: my_practice/forms.py:340 my_practice/models/financial.py:261
 #: templates/my_practice/tax_quarter_overview.html:194
 msgid "Assessment date"
 msgstr "Assessment date"
 
-#: my_practice/forms.py:347 my_practice/models/financial.py:242
+#: my_practice/forms.py:349 my_practice/models/financial.py:242
 msgid "Allocation note"
 msgstr ""
 
-#: my_practice/import_forms.py:19
+#: my_practice/import_forms.py:21
 msgid "CSV file"
 msgstr "CSV file"
 
-#: my_practice/import_forms.py:21
+#: my_practice/import_forms.py:23
 msgid "CSV bank statement matching your practice's configured CSV format (delimiter and column names, set under Practice settings). Defaults match GLS Bank's export."
 msgstr ""
 
-#: my_practice/import_forms.py:29
+#: my_practice/import_forms.py:31
 msgid "Ignore unrecognized expenses"
 msgstr "Ignore unrecognized expenses"
 
-#: my_practice/import_forms.py:31
+#: my_practice/import_forms.py:33
 msgid "Skips negative amounts that aren't recognized as a withdrawal/expense. Withdrawals and expenses are created automatically."
 msgstr ""
 
-#: my_practice/import_forms.py:44
+#: my_practice/import_forms.py:46
 msgid "Only CSV files are allowed."
 msgstr ""
 
-#: my_practice/import_forms.py:48
+#: my_practice/import_forms.py:50
 msgid "File is too large (max. 5MB)."
 msgstr ""
 
-#: my_practice/import_forms.py:58
+#: my_practice/import_forms.py:60
 msgid "Invoice(s)"
 msgstr ""
 
-#: my_practice/import_forms.py:60
+#: my_practice/import_forms.py:62
 msgid "Assign one or more invoices to the payment (for combined payments)"
 msgstr ""
 
-#: my_practice/import_forms.py:70
+#: my_practice/import_forms.py:72
 msgid "Optional notes for the manual match"
 msgstr ""
 
-#: my_practice/inquiry_forms.py:22 my_practice/models/inquiry.py:134
+#: my_practice/inquiry_forms.py:22 my_practice/models/inquiry.py:135
 #: templates/my_practice/inquiry_confirm_delete.html:10
 msgid "Date received"
 msgstr "Date received"
 
-#: my_practice/inquiry_forms.py:25 my_practice/models/inquiry.py:156
+#: my_practice/inquiry_forms.py:25 my_practice/models/inquiry.py:157
 msgid "Responded on"
 msgstr ""
 
-#: my_practice/inquiry_forms.py:26 my_practice/models/inquiry.py:162
+#: my_practice/inquiry_forms.py:26 my_practice/models/inquiry.py:163
 msgid "Intro meeting on"
 msgstr ""
 
-#: my_practice/inquiry_forms.py:27 my_practice/models/inquiry.py:168
+#: my_practice/inquiry_forms.py:27 my_practice/models/inquiry.py:169
 msgid "Decision on"
 msgstr ""
 
-#: my_practice/inquiry_forms.py:28 my_practice/models/inquiry.py:174
+#: my_practice/inquiry_forms.py:28 my_practice/models/inquiry.py:175
 msgid "Onboarded on"
 msgstr ""
 
@@ -951,13 +951,13 @@ msgstr ""
 msgid "Code \"%(code)s\" is already taken."
 msgstr ""
 
-#: my_practice/inquiry_forms.py:117 my_practice/models/inquiry.py:259
+#: my_practice/inquiry_forms.py:117 my_practice/models/inquiry.py:261
 #: templates/my_practice/analytics.html:57
 #: templates/my_practice/marketing_period_confirm_delete.html:10
 msgid "From"
 msgstr ""
 
-#: my_practice/inquiry_forms.py:118 my_practice/models/inquiry.py:263
+#: my_practice/inquiry_forms.py:118 my_practice/models/inquiry.py:265
 #: templates/my_practice/analytics.html:63
 #: templates/my_practice/marketing_period_confirm_delete.html:12
 msgid "To"
@@ -971,19 +971,19 @@ msgstr ""
 msgid "The end date must be after the start date."
 msgstr ""
 
-#: my_practice/invoice_forms.py:22 my_practice/models/invoice.py:148
+#: my_practice/invoice_forms.py:22 my_practice/models/invoice.py:149
 #: templates/my_practice/revenue_report.html:51
 #: templates/my_practice/tax_year_summary.html:134
 msgid "Invoice date"
 msgstr ""
 
-#: my_practice/invoice_forms.py:28 my_practice/models/invoice.py:162
+#: my_practice/invoice_forms.py:28 my_practice/models/invoice.py:163
 #: templates/my_practice/invoice_detail.html:24
 #: templates/my_practice/tax_year_summary.html:135
 msgid "Paid on"
 msgstr ""
 
-#: my_practice/invoice_forms.py:46 my_practice/models/invoice.py:137
+#: my_practice/invoice_forms.py:46 my_practice/models/invoice.py:138
 msgid "Auto-generated (e.g., JL-5) or enter manually"
 msgstr ""
 
@@ -991,7 +991,7 @@ msgstr ""
 msgid "Internal notes"
 msgstr ""
 
-#: my_practice/invoice_forms.py:108 my_practice/models/session.py:27
+#: my_practice/invoice_forms.py:108 my_practice/models/session.py:58
 #: templates/my_practice/invoice_edit.html:100
 #: templates/my_practice/session_log_form.html:28
 #: templates/my_practice/session_log_form.html:34
@@ -999,7 +999,7 @@ msgid "Session date"
 msgstr ""
 
 #: my_practice/invoice_forms.py:115 my_practice/models/calendar.py:120
-#: my_practice/models/session.py:36
+#: my_practice/models/session.py:67
 #: templates/my_practice/session_log_form.html:41
 msgid "Duration (minutes)"
 msgstr ""
@@ -1065,9 +1065,9 @@ msgstr ""
 #: my_practice/models/calendar.py:109 my_practice/models/client.py:54
 #: my_practice/models/expense_category_rule.py:26
 #: my_practice/models/financial.py:53 my_practice/models/financial.py:141
-#: my_practice/models/financial.py:237 my_practice/models/inquiry.py:116
-#: my_practice/models/inquiry.py:257 my_practice/models/invoice.py:129
-#: my_practice/models/practice.py:386 my_practice/models/practice.py:422
+#: my_practice/models/financial.py:237 my_practice/models/inquiry.py:117
+#: my_practice/models/inquiry.py:259 my_practice/models/invoice.py:130
+#: my_practice/models/practice.py:386 my_practice/models/practice.py:426
 #: my_practice/models/service.py:17 my_practice/models/todo.py:106
 #: templates/base.html:89 templates/my_practice/tax_workday_audit.html:75
 msgid "Practice"
@@ -1179,15 +1179,15 @@ msgstr ""
 msgid "IBAN of the source account from the CSV export – must match the practice IBAN"
 msgstr ""
 
-#: my_practice/models/bank_statement.py:175
+#: my_practice/models/bank_statement.py:180
 msgid "Bank Transaction"
 msgstr ""
 
-#: my_practice/models/bank_statement.py:176
+#: my_practice/models/bank_statement.py:181
 msgid "Bank Transactions"
 msgstr ""
 
-#: my_practice/models/bank_statement.py:212
+#: my_practice/models/bank_statement.py:217
 #, python-format
 msgid "Account IBAN %(csv_iban)s does not match the practice IBAN %(practice_iban)s."
 msgstr ""
@@ -1255,8 +1255,8 @@ msgstr ""
 msgid "Skipped"
 msgstr ""
 
-#: my_practice/models/calendar.py:102 my_practice/models/invoice.py:106
-#: my_practice/models/session.py:40
+#: my_practice/models/calendar.py:102 my_practice/models/invoice.py:107
+#: my_practice/models/session.py:71
 #: templates/includes/calendar_preflight_widget.html:45
 #: templates/my_practice/analytics.html:33
 #: templates/my_practice/calendar_import.html:61
@@ -1274,7 +1274,7 @@ msgstr ""
 msgid "Summary"
 msgstr ""
 
-#: my_practice/models/calendar.py:119 my_practice/models/session.py:31
+#: my_practice/models/calendar.py:119 my_practice/models/session.py:62
 #: templates/my_practice/calendar_approval_queue.html:93
 #: templates/my_practice/calendar_import.html:94
 #: templates/my_practice/client_detail_tab_billing.html:30
@@ -1504,12 +1504,12 @@ msgstr ""
 msgid "Treatment contract"
 msgstr ""
 
-#: my_practice/models/client.py:245 my_practice/models/inquiry.py:32
+#: my_practice/models/client.py:245 my_practice/models/inquiry.py:33
 msgid "Referral"
 msgstr ""
 
 #: my_practice/models/client.py:246 my_practice/models/financial.py:32
-#: my_practice/models/financial.py:133 my_practice/models/inquiry.py:36
+#: my_practice/models/financial.py:133 my_practice/models/inquiry.py:37
 #: my_practice/models/todo.py:91 my_practice/views/inquiry_views.py:139
 #: templates/my_practice/bank_expense_review.html:24
 msgid "Other"
@@ -1802,11 +1802,11 @@ msgstr ""
 msgid "Normalized IBAN ('iban:...') or payer name ('name:...') used to match future transactions"
 msgstr ""
 
-#: my_practice/models/expense_category_rule.py:46
+#: my_practice/models/expense_category_rule.py:50
 msgid "Expense category rule"
 msgstr ""
 
-#: my_practice/models/expense_category_rule.py:47
+#: my_practice/models/expense_category_rule.py:51
 msgid "Expense category rules"
 msgstr ""
 
@@ -1983,11 +1983,11 @@ msgstr ""
 msgid "Date of the tax assessment notice"
 msgstr ""
 
-#: my_practice/models/financial.py:268
+#: my_practice/models/financial.py:272
 msgid "Tax year note"
 msgstr ""
 
-#: my_practice/models/financial.py:269
+#: my_practice/models/financial.py:273
 msgid "Tax year notes"
 msgstr ""
 
@@ -2076,64 +2076,64 @@ msgstr ""
 msgid "Service entries"
 msgstr ""
 
-#: my_practice/models/inquiry.py:30
+#: my_practice/models/inquiry.py:31
 msgid "Google (organic)"
 msgstr ""
 
-#: my_practice/models/inquiry.py:33
+#: my_practice/models/inquiry.py:34
 msgid "Therapist directory"
 msgstr ""
 
-#: my_practice/models/inquiry.py:35
+#: my_practice/models/inquiry.py:36
 msgid "Network / colleagues"
 msgstr ""
 
-#: my_practice/models/inquiry.py:56 my_practice/utils/inquiry_analytics.py:122
+#: my_practice/models/inquiry.py:57 my_practice/utils/inquiry_analytics.py:122
 #: my_practice/views/inquiry_views.py:123
 msgid "New"
 msgstr ""
 
-#: my_practice/models/inquiry.py:57 my_practice/utils/inquiry_analytics.py:123
+#: my_practice/models/inquiry.py:58 my_practice/utils/inquiry_analytics.py:123
 #: my_practice/views/inquiry_views.py:124
 msgid "Contacted"
 msgstr ""
 
-#: my_practice/models/inquiry.py:58 my_practice/utils/inquiry_analytics.py:85
+#: my_practice/models/inquiry.py:59 my_practice/utils/inquiry_analytics.py:85
 #: my_practice/utils/inquiry_analytics.py:124
 #: my_practice/views/inquiry_views.py:125
 msgid "Intro meeting"
 msgstr ""
 
-#: my_practice/models/inquiry.py:59 my_practice/utils/inquiry_analytics.py:125
+#: my_practice/models/inquiry.py:60 my_practice/utils/inquiry_analytics.py:125
 msgid "Waitlist"
 msgstr ""
 
-#: my_practice/models/inquiry.py:60
+#: my_practice/models/inquiry.py:61
 msgid "Intake in progress"
 msgstr ""
 
-#: my_practice/models/inquiry.py:61 my_practice/utils/inquiry_analytics.py:127
+#: my_practice/models/inquiry.py:62 my_practice/utils/inquiry_analytics.py:127
 #: my_practice/views/inquiry_views.py:127
 msgid "Onboarded"
 msgstr ""
 
-#: my_practice/models/inquiry.py:62
+#: my_practice/models/inquiry.py:63
 msgid "Declined"
 msgstr ""
 
-#: my_practice/models/inquiry.py:63
+#: my_practice/models/inquiry.py:64
 msgid "Unreachable"
 msgstr ""
 
-#: my_practice/models/inquiry.py:64
+#: my_practice/models/inquiry.py:65
 msgid "Not a match"
 msgstr ""
 
-#: my_practice/models/inquiry.py:65
+#: my_practice/models/inquiry.py:66
 msgid "Lapsed"
 msgstr ""
 
-#: my_practice/models/inquiry.py:118 my_practice/models/tag.py:57
+#: my_practice/models/inquiry.py:119 my_practice/models/tag.py:57
 #: templates/my_practice/analytics_tab_clients.html:61
 #: templates/my_practice/bank_import.html:85
 #: templates/my_practice/bank_review.html:205
@@ -2148,7 +2148,7 @@ msgstr ""
 msgid "Name"
 msgstr "Name"
 
-#: my_practice/models/inquiry.py:124
+#: my_practice/models/inquiry.py:125
 #: templates/my_practice/inquiry_confirm_delete.html:11
 #: templates/my_practice/inquiry_convert_confirm.html:30
 #: templates/my_practice/inquiry_list.html:202
@@ -2156,7 +2156,7 @@ msgstr "Name"
 msgid "Source"
 msgstr "Source"
 
-#: my_practice/models/inquiry.py:140
+#: my_practice/models/inquiry.py:141
 #: templates/my_practice/client_detail_tab_billing.html:130
 #: templates/my_practice/inquiry_list.html:106
 #: templates/my_practice/inquiry_list.html:203
@@ -2165,137 +2165,137 @@ msgstr "Source"
 msgid "Language"
 msgstr ""
 
-#: my_practice/models/inquiry.py:141
+#: my_practice/models/inquiry.py:142
 msgid "Preferred language of the person inquiring"
 msgstr ""
 
-#: my_practice/models/inquiry.py:148
+#: my_practice/models/inquiry.py:149
 msgid "Initial contact notes"
 msgstr ""
 
-#: my_practice/models/inquiry.py:149
+#: my_practice/models/inquiry.py:150
 msgid "Notes from the initial conversation (concerns, expectations, impressions)"
 msgstr ""
 
-#: my_practice/models/inquiry.py:157
+#: my_practice/models/inquiry.py:158
 msgid "Date of your first response / contact"
 msgstr ""
 
-#: my_practice/models/inquiry.py:163
+#: my_practice/models/inquiry.py:164
 msgid "Date of the intro meeting"
 msgstr ""
 
-#: my_practice/models/inquiry.py:169
+#: my_practice/models/inquiry.py:170
 msgid "Date of the client decision (intake or decline / not a match)"
 msgstr ""
 
-#: my_practice/models/inquiry.py:175
+#: my_practice/models/inquiry.py:176
 msgid "Date of onboarding as a client"
 msgstr ""
 
-#: my_practice/models/inquiry.py:182
+#: my_practice/models/inquiry.py:183
 msgid "Anonymised on"
 msgstr ""
 
-#: my_practice/models/inquiry.py:191
+#: my_practice/models/inquiry.py:192
 msgid "Client (after onboarding)"
 msgstr ""
 
-#: my_practice/models/inquiry.py:198
+#: my_practice/models/inquiry.py:200
 #: templates/my_practice/inquiry_convert_confirm.html:16
 msgid "Inquiry"
 msgstr ""
 
-#: my_practice/models/inquiry.py:199 templates/includes/command_palette.html:54
+#: my_practice/models/inquiry.py:201 templates/includes/command_palette.html:54
 #: templates/my_practice/inquiry_list.html:6
 #: templates/my_practice/inquiry_list.html:14
 #: templates/my_practice/inquiry_list.html:127
 msgid "Inquiries"
 msgstr ""
 
-#: my_practice/models/inquiry.py:264
+#: my_practice/models/inquiry.py:266
 msgid "Leave empty if still active"
 msgstr ""
 
-#: my_practice/models/inquiry.py:269
+#: my_practice/models/inquiry.py:271
 msgid "e.g. \"Google Ads €5/day\" or \"It's Complicated Premium\""
 msgstr ""
 
-#: my_practice/models/inquiry.py:276
+#: my_practice/models/inquiry.py:278
 msgid "Marketing period"
 msgstr ""
 
-#: my_practice/models/inquiry.py:277
+#: my_practice/models/inquiry.py:279
 msgid "Marketing periods"
 msgstr ""
 
-#: my_practice/models/inquiry.py:280
+#: my_practice/models/inquiry.py:282
 #: templates/my_practice/marketing_period_confirm_delete.html:11
 msgid "ongoing"
 msgstr ""
 
-#: my_practice/models/invoice.py:103 my_practice/views/billing_views.py:252
+#: my_practice/models/invoice.py:104 my_practice/views/billing_views.py:250
 #: templates/my_practice/dashboard.html:109
 #: templates/my_practice/invoice_detail.html:41
 #: templates/my_practice/invoice_list.html:26
 msgid "Draft"
 msgstr ""
 
-#: my_practice/models/invoice.py:104 my_practice/views/billing_views.py:254
+#: my_practice/models/invoice.py:105 my_practice/views/billing_views.py:252
 #: templates/my_practice/dashboard.html:114
 #: templates/my_practice/invoice_detail.html:42
 #: templates/my_practice/invoice_list.html:31
 msgid "Sent"
 msgstr ""
 
-#: my_practice/models/invoice.py:105 my_practice/views/billing_views.py:256
+#: my_practice/models/invoice.py:106 my_practice/views/billing_views.py:254
 #: templates/my_practice/dashboard.html:119
 #: templates/my_practice/invoice_detail.html:43
 #: templates/my_practice/invoice_list.html:36
 msgid "Paid"
 msgstr ""
 
-#: my_practice/models/invoice.py:107
+#: my_practice/models/invoice.py:108
 #: templates/my_practice/invoice_detail.html:45
 msgid "Written off"
 msgstr ""
 
-#: my_practice/models/invoice.py:136
+#: my_practice/models/invoice.py:137
 #: templates/my_practice/invoice_confirm_delete.html:11
 msgid "Invoice number"
 msgstr ""
 
-#: my_practice/models/invoice.py:149
+#: my_practice/models/invoice.py:150
 msgid "Defaults to today"
 msgstr ""
 
-#: my_practice/models/invoice.py:163
+#: my_practice/models/invoice.py:164
 msgid "Date of payment"
 msgstr ""
 
-#: my_practice/models/invoice.py:170
+#: my_practice/models/invoice.py:171
 msgid "Subtotal"
 msgstr ""
 
-#: my_practice/models/invoice.py:176
+#: my_practice/models/invoice.py:177
 msgid "Tax rate (%)"
 msgstr ""
 
-#: my_practice/models/invoice.py:177
+#: my_practice/models/invoice.py:178
 msgid "Kleinunternehmer = 0%"
 msgstr ""
 
-#: my_practice/models/invoice.py:183
+#: my_practice/models/invoice.py:184
 msgid "Tax amount"
 msgstr ""
 
-#: my_practice/models/invoice.py:189
+#: my_practice/models/invoice.py:190
 #: templates/my_practice/bank_financial_review.html:19
 #: templates/my_practice/invoice_confirm_delete.html:20
 msgid "Total amount"
 msgstr "Total amount"
 
-#: my_practice/models/invoice.py:199 templates/base.html:134
+#: my_practice/models/invoice.py:200 templates/base.html:134
 #: templates/includes/command_palette.html:96
 #: templates/my_practice/analytics.html:31
 #: templates/my_practice/analytics_tab_clients.html:16
@@ -2330,7 +2330,7 @@ msgstr ""
 msgid "Quantity"
 msgstr ""
 
-#: my_practice/models/invoice.py:476 my_practice/models/session.py:46
+#: my_practice/models/invoice.py:476 my_practice/models/session.py:77
 msgid "Group size"
 msgstr ""
 
@@ -2355,11 +2355,11 @@ msgstr ""
 msgid "Invoice items"
 msgstr ""
 
-#: my_practice/models/invoice.py:531
+#: my_practice/models/invoice.py:530
 msgid "Invoice item needs either a linked session or a description, not both or neither."
 msgstr ""
 
-#: my_practice/models/invoice.py:543
+#: my_practice/models/invoice.py:542
 msgid "This practice doesn't allow free-form invoice items."
 msgstr ""
 
@@ -2383,7 +2383,7 @@ msgstr ""
 msgid "Annual security review"
 msgstr ""
 
-#: my_practice/models/operational.py:43 my_practice/models/operational.py:100
+#: my_practice/models/operational.py:43 my_practice/models/operational.py:104
 msgid "Checklist type"
 msgstr ""
 
@@ -2404,53 +2404,53 @@ msgstr ""
 msgid "e.g. \"Restore test OK, 676 invoices verified\""
 msgstr ""
 
-#: my_practice/models/operational.py:63
+#: my_practice/models/operational.py:67
 msgid "Checklist completion"
 msgstr ""
 
-#: my_practice/models/operational.py:64
+#: my_practice/models/operational.py:68
 msgid "Checklist completions"
 msgstr ""
 
-#: my_practice/models/operational.py:104
+#: my_practice/models/operational.py:108
 msgid "Item ID"
 msgstr ""
 
-#: my_practice/models/operational.py:105
+#: my_practice/models/operational.py:109
 msgid "Matches the item id in CHECKLIST_ITEMS (e.g. 'pick_card')"
 msgstr ""
 
-#: my_practice/models/operational.py:108
+#: my_practice/models/operational.py:112
 #: templates/my_practice/checklist.html:97
 msgid "Reason"
 msgstr ""
 
-#: my_practice/models/operational.py:109
+#: my_practice/models/operational.py:113
 msgid "Why is this step paused?"
 msgstr ""
 
-#: my_practice/models/operational.py:114
+#: my_practice/models/operational.py:118
 #: templates/my_practice/checklist.html:102
 msgid "Paused until"
 msgstr ""
 
-#: my_practice/models/operational.py:115
+#: my_practice/models/operational.py:119
 msgid "Empty = indefinite. Date = pause expires automatically."
 msgstr ""
 
-#: my_practice/models/operational.py:120
+#: my_practice/models/operational.py:129
 msgid "Checklist pause"
 msgstr ""
 
-#: my_practice/models/operational.py:121
+#: my_practice/models/operational.py:130
 msgid "Checklist pauses"
 msgstr ""
 
-#: my_practice/models/operational.py:125
+#: my_practice/models/operational.py:134
 msgid "indefinite"
 msgstr ""
 
-#: my_practice/models/operational.py:127
+#: my_practice/models/operational.py:136
 msgid "until"
 msgstr ""
 
@@ -2815,32 +2815,32 @@ msgstr ""
 msgid "Capacity periods"
 msgstr ""
 
-#: my_practice/models/practice.py:401
+#: my_practice/models/practice.py:405
 msgid "week"
 msgstr ""
 
-#: my_practice/models/practice.py:416 my_practice/models/two_factor.py:23
+#: my_practice/models/practice.py:420 my_practice/models/two_factor.py:23
 msgid "User"
 msgstr ""
 
-#: my_practice/models/practice.py:426 my_practice/models/practice.py:438
+#: my_practice/models/practice.py:430 my_practice/models/practice.py:446
 #: templates/my_practice/practice_management.html:26
 msgid "Owner"
 msgstr "Owner"
 
-#: my_practice/models/practice.py:427
+#: my_practice/models/practice.py:431
 msgid "Owners have full administrative rights"
 msgstr ""
 
-#: my_practice/models/practice.py:429
+#: my_practice/models/practice.py:433
 msgid "Created on"
 msgstr ""
 
-#: my_practice/models/practice.py:432
+#: my_practice/models/practice.py:436
 msgid "User-practice assignment"
 msgstr ""
 
-#: my_practice/models/practice.py:433
+#: my_practice/models/practice.py:437
 msgid "User-practice assignments"
 msgstr ""
 
@@ -2880,36 +2880,36 @@ msgstr ""
 msgid "Service types"
 msgstr ""
 
-#: my_practice/models/session.py:32
+#: my_practice/models/session.py:63
 msgid "Session start (from calendar import)"
 msgstr ""
 
-#: my_practice/models/session.py:41
+#: my_practice/models/session.py:72
 msgid "Session was cancelled (no-show)"
 msgstr ""
 
-#: my_practice/models/session.py:48
+#: my_practice/models/session.py:79
 msgid "Number of participants (>1 for group sessions); affects therapist-hours calculation"
 msgstr ""
 
-#: my_practice/models/session.py:53
+#: my_practice/models/session.py:84
 #: templates/my_practice/monthly_billing_overview.html:41
 msgid "Billable"
 msgstr ""
 
-#: my_practice/models/session.py:54
+#: my_practice/models/session.py:85
 msgid "Non-billable sessions (e.g. intro meeting) are ignored in monthly billing"
 msgstr ""
 
-#: my_practice/models/session.py:60
+#: my_practice/models/session.py:91
 msgid "Calendar event ID"
 msgstr ""
 
-#: my_practice/models/session.py:61
+#: my_practice/models/session.py:92
 msgid "Google Calendar event ID if imported"
 msgstr ""
 
-#: my_practice/models/session.py:67 templates/includes/client_card.html:19
+#: my_practice/models/session.py:98 templates/includes/client_card.html:19
 #: templates/includes/heatmap.html:12
 #: templates/my_practice/billing_open_overview.html:61
 #: templates/my_practice/client_detail_tab_billing.html:76
@@ -3177,7 +3177,7 @@ msgstr ""
 msgid "Sign-in throttles"
 msgstr ""
 
-#: my_practice/signals.py:40 my_practice/views/invoice_views.py:324
+#: my_practice/signals.py:40 my_practice/views/invoice_views.py:307
 #, python-format
 msgid "Invoice %(number)s has been issued and can no longer be changed. Cancel it and create a corrected copy instead."
 msgstr ""
@@ -3187,20 +3187,20 @@ msgstr ""
 msgid "Invoice %(number)s cannot go from %(from)s to %(to)s."
 msgstr ""
 
-#: my_practice/signals.py:99 my_practice/views/invoice_views.py:451
+#: my_practice/signals.py:99 my_practice/views/invoice_views.py:394
 #, python-format
 msgid "Invoice %(number)s has been issued and must be kept until the end of %(year)s. Cancel it instead of deleting it."
 msgstr ""
 
-#: my_practice/utils/analytics_utils.py:329
+#: my_practice/utils/analytics_utils.py:330
 msgid "60-min sessions"
 msgstr ""
 
-#: my_practice/utils/analytics_utils.py:337
+#: my_practice/utils/analytics_utils.py:338
 msgid "90-min sessions"
 msgstr ""
 
-#: my_practice/utils/analytics_utils.py:345
+#: my_practice/utils/analytics_utils.py:346
 msgid "Group sessions"
 msgstr ""
 
@@ -3287,12 +3287,12 @@ msgid "Error creating %(summary)s. Details are in the server log."
 msgstr "Error creating %(summary)s. Details are in the server log."
 
 #: my_practice/utils/calendar_import_helpers.py:335
-#: my_practice/views/calendar_views.py:527
+#: my_practice/views/calendar_views.py:530
 msgid "No matching service type found."
 msgstr "No matching service type found."
 
 #: my_practice/utils/calendar_import_helpers.py:339
-#: my_practice/views/calendar_views.py:534
+#: my_practice/views/calendar_views.py:537
 #, python-format
 msgid "No hourly rate set for %(code)s."
 msgstr "No hourly rate set for %(code)s."
@@ -3383,95 +3383,95 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:14
+#: my_practice/utils/checklist_items.py:26
 msgid "Connect external USB drive to laptop"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:17
+#: my_practice/utils/checklist_items.py:29
 msgid "Run backup command (./dev.py backup or scripts/backup.sh)"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:19
+#: my_practice/utils/checklist_items.py:31
 msgid "Check USB and NAS backup logs for errors"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:22
+#: my_practice/utils/checklist_items.py:34
 msgid "Confirm that NAS backup was triggered automatically"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:24
+#: my_practice/utils/checklist_items.py:36
 msgid "Safely disconnect USB drive"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:29
+#: my_practice/utils/checklist_items.py:41
 msgid "Pick a random backup source (USB or NAS)"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:33
+#: my_practice/utils/checklist_items.py:45
 msgid "Decrypt backup (passphrase from sealed envelope)"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:35
+#: my_practice/utils/checklist_items.py:47
 msgid "Restore database to test instance"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:38
+#: my_practice/utils/checklist_items.py:50
 msgid "Compare invoice count & client count with production"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:42
+#: my_practice/utils/checklist_items.py:54
 msgid "Download a media file and verify checksum"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:46
+#: my_practice/utils/checklist_items.py:58
 msgid "Log result: \"Restore test [DATE] [USB/NAS] [record count] ✅\""
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:54
+#: my_practice/utils/checklist_items.py:66
 msgid "Take the other card from the cabinet (alternate Card A and Card B)"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:59
+#: my_practice/utils/checklist_items.py:71
 msgid "Copy latest Pika-Backup snapshot to card"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:63
+#: my_practice/utils/checklist_items.py:75
 msgid "Encrypt card (same passphrase as USB/NAS)"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:67
+#: my_practice/utils/checklist_items.py:79
 msgid "Quick test: check 1–2 files + database count for readability"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:71
+#: my_practice/utils/checklist_items.py:83
 msgid "Label card: \"Card A/B — [Date]\""
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:75
+#: my_practice/utils/checklist_items.py:87
 msgid "Store in locked cabinet (location separate from laptop)"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:81
+#: my_practice/utils/checklist_items.py:93
 msgid "Full restore test from MicroSD (offsite scenario)"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:85
+#: my_practice/utils/checklist_items.py:97
 msgid "Check backup tool versions & security updates"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:89
+#: my_practice/utils/checklist_items.py:101
 msgid "Review DPIA document for processing changes"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:93
+#: my_practice/utils/checklist_items.py:105
 msgid "Review backup logs (no unexplained errors)"
 msgstr ""
 
-#: my_practice/utils/checklist_items.py:97
+#: my_practice/utils/checklist_items.py:109
 msgid "Update emergency access plan (P-010) if needed"
 msgstr ""
 
-#: my_practice/utils/client_detail_builder.py:179
+#: my_practice/utils/client_detail_builder.py:178
 #, python-format
 msgid "since %(start)s"
 msgstr ""
@@ -3669,331 +3669,331 @@ msgstr ""
 msgid "Unknown placeholder(s): %(unknown)s. Available: %(available)s"
 msgstr ""
 
-#: my_practice/views/api_views.py:38
+#: my_practice/views/api_views.py:39
 msgid "Client ID required"
 msgstr "Client ID required"
 
-#: my_practice/views/api_views.py:45
+#: my_practice/views/api_views.py:46
 msgid "Client not found"
 msgstr "Client not found"
 
-#: my_practice/views/api_views.py:104 my_practice/views/email_views.py:577
+#: my_practice/views/api_views.py:105 my_practice/views/email_views.py:582
 msgid "Questionnaire content file not found."
 msgstr ""
 
-#: my_practice/views/api_views.py:124
+#: my_practice/views/api_views.py:125
 msgid "Invalid year for batch download."
 msgstr "Invalid year for batch download."
 
-#: my_practice/views/api_views.py:141
+#: my_practice/views/api_views.py:142
 #, python-format
 msgid "No invoices found for %(year)s with status '%(status)s'."
 msgstr "No invoices found for %(year)s with status '%(status)s'."
 
-#: my_practice/views/api_views.py:172
+#: my_practice/views/api_views.py:173
 msgid "POST required"
 msgstr "POST required"
 
-#: my_practice/views/api_views.py:185
+#: my_practice/views/api_views.py:186
 msgid "Invalid status"
 msgstr "Invalid status"
 
-#: my_practice/views/api_views.py:206
+#: my_practice/views/api_views.py:207
 msgid "The status could not be changed."
 msgstr ""
 
-#: my_practice/views/api_views.py:219
+#: my_practice/views/api_views.py:220
 #, python-format
 msgid "Status changed to: %(status)s"
 msgstr "Status changed to: %(status)s"
 
-#: my_practice/views/auth_views.py:212
+#: my_practice/views/auth_views.py:215
 msgid "Two-factor sign-in is now on."
 msgstr ""
 
-#: my_practice/views/auth_views.py:235
+#: my_practice/views/auth_views.py:238
 msgid "Two-factor sign-in is now off."
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:90
+#: my_practice/views/bank_import_views.py:93
 #, python-format
 msgid "%(count)s automatically matched"
 msgstr "%(count)s automatically matched"
 
-#: my_practice/views/bank_import_views.py:91
+#: my_practice/views/bank_import_views.py:94
 #, python-format
 msgid "%(count)s require manual review"
 msgstr "%(count)s require manual review"
 
-#: my_practice/views/bank_import_views.py:95
+#: my_practice/views/bank_import_views.py:98
 #, python-format
 msgid "%(count)s expenses detected automatically"
 msgstr "%(count)s expenses detected automatically"
 
-#: my_practice/views/bank_import_views.py:97
+#: my_practice/views/bank_import_views.py:100
 #, python-format
 msgid "%(count)s ignored"
 msgstr "%(count)s ignored"
 
-#: my_practice/views/bank_import_views.py:100
+#: my_practice/views/bank_import_views.py:103
 #, python-format
 msgid "Import complete: %(details)s."
 msgstr "Import complete: %(details)s."
 
-#: my_practice/views/bank_import_views.py:107
+#: my_practice/views/bank_import_views.py:110
 #, python-format
 msgid "Payment date is before the invoice date for: %(numbers)s. Please check that this is correct."
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:187
+#: my_practice/views/bank_import_views.py:190
 msgid "No transaction selected."
 msgstr "No transaction selected."
 
-#: my_practice/views/bank_import_views.py:235
+#: my_practice/views/bank_import_views.py:238
 #, python-format
 msgid "✅ %(count)s transaction with already-paid invoice ignored."
 msgid_plural "✅ %(count)s transactions with already-paid invoices ignored."
 msgstr[0] "✅ %(count)s transaction with already-paid invoice ignored."
 msgstr[1] "✅ %(count)s transactions with already-paid invoices ignored."
 
-#: my_practice/views/bank_import_views.py:242
+#: my_practice/views/bank_import_views.py:245
 msgid "No matching transactions to ignore."
 msgstr "No matching transactions to ignore."
 
-#: my_practice/views/bank_import_views.py:250
+#: my_practice/views/bank_import_views.py:253
 #, python-format
 msgid "%(count)s expense ignored."
 msgid_plural "%(count)s expenses ignored."
 msgstr[0] "%(count)s expense ignored."
 msgstr[1] "%(count)s expenses ignored."
 
-#: my_practice/views/bank_import_views.py:263
-#: my_practice/views/bank_import_views.py:629
+#: my_practice/views/bank_import_views.py:266
+#: my_practice/views/bank_import_views.py:632
 #, python-format
 msgid "%(count)s transaction ignored."
 msgid_plural "%(count)s transactions ignored."
 msgstr[0] "%(count)s transaction ignored."
 msgstr[1] "%(count)s transactions ignored."
 
-#: my_practice/views/bank_import_views.py:277
+#: my_practice/views/bank_import_views.py:280
 msgid "Transaction ignored."
 msgstr "Transaction ignored."
 
-#: my_practice/views/bank_import_views.py:301
+#: my_practice/views/bank_import_views.py:304
 #, python-format
 msgid "Transaction linked to %(number)s (already paid)."
 msgstr "Transaction linked to %(number)s (already paid)."
 
-#: my_practice/views/bank_import_views.py:305
+#: my_practice/views/bank_import_views.py:308
 msgid "Transaction confirmed (invoice already paid)."
 msgstr "Transaction confirmed (invoice already paid)."
 
-#: my_practice/views/bank_import_views.py:311
+#: my_practice/views/bank_import_views.py:314
 msgid "No invoice specified."
 msgstr "No invoice specified."
 
-#: my_practice/views/bank_import_views.py:326
+#: my_practice/views/bank_import_views.py:329
 #, python-format
 msgid "The amount does not match invoice %(number)s."
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:341
+#: my_practice/views/bank_import_views.py:344
 #, python-format
 msgid "Transaction automatically linked to %(number)s and marked as paid."
 msgstr "Transaction automatically linked to %(number)s and marked as paid."
 
-#: my_practice/views/bank_import_views.py:353
+#: my_practice/views/bank_import_views.py:356
 #, python-format
 msgid "Payment date (%(paid)s) is before the invoice date (%(issued)s) of invoice %(number)s. Please check that this is correct."
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:367
+#: my_practice/views/bank_import_views.py:370
 #, python-format
 msgid "Invoice %(number)s could not be marked as paid: %(error)s"
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:376
+#: my_practice/views/bank_import_views.py:379
 msgid "Error processing form."
 msgstr "Error processing form."
 
-#: my_practice/views/bank_import_views.py:381
+#: my_practice/views/bank_import_views.py:384
 msgid "Please select at least one invoice."
 msgstr "Please select at least one invoice."
 
-#: my_practice/views/bank_import_views.py:392
+#: my_practice/views/bank_import_views.py:395
 #, python-format
 msgid "Combined payment for: %(numbers)s"
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:409
+#: my_practice/views/bank_import_views.py:412
 #, python-format
 msgid "Payment successfully assigned to invoice %(number)s."
 msgstr "Payment successfully assigned to invoice %(number)s."
 
-#: my_practice/views/bank_import_views.py:416
+#: my_practice/views/bank_import_views.py:419
 #, python-format
 msgid "Payment successfully assigned to %(count)s invoices: %(numbers)s"
 msgstr "Payment successfully assigned to %(count)s invoices: %(numbers)s"
 
-#: my_practice/views/bank_import_views.py:427
+#: my_practice/views/bank_import_views.py:430
 #, python-format
 msgid "Created automatically on confirming the payment of %(date)s"
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:432
+#: my_practice/views/bank_import_views.py:435
 #, python-format
 msgid "📌 Alias '%(name)s' for %(code)s saved."
 msgstr "📌 Alias '%(name)s' for %(code)s saved."
 
-#: my_practice/views/bank_import_views.py:436
+#: my_practice/views/bank_import_views.py:439
 #, python-format
 msgid "Created during the bank import of %(date)s"
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:441
+#: my_practice/views/bank_import_views.py:444
 #, python-format
 msgid "Alias '%(name)s' for %(code)s saved."
 msgstr "Alias '%(name)s' for %(code)s saved."
 
-#: my_practice/views/bank_import_views.py:524
+#: my_practice/views/bank_import_views.py:527
 msgid "Please select at least one transaction."
 msgstr "Please select at least one transaction."
 
-#: my_practice/views/bank_import_views.py:555
+#: my_practice/views/bank_import_views.py:558
 msgid "No transactions found."
 msgstr "No transactions found."
 
-#: my_practice/views/bank_import_views.py:560
+#: my_practice/views/bank_import_views.py:563
 msgid "Invalid category."
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:645
+#: my_practice/views/bank_import_views.py:648
 msgid "Bank Import - Assign Expenses"
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:650
+#: my_practice/views/bank_import_views.py:653
 #, python-format
 msgid "%(count)s transaction successfully grouped into expense: %(amount)s €"
 msgid_plural "%(count)s transactions successfully grouped into expense: %(amount)s €"
 msgstr[0] "%(count)s transaction successfully grouped into expense: %(amount)s €"
 msgstr[1] "%(count)s transactions successfully grouped into expense: %(amount)s €"
 
-#: my_practice/views/billing_views.py:242
+#: my_practice/views/billing_views.py:240
 msgid "Cancelled session billed"
 msgstr ""
 
-#: my_practice/views/billing_views.py:244
+#: my_practice/views/billing_views.py:242
 msgid "Appointments pending"
 msgstr ""
 
-#: my_practice/views/billing_views.py:246
+#: my_practice/views/billing_views.py:244
 msgid "Not billed"
 msgstr ""
 
-#: my_practice/views/billing_views.py:248
-#: my_practice/views/billing_views.py:257
+#: my_practice/views/billing_views.py:246
+#: my_practice/views/billing_views.py:255
 msgid "OK"
 msgstr ""
 
-#: my_practice/views/billing_views.py:272
-#: my_practice/views/billing_views.py:396
-#: my_practice/views/calendar_views.py:282
-#: my_practice/views/invoice_views.py:571
+#: my_practice/views/billing_views.py:270
+#: my_practice/views/billing_views.py:384
+#: my_practice/views/calendar_views.py:283
+#: my_practice/views/invoice_views.py:514
 msgid "No active practice found."
 msgstr "No active practice found."
 
-#: my_practice/views/calendar_views.py:41
+#: my_practice/views/calendar_views.py:42
 msgid "Google Calendar could not be reached. Check the network connection and try again; the calendar connection itself was not changed."
 msgstr ""
 
-#: my_practice/views/calendar_views.py:80
+#: my_practice/views/calendar_views.py:81
 msgid "OAuth state mismatch. Please try again."
 msgstr "OAuth state mismatch. Please try again."
 
-#: my_practice/views/calendar_views.py:94
+#: my_practice/views/calendar_views.py:95
 msgid "✅ Google Calendar connected successfully!"
 msgstr "✅ Google Calendar connected successfully!"
 
-#: my_practice/views/calendar_views.py:99
+#: my_practice/views/calendar_views.py:100
 msgid "Authorization error. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/calendar_views.py:112
+#: my_practice/views/calendar_views.py:113
 msgid "Please connect your Google Calendar first."
 msgstr "Please connect your Google Calendar first."
 
-#: my_practice/views/calendar_views.py:128
+#: my_practice/views/calendar_views.py:129
 msgid "Calendar selected."
 msgstr ""
 
 #
-#: my_practice/views/calendar_views.py:136
+#: my_practice/views/calendar_views.py:137
 msgid "Error loading calendars. Details are in the server log."
 msgstr "Error loading calendars. Details are in the server log."
 
 #
-#: my_practice/views/calendar_views.py:177
+#: my_practice/views/calendar_views.py:178
 msgid "Error loading calendar events. Details are in the server log."
 msgstr "Error loading calendar events. Details are in the server log."
 
-#: my_practice/views/calendar_views.py:214
+#: my_practice/views/calendar_views.py:215
 msgid "No events selected"
 msgstr "No events selected"
 
-#: my_practice/views/calendar_views.py:232
+#: my_practice/views/calendar_views.py:233
 msgid "Google Calendar not connected"
 msgstr "Google Calendar not connected"
 
-#: my_practice/views/calendar_views.py:236
+#: my_practice/views/calendar_views.py:237
 msgid "No calendar selected"
 msgstr ""
 
-#: my_practice/views/calendar_views.py:244
-#: my_practice/views/calendar_views.py:262
-#: my_practice/views/calendar_views.py:434
+#: my_practice/views/calendar_views.py:245
+#: my_practice/views/calendar_views.py:263
+#: my_practice/views/calendar_views.py:435
 msgid "Import failed due to an unexpected error. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/calendar_views.py:258
-#: my_practice/views/calendar_views.py:430
+#: my_practice/views/calendar_views.py:259
+#: my_practice/views/calendar_views.py:431
 msgid "Invalid JSON"
 msgstr "Invalid JSON"
 
-#: my_practice/views/calendar_views.py:376
+#: my_practice/views/calendar_views.py:377
 msgid "No events selected."
 msgstr "No events selected."
 
-#: my_practice/views/calendar_views.py:482
-#: my_practice/views/calendar_views.py:660
+#: my_practice/views/calendar_views.py:483
+#: my_practice/views/calendar_views.py:663
 msgid "Event not found."
 msgstr "Event not found."
 
-#: my_practice/views/calendar_views.py:498
+#: my_practice/views/calendar_views.py:501
 #, python-format
 msgid "Event on %(date)s skipped."
 msgstr "Event on %(date)s skipped."
 
-#: my_practice/views/calendar_views.py:675
+#: my_practice/views/calendar_views.py:678
 msgid "Unknown action."
 msgstr "Unknown action."
 
-#: my_practice/views/calendar_views.py:679
+#: my_practice/views/calendar_views.py:682
 msgid "No client assigned to this event."
 msgstr "No client assigned to this event."
 
-#: my_practice/views/calendar_views.py:687
+#: my_practice/views/calendar_views.py:690
 #, python-format
 msgid "Session on %(date)s is already billed."
 msgstr "Session on %(date)s is already billed."
 
-#: my_practice/views/calendar_views.py:699
+#: my_practice/views/calendar_views.py:702
 #, python-format
 msgid "Event on %(date)s added to invoice %(number)s."
 msgstr "Event on %(date)s added to invoice %(number)s."
 
 #
 #
-#: my_practice/views/calendar_views.py:707
+#: my_practice/views/calendar_views.py:710
 msgid "Import error. Details are in the server log."
 msgstr "Import error. Details are in the server log."
 
@@ -4015,35 +4015,35 @@ msgstr ""
 msgid "Added to “%(row)s”."
 msgstr ""
 
-#: my_practice/views/client_views.py:186
+#: my_practice/views/client_views.py:187
 #, python-brace-format
 msgid "Client {obj.full_name} saved successfully!"
 msgstr ""
 
-#: my_practice/views/client_views.py:289
+#: my_practice/views/client_views.py:290
 msgid "No file selected."
 msgstr ""
 
-#: my_practice/views/client_views.py:377
+#: my_practice/views/client_views.py:378
 #, python-format
 msgid "Client %(code)s does not meet the requirements for GDPR deletion (inactive + last session more than %(years)s years ago)."
 msgstr ""
 
-#: my_practice/views/client_views.py:387
+#: my_practice/views/client_views.py:388
 #, python-format
 msgid "Client %(code)s still has invoices within their %(years)s-year retention period (§ 147 AO) and cannot be deleted yet."
 msgstr ""
 
-#: my_practice/views/client_views.py:420
+#: my_practice/views/client_views.py:421
 #, python-format
 msgid "Note: The notification email to %(email)s could not be sent. Please inform the client manually."
 msgstr ""
 
-#: my_practice/views/client_views.py:478
+#: my_practice/views/client_views.py:479
 msgid "Requirements for GDPR deletion not met."
 msgstr ""
 
-#: my_practice/views/client_views.py:515
+#: my_practice/views/client_views.py:516
 #, python-format
 msgid "Client %(code)s has been deleted pursuant to GDPR Art. 17."
 msgstr ""
@@ -4106,127 +4106,146 @@ msgstr ""
 msgid "Note deleted."
 msgstr ""
 
-#: my_practice/views/crud_mixins.py:61
+#: my_practice/views/crud_mixins.py:79
 msgid "Permission denied."
 msgstr ""
 
-#: my_practice/views/email_views.py:54
+#: my_practice/views/crud_mixins.py:180
+#, python-format
+msgid "Item %(n)s - %(field)s: %(error)s"
+msgstr ""
+
+#: my_practice/views/crud_mixins.py:184
+#, python-format
+msgid "Formset: %(error)s"
+msgstr ""
+
+#: my_practice/views/crud_mixins.py:193
+#, python-format
+msgid "%(label)s: %(error)s"
+msgstr ""
+
+#: my_practice/views/crud_mixins.py:203
+msgid "Please correct the errors in the form."
+msgstr ""
+
+#: my_practice/views/email_views.py:55
 #, python-format
 msgid "Invoice %(number)s has already been sent. Change the status to send it again."
 msgstr "Invoice %(number)s has already been sent. Change the status to send it again."
 
-#: my_practice/views/email_views.py:97
+#: my_practice/views/email_views.py:98
 #, python-format
 msgid "Email sending failed (result: %(result)s)."
 msgstr "Email sending failed (result: %(result)s)."
 
 #
 #
-#: my_practice/views/email_views.py:101
+#: my_practice/views/email_views.py:102
 msgid "Error while sending. Details are in the server log."
 msgstr "Error while sending. Details are in the server log."
 
-#: my_practice/views/email_views.py:170 my_practice/views/email_views.py:194
-#: my_practice/views/timeoff_views.py:92 my_practice/views/timeoff_views.py:124
+#: my_practice/views/email_views.py:171 my_practice/views/email_views.py:195
+#: my_practice/views/timeoff_views.py:95 my_practice/views/timeoff_views.py:130
 msgid "Practice settings not configured."
 msgstr "Practice settings not configured."
 
-#: my_practice/views/email_views.py:176
+#: my_practice/views/email_views.py:177
 #, python-format
 msgid "Client %(code)s has no email address on file."
 msgstr "Client %(code)s has no email address on file."
 
 #
-#: my_practice/views/email_views.py:215
+#: my_practice/views/email_views.py:216
 msgid "Error creating attachment. Details are in the server log."
 msgstr "Error creating attachment. Details are in the server log."
 
-#: my_practice/views/email_views.py:326
+#: my_practice/views/email_views.py:331
 #, python-format
 msgid "Invoice date was updated to %(date)s"
 msgstr "Invoice date was updated to %(date)s"
 
 #
-#: my_practice/views/email_views.py:335
+#: my_practice/views/email_views.py:340
 msgid "Error creating the PDF. Details are in the server log."
 msgstr "Error creating the PDF. Details are in the server log."
 
-#: my_practice/views/email_views.py:355
+#: my_practice/views/email_views.py:360
 #, python-brace-format
 msgid "✅ Invoice successfully sent to {recipient}"
 msgstr "✅ Invoice successfully sent to {recipient}"
 
-#: my_practice/views/email_views.py:393
+#: my_practice/views/email_views.py:398
 #, python-format
 msgid "No open invoices for %(code)s."
 msgstr "No open invoices for %(code)s."
 
-#: my_practice/views/email_views.py:411
+#: my_practice/views/email_views.py:416
 #, python-brace-format
 msgid "✅ Payment reminder sent to {recipient}"
 msgstr "✅ Payment reminder sent to {recipient}"
 
-#: my_practice/views/email_views.py:423
+#: my_practice/views/email_views.py:428
 #, python-brace-format
 msgid "✅ Cancellation sent to {recipient}"
 msgstr "✅ Cancellation sent to {recipient}"
 
-#: my_practice/views/email_views.py:452
+#: my_practice/views/email_views.py:457
 #, python-format
 msgid "File not found: %(path)s. Please place the .docx file under MY_PRACTICE_DATA_DIR/documents/."
 msgstr "File not found: %(path)s. Please place the .docx file under MY_PRACTICE_DATA_DIR/documents/."
 
-#: my_practice/views/email_views.py:475
+#: my_practice/views/email_views.py:480
 #, python-format
 msgid "File not found: %(path)s."
 msgstr "File not found: %(path)s."
 
-#: my_practice/views/email_views.py:490 my_practice/views/email_views.py:604
+#: my_practice/views/email_views.py:495 my_practice/views/email_views.py:609
 #, python-brace-format
 msgid "✅ Questionnaire sent to {recipient}"
 msgstr "✅ Questionnaire sent to {recipient}"
 
-#: my_practice/views/email_views.py:519
+#: my_practice/views/email_views.py:524
 #, python-brace-format
 msgid "✅ Treatment contract sent to {recipient}"
 msgstr "✅ Treatment contract sent to {recipient}"
 
-#: my_practice/views/email_views.py:551
+#: my_practice/views/email_views.py:556
 #, python-brace-format
 msgid "✅ Intake form sent to {recipient}"
 msgstr "✅ Intake form sent to {recipient}"
 
-#: my_practice/views/expense_views.py:58
+#: my_practice/views/expense_views.py:59
 msgid "Expense from {obj.date:%d.%m.%Y} created successfully."
 msgstr ""
 
-#: my_practice/views/expense_views.py:77
+#: my_practice/views/expense_views.py:78
 msgid "Expense from {obj.date:%d.%m.%Y} updated successfully."
 msgstr ""
 
-#: my_practice/views/expense_views.py:202
+#: my_practice/views/expense_views.py:203
 msgid "Expense from {obj.date:%d.%m.%Y} of {obj.amount}€ deleted successfully."
 msgstr ""
 
-#: my_practice/views/expense_views.py:229
+#: my_practice/views/expense_views.py:230
 msgid "Receipt deleted successfully."
 msgstr ""
 
-#: my_practice/views/expense_views.py:275
+#: my_practice/views/expense_views.py:276
 #, python-format
 msgid "Transaction from %(date)s (%(payer)s) linked."
 msgstr ""
 
-#: my_practice/views/expense_views.py:301
+#: my_practice/views/expense_views.py:302
 msgid "Source and target must not be identical."
 msgstr ""
 
-#: my_practice/views/expense_views.py:333
+#: my_practice/views/expense_views.py:334
 #, python-format
 msgid "Expense merged: %(txns)s transaction(s) and %(receipts)s receipt(s) taken over."
 msgstr ""
 
-#: my_practice/views/expense_views.py:360
+#: my_practice/views/expense_views.py:363
 #, python-format
 msgid "Link with transaction from %(date)s removed."
 msgstr ""
@@ -4266,140 +4285,111 @@ msgstr ""
 msgid "Marketing period deleted."
 msgstr ""
 
-#: my_practice/views/inquiry_views.py:252
+#: my_practice/views/inquiry_views.py:246
 msgid "This inquiry has already been added as a client."
 msgstr ""
 
-#: my_practice/views/inquiry_views.py:254
+#: my_practice/views/inquiry_views.py:248
 msgid "This inquiry can no longer be added as a client."
 msgstr ""
 
-#: my_practice/views/inquiry_views.py:294
+#: my_practice/views/inquiry_views.py:284
 #, python-format
 msgid "Client %(name)s (%(code)s) created successfully."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:234
+#: my_practice/views/invoice_views.py:229
 #, python-format
 msgid "Error creating invoice: %(error)s"
 msgstr "Error creating invoice: %(error)s"
 
-#: my_practice/views/invoice_views.py:241
+#: my_practice/views/invoice_views.py:236
 msgid "Error creating invoice. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:247
+#: my_practice/views/invoice_views.py:242
 #, python-format
 msgid "Invoice %(num)s created successfully!"
 msgstr ""
 
-#: my_practice/views/invoice_views.py:257
-#, python-format
-msgid "Item %(n)s: %(errors)s"
-msgstr ""
-
-#: my_practice/views/invoice_views.py:262
-#, python-format
-msgid "Formset errors: %(errors)s"
-msgstr ""
-
-#: my_practice/views/invoice_views.py:311
+#: my_practice/views/invoice_views.py:294
 #, python-brace-format
 msgid "Invoice {obj.invoice_number} updated successfully!"
 msgstr ""
 
-#: my_practice/views/invoice_views.py:387
+#: my_practice/views/invoice_views.py:369
 #, python-format
 msgid "Error updating invoice: %(error)s"
 msgstr "Error updating invoice: %(error)s"
 
-#: my_practice/views/invoice_views.py:394
+#: my_practice/views/invoice_views.py:376
 msgid "Error updating invoice. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:410
-#, python-format
-msgid "Item %(n)s - %(field)s: %(error)s"
-msgstr ""
-
-#: my_practice/views/invoice_views.py:415
-#, python-format
-msgid "Formset: %(error)s"
-msgstr ""
-
-#: my_practice/views/invoice_views.py:424
-#, python-format
-msgid "%(label)s: %(error)s"
-msgstr ""
-
-#: my_practice/views/invoice_views.py:437
-msgid "Please correct the errors in the form."
-msgstr ""
-
-#: my_practice/views/invoice_views.py:468
+#: my_practice/views/invoice_views.py:411
 #, python-format
 msgid "Invoice %(num)s for %(code)s was deleted successfully."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:495
+#: my_practice/views/invoice_views.py:438
 msgid "Only a sent invoice can be cancelled and corrected."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:506
+#: my_practice/views/invoice_views.py:449
 #, python-format
 msgid "Corrects invoice %(number)s."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:516
+#: my_practice/views/invoice_views.py:459
 #, python-format
 msgid "Invoice %(old)s was cancelled. %(new)s is an editable copy — correct it and send it as usual."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:535
-#: my_practice/views/invoice_views.py:586
+#: my_practice/views/invoice_views.py:478
+#: my_practice/views/invoice_views.py:529
 msgid "No sessions specified."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:551
+#: my_practice/views/invoice_views.py:494
 #, python-format
 msgid "%(count)s session added to %(invoice)s."
 msgid_plural "%(count)s sessions added to %(invoice)s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/views/invoice_views.py:558
+#: my_practice/views/invoice_views.py:501
 msgid "No new sessions added (already billed?)."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:601
+#: my_practice/views/invoice_views.py:544
 msgid "Invoice <a href=\"{}\">{}</a> with {} session created."
 msgid_plural "Invoice <a href=\"{}\">{}</a> with {} sessions created."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/views/operational_views.py:72
+#: my_practice/views/operational_views.py:74
 msgid "Unknown checklist type."
 msgstr ""
 
-#: my_practice/views/operational_views.py:85
+#: my_practice/views/operational_views.py:87
 #, python-format
 msgid "%(type)s has already been completed."
 msgstr ""
 
-#: my_practice/views/operational_views.py:94
+#: my_practice/views/operational_views.py:96
 #, python-format
 msgid "✅ %(type)s for %(period)s completed."
 msgstr ""
 
-#: my_practice/views/operational_views.py:111
+#: my_practice/views/operational_views.py:115
 msgid "Unknown checklist item."
 msgstr ""
 
-#: my_practice/views/operational_views.py:128
+#: my_practice/views/operational_views.py:132
 msgid "⏸ Item paused."
 msgstr ""
 
-#: my_practice/views/operational_views.py:138
+#: my_practice/views/operational_views.py:144
 msgid "▶️ Pause removed."
 msgstr ""
 
@@ -4522,95 +4512,95 @@ msgstr ""
 msgid "Supervision topic marked discussed."
 msgstr ""
 
-#: my_practice/views/tag_views.py:52
+#: my_practice/views/tag_views.py:54
 #, python-brace-format
 msgid "Tag '{obj.name}' created successfully!"
 msgstr ""
 
-#: my_practice/views/tag_views.py:62
+#: my_practice/views/tag_views.py:64
 #, python-brace-format
 msgid "Tag '{obj.name}' updated successfully!"
 msgstr ""
 
-#: my_practice/views/tag_views.py:71
+#: my_practice/views/tag_views.py:73
 #, python-brace-format
 msgid "Tag '{obj.name}' deleted successfully!"
 msgstr ""
 
-#: my_practice/views/tag_views.py:82
+#: my_practice/views/tag_views.py:84
 msgid "Tag ID required"
 msgstr ""
 
-#: my_practice/views/tag_views.py:90
+#: my_practice/views/tag_views.py:92
 #, python-format
 msgid "Tag '%(name)s' added"
 msgstr ""
 
-#: my_practice/views/tag_views.py:108
+#: my_practice/views/tag_views.py:110
 #, python-format
 msgid "Tag '%(name)s' removed"
 msgstr ""
 
-#: my_practice/views/tax_views.py:61
+#: my_practice/views/tax_views.py:62
 msgid "No practice selected"
 msgstr ""
 
-#: my_practice/views/tax_views.py:66 my_practice/views/tax_views.py:69
+#: my_practice/views/tax_views.py:67 my_practice/views/tax_views.py:70
 msgid "Invalid year"
 msgstr ""
 
-#: my_practice/views/tax_views.py:84
+#: my_practice/views/tax_views.py:85
 msgid "Invalid amount"
 msgstr "Invalid amount"
 
-#: my_practice/views/tax_views.py:93
+#: my_practice/views/tax_views.py:94
 msgid "Invalid date"
 msgstr "Invalid date"
 
-#: my_practice/views/timeoff_views.py:51 my_practice/views/todo_views.py:44
+#: my_practice/views/timeoff_views.py:54 my_practice/views/todo_views.py:45
 #, python-brace-format
 msgid "'{obj.title}' created successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:61 my_practice/views/todo_views.py:87
+#: my_practice/views/timeoff_views.py:64 my_practice/views/todo_views.py:88
 #, python-brace-format
 msgid "'{obj.title}' updated successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:72 my_practice/views/todo_views.py:97
+#: my_practice/views/timeoff_views.py:75 my_practice/views/todo_views.py:98
 #, python-brace-format
 msgid "'{obj.title}' deleted successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:166
+#: my_practice/views/timeoff_views.py:172
 #, python-format
 msgid "Heads-up email sent to %(count)d of %(total)d clients."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:172
+#: my_practice/views/timeoff_views.py:178
 #, python-format
 msgid "Failed to send to: %(clients)s"
 msgstr "Failed to send to: %(clients)s"
 
-#: my_practice/views/todo_views.py:114
+#: my_practice/views/todo_views.py:115
 #, python-format
 msgid "'%(title)s' marked as open."
 msgstr ""
 
-#: my_practice/views/todo_views.py:117
+#: my_practice/views/todo_views.py:118
 #, python-format
 msgid "'%(title)s' marked as completed."
 msgstr ""
 
-#: my_practice/views/withdrawal_views.py:70
+#: my_practice/views/withdrawal_views.py:71
 msgid "Withdrawal from {obj.date:%d.%m.%Y} created successfully."
 msgstr ""
 
-#: my_practice/views/withdrawal_views.py:89
+#: my_practice/views/withdrawal_views.py:90
 msgid "Withdrawal from {obj.date:%d.%m.%Y} updated successfully."
 msgstr ""
 
-#: my_practice/views/withdrawal_views.py:101
+#: my_practice/views/withdrawal_views.py:102
 msgid "Withdrawal from {obj.date:%d.%m.%Y} of {obj.amount}€ deleted successfully."
 msgstr ""
 

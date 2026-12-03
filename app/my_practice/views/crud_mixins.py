@@ -111,9 +111,13 @@ class InvoiceFormsetMixin(_AuthenticatedView):
     """
     Mixin for views that handle Invoice with InvoiceItemFormSet.
 
-    Provides consistent formset handling for create/edit operations.
-    Expects the view to have InvoiceItemFormSet imported.
+    Provides consistent formset handling for create/edit operations: building the
+    item formset, attaching sessions to its rows, and reporting form and formset
+    errors as messages when the page is shown again.
     """
+
+    # The context key the view puts its item formset under.
+    formset_context_key = "items"
 
     def get_formset(self, invoice_instance=None):
         """
@@ -135,22 +139,11 @@ class InvoiceFormsetMixin(_AuthenticatedView):
             formset = get_invoice_item_formset(request=self.request, instance=invoice_instance)
         return formset
 
-    def get_formset_context(
-        self, context: dict[str, Any], formset_key: str = "items"
-    ) -> dict[str, Any]:
-        """
-        Add formset to context dictionary.
-
-        Args:
-            context: Context dict to update
-            formset_key: Key name for formset in context (default: "items")
-
-        Returns:
-            Updated context dict
-        """
+    def get_formset_context(self, context: dict[str, Any]) -> dict[str, Any]:
+        """Add the item formset to ``context`` under ``formset_context_key``."""
         # Get invoice instance from context if available (for edit views)
         invoice_instance = context.get("invoice") or context.get("object")
-        context[formset_key] = self.get_formset(invoice_instance)
+        context[self.formset_context_key] = self.get_formset(invoice_instance)
         return context
 
     @staticmethod
@@ -158,7 +151,7 @@ class InvoiceFormsetMixin(_AuthenticatedView):
         """Create/get a Session for each session-linked formset item from its
         session_date + duration. Free-form items (description, no session_date)
         are left without a session — see Practice.allows_free_form_items."""
-        from ..models import Session
+        from ..utils.session_log_helpers import find_or_create_session
 
         for item_form in formset.forms:
             if not item_form.cleaned_data or item_form.cleaned_data.get("DELETE"):
@@ -170,21 +163,45 @@ class InvoiceFormsetMixin(_AuthenticatedView):
             current = item_form.instance.session
             if current and current.client_id == client.pk and current.session_date == session_date:
                 continue
-            # Several sessions can share a date (calendar import keys on date + time,
-            # and a reschedule can leave a cancelled twin behind): prefer a live one not
-            # yet billed instead of get_or_create, which raises MultipleObjectsReturned.
-            same_day = Session.objects.filter(client=client, session_date=session_date).order_by(
-                "session_time", "pk"
+            item_form.instance.session = find_or_create_session(
+                client,
+                session_date,
+                item_form.cleaned_data.get("duration") or 60,
+                free_of="invoice_items",
             )
-            live = same_day.filter(cancelled=False)
-            pool = live if live.exists() else same_day
-            session = pool.filter(invoice_items__isnull=True).first() or pool.first()
-            if session is None:
-                duration = item_form.cleaned_data.get("duration") or 60
-                session = Session.objects.create(
-                    client=client, session_date=session_date, duration=duration
+
+    def emit_formset_errors(self, formset) -> None:
+        """Report each item's field errors and the formset's own errors as messages."""
+        for i, form_errors in enumerate(formset.errors):
+            for field, errors in form_errors.items():
+                for error in errors:
+                    messages.error(
+                        self.request,
+                        _("Item %(n)s - %(field)s: %(error)s")
+                        % {"n": i + 1, "field": field, "error": error},
+                    )
+        for error in formset.non_form_errors():
+            messages.error(self.request, _("Formset: %(error)s") % {"error": error})
+
+    def emit_form_field_errors(self, form) -> None:
+        """Report the invoice form's field errors as messages, by field label."""
+        for field, errors in form.errors.items():
+            for error in errors:
+                field_label = form.fields[field].label if field in form.fields else field
+                messages.error(
+                    self.request,
+                    _("%(label)s: %(error)s") % {"label": field_label, "error": error},
                 )
-            item_form.instance.session = session
+
+    def form_invalid(self, form):
+        """Show the page again with every form and formset error as a message."""
+        self.emit_form_field_errors(form)
+        formset = self.get_context_data(form=form).get(self.formset_context_key)
+        if formset is not None:
+            self.emit_formset_errors(formset)
+        if not form.errors and (formset is None or not formset.errors):
+            messages.error(self.request, _("Please correct the errors in the form."))
+        return super().form_invalid(form)
 
 
 class _PracticeScopedQuerysetMixin(_AuthenticatedView):
