@@ -395,7 +395,11 @@ class CapacityPeriod(models.Model):
         verbose_name = _("Capacity period")
         verbose_name_plural = _("Capacity periods")
         ordering = ["start_date"]
-        unique_together = [["practice", "start_date"]]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["practice", "start_date"], name="capacityperiod_practice_start_date_uniq"
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.start_date}: {self.hours_per_week}h/{_('week')}"
@@ -431,7 +435,11 @@ class UserPractice(models.Model):
     class Meta:
         verbose_name = _("User-practice assignment")
         verbose_name_plural = _("User-practice assignments")
-        unique_together = [["user", "practice"]]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "practice"], name="userpractice_user_practice_uniq"
+            ),
+        ]
         ordering = ["-created_at"]
 
     def __str__(self) -> str:

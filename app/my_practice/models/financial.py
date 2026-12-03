@@ -263,7 +263,11 @@ class TaxYearNote(TimestampedModel):
     )
 
     class Meta:
-        unique_together = [("practice", "year")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["practice", "year"], name="taxyearnote_practice_year_uniq"
+            ),
+        ]
         ordering = ["-year"]
         verbose_name = _("Tax year note")
         verbose_name_plural = _("Tax year notes")

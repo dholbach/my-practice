@@ -199,7 +199,6 @@ class Invoice(TimestampedModel):
         verbose_name = gettext_lazy("Invoice")
         verbose_name_plural = gettext_lazy("Invoices")
         indexes = [
-            models.Index(fields=["invoice_date"], name="invoice_invoice_date_idx"),
             models.Index(fields=["paid_date"], name="invoice_paid_date_idx"),
             models.Index(fields=["status"], name="invoice_status_idx"),
             models.Index(fields=["client", "status"], name="invoice_client_status_idx"),
@@ -513,7 +512,6 @@ class InvoiceItem(models.Model):
         ordering = ["session__session_date", "pk"]
         verbose_name = gettext_lazy("Invoice item")
         verbose_name_plural = gettext_lazy("Invoice items")
-        indexes = []
 
     def __str__(self) -> str:
         if self.session_id:

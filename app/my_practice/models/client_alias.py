@@ -45,7 +45,11 @@ class ClientAlias(TimestampedModel):
     class Meta:
         verbose_name = _("Client alias")
         verbose_name_plural = _("Client aliases")
-        unique_together = [["client", "alias_name"]]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["client", "alias_name"], name="clientalias_client_alias_name_uniq"
+            ),
+        ]
         indexes = [
             models.Index(fields=["alias_name"]),
         ]

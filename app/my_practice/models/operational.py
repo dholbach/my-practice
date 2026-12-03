@@ -17,7 +17,7 @@ class OperationalChecklistCompletion(models.Model):
     Record of a completed operational checklist for a specific period.
 
     Each checklist type has one entry per period (week/month/quarter/year).
-    The unique_together constraint prevents duplicate completions.
+    The unique constraint prevents duplicate completions.
     """
 
     class ChecklistType(StrEnum):
@@ -59,7 +59,11 @@ class OperationalChecklistCompletion(models.Model):
 
     class Meta:
         ordering = ["-year_month", "checklist_type"]
-        unique_together = ("checklist_type", "year_month")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["checklist_type", "year_month"], name="operationalchecklistcompletion_uniq"
+            ),
+        ]
         verbose_name = _("Checklist completion")
         verbose_name_plural = _("Checklist completions")
 
@@ -116,7 +120,12 @@ class ChecklistItemPause(TimestampedModel):
     )
 
     class Meta:
-        unique_together = ("checklist_type", "item_id")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["checklist_type", "item_id"],
+                name="checklistitempause_checklist_type_item_id_uniq",
+            ),
+        ]
         verbose_name = _("Checklist pause")
         verbose_name_plural = _("Checklist pauses")
 
