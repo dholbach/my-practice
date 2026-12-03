@@ -22,11 +22,12 @@ from django.conf import settings
 from django.core.exceptions import SuspiciousFileOperation
 from django.core.files.storage import Storage
 from django.db import models
-from django.http import FileResponse, Http404, HttpRequest
+from django.http import FileResponse, Http404
 from django.utils._os import safe_join
 from django.views.decorators.http import require_safe
 
 from ..models import ClientDocument, ExpenseReceipt, Practice
+from ..typed_request import AuthenticatedRequest
 
 # (model, file field) -> lookup from that model to the owning practice's id.
 # Hand-listed on purpose: a model missing here fails closed (its files 404),
@@ -57,13 +58,13 @@ def media_owners(name: str) -> tuple[set[int], Storage | None]:
 
 
 @require_safe
-def serve_media(request: HttpRequest, path: str) -> FileResponse:
+def serve_media(request: AuthenticatedRequest, path: str) -> FileResponse:
     """Stream a media file to a member of the practice that owns it.
 
     Login is enforced by LoginRequiredMiddleware before this runs.
     """
     owners, storage = media_owners(path)
-    if not owners or storage is None or not request.user.practices.filter(pk__in=owners).exists():  # type: ignore[union-attr]
+    if not owners or storage is None or not request.user.practices.filter(pk__in=owners).exists():
         raise Http404
 
     try:

@@ -11,7 +11,7 @@ from typing import cast
 from django.contrib import messages
 from django.db import models, transaction
 from django.db.models import Max, Q, QuerySet
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -29,6 +29,7 @@ from ..models import (
     Leistungserfassung,
     PendingCalendarEvent,
 )
+from ..typed_request import AuthenticatedRequest
 from ..utils import (
     RevenueCalculator,
     annotate_activity_status,
@@ -271,7 +272,7 @@ def client_onboarding_step(request, pk):
 
 
 @require_POST
-def client_document_upload(request: HttpRequest, pk: int) -> JsonResponse:
+def client_document_upload(request: AuthenticatedRequest, pk: int) -> JsonResponse:
     """Upload a document for a client. Returns JSON with document metadata.
 
     Side effect: if the document type maps to an onboarding step (intake,
@@ -340,7 +341,7 @@ def client_document_upload(request: HttpRequest, pk: int) -> JsonResponse:
 
 
 @require_POST
-def client_document_delete(request: HttpRequest, pk: int) -> JsonResponse:
+def client_document_delete(request: AuthenticatedRequest, pk: int) -> JsonResponse:
     """Delete a client document. Returns JSON."""
     doc = get_practice_object_or_404(
         ClientDocument, request, pk=pk, practice_getter=lambda d: d.client.practice
@@ -364,7 +365,7 @@ def _has_retained_invoices(client: Client) -> bool:
     return any(invoice.is_protected for invoice in client.invoices.all())
 
 
-def client_gdpr_delete_confirm(request: HttpRequest, pk: int) -> HttpResponse:
+def client_gdpr_delete_confirm(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Confirmation page before GDPR deletion of a client record."""
 
     client = get_scoped_client(request, pk)
@@ -404,7 +405,7 @@ def client_gdpr_delete_confirm(request: HttpRequest, pk: int) -> HttpResponse:
     )
 
 
-def _send_gdpr_deletion_email(request: HttpRequest, client: Client, practice) -> None:
+def _send_gdpr_deletion_email(request: AuthenticatedRequest, client: Client, practice) -> None:
     """Best-effort notification email to the client once their data has been erased."""
     if not (client.email and practice):
         return
@@ -463,7 +464,7 @@ def _unmatched_events_naming(client: Client) -> list[int]:
 
 
 @require_POST
-def client_gdpr_delete(request: HttpRequest, pk: int) -> HttpResponse:
+def client_gdpr_delete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """GDPR Art. 17 deletion: erase client data, then send the notification email."""
 
     client = get_scoped_client(request, pk)
@@ -566,7 +567,7 @@ def _generate_code_candidates(full_name: str) -> list[str]:
     return _dedupe_preserve_order(candidates)
 
 
-def suggest_client_code(request: HttpRequest) -> JsonResponse:
+def suggest_client_code(request: AuthenticatedRequest) -> JsonResponse:
     """
     Return available client code suggestions for a given name.
 

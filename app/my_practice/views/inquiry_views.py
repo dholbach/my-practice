@@ -2,7 +2,6 @@
 
 from datetime import timedelta
 from itertools import groupby
-from typing import cast
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -13,7 +12,7 @@ from django.db.models import (
     Value,
     When,
 )
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -28,6 +27,7 @@ from ..models import (
     InquiryStatus,
     MarketingPeriod,
 )
+from ..typed_request import AuthenticatedRequest
 from ..utils.inquiry_analytics import build_inquiry_analytics
 from ..utils.inquiry_email_templates import STAGE_EMAIL_TEMPLATES
 from .crud_mixins import (
@@ -237,16 +237,10 @@ class InquiryConvertView(LoginRequiredMixin, View):
     POST: Create the Client, link it to the inquiry, set status=CONVERTED.
     """
 
-    def _get_inquiry(self, request: HttpRequest, pk: int) -> ClientInquiry:
-        return cast(
-            ClientInquiry,
-            get_object_or_404(
-                ClientInquiry.objects.for_current_practice(request),
-                pk=pk,
-            ),
-        )
+    def _get_inquiry(self, request: AuthenticatedRequest, pk: int) -> ClientInquiry:
+        return get_object_or_404(ClientInquiry.objects.for_current_practice(request), pk=pk)
 
-    def _refuse(self, request: HttpRequest, inquiry: ClientInquiry) -> HttpResponse:
+    def _refuse(self, request: AuthenticatedRequest, inquiry: ClientInquiry) -> HttpResponse:
         """Redirect away from an inquiry that can no longer be converted."""
         if inquiry.converted_client_id:
             messages.info(request, _("This inquiry has already been added as a client."))
@@ -254,7 +248,7 @@ class InquiryConvertView(LoginRequiredMixin, View):
         messages.error(request, _("This inquiry can no longer be added as a client."))
         return redirect(reverse("inquiry_list"))
 
-    def get(self, request: HttpRequest, pk: int) -> HttpResponse:
+    def get(self, request: AuthenticatedRequest, pk: int) -> HttpResponse:
         inquiry = self._get_inquiry(request, pk)
         if not inquiry.can_convert():
             return self._refuse(request, inquiry)
@@ -265,17 +259,13 @@ class InquiryConvertView(LoginRequiredMixin, View):
             {"inquiry": inquiry, "form": form},
         )
 
-    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+    def post(self, request: AuthenticatedRequest, pk: int) -> HttpResponse:
         form = InquiryConvertForm(request.POST)
         with transaction.atomic():
             # The row lock serialises a double submit, so the second one sees the first's
             # client and is refused instead of creating a duplicate.
-            inquiry = cast(
-                ClientInquiry,
-                get_object_or_404(
-                    ClientInquiry.objects.for_current_practice(request).select_for_update(),
-                    pk=pk,
-                ),
+            inquiry = get_object_or_404(
+                ClientInquiry.objects.for_current_practice(request).select_for_update(), pk=pk
             )
             if not inquiry.can_convert():
                 return self._refuse(request, inquiry)
@@ -297,7 +287,7 @@ class InquiryConvertView(LoginRequiredMixin, View):
         return redirect(reverse("client_detail", kwargs={"pk": client.pk}))
 
     def _create_client(
-        self, request: HttpRequest, inquiry: ClientInquiry, form: InquiryConvertForm
+        self, request: AuthenticatedRequest, inquiry: ClientInquiry, form: InquiryConvertForm
     ) -> Client:
         """Create the Client from the inquiry and mark the inquiry converted."""
         client = Client.objects.create(

@@ -188,7 +188,7 @@ class Command(BaseCommand):
             if has_receipts:
                 annotations["receipt_count"] = Count("receipts", distinct=True)
             records = list(
-                model.objects.filter(
+                model._default_manager.filter(
                     practice_id=dup["practice_id"],
                     date=dup["date"],
                     amount=dup["amount"],
@@ -216,5 +216,7 @@ class Command(BaseCommand):
         total_deleted = 0
         for model, ids in groups:
             # Count only the duplicates themselves, not cascaded rows.
-            total_deleted += model.objects.filter(id__in=ids).delete()[1].get(model._meta.label, 0)
+            total_deleted += (
+                model._default_manager.filter(id__in=ids).delete()[1].get(model._meta.label, 0)
+            )
         return total_deleted

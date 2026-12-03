@@ -50,6 +50,8 @@ class StyledFormMixin:
     }
     DEFAULT_CLASS = "form-control"
 
+    fields: dict[str, forms.Field]  # Provided by the form this is mixed into.
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():

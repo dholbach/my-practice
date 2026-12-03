@@ -221,10 +221,10 @@ def add_contract_form_fields(pdf_bytes: bytes) -> bytes:
         page = writer.pages[spec["page"]]
         if NameObject("/Annots") not in page:
             page[NameObject("/Annots")] = ArrayObject()
-        page[NameObject("/Annots")].append(field_ref)
+        cast(ArrayObject, page[NameObject("/Annots")]).append(field_ref)
 
         # Register in the AcroForm /Fields array.
-        acroform[NameObject("/Fields")].append(field_ref)
+        cast(ArrayObject, acroform[NameObject("/Fields")]).append(field_ref)
 
     output = io.BytesIO()
     writer.write(output)

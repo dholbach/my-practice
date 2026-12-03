@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from ..models import Client
+from ..typed_request import PracticeRequest
 
 
 def get_year_from_request(
@@ -69,14 +70,14 @@ def safe_referer_path(request: HttpRequest, fallback: str) -> str:
     return fallback
 
 
-def get_scoped_client(request: HttpRequest, pk: int) -> Client:
+def get_scoped_client(request: PracticeRequest, pk: int) -> Client:
     """The client ``pk`` of the current practice, or 404 (also for another practice's)."""
     return get_object_or_404(Client.objects.for_current_practice(request), pk=pk)
 
 
 def get_practice_object_or_404(
     model: Any,
-    request: HttpRequest,
+    request: PracticeRequest,
     practice_getter: Callable[[Any], Any] | None = None,
     **lookup: Any,
 ) -> Any:

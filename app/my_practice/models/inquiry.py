@@ -2,6 +2,7 @@
 
 from datetime import date
 from enum import StrEnum
+from typing import Self
 
 from django.db import models
 from django.utils import timezone
@@ -89,10 +90,10 @@ INQUIRY_LAPSE_DAYS = 60
 INQUIRY_RETENTION_DAYS = 180
 
 
-class ClientInquiryQuerySet(PracticeScopedQuerySet):
+class ClientInquiryQuerySet(PracticeScopedQuerySet["ClientInquiry"]):
     """Custom QuerySet for ClientInquiry."""
 
-    def open(self) -> "ClientInquiryQuerySet":
+    def open(self) -> Self:
         """Return inquiries that are still in-progress (not closed)."""
         return self.exclude(status__in=CLOSED_INQUIRY_STATUSES)
 
@@ -191,7 +192,8 @@ class ClientInquiry(TimestampedModel):
         verbose_name=_("Client (after onboarding)"),
     )
 
-    objects = PracticeScopedManager.from_queryset(ClientInquiryQuerySet)()
+    # The practice helpers come with ClientInquiryQuerySet (a PracticeScopedQuerySet).
+    objects = models.Manager.from_queryset(ClientInquiryQuerySet)()
 
     class Meta:
         ordering = ["-inquiry_date", "-created_at"]

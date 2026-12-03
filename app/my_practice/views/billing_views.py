@@ -4,6 +4,7 @@ Monthly billing views: which clients have unbilled sessions, per month and overa
 
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from dateutil.relativedelta import relativedelta
 from django.contrib import messages
@@ -304,7 +305,7 @@ def billing_open_overview(request):
     )
 
     _status_order = {"warning": 0, "draft": 1, "sent": 2}
-    months = []
+    months: list[dict[str, Any]] = []
     for year, month_num in all_months:
         (
             invoices_by_client,

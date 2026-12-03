@@ -25,6 +25,7 @@ from ..models import (
     Invoice,
 )
 from ..type_aliases import StrOrPromise
+from ..typed_request import AuthenticatedRequest
 from ..utils import BankStatementImporter, build_counterparty_key
 from ..utils.bank_import import amounts_match
 from ..utils.bank_matching import (
@@ -46,6 +47,7 @@ class BankImportView(FormView):
     Shows upload form, processes CSV, and displays import results.
     """
 
+    request: AuthenticatedRequest
     template_name = "my_practice/bank_import.html"
     form_class = BankStatementUploadForm
 

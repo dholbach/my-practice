@@ -84,6 +84,10 @@ def decrypt_bytes(data: bytes, label: str = "value") -> bytes:
 class _EncryptedMixin:
     """Encrypts on the way into the database, decrypts on the way out."""
 
+    # Set by the Field this is mixed into, once it is attached to a model.
+    model: type[models.Model]
+    name: str
+
     def from_db_value(self, value, _expression, connection):  # _expression: Django API requirement
         if value is None or value == "":
             return value

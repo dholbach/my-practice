@@ -7,7 +7,7 @@ import datetime
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils.translation import gettext as _
@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 
 from ..forms import CompanyExpenseForm
 from ..models import BankTransaction, CompanyExpense, ExpenseCategoryRule, ExpenseReceipt
+from ..typed_request import AuthenticatedRequest
 from ..utils.bank_import import build_counterparty_key
 from ..utils.file_processing import process_upload
 from ..utils.financial_list_context_builder import FinancialListContextBuilder
@@ -28,7 +29,7 @@ from .crud_mixins import (
 )
 
 
-def expense_list(request: HttpRequest) -> HttpResponse:
+def expense_list(request: AuthenticatedRequest) -> HttpResponse:
     """List all company expenses with yearly/category summaries"""
 
     year_filter = get_year_from_request(request, "year", None)
@@ -61,7 +62,7 @@ class ExpenseCreateView(PracticeScopedCreateView):
         response = super().form_valid(form)
         for f in self.request.FILES.getlist("receipts"):
             try:
-                ExpenseReceipt.objects.create(expense=self.object, file=process_upload(f))  # type: ignore[misc]
+                ExpenseReceipt.objects.create(expense=self.object, file=process_upload(f))
             except ValueError as exc:
                 messages.error(self.request, str(exc))
         return response
@@ -218,7 +219,7 @@ def _sync_expense_amount(expense: CompanyExpense) -> None:
 
 @login_required
 @require_POST
-def expense_receipt_delete(request: HttpRequest, pk: int) -> HttpResponse:
+def expense_receipt_delete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Delete a single receipt attachment from an expense."""
     receipt = get_practice_object_or_404(
         ExpenseReceipt, request, pk=pk, practice_getter=lambda r: r.expense.practice
@@ -232,7 +233,7 @@ def expense_receipt_delete(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-def expense_link_transaction(request: HttpRequest, pk: int) -> HttpResponse:
+def expense_link_transaction(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Link a bank transaction to this expense and sync the expense amount."""
     expense = get_practice_object_or_404(CompanyExpense, request, pk=pk)
     transaction_id = request.POST.get("transaction_id")
@@ -283,7 +284,7 @@ def expense_link_transaction(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-def expense_merge(request: HttpRequest, pk: int) -> HttpResponse:
+def expense_merge(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Merge a source expense into this (target) expense.
 
     Moves all bank transactions and receipts from source → target, recalculates
@@ -338,7 +339,9 @@ def expense_merge(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-def expense_unlink_transaction(request: HttpRequest, pk: int, transaction_pk: int) -> HttpResponse:
+def expense_unlink_transaction(
+    request: AuthenticatedRequest, pk: int, transaction_pk: int
+) -> HttpResponse:
     """Remove the link between a bank transaction and this expense and sync the amount."""
     expense = get_practice_object_or_404(CompanyExpense, request, pk=pk)
     transaction = get_object_or_404(
