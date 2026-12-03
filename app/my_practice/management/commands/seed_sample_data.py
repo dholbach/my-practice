@@ -23,6 +23,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from ...models import (
+    BankTransaction,
     CapacityPeriod,
     Client,
     ClientInquiry,
@@ -1055,6 +1056,7 @@ class Command(BaseCommand):
         ExpenseCategoryRule.objects.filter(practice=demo_practice).delete()
         CompanyExpense.objects.filter(practice=demo_practice).delete()
         CompanyWithdrawal.objects.filter(practice=demo_practice).delete()
+        BankTransaction.objects.filter(practice=demo_practice).delete()
         UserPractice.objects.filter(practice=demo_practice).delete()
         demo_practice.delete()
 

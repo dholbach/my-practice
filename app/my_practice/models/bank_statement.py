@@ -49,7 +49,7 @@ class BankTransaction(models.Model):
     # Practice relationship
     practice = models.ForeignKey(
         "Practice",
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="bank_transactions",
         verbose_name=gettext_lazy("Practice"),
     )
