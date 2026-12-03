@@ -5,8 +5,7 @@ Reusable view helper functions.
 from typing import Any, Callable
 from urllib.parse import urlparse
 
-from django.core.exceptions import PermissionDenied
-from django.http import HttpRequest, JsonResponse
+from django.http import Http404, HttpRequest, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -75,7 +74,7 @@ def get_scoped_client(request: HttpRequest, pk: int) -> Client:
     return get_object_or_404(Client.objects.for_current_practice(request), pk=pk)
 
 
-def get_object_or_403(
+def get_practice_object_or_404(
     model: Any,
     request: HttpRequest,
     practice_getter: Callable[[Any], Any] | None = None,
@@ -84,19 +83,20 @@ def get_object_or_403(
     """
     Fetch an object by `lookup`, then enforce it belongs to the current practice.
 
-    Raises Http404 if no object matches `lookup`, or PermissionDenied if it
-    exists but belongs to a different practice. `practice_getter` extracts the
+    Raises Http404 if no object matches `lookup`, and the same Http404 if it exists but
+    belongs to a different practice: a 403 there would tell a caller which ids exist
+    elsewhere (pen test #784, F-3). `practice_getter` extracts the
     practice from the object; defaults to `obj.practice` — pass e.g.
     `lambda doc: doc.client.practice` when the model has no direct FK.
 
     Example:
-        doc = get_object_or_403(ClientDocument, request, pk=pk, practice_getter=lambda d: d.client.practice)
-        expense = get_object_or_403(CompanyExpense, request, pk=pk)
+        doc = get_practice_object_or_404(ClientDocument, request, pk=pk, practice_getter=lambda d: d.client.practice)
+        expense = get_practice_object_or_404(CompanyExpense, request, pk=pk)
     """
     obj = get_object_or_404(model, **lookup)
     practice = practice_getter(obj) if practice_getter else obj.practice
     if practice != request.current_practice:
-        raise PermissionDenied
+        raise Http404
     return obj
 
 
