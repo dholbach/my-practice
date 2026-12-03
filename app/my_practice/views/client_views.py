@@ -9,7 +9,6 @@ from datetime import date, timedelta
 from typing import cast
 
 from django.contrib import messages
-from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.db import models, transaction
 from django.db.models import Max, Q, QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -39,6 +38,7 @@ from ..utils import (
 from ..utils.email_utils import build_email, get_gdpr_deletion_email_content
 from ..utils.file_processing import process_upload
 from ..utils.google_calendar import CalendarEventParser
+from ..utils.name_search import search_name
 from ..utils.tag_helpers import get_sessions_missing_log
 from ..utils.view_helpers import get_practice_object_or_404, get_scoped_client, json_error
 from .crud_mixins import NextRedirectMixin, PracticeScopedListView, PracticeScopedUpdateView
@@ -67,19 +67,11 @@ class ClientListView(PracticeScopedListView):
         # encrypted at rest, so the database cannot search them.
         search_query = self.request.GET.get("search", "").strip()
         if search_query:
-            name_vector = SearchVector("full_name", config="german")
-            name_q = SearchQuery(search_query, config="german", search_type="plain")
-            queryset = (
-                queryset.alias(_name_search=name_vector)
-                .annotate(_name_rank=SearchRank(name_vector, name_q))
-                .filter(
-                    # See search_views._search_clients_and_inquiries: `rank > 0`
-                    # is not a match test — a missing multi-lexeme query scores
-                    # 1e-20, so every client matched a two-word search.
-                    models.Q(_name_search=name_q)
-                    | models.Q(client_code__icontains=search_query)
-                    | models.Q(email__icontains=search_query)
-                )
+            queryset, name_match = search_name(queryset, search_query, rank="_name_rank")
+            queryset = queryset.filter(
+                name_match
+                | models.Q(client_code__icontains=search_query)
+                | models.Q(email__icontains=search_query)
             )
 
         # Filter by tag

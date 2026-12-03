@@ -8,8 +8,9 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import cast
 
-from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.db.models import Q, QuerySet, Sum
+
+from .name_search import search_name
 
 
 class InvoiceFilterHelper:
@@ -82,19 +83,13 @@ class InvoiceFilterHelper:
             return qs
 
         query = search_query.strip()
-        name_vector = SearchVector("client__full_name", config="german")
-        name_q = SearchQuery(query, config="german", search_type="plain")
-
+        qs, name_match = search_name(qs, query, field="client__full_name", rank="_name_rank")
         return cast(
             QuerySet,
-            qs.alias(_name_search=name_vector)
-            .annotate(_name_rank=SearchRank(name_vector, name_q))
-            .filter(
+            qs.filter(
                 Q(invoice_number__icontains=query)
                 | Q(client__client_code__icontains=query)
-                # See search_views._search_clients_and_inquiries: `rank > 0` is
-                # not a match test — a missing multi-lexeme query scores 1e-20.
-                | Q(_name_search=name_q)
+                | name_match
             ),
         )
 
