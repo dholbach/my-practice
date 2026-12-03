@@ -40,16 +40,13 @@
         <div>
             <label class="cn-label" for="id_duration">{% trans "Duration (minutes)" %}</label>
             <input type="number" id="id_duration" name="duration"
-                   class="form-control max-w-[120px]" value="{% if is_edit %}{{ log.session.duration }}{% else %}{{ prefill_duration }}{% endif %}" min="1" max="1440">
+                   class="form-control max-w-[120px]" value="{{ duration }}" min="1" max="1440">
         </div>
         <div>
             <label class="cn-label" for="id_session_type">{% trans "Session type" %}</label>
             <select id="id_session_type" name="session_type" class="form-control max-w-[200px]">
                 {% for value, label in session_type_choices %}
-                <option value="{{ value }}"
-                    {% if is_edit and log.session_type == value %}selected
-                    {% elif not is_edit and value == 'standard' %}selected
-                    {% endif %}>{{ label }}</option>
+                <option value="{{ value }}" {% if log.session_type == value %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -61,7 +58,7 @@
             {% for value, label in mood_tag_choices %}
             <label class="cn-tag-check">
                 <input type="checkbox" name="mood_tags" value="{{ value }}"
-                       {% if is_edit and value in log.mood_tags %}checked{% endif %}>
+                       {% if value in log.mood_tags %}checked{% endif %}>
                 <span class="cn-tag cn-tag-{{ value }}">{{ label }}</span>
             </label>
             {% endfor %}
@@ -73,7 +70,7 @@
         <input type="text" id="id_summary" name="summary" maxlength="120"
                class="form-control"
                placeholder="{% trans "e.g. resource work, good contact, topic: boundaries" %}"
-               value="{% if is_edit %}{{ log.summary }}{% endif %}">
+               value="{{ log.summary }}">
     </div>
 
     <div class="cn-field">
@@ -86,26 +83,16 @@
             {% endfor %}
         </div>
         <textarea id="id_content" name="content" class="form-control cn-textarea-large"
-                  placeholder="{% trans "Reflection after the session…" %}">{% if is_edit %}{{ log.content }}{% endif %}</textarea>
-        {% if is_edit and log.content %}
-        <details class="cn-notes-preview">
-            <summary>📖 {% trans "Preview (saved state)" %}</summary>
-            <div class="md-rendered">{{ log.content|render_markdown }}</div>
-        </details>
-        {% endif %}
+                  placeholder="{% trans "Reflection after the session…" %}">{{ log.content }}</textarea>
+        {% include "includes/notes_preview.html" with text=log.content %}
     </div>
 
     <div class="cn-field">
         <label class="cn-label" for="id_therapist_reflection">{% trans "Own reflection" %}</label>
         <textarea id="id_therapist_reflection" name="therapist_reflection"
                   class="form-control cn-textarea-small"
-                  placeholder="{% trans "How did I feel? Countertransference impulses…" %}">{% if is_edit %}{{ log.therapist_reflection }}{% endif %}</textarea>
-        {% if is_edit and log.therapist_reflection %}
-        <details class="cn-notes-preview">
-            <summary>📖 {% trans "Preview (saved state)" %}</summary>
-            <div class="md-rendered">{{ log.therapist_reflection|render_markdown }}</div>
-        </details>
-        {% endif %}
+                  placeholder="{% trans "How did I feel? Countertransference impulses…" %}">{{ log.therapist_reflection }}</textarea>
+        {% include "includes/notes_preview.html" with text=log.therapist_reflection %}
     </div>
 
     <details class="cn-more" {% if log.interventions or log.next_session_ideas %}open{% endif %}>
@@ -114,13 +101,13 @@
             <label class="cn-label" for="id_interventions">{% trans "Interventions" %}</label>
             <textarea id="id_interventions" name="interventions"
                       class="form-control cn-textarea-small"
-                      placeholder="{% trans "Applied techniques, methods…" %}">{% if is_edit %}{{ log.interventions }}{% endif %}</textarea>
+                      placeholder="{% trans "Applied techniques, methods…" %}">{{ log.interventions }}</textarea>
         </div>
         <div class="cn-field">
             <label class="cn-label" for="id_next_session_ideas">{% trans "Ideas for next session" %}</label>
             <textarea id="id_next_session_ideas" name="next_session_ideas"
                       class="form-control cn-textarea-small"
-                      placeholder="{% trans "Topics, interventions, homework for next session…" %}">{% if is_edit %}{{ log.next_session_ideas }}{% endif %}</textarea>
+                      placeholder="{% trans "Topics, interventions, homework for next session…" %}">{{ log.next_session_ideas }}</textarea>
         </div>
         <div class="cn-field">
             <label class="cn-label" for="id_supervision_question">{% trans "Supervision question" %} <span class="fieldset-hint">{% trans "(saved to supervision queue)" %}</span></label>

@@ -158,8 +158,11 @@ def session_log_create(request, pk):
 
     context = {
         "client": client,
+        # An unsaved log with the form's defaults (standard type, no mood tags), so
+        # the template fills its fields the same way for a new and an existing log.
+        "log": SessionLog(),
         "prefill_date": prefill_date,
-        "prefill_duration": prefill_duration,
+        "duration": prefill_duration,
         "session_type_choices": SessionLog.SessionType.choices,
         "mood_tag_choices": MoodTag.choices,
         "prompts": SESSION_LOG_PROMPTS,
@@ -215,6 +218,7 @@ def session_log_edit(request, client_pk, log_pk):
     context = {
         "client": client,
         "log": log,
+        "duration": log.session.duration,
         "session_type_choices": SessionLog.SessionType.choices,
         "mood_tag_choices": MoodTag.choices,
         "prompts": SESSION_LOG_PROMPTS,

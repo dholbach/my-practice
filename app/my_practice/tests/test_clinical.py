@@ -165,6 +165,12 @@ class SessionLogCreateViewTests(ClinicalTestBase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "my_practice/session_log_form.html")
 
+    def test_new_log_form_starts_standard_untagged_without_preview(self):
+        html = self.http.get(self._url()).content.decode()
+        self.assertRegex(html, r'value="standard"\s+selected')
+        self.assertNotRegex(html, r'name="mood_tags"[^>]*checked')
+        self.assertNotIn("cn-notes-preview", html)
+
     def test_post_creates_session_and_log(self):
         """POST creates a Session and SessionLog."""
         self.http.post(
@@ -318,7 +324,7 @@ class SessionLogCreateViewTests(ClinicalTestBase):
             summary="Session",
         )
         response = self.http.get(self._url(), {"session_date": "2026-03-20"})
-        self.assertEqual(response.context["prefill_duration"], 90)
+        self.assertEqual(response.context["duration"], 90)
 
     def test_post_rejects_unusable_duration_without_creating_anything(self):
         """A non-numeric or overflowing duration is refused instead of raising a 500."""
@@ -424,6 +430,16 @@ class SessionLogEditViewTests(ClinicalTestBase):
         self.assertTemplateUsed(response, "my_practice/session_log_form.html")
         self.assertEqual(response.context["log"], self.log)
         self.assertTrue(response.context["is_edit"])
+
+    def test_existing_log_keeps_its_type_tags_and_preview(self):
+        self.log.session_type = SessionLog.SessionType.AUSFALL
+        self.log.mood_tags = ["schwer"]
+        self.log.save()
+        html = self.http.get(self._url()).content.decode()
+        self.assertRegex(html, r'value="ausfall"\s+selected')
+        self.assertNotRegex(html, r'value="standard"\s+selected')
+        self.assertRegex(html, r'value="schwer"\s+checked')
+        self.assertIn("cn-notes-preview", html)
 
     def test_post_updates_log_fields(self):
         self.http.post(
