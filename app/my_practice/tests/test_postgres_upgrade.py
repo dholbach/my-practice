@@ -41,6 +41,21 @@ class PostgresPinTests(SimpleTestCase):
             self.assertNotIn("/var/lib/postgresql/data", text, name)
 
 
+class PostgresPrivilegeTests(SimpleTestCase):
+    """The database container keeps only what its entrypoint needs to hand over PGDATA."""
+
+    def test_every_compose_file_drops_all_capabilities_and_blocks_escalation(self):
+        for name in ("docker-compose.yml", "docker-compose.prod.yml", "docker-compose.smoke.yml"):
+            text = (REPO / name).read_text()
+            start = text.index("\n  postgres:\n")
+            block = text[start : text.index("\n\n", start + 1)]
+            with self.subTest(file=name):
+                self.assertIn("cap_drop:\n      - ALL", block)
+                self.assertIn("no-new-privileges:true", block)
+                for cap in ("CHOWN", "DAC_READ_SEARCH", "FOWNER", "SETGID", "SETUID"):
+                    self.assertIn(f"- {cap}", block)
+
+
 class MigrationGuardTests(SimpleTestCase):
     def setUp(self):
         self.prod = _load_prod()
