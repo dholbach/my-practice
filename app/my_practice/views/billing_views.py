@@ -181,7 +181,7 @@ def _gather_billing_data(practice, year, month_num):
             session_date__year=year,
             session_date__month=month_num,
             cancelled=False,
-            duration__gt=20,
+            duration__gt=Session.MIN_BILLABLE_MINUTES,
             billable=True,
         )
         .exclude(pk__in=billed_session_ids)
@@ -299,7 +299,7 @@ def billing_open_overview(request):
         Session.objects.filter(
             client__practice=practice,
             cancelled=False,
-            duration__gt=20,
+            duration__gt=Session.MIN_BILLABLE_MINUTES,
             billable=True,
         )
         .exclude(pk__in=billed_session_ids)

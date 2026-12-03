@@ -214,7 +214,7 @@ class ClientDetailContextBuilder:
         unbilled_qs = Session.objects.filter(
             client=self.client,
             cancelled=False,
-            duration__gt=20,
+            duration__gt=Session.MIN_BILLABLE_MINUTES,
             billable=True,
         ).exclude(pk__in=billed_session_ids)
 
