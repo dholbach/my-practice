@@ -6,9 +6,9 @@ Includes OAuth2 flow and event approval/import functionality.
 import json
 import logging
 from datetime import datetime
-from decimal import Decimal
 
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Count, Exists, OuterRef
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
@@ -18,13 +18,21 @@ from django.views.decorators.http import require_POST
 
 from ..models import Client, Invoice, InvoiceItem, PendingCalendarEvent, ServiceType
 from ..typed_request import AuthenticatedRequest
-from ..utils.billing_helpers import is_session_already_billed, resolve_session_rate
+from ..utils.billing_helpers import is_session_already_billed
 from ..utils.calendar_event_processor import (
     CalendarImportProcessor,
     build_user_overrides,
     parse_date_range,
 )
-from ..utils.calendar_import_helpers import session_slot_billed
+from ..utils.calendar_import_helpers import (
+    AlreadyBilled,
+    bill_calendar_slot,
+    create_draft_invoice,
+    default_service_type,
+    get_or_create_invoice_for_month,
+    resolve_rate,
+    session_slot_billed,
+)
 from ..utils.google_calendar import (
     CalendarUnreachable,
     GoogleCalendarOAuth,
@@ -101,6 +109,32 @@ def calendar_oauth2callback(request: AuthenticatedRequest) -> HttpResponse:
         return redirect("dashboard")
 
 
+def _save_calendar_choice(request: AuthenticatedRequest, token) -> None:
+    """Store the calendar picked on the select page, or clear it to pick again."""
+    if not token:
+        return
+    if request.POST.get("clear_calendar"):
+        token.calendar_id = ""
+        token.save(update_fields=["calendar_id"])
+        return
+    calendar_id = request.POST.get("calendar_id")
+    if calendar_id:
+        token.calendar_id = calendar_id
+        token.save(update_fields=["calendar_id"])
+        messages.success(request, _("Calendar selected."))
+
+
+def _calendar_picker(request: AuthenticatedRequest, service) -> HttpResponse:
+    """The page listing the account's calendars to choose the one to import from."""
+    try:
+        calendars = list_calendars(service)
+    except Exception:
+        logger.exception("Listing Google calendars failed")
+        messages.error(request, _("Error loading calendars. Details are in the server log."))
+        calendars = []
+    return render(request, "my_practice/calendar_select.html", {"calendars": calendars})
+
+
 def calendar_import(request: AuthenticatedRequest) -> HttpResponse:
     """Show calendar import interface — list events from Google Calendar and allow import."""
     practice = getattr(request, "current_practice", None)
@@ -114,31 +148,18 @@ def calendar_import(request: AuthenticatedRequest) -> HttpResponse:
         return render(request, "my_practice/calendar_connect.html")
 
     token = GoogleCalendarOAuth.get_active_token(practice)
-
     if request.method == "POST":
-        if request.POST.get("clear_calendar"):
-            if token:
-                token.calendar_id = ""
-                token.save(update_fields=["calendar_id"])
-            return redirect("calendar_import")
-
-        calendar_id = request.POST.get("calendar_id")
-        if calendar_id and token:
-            token.calendar_id = calendar_id
-            token.save(update_fields=["calendar_id"])
-            messages.success(request, _("Calendar selected."))
+        _save_calendar_choice(request, token)
         return redirect("calendar_import")
-
     if not token or not token.calendar_id:
-        try:
-            calendars = list_calendars(service)
-        except Exception:
-            logger.exception("Listing Google calendars failed")
-            messages.error(request, _("Error loading calendars. Details are in the server log."))
-            calendars = []
-        return render(request, "my_practice/calendar_select.html", {"calendars": calendars})
+        return _calendar_picker(request, service)
 
-    calendar_id = token.calendar_id
+    return _import_page(request, service, token.calendar_id)
+
+
+def _import_page(request: AuthenticatedRequest, service, calendar_id: str) -> HttpResponse:
+    """The import page: the chosen calendar's events in the requested range, parsed
+    and matched, with the ones already imported left out."""
     start_date, end_date = parse_date_range(request)
 
     try:
@@ -503,64 +524,33 @@ def _skip_pending_event(
     return redirect_target
 
 
-def _resolve_quick_action_service_type(
-    event: "PendingCalendarEvent", practice
-) -> "ServiceType | None":
-    """Prefer the calendar-matched service type, fall back to the default 60min type."""
-    if event.suggested_service_type is not None:
-        return event.suggested_service_type
-
-    from django.db.models import Q
-
-    return ServiceType.objects.filter(
-        Q(practice=practice) | Q(practice__isnull=True),
-        code="therapy_60",
-    ).first()
-
-
 def _resolve_billing_inputs(
     request: AuthenticatedRequest, event: "PendingCalendarEvent", client, practice
 ) -> tuple | None:
-    """Resolve (service_type, rate) for a quick-action import.
+    """Resolve (service_type, rate) for a quick-action import: the calendar-matched
+    type, else the default 60-minute one, priced like the bulk import.
 
     Emits its own error message and returns None if either can't be resolved.
     """
-    service_type = _resolve_quick_action_service_type(event, practice)
+    service_type = event.suggested_service_type or default_service_type(practice)
     if service_type is None:
         messages.error(request, _("No matching service type found."))
         return None
-
-    rate = resolve_session_rate(client, service_type)
-    if rate == Decimal("0") and service_type.code != "initial_consultation":
+    rate, error = resolve_rate(client, service_type)
+    if error:
         messages.error(
-            request,
-            _("No hourly rate set for %(code)s.") % {"code": client.client_code},
+            request, _("No hourly rate set for %(code)s.") % {"code": client.client_code}
         )
         return None
-
     return service_type, rate
 
 
-def _resolve_quick_action_invoice(action: str, client, event: "PendingCalendarEvent") -> Invoice:
-    from datetime import datetime as dt
-
-    from ..utils import get_next_invoice_number
-    from ..utils.calendar_import_helpers import get_or_create_invoice_for_month
-
+def _quick_action_invoice(action: str, client, event: "PendingCalendarEvent") -> Invoice:
+    """A new draft for "new_invoice", else the client's running draft."""
     if action == "new_invoice":
-        return Invoice.objects.create(
-            client=client,
-            invoice_date=event.event_date.replace(day=1),
-            invoice_number=get_next_invoice_number(client),
-            status=Invoice.Status.DRAFT,
-            practice=client.practice,
-        )
-    event_dt = dt.combine(event.event_date, event.event_time or dt.min.time())
+        return create_draft_invoice(client, event.event_date)
+    event_dt = datetime.combine(event.event_date, event.event_time or datetime.min.time())
     return get_or_create_invoice_for_month(client, event_dt)
-
-
-class _AlreadyBilled(Exception):
-    """The event's session was billed between the first check and the locked one."""
 
 
 def _event_already_billed(
@@ -601,44 +591,26 @@ def _mark_event_imported(event: "PendingCalendarEvent") -> None:
     ).update(status=PendingCalendarEvent.Status.IMPORTED)
 
 
-def _create_session_and_invoice_item(
-    action: str, event: "PendingCalendarEvent", client, service_type, rate
-) -> Invoice:
-    """Bill the event; raise _AlreadyBilled, with nothing written, if its
-    session was billed in the meantime."""
-    from django.db import transaction
-
-    from ..models import InvoiceItem, Session
-    from ..utils import sync_no_next_session_tag
-
+def _bill_event(action: str, event: "PendingCalendarEvent", client, service_type, rate) -> Invoice:
+    """Bill the event through bill_calendar_slot and take it out of the queue;
+    raise AlreadyBilled, with nothing written, if it was billed in the meantime."""
     with transaction.atomic():
-        session, _created = Session.objects.get_or_create(
+        session, item = bill_calendar_slot(
             client=client,
+            service_type=service_type,
+            rate=rate,
             session_date=event.event_date,
             session_time=event.event_time,
-            defaults={
-                "duration": service_type.default_duration,
-                "calendar_event_id": event.google_event_id,
-            },
-        )
-        if _event_already_billed(client, event, service_type, lock=True):
-            raise _AlreadyBilled
-        # Resolved inside the transaction so a refused import leaves no empty
-        # new invoice behind.
-        invoice = _resolve_quick_action_invoice(action, client, event)
-        InvoiceItem.objects.create(
-            invoice=invoice,
-            service_type=service_type,
-            quantity=Decimal("1.00"),
-            rate=rate,
-            total=rate,
-            session=session,
+            calendar_event_id=event.google_event_id,
+            invoice=lambda: _quick_action_invoice(action, client, event),
+            already_billed=lambda lock: _event_already_billed(
+                client, event, service_type, lock=lock
+            ),
         )
         event.status = PendingCalendarEvent.Status.IMPORTED
         event.session = session
         event.save(update_fields=["status", "session"])
-        sync_no_next_session_tag(client)
-    return invoice
+    return item.invoice
 
 
 @require_POST
@@ -696,13 +668,13 @@ def calendar_event_quick_action(request: AuthenticatedRequest, pk: int) -> HttpR
         return redirect_target
 
     try:
-        invoice = _create_session_and_invoice_item(action, event, client, service_type, rate)
+        invoice = _bill_event(action, event, client, service_type, rate)
         messages.success(
             request,
             _("Event on %(date)s added to invoice %(number)s.")
             % {"date": event.event_date.strftime("%d.%m.%Y"), "number": invoice.invoice_number},
         )
-    except _AlreadyBilled:
+    except AlreadyBilled:
         _mark_event_imported(event)
         messages.warning(request, already_billed_message)
     except Exception:

@@ -3,7 +3,8 @@ Helper functions for calendar event import to InvoiceItems.
 """
 
 import logging
-from datetime import datetime
+from collections.abc import Callable
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from django.db import transaction
@@ -92,7 +93,7 @@ def _resolve_invoice(
     return get_or_create_invoice_for_month(client, event_date), None
 
 
-def _resolve_rate(
+def resolve_rate(
     client: Client, service_type: ServiceType, session: Session | None = None
 ) -> tuple[Decimal | None, str | None]:
     """Return (rate, None) or (None, error_message).
@@ -129,8 +130,68 @@ def session_slot_billed(client: Client, session_date, session_time, *, lock: boo
     return InvoiceItem.objects.filter(session__in=sessions).on_live_invoices().exists()
 
 
-class _AlreadyBilled(Exception):
-    """The slot was billed between the first check and the locked one."""
+class AlreadyBilled(Exception):
+    """The slot was billed between the first check and the locked one; nothing was written."""
+
+
+def default_service_type(practice) -> ServiceType | None:
+    """The 60-minute therapy type, for a session with no calendar-matched type."""
+    return ServiceType.objects.filter(
+        Q(practice=practice) | Q(practice__isnull=True),
+        code="therapy_60",
+    ).first()
+
+
+def bill_calendar_slot(
+    *,
+    client: Client,
+    service_type: ServiceType,
+    rate: Decimal,
+    session_date: date,
+    session_time: time | None,
+    calendar_event_id: str,
+    invoice: "Invoice | Callable[[], Invoice]",
+    already_billed: Callable[..., bool] | None = None,
+) -> tuple[Session, InvoiceItem]:
+    """Bill one calendar slot, in one transaction: the core of both the bulk
+    import and the quick action on a single pending event.
+
+    Gets or creates the slot's session, then checks again with the session row
+    locked that it is not billed (``already_billed(lock=True)``, by default the
+    slot check), so two imports of the same slot can't both pass; raises
+    AlreadyBilled with nothing written if it is. Only then resolves ``invoice``
+    (a callable is called here, so a refused slot leaves no empty new invoice
+    behind), adds the item and updates the client's no-next-session tag. A
+    first initial consultation sets the client's first-seen date.
+    """
+    with transaction.atomic():
+        if service_type.code == "initial_consultation" and not client.first_seen_date:
+            client.first_seen_date = session_date
+            client.save(update_fields=["first_seen_date"])
+        session, _created = Session.objects.get_or_create(
+            client=client,
+            session_date=session_date,
+            session_time=session_time,
+            defaults={
+                "duration": service_type.default_duration,
+                "calendar_event_id": calendar_event_id,
+            },
+        )
+        if already_billed is not None:
+            billed = already_billed(lock=True)
+        else:
+            billed = session_slot_billed(client, session_date, session_time, lock=True)
+        if billed:
+            raise AlreadyBilled
+        item = InvoiceItem.objects.create(
+            invoice=invoice() if callable(invoice) else invoice,
+            service_type=service_type,
+            quantity=Decimal("1.00"),
+            rate=rate,
+            session=session,
+        )
+        sync_no_next_session_tag(client)
+    return session, item
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
@@ -199,7 +260,7 @@ def create_invoice_items_from_events(
             continue
 
         # Before the invoice: a missing rate must not leave an empty new draft behind.
-        rate, err = _resolve_rate(client, service_type)
+        rate, err = resolve_rate(client, service_type)
         if err:
             errors.append(err)
             skipped += 1
@@ -232,32 +293,17 @@ def create_invoice_items_from_events(
             continue
 
         try:
-            with transaction.atomic():
-                if service_type.code == "initial_consultation" and not client.first_seen_date:
-                    client.first_seen_date = event_date.date()
-                    client.save(update_fields=["first_seen_date"])
-
-                session, _created = Session.objects.get_or_create(
-                    client=client,
-                    session_date=event_date.date(),
-                    session_time=session_time,
-                    defaults={
-                        "duration": service_type.default_duration,
-                        "calendar_event_id": event_id or "",
-                    },
-                )
-                if session_slot_billed(client, event_date.date(), session_time, lock=True):
-                    raise _AlreadyBilled
-                InvoiceItem.objects.create(
-                    invoice=invoice,
-                    service_type=service_type,
-                    quantity=1,
-                    rate=rate,
-                    session=session,
-                )
-                sync_no_next_session_tag(client)
-                created += 1
-        except _AlreadyBilled:
+            bill_calendar_slot(
+                client=client,
+                service_type=service_type,
+                rate=rate,
+                session_date=event_date.date(),
+                session_time=session_time,
+                calendar_event_id=event_id,
+                invoice=invoice,
+            )
+            created += 1
+        except AlreadyBilled:
             errors.append(duplicate_error)
             skipped += 1
         except Exception:
@@ -326,15 +372,11 @@ def bill_session(session: "Session", practice) -> tuple[bool, str]:
         pass
 
     if service_type is None:
-        service_type = ServiceType.objects.filter(
-            Q(practice=practice) | Q(practice__isnull=True),
-            code="therapy_60",
-        ).first()
-
+        service_type = default_service_type(practice)
     if service_type is None:
         return False, _("No matching service type found.")
 
-    rate, err = _resolve_rate(client, service_type, session)
+    rate, err = resolve_rate(client, service_type, session)
     if err:
         return False, _("No hourly rate set for %(code)s.") % {"code": client.client_code}
 
