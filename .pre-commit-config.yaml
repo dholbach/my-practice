@@ -102,8 +102,8 @@ repos:
         pass_filenames: false
         files: ^app/requirements(-dev)?\.txt$
 
-      # prod.py ships as a single stdlib-only file, so one helper is duplicated
-      # in dev.py on purpose. Ruff has no opinion about that; this does.
+      # prod.py ships as a single stdlib-only file, so a few helpers (metered
+      # connection, the PostgreSQL 18 guard) are duplicated in dev.py on purpose. Ruff has no opinion about that; this does.
       - id: check-shared-helpers
         name: duplicated helpers stay in sync (dev.py ↔ prod.py)
         entry: python3 scripts/check_shared_helpers.py

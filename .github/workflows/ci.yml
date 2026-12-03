@@ -116,6 +116,12 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: python scripts/check_image_digests.py
 
+      # The Python version sits in the Dockerfile, both workflows, mypy.ini and
+      # pyproject.toml, bumped separately by Dependabot and by hand.
+      - name: Check the Python version pins agree
+        if: steps.scope.outputs.code == 'true'
+        run: python scripts/check_python_pins.py
+
       # shellcheck ships preinstalled on GitHub-hosted ubuntu-latest runners.
       # -S warning skips style/info-level nitpicks (SC2181 "$?" checks, SC2162
       # "read -r", etc.) so the gate catches real bugs — like the inline .env
@@ -142,10 +148,12 @@ jobs:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
+      # ruff, the duplicated-helpers check and the requirements sync already ran
+      # as their own steps above, so the hooks for them are skipped here.
       - name: Pre-commit hooks
         if: steps.scope.outputs.code == 'true'
         env:
-          SKIP: gitleaks
+          SKIP: gitleaks,ruff-format,ruff-check,check-shared-helpers,check-requirements-sync
         run: pre-commit run --all-files --show-diff-on-failure
 
       # The version comes out of .pre-commit-config.yaml so there is one

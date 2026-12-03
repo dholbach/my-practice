@@ -581,7 +581,7 @@ def _require_postgres_migration_done(tool, args):
     """
     if MIGRATE_POSTGRES_FLAG in args:
         return None
-    restore = f"{tool} restore"
+    restore = "scripts/restore.sh" if tool == "./dev.py" else f"{tool} restore"
     if _compose_volume_exists(CURRENT_POSTGRES_VOLUME):
         return None
     if not _compose_volume_exists(LEGACY_POSTGRES_VOLUME):
