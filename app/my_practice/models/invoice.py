@@ -6,7 +6,7 @@ from contextvars import ContextVar
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -385,7 +385,7 @@ class Invoice(TimestampedModel):
 
 
 class InvoiceItemQuerySet(models.QuerySet):
-    def on_live_invoices(self):
+    def on_live_invoices(self) -> Self:
         """Items whose invoice is not cancelled.
 
         A session on a cancelled invoice counts as unbilled again, so every
