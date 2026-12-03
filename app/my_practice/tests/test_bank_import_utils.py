@@ -955,3 +955,54 @@ class DuplicateDetectionTest(TestCase):
             )
         self.assertEqual(BankTransaction.objects.count(), 2)
         self.assertEqual(CompanyExpense.objects.filter(practice=self.practice).count(), 2)
+
+
+class HostileCsvTest(TestCase):
+    """Odd files answer with a result, not an exception (a 500 in the view)."""
+
+    def setUp(self):
+        self.practice = _make_practice(slug="hostile-csv")
+
+    def _importer(self, content: bytes):
+        return BankStatementImporter(
+            SimpleUploadedFile("x.csv", content, content_type="text/csv"), self.practice
+        )
+
+    HEADER = (
+        "IBAN Auftragskonto;Buchungstag;Valutadatum;Name Zahlungsbeteiligter;"
+        "IBAN Zahlungsbeteiligter;Betrag;Saldo nach Buchung;Verwendungszweck\n"
+    )
+
+    def test_a_windows_1252_export_is_read(self):
+        row = f"{PRACTICE_IBAN};15.01.2026;15.01.2026;Müller;;90,00;1000,00;Überweisung\n"
+        results = self._importer((self.HEADER + row).encode("cp1252")).process()
+        self.assertEqual(results["errors"], [])
+        self.assertEqual(results["total"], 1)
+
+    def test_a_utf8_export_with_a_byte_order_mark_is_read(self):
+        row = f"{PRACTICE_IBAN};15.01.2026;15.01.2026;Müller;;90,00;1000,00;Überweisung\n"
+        results = self._importer(b"\xef\xbb\xbf" + (self.HEADER + row).encode("utf-8")).process()
+        self.assertEqual(results["errors"], [])
+        self.assertEqual(results["total"], 1)
+
+    def test_binary_junk_gives_errors_not_an_exception(self):
+        results = self._importer(bytes(range(256)) * 20).process()
+        self.assertTrue(results["errors"])
+        self.assertEqual(BankTransaction.objects.count(), 0)
+
+    def test_a_short_row_is_a_parse_error_not_an_exception(self):
+        results = self._importer((self.HEADER + "only;two\n").encode()).process()
+        self.assertTrue(results["errors"])
+        self.assertEqual(BankTransaction.objects.count(), 0)
+
+    def test_a_short_row_after_a_good_one_is_a_parse_error(self):
+        good = f"{PRACTICE_IBAN};15.01.2026;15.01.2026;Max;;90,00;1000,00;Ref\n"
+        results = self._importer(
+            (self.HEADER + good + f"{PRACTICE_IBAN};15.01.2026\n").encode()
+        ).process()
+        self.assertEqual(results["total"], 2)
+        self.assertEqual(len(results["errors"]), 1)
+
+    def test_an_unterminated_quote_is_reported(self):
+        results = self._importer((self.HEADER + '"' * 50000 + "\n").encode()).process()
+        self.assertTrue(results["errors"])
