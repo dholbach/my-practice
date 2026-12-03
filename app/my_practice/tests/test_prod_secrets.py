@@ -8,6 +8,7 @@ value look set to setup and to the pre-flight check.
 
 import contextlib
 import io
+import os
 from unittest import mock
 
 from django.test import SimpleTestCase
@@ -119,3 +120,38 @@ class ManageInteractivelyTests(SimpleTestCase):
         _manage, out = self.run_step(1)
         self.assertIn("createsuperuser did not complete", out)
         self.assertIn("./prod.py manage createsuperuser", out)
+
+
+class EnvFileModeTests(ProdNetworkTestBase):
+    """.env holds FERNET_KEY and the database password: owner-only, whatever the umask."""
+
+    def _mode(self):
+        return self.env_file.stat().st_mode & 0o777
+
+    def test_a_new_env_file_is_owner_only_even_with_an_open_umask(self):
+        old = os.umask(0o000)
+        try:
+            self.prod._write_env({"FERNET_KEY": "abc="})
+        finally:
+            os.umask(old)
+        self.assertEqual(self._mode(), 0o600)
+
+    def test_rewriting_a_loose_env_file_tightens_it(self):
+        self.env_file.write_text("FERNET_KEY=abc=\n")
+        self.env_file.chmod(0o664)
+        self.prod._write_env({"FERNET_KEY": "abc=", "POSTGRES_PASSWORD": "x"})
+        self.assertEqual(self._mode(), 0o600)
+
+    def test_start_tightens_an_env_file_that_earlier_releases_left_loose(self):
+        self.env_file.write_text("DJANGO_SECRET_KEY=a\nPOSTGRES_PASSWORD=b\nFERNET_KEY=c\n")
+        self.env_file.chmod(0o644)
+        out = self.run_quietly(self.prod._require_secrets)[1]
+        self.assertEqual(self._mode(), 0o600)
+        self.assertIn("0644", out)
+
+    def test_an_owner_only_env_file_is_left_alone_silently(self):
+        self.env_file.write_text("DJANGO_SECRET_KEY=a\nPOSTGRES_PASSWORD=b\nFERNET_KEY=c\n")
+        self.env_file.chmod(0o600)
+        out = self.run_quietly(self.prod._require_secrets)[1]
+        self.assertEqual(out, "")
+        self.assertEqual(self._mode(), 0o600)

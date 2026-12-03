@@ -253,6 +253,10 @@ See [BACKUP_SETUP.md](../guides/BACKUP_SETUP.md) for:
 - Retention policy (30 days rolling)
 - Restore process
 
+Only restore archives you made yourself. A database dump is SQL that the restore runs with
+the database administrator's rights, so a dump from someone else can run programs in the
+database container. Keep the backup directory owner-only (`backup` sets it to 0700).
+
 ## Security Audit
 
 Run periodically:

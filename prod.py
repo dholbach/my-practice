@@ -200,7 +200,10 @@ def _write_env(env: dict):
             if stripped and not stripped.startswith("#") and "=" in stripped:
                 existing_keys.add(stripped.split("=", 1)[0].strip())
 
-    with open(ENV_FILE, "w") as f:
+    # .env holds FERNET_KEY and the database password: created owner-only, not with
+    # whatever the umask allows (0644 on a default Ubuntu), and tightened if it was not.
+    with os.fdopen(os.open(ENV_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        os.fchmod(f.fileno(), 0o600)
         # Rewrite existing file with updated values
         for line in existing_lines:
             stripped = line.strip()
@@ -216,6 +219,20 @@ def _write_env(env: dict):
         for k, v in env.items():
             if k not in existing_keys:
                 f.write(f"{k}={v}\n")
+
+
+def _tighten_env_mode():
+    """Make an existing .env owner-only; installs set up by earlier releases got the umask's mode."""
+    try:
+        mode = os.stat(ENV_FILE).st_mode & 0o777
+    except FileNotFoundError:
+        return
+    if mode & 0o077:
+        os.chmod(ENV_FILE, 0o600)
+        print(
+            f"ℹ️  .env was readable by other users on this machine (mode {mode:04o}); "
+            "it is now 0600."
+        )
 
 
 def _ensure_gitignore():
@@ -449,6 +466,7 @@ def _require_secrets():
             "  Restoring an existing installation? Copy that machine's .env here first.\n"
             "  FERNET_KEY must match the original or encrypted clinical notes cannot be read."
         )
+    _tighten_env_mode()
     env = _read_env()
     missing = [key for key in REQUIRED_SECRETS if _secret_unset(env, key)]
     if missing:
