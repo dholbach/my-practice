@@ -134,6 +134,7 @@ app/my_practice/
 │   ├── inquiry_email_templates.py  # Stage-appropriate copy-paste email templates for inquiries (P-037)
 │   ├── invoice_helpers.py          # get_next_invoice_number()
 │   ├── login_throttle.py           # Failed-attempt counters for the sign-in and second-factor steps
+│   ├── name_search.py              # search_name(): German full-text name match + rank, shared by every search box
 │   ├── pdf_generation.py           # Invoice/contract/intake/questionnaire PDFs as bytes (WeasyPrint)
 │   ├── practice_analysis.py        # PracticeAnalyzer
 │   ├── practice_days.py            # berlin_public_holidays[_between](), PracticeDayCalculator,

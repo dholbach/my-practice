@@ -10,12 +10,12 @@ filter, so privacy mode blurs the name without making results indistinguishable.
 labels, which the app shows in the clear everywhere else.
 """
 
-from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.db.models import Q
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from ..models import Client, ClientInquiry, Invoice
+from ..utils.name_search import search_name
 
 
 def _parse_query_prefix(query: str) -> tuple[str, bool, bool]:
@@ -43,31 +43,18 @@ def _client_priority(client, qlo: str) -> tuple:
 def _search_clients_and_inquiries(request, query: str) -> list[dict]:
     """Clients + open inquiries (practice-filtered), merged and priority-sorted:
     active clients first, then open inquiries, then inactive clients."""
-    name_vector = SearchVector("full_name", config="german")
-    name_q = SearchQuery(query, config="german", search_type="plain")
-    # Match with the full-text operator (vector @@ query), not `rank > 0`:
-    # ts_rank returns 0.0 only for a single-lexeme query that misses. Any
-    # multi-lexeme query that misses — two words, or anything Postgres splits on
-    # a hyphen, e.g. "kk-9" -> 'kk' & '-9' — scores 1e-20, which is > 0, so the
-    # rank test matched every row in the table. SearchRank stays, for ordering.
-
+    clients, name_match = search_name(Client.objects.for_current_practice(request), query)
     clients = (
-        Client.objects.for_current_practice(request)
-        .alias(_search=name_vector)
-        .annotate(_rank=SearchRank(name_vector, name_q))
-        .filter(Q(_search=name_q) | Q(client_code__icontains=query) | Q(email__icontains=query))
+        clients.filter(name_match | Q(client_code__icontains=query) | Q(email__icontains=query))
         .only("id", "client_code", "full_name", "active")
         .order_by("-_rank", "client_code")[:8]
     )
 
-    inq_name_vector = SearchVector("full_name", config="german")
-    inq_name_q = SearchQuery(query, config="german", search_type="plain")
+    inquiries, inq_name_match = search_name(
+        ClientInquiry.objects.for_current_practice(request).open(), query
+    )
     inquiries = (
-        ClientInquiry.objects.for_current_practice(request)
-        .open()
-        .alias(_search=inq_name_vector)
-        .annotate(_rank=SearchRank(inq_name_vector, inq_name_q))
-        .filter(Q(_search=inq_name_q) | Q(full_name__icontains=query))
+        inquiries.filter(inq_name_match | Q(full_name__icontains=query))
         .only("id", "full_name", "status")
         .order_by("-_rank", "full_name")[:8]
     )
@@ -118,16 +105,14 @@ def _search_clients_and_inquiries(request, query: str) -> list[dict]:
 
 def _search_invoices(request, query: str) -> list[dict]:
     """Invoices (practice-filtered) matching invoice number, client code, or client name."""
-    inv_name_vector = SearchVector("client__full_name", config="german")
-    inv_name_q = SearchQuery(query, config="german", search_type="plain")
+    invoices, inv_name_match = search_name(
+        Invoice.objects.for_current_practice(request), query, field="client__full_name"
+    )
     invoices = (
-        Invoice.objects.for_current_practice(request)
-        .alias(_search=inv_name_vector)
-        .annotate(_rank=SearchRank(inv_name_vector, inv_name_q))
-        .filter(
+        invoices.filter(
             Q(invoice_number__icontains=query)
             | Q(client__client_code__icontains=query)
-            | Q(_search=inv_name_q)
+            | inv_name_match
         )
         .select_related("client")
         .order_by("-_rank", "-invoice_date")[:5]
