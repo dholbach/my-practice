@@ -10,7 +10,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Case, Count, DecimalField, F, QuerySet, Sum, When
+from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -21,9 +21,13 @@ from django.views.decorators.http import require_POST
 from django.views.generic import DetailView
 
 from ..invoice_forms import InvoiceForm
-from ..models import Client, Invoice, InvoiceItem, Session
+from ..models import Client, Invoice, InvoiceItem, Session, scope_to_practice
 from ..utils import RevenueCalculator, get_next_invoice_number
-from ..utils.billing_helpers import bill_sessions_on_invoice
+from ..utils.billing_helpers import (
+    bill_sessions_on_invoice,
+    build_service_type_map,
+    session_fee,
+)
 from ..utils.calendar_preflight import CalendarPreflightChecker
 from ..utils.case_sheet import working_diagnosis
 from ..utils.gebueh_helpers import build_gebueh_blocks, gebueh_total_for_blocks
@@ -130,33 +134,30 @@ class InvoiceListView(PracticeScopedListView):
         return context
 
     def _unbilled_summary(self) -> dict:
-        """Count clients and estimate revenue for sessions not yet on any invoice."""
-        practice = self.request.current_practice
-        billed_ids = InvoiceItem.objects.exclude(
-            invoice__status=Invoice.Status.CANCELLED
-        ).values_list("session_id", flat=True)
+        """Count clients and estimate revenue for sessions not yet on any invoice.
 
+        Priced like the billing overviews (`session_fee`), so the banner and the
+        overviews agree on what the same session is worth.
+        """
+        practice = self.request.current_practice
+        billed_ids = (
+            scope_to_practice(InvoiceItem.objects.all(), practice, "invoice__practice")
+            .on_live_invoices()
+            .values_list("session_id", flat=True)
+        )
         unbilled = (
             Session.objects.filter(client__practice=practice, cancelled=False, billable=True)
             .exclude(id__in=billed_ids)
             .exclude(duration__lte=Session.MIN_BILLABLE_MINUTES)
+            .select_related("client")
         )
-
-        agg = unbilled.annotate(
-            session_rate=Case(
-                When(duration__gte=90, then=F("client__hourly_rate_90")),
-                default=F("client__hourly_rate_60"),
-                output_field=DecimalField(),
-            )
-        ).aggregate(
-            client_count=Count("client", distinct=True),
-            amount=Sum("session_rate"),
-        )
-
-        return {
-            "client_count": agg["client_count"] or 0,
-            "amount": agg["amount"] or Decimal("0"),
-        }
+        service_type_map = build_service_type_map(practice)
+        amount = Decimal("0")
+        client_ids = set()
+        for session in unbilled:
+            client_ids.add(session.client_id)
+            amount += session_fee(session.client, session, service_type_map)
+        return {"client_count": len(client_ids), "amount": amount}
 
 
 class InvoiceCreateView(InvoiceFormsetMixin, PracticeScopedCreateView):

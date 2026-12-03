@@ -35,24 +35,81 @@ def build_service_type_map(practice) -> dict[int, ServiceType]:
     }
 
 
-def resolve_session_rate(client, service_type) -> Decimal:
-    """
-    Return the billing rate for a session of this service type for the client.
+FREE_SERVICE_CODES = frozenset({"initial_consultation"})
 
-    Returns Decimal("0") for free consultations (service_type.code == "initial_consultation").
-    Types with default_duration >= 90 use the client's separately-negotiated 90-min
-    rate — not prorated, since practices often discount double sessions rather than
-    charging a strict 1.5x multiple of the 60-min rate. Shorter types are prorated
-    off the 60-min rate (default_duration / 60 * hourly_rate_60), so e.g. a 15-min
-    check-in bills at a quarter of a full session instead of the full rate.
+
+def _is_charged(service_type: ServiceType) -> bool:
+    """Whether a type has a price to scale: not free, not zero-length (cancellation)."""
+    return service_type.default_duration > 0 and service_type.code not in FREE_SERVICE_CODES
+
+
+def service_type_for_minutes(
+    service_type_map: dict[int, ServiceType], minutes: int
+) -> ServiceType | None:
     """
-    if service_type.code == "initial_consultation":
+    Return the practice's service type for a session of `minutes`.
+
+    An exact duration match wins. Otherwise the nearest charged type (ties go to
+    the shorter one), so a 50-minute session is labelled and priced from the
+    60-minute type. Free and zero-length types are never a fallback: the
+    cancellation type used to be, and priced an unmatched session at nothing.
+    """
+    if minutes in service_type_map:
+        return service_type_map[minutes]
+    charged = [st for st in service_type_map.values() if _is_charged(st)]
+    if not charged:
+        return None
+    return min(charged, key=lambda st: (abs(st.default_duration - minutes), st.default_duration))
+
+
+def _type_price(client, service_type) -> Decimal:
+    """The client's price for one session of exactly this type's length."""
+    if service_type.code in FREE_SERVICE_CODES:
         return Decimal("0")
     if service_type.default_duration >= 90:
+        # The separately-negotiated 90-min rate, not prorated: practices often
+        # discount double sessions rather than charging 1.5x the 60-min rate.
         return Decimal(str(client.hourly_rate_90 or client.hourly_rate_60 or 0))
+    # Shorter types are prorated off the 60-min rate: a 15-min check-in is a quarter.
     hourly_rate_60 = Decimal(str(client.hourly_rate_60 or 0))
     proration = Decimal(service_type.default_duration) / Decimal("60")
     return (hourly_rate_60 * proration).quantize(Decimal("0.01"))
+
+
+def resolve_session_rate(
+    client, service_type, *, minutes: int | None = None, group_size: int = 1
+) -> Decimal:
+    """
+    Return the suggested fee for a session of this service type for the client.
+
+    A session as long as its service type, a group session, or a call without
+    `minutes` costs the type's price (`_type_price`; free consultations cost 0).
+    Any other length scales a charged type's price by minutes (ADR-0009): a
+    session ended by agreement after 30 minutes of a 60-minute type suggests half
+    the fee. Pass the type `service_type_for_minutes` picks, so the base is never
+    a free one. It is only a suggestion; the invoice line's rate stays editable.
+    """
+    price = _type_price(client, service_type)
+    if (
+        minutes is None
+        or minutes == service_type.default_duration
+        or group_size > 1
+        or not _is_charged(service_type)
+    ):
+        return price
+    return (price * Decimal(minutes) / Decimal(service_type.default_duration)).quantize(
+        Decimal("0.01")
+    )
+
+
+def session_fee(client, session, service_type_map: dict[int, ServiceType]) -> Decimal:
+    """Suggested fee for an existing session, from its own length and group size."""
+    service_type = service_type_for_minutes(service_type_map, session.duration)
+    if service_type is None:
+        return Decimal("0")
+    return resolve_session_rate(
+        client, service_type, minutes=session.duration, group_size=session.group_size
+    )
 
 
 def is_session_already_billed(session) -> bool:
@@ -88,7 +145,9 @@ def create_invoice_item_for_session(
     if service_type is None:
         return None
 
-    rate = resolve_session_rate(invoice.client, service_type)
+    rate = resolve_session_rate(
+        invoice.client, service_type, minutes=session.duration, group_size=session.group_size
+    )
     return InvoiceItem.objects.create(
         invoice=invoice,
         session=session,
@@ -107,11 +166,13 @@ def bill_sessions_on_invoice(invoice, sessions, practice) -> int:
     skipped. Does NOT call Invoice.recalculate_and_save — the caller does that.
     """
     service_type_map = build_service_type_map(practice)
-    fallback_service_type = next(iter(service_type_map.values()), None)
     return sum(
         1
         for session in sessions
         if create_invoice_item_for_session(
-            invoice, session, service_type_map, fallback_service_type
+            invoice,
+            session,
+            service_type_map,
+            service_type_for_minutes(service_type_map, session.duration),
         )
     )

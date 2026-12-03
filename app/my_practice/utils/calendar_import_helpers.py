@@ -92,7 +92,9 @@ def _resolve_invoice(
     return get_or_create_invoice_for_month(client, event_date), None
 
 
-def _resolve_rate(client: Client, service_type: ServiceType) -> tuple[Decimal | None, str | None]:
+def _resolve_rate(
+    client: Client, service_type: ServiceType, session: Session | None = None
+) -> tuple[Decimal | None, str | None]:
     """Return (rate, None) or (None, error_message).
 
     Delegates to billing_helpers.resolve_session_rate — the single source of
@@ -100,7 +102,12 @@ def _resolve_rate(client: Client, service_type: ServiceType) -> tuple[Decimal | 
     calendar-approval flows — and only adds the "no hourly rate configured"
     error this import flow surfaces to the user.
     """
-    rate = resolve_session_rate(client, service_type)
+    if session is None:
+        rate = resolve_session_rate(client, service_type)
+    else:
+        rate = resolve_session_rate(
+            client, service_type, minutes=session.duration, group_size=session.group_size
+        )
     if rate == Decimal("0") and service_type.code != "initial_consultation":
         return None, _("Client %(code)s has no hourly rate — set it in client settings") % {
             "code": client.client_code
@@ -327,7 +334,7 @@ def bill_session(session: "Session", practice) -> tuple[bool, str]:
     if service_type is None:
         return False, _("No matching service type found.")
 
-    rate, err = _resolve_rate(client, service_type)
+    rate, err = _resolve_rate(client, service_type, session)
     if err:
         return False, _("No hourly rate set for %(code)s.") % {"code": client.client_code}
 

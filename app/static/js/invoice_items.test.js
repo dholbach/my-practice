@@ -3,7 +3,7 @@
  * Run with: node invoice_items.test.js
  *
  * DOM stub plus the real source via `vm`. Pinned: duration and rate per service
- * type, the draft invoice date following the latest session, the edit page's
+ * type, the prorated rate after a duration edit, the draft invoice date following the latest session, the edit page's
  * deleted-row marking, and what "add item" does to the clone and the counter.
  */
 
@@ -44,9 +44,10 @@ function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = ""
     const invoiceDateField = field("invoice_date", { value: invoiceDate });
     const statusField = field("status", { value: status });
     const addButton = field("add", { dataset: { mode, itemLabel: "Item", nextNumberUrl: "/next/" } });
-    const row = { rate: field("rate"), duration: field("items-0-duration"), classList: classList() };
-    row.querySelector = (sel) => (sel === "[data-item-rate]" ? row.rate : sel === 'input[name*="duration"]' ? row.duration : null);
-    const service = select([{ text: "60-Min session" }, { text: "90-Min session" }, { text: "Cancellation" }, { text: "Other" }], 0);
+    const row = { rate: field("rate"), classList: classList() };
+    row.duration = field("items-0-duration", { matches: (sel) => sel === 'input[name*="duration"]', closest: () => row });
+    const service = select([{ text: "60-Min session" }, { text: "90-Min session" }, { text: "Cancellation" }, { text: "Other" }, { text: "120-Min group" }], 0);
+    row.querySelector = (sel) => (sel === "[data-item-rate]" ? row.rate : sel === 'input[name*="duration"]' ? row.duration : sel === "[data-item-service]" ? service : null);
     service.closest = () => row;
     const sessionDates = [field("items-0-session_date", { value: "2026-03-01", matches: (sel) => sel.includes("session_date") }), field("items-1-session_date", { value: "2026-03-09", matches: (sel) => sel.includes("session_date") })];
     const docListeners = {};
@@ -68,6 +69,30 @@ console.log("invoice_items.js");
         page.service.selectedIndex = index;
         page.change(page.service);
         check(`${name}: duration ${duration}, rate ${rate}`, page.row.duration.value === duration && page.row.rate.value === rate);
+    }
+})();
+
+(function () {
+    for (const [index, minutes, rate, name] of [
+        [0, "30", "50.00", "30 minutes is half the 60-min fee"],
+        [0, "45", "75.00", "45 minutes is three quarters of the 60-min fee"],
+        [1, "120", "200.00", "120 minutes is 120/90 of the 90-min fee"],
+        [0, "100", "166.67", "100 minutes prorates from the 90-min fee"],
+    ]) {
+        const page = load();
+        page.service.selectedIndex = index;
+        page.row.rate.value = "1";
+        page.row.duration.value = minutes;
+        page.change(page.row.duration);
+        check(`duration edit: ${name}`, page.row.rate.value === rate);
+    }
+    for (const [index, minutes, name] of [[4, "120", "a length the type names keeps its flat fee"], [2, "30", "a cancellation keeps its fee"], [0, "", "an empty duration changes nothing"]]) {
+        const page = load();
+        page.service.selectedIndex = index;
+        page.row.rate.value = "1";
+        page.row.duration.value = minutes;
+        page.change(page.row.duration);
+        check(`duration edit: ${name}`, page.row.rate.value === "1");
     }
 })();
 
