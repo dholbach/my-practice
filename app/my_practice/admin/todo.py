@@ -1,11 +1,11 @@
 """Admin configuration for PracticeTodo."""
 
 from django.contrib import admin, messages
-from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy, ngettext
 
 from ..models import PracticeTodo
+from .badges import label, pill
 
 
 @admin.register(PracticeTodo)
@@ -74,44 +74,31 @@ class PracticeTodoAdmin(admin.ModelAdmin):
     def title_display(self, obj):
         """Display title with strikethrough if completed."""
         if obj.is_completed:
-            return format_html(
-                '<span style="text-decoration: line-through; color: #a0aec0;">{}</span>',
-                obj.title,
-            )
+            return label(obj.title, "gray", strike=True)
         return obj.title
 
     @admin.display(description=gettext_lazy("Category"), ordering="category")
     def category_badge(self, obj):
         """Display category as a colored badge."""
-        badge_styles = {
-            "admin": "background: #bee3f8; color: #2c5282;",
-            "learning": "background: #c6f6d5; color: #22543d;",
-            "financial": "background: #fbd38d; color: #744210;",
-            "client": "background: #fbb6ce; color: #702459;",
-            "practice": "background: #d6bcfa; color: #44337a;",
-            "other": "background: #e2e8f0; color: #2d3748;",
+        tones = {
+            "admin": "blue",
+            "learning": "green",
+            "financial": "orange",
+            "client": "pink",
+            "practice": "violet",
+            "other": "gray",
         }
-        base_style = badge_styles.get(obj.category, badge_styles["other"])
-        return format_html(
-            '<span style="{}; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">{}</span>',
-            base_style,
-            obj.get_category_display(),
-        )
+        return pill(obj.get_category_display(), tones.get(obj.category, "gray"))
 
     @admin.display(description=gettext_lazy("Priority"), ordering="priority")
     def priority_badge(self, obj):
         """Display priority as a colored badge."""
-        badge_styles = {
-            "urgent": "background: #feb2b2; color: #742a2a; font-weight: 700;",
-            "high": "background: #fed7aa; color: #7c2d12;",
-            "medium": "background: #fef3c7; color: #78350f;",
-            "low": "background: #e2e8f0; color: #4a5568;",
-        }
-        style = badge_styles.get(obj.priority, badge_styles["medium"])
-        return format_html(
-            '<span style="{}; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase;">{}</span>',
-            style,
+        tones = {"urgent": "red", "high": "orange", "medium": "yellow", "low": "gray"}
+        return pill(
             obj.get_priority_display(),
+            tones.get(obj.priority, "yellow"),
+            strong=obj.priority == "urgent",
+            upper=True,
         )
 
     @admin.action(description=gettext_lazy("Mark as completed"))

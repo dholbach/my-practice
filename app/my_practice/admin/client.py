@@ -1,11 +1,11 @@
 """Admin configuration for Client."""
 
 from django.contrib import admin
-from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from ..models import Client, ClientDocument
+from .badges import label
 
 
 class ClientDocumentInline(admin.TabularInline):
@@ -110,16 +110,14 @@ class ClientAdmin(admin.ModelAdmin):
     @admin.display(description=gettext_lazy("Status"))
     def active_status(self, obj):
         if obj.active:
-            return format_html(
-                '<span style="color: green; font-weight: bold;">✓ {}</span>', _("Active")
-            )
-        return format_html('<span style="color: red;">✗ {}</span>', _("Inactive"))
+            return label(f"✓ {_('Active')}", "green", bold=True)
+        return label(f"✗ {_('Inactive')}", "red")
 
     @admin.display(description=gettext_lazy("Format"), ordering="is_online_client")
     def online_badge(self, obj):
         if obj.is_online_client:
-            return format_html('<span style="color: #667eea;">💻 {}</span>', _("Online"))
-        return format_html('<span style="color: #48bb78;">🏢 {}</span>', _("On-site"))
+            return label(f"💻 {_('Online')}", "blue")
+        return label(f"🏢 {_('On-site')}", "green")
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("practice").prefetch_related("tags")

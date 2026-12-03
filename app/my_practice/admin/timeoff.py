@@ -1,12 +1,12 @@
 """Admin configuration for TimeOff."""
 
 from django.contrib import admin
-from django.utils.html import format_html
 from django.utils.safestring import SafeString
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from ..models import TimeOff
+from .badges import pill
 
 
 @admin.register(TimeOff)
@@ -44,18 +44,7 @@ class TimeOffAdmin(admin.ModelAdmin):
     def status_badge(self, obj: TimeOff) -> SafeString:
         """Display colored status badge"""
         if obj.is_current:
-            color = "#48bb78"  # green
-            status = f"🏖️ {_('Currently Off')}"
-        elif obj.is_upcoming:
-            color = "#667eea"  # blue
-            status = f"📅 {_('Upcoming')}"
-        else:
-            color = "#a0aec0"  # gray
-            status = f"✅ {_('Past')}"
-
-        return format_html(
-            '<span style="background: {}; color: white; padding: 3px 8px; '
-            'border-radius: 3px; font-size: 0.85em;">{}</span>',
-            color,
-            status,
-        )
+            return pill(f"🏖️ {_('Currently Off')}", "green")
+        if obj.is_upcoming:
+            return pill(f"📅 {_('Upcoming')}", "blue")
+        return pill(f"✅ {_('Past')}", "gray")
