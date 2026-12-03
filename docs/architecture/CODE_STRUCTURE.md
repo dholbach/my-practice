@@ -4,7 +4,7 @@
 
 ## Overview
 
-The application was refactored from a monolithic `views.py` into a modular structure with clear separation of concerns. This document describes the current layout; see [docs/CHANGELOG.md](../CHANGELOG.md) for the evolution history.
+The application is a modular Django project with clear separation of concerns. This document describes the current layout; see [docs/CHANGELOG.md](../CHANGELOG.md) for the evolution history.
 
 ## Directory Structure
 
@@ -54,6 +54,7 @@ app/my_practice/
 │   ├── operational.py         # OperationalChecklist + items
 │   ├── practice.py            # Practice, UserPractice, CapacityPeriod
 │   ├── service.py             # ServiceType
+│   ├── two_factor.py          # TwoFactorDevice, RecoveryCode (TOTP second sign-in factor)
 │   ├── session.py             # Session
 │   ├── tag.py                 # ClientTag, ClientTagAssignment
 │   ├── timeoff.py             # TimeOff tracking
@@ -63,17 +64,20 @@ app/my_practice/
 │   ├── __init__.py            # Central exports for all views
 │   ├── crud_mixins.py         # PracticeScopedCreate/Update/Delete/ListView, InvoiceFormsetMixin
 │   ├── analytics_views.py     # Analytics & revenue reports
+│   ├── auth_views.py          # Sign-in with a brute-force limit and an optional second factor
 │   ├── api_views.py           # JSON API endpoints, PDF download views, invoice_batch_download
 │   ├── bank_import_views.py   # Bank statement CSV import & review
 │   ├── calendar_views.py      # Google Calendar OAuth + session import approval
 │   ├── client_views.py        # Client list, detail, intake
 │   ├── case_sheet_views.py    # Case sheet lines: add, reword, resolve (P-006)
+│   ├── case_review_views.py   # Case review: go through the sessions since the last one, then finish (P-006)
 │   ├── clinical_views.py      # SessionLog create/edit, ClientNote, triage
 │   ├── dashboard_views.py     # Dashboard (delegates to DashboardContextAssembler)
 │   ├── email_views.py         # Email compose + send (invoice, reminder, contract, …)
 │   ├── expense_views.py       # Expense CRUD + list
 │   ├── focus_queue_views.py   # Focus Queue (P-050) — unified manual + materialized task list
 │   ├── inquiry_views.py       # Lead tracking (analytics: utils/inquiry_analytics.py)
+│   ├── media_views.py         # Authenticated serving of uploaded media (client documents, receipts, logos)
 │   ├── scratch_views.py       # "For next time" reminders: add, edit, tick off, delete (P-006); the log form's reminder helpers
 │   ├── session_views.py       # One session: duration, billing, no-show, delete, GebüH entries
 │   ├── supervision_views.py   # Supervision items + the cross-client queue
@@ -93,6 +97,7 @@ app/my_practice/
 │   ├── aggregation_helpers.py      # Reusable DB aggregation patterns
 │   ├── analytics_dashboard_builder.py  # AnalyticsDashboardBuilder
 │   ├── analytics_utils.py          # Analytics computations
+│   ├── backup_status.py            # How old the newest backup is, for the dashboard warning
 │   ├── bank_import.py              # BankStatementImporter: CSV parsing (delimiter/columns configurable per practice),
 │   │                               #   source-agnostic ingest_transaction(), amounts_match(), build_counterparty_key()
 │   ├── billing_helpers.py          # Session→InvoiceItem: build_service_type_map,
@@ -126,7 +131,9 @@ app/my_practice/
 │   ├── heatmap_utils.py            # Session heatmap generation
 │   ├── inquiry_analytics.py        # build_inquiry_analytics() — funnel, time in stage, sources, trend
 │   ├── invoice_filter_helper.py    # InvoiceFilterHelper
+│   ├── inquiry_email_templates.py  # Stage-appropriate copy-paste email templates for inquiries (P-037)
 │   ├── invoice_helpers.py          # get_next_invoice_number()
+│   ├── login_throttle.py           # Failed-attempt counters for the sign-in and second-factor steps
 │   ├── pdf_generation.py           # Invoice/contract/intake/questionnaire PDFs as bytes (WeasyPrint)
 │   ├── practice_analysis.py        # PracticeAnalyzer
 │   ├── practice_days.py            # berlin_public_holidays[_between](), PracticeDayCalculator,
@@ -139,6 +146,7 @@ app/my_practice/
 │   ├── session_log_helpers.py      # parse_duration(), find_or_create_session(),
 │   │                               #   set_session_duration() (frozen once billed)
 │   ├── tag_helpers.py              # Tag sorting + category helpers
+│   ├── two_factor.py               # TOTP (RFC 6238) for the second sign-in factor, recovery codes
 │   ├── tax_context_builder.py      # TaxYearContextBuilder, available_data_years()
 │   ├── timeoff_helpers.py          # Time-off query helpers
 │   ├── view_helpers.py             # Year/date/search filter helpers
@@ -152,7 +160,7 @@ app/my_practice/
 ├── management/
 │   └── commands/              # Management commands (see docs/operations/SCRIPTS.md)
 │
-└── tests/                      # Test suite (1,800+ tests)
+└── tests/                      # Test suite (2,700+ tests)
     └── ...                    # One file per module; see test_*.py files
 ```
 

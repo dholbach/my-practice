@@ -56,4 +56,4 @@ writing new code.
   change was needed for this pilot.
 - **`checklist` and `freetext` block types** — named in the content schema
   but not implemented; only `grid` was needed for GAD-7. Implemented in
-  [P-119](P-119_QUESTIONNAIRE_CHECKLIST_FREETEXT.md).
+  P-119 (no separate doc).

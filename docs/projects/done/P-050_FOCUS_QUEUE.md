@@ -54,7 +54,7 @@ needs to be — this should be an **extension/rename**, not a parallel new model
 |---|---|
 | `title`, `description`, `category`, `priority`, `due_date`, `completed_at` | already exist on `PracticeTodo` — keep as-is |
 | `is_focus` | already exists — folds into "focus queue" selection, may become redundant once the queue itself is the focus view |
-| `task_type` | **new** — enum: `manual`, `missing_session_log`, `invoice_unpaid`, `invoice_unsent`, `supervision`, `recurring_review`, `operational_checklist`, … (extensible — "and more" per Daniel, not a closed list). Existing `PracticeTodo` rows migrate as `task_type="manual"`. |
+| `task_type` | **new** — enum: `manual`, `missing_session_log`, `invoice_unpaid`, `invoice_unsent`, `supervision`, `recurring_review`, `operational_checklist`, … (extensible — "and more", not a closed list). Existing `PracticeTodo` rows migrate as `task_type="manual"`. |
 | `snoozed_until` | **new** — status becomes derived (open / snoozed-while-`snoozed_until`-in-future / done via `completed_at`) rather than a separate field |
 | `related_object` | **new** — optional generic FK (e.g. `Client`, `Invoice`) so derived tasks link back to their source instead of duplicating info in `title`/`description` |
 
@@ -72,7 +72,7 @@ re-derived — it currently lives in the widget builders that feed
 (unpaid/unsent invoices), `ClientAttentionWidgetBuilder` (likely owns the
 missing-session-log signal today), `TaxQuarterWidgetBuilder`,
 `BankImportReminderWidgetBuilder`, and **`ChecklistWidgetBuilder`** (operational
-checklists — backups, security review — folds in too, per Daniel 2026-07-23). The
+checklists — backups, security review — folds in too, on 2026-07-23). The
 sync step should call into these (or their underlying queries) to decide which
 `Task` rows to create/close, rather than reimplementing the detection logic.
 

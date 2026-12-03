@@ -13,7 +13,7 @@
 **Self-hosted practice management for independent, private-pay practices** — therapy, coaching, and similar.
 Invoicing, session tracking, notes, analytics — on your own hardware, under your own control.
 
-> **Pre-release.** The code is production-grade — 1,400+ tests, used daily since early 2026. But it has only been tested on one setup (Germany, GLS Bank, Berlin public holidays, single practitioner). No stable API is promised and there are no support guarantees. Issues and PRs welcome.
+> **Pre-release.** The code is production-grade — 2,700+ tests, used daily since early 2026. But it has only been tested on one setup (Germany, GLS Bank, Berlin public holidays, single practitioner). No stable API is promised and there are no support guarantees. Issues and PRs welcome.
 
 ---
 
@@ -132,7 +132,7 @@ Full feature list: [docs/FEATURES.md](docs/FEATURES.md)
 
 ## Architecture
 
-A conventional Django 6 monolith backed by PostgreSQL (psycopg3, async-capable), 1,400+ tests, no external services required beyond the database. A few non-obvious choices:
+A conventional Django 6 monolith backed by PostgreSQL (psycopg3, async-capable), 2,700+ tests, no external services required beyond the database. A few non-obvious choices:
 
 **Encrypted clinical fields**
 Session notes and sensitive client data use a custom [`EncryptedTextField`](app/my_practice/fields.py) backed by Fernet symmetric encryption (`cryptography` library). The key lives in `FERNET_KEY` (env var), separate from the LUKS full-disk-encryption key — two independent keys, two independent attack surfaces. A plain SQL `SELECT` on an encrypted column returns `gAAAAA...` ciphertext; the ORM is the only path to plaintext. Trade-off: no `.filter()`/`.exclude()` on encrypted columns — navigate clinical records by client, date, and tags instead.
@@ -196,7 +196,7 @@ See [UPGRADING.md](UPGRADING.md) for the standard upgrade procedure and any vers
 
 ## Status and limitations
 
-- **Daily driver** — used in production for one practice since early 2026; 1,400+ tests
+- **Daily driver** — used in production for one practice since early 2026; 2,700+ tests
 - **Bilingual UI** — German (default) and English throughout, via Django i18n. A few document-facing exceptions are per-client/per-document by design (e.g. PDFs, invoice emails) rather than following the admin's UI-language toggle — see [P-039](docs/projects/done/P-039_DJANGO_I18N.md)
 - **One practice, one setup** — multi-practice support exists in the data model but the UX assumes a solo practitioner
 - **Some parts are mine** — the backup checklist items and treatment contract template reflect my specific setup; see [CUSTOMISATION.md](docs/guides/CUSTOMISATION.md)
