@@ -3,13 +3,14 @@ Handles company withdrawal tracking and reporting.
 """
 
 from django.db.models import Sum
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy
 
 from ..forms import CompanyWithdrawalForm
 from ..models import CompanyWithdrawal
+from ..typed_request import AuthenticatedRequest
 from ..utils.financial_list_context_builder import FinancialListContextBuilder
 from ..utils.view_helpers import get_year_from_request
 from .crud_mixins import (
@@ -20,7 +21,7 @@ from .crud_mixins import (
 )
 
 
-def withdrawal_list(request: HttpRequest) -> HttpResponse:
+def withdrawal_list(request: AuthenticatedRequest) -> HttpResponse:
     """List all company withdrawals with yearly/monthly summaries"""
 
     # Get year filter from request

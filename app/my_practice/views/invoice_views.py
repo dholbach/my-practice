@@ -22,6 +22,7 @@ from django.views.generic import DetailView
 
 from ..invoice_forms import InvoiceForm
 from ..models import Client, Invoice, Session, scope_to_practice
+from ..typed_request import AuthenticatedRequest
 from ..utils import RevenueCalculator, get_next_invoice_number
 from ..utils.billing_helpers import (
     bill_sessions_on_invoice,
@@ -260,6 +261,7 @@ class InvoiceCreateView(InvoiceFormsetMixin, PracticeScopedCreateView):
 class InvoiceDetailView(DetailView):
     """View invoice details"""
 
+    request: AuthenticatedRequest
     model = Invoice
     template_name = "my_practice/invoice_detail.html"
     context_object_name = "invoice"

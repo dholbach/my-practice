@@ -2,6 +2,8 @@
 Forms for email sending.
 """
 
+from typing import cast
+
 from django import forms
 from django.db.models import OuterRef, Subquery
 from django.utils import timezone
@@ -75,6 +77,6 @@ class TimeOffNoticeForm(StyledFormMixin, forms.Form):
             )
             .order_by("client_code")
         )
-        self.fields["recipients"].queryset = recipients_qs
+        cast(forms.ModelMultipleChoiceField, self.fields["recipients"]).queryset = recipients_qs
         if not self.is_bound:
             self.fields["recipients"].initial = recipients_qs

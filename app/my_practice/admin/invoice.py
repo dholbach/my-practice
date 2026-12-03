@@ -1,5 +1,7 @@
 """Admin configuration for Invoice and InvoiceItem."""
 
+from typing import cast
+
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
@@ -87,7 +89,7 @@ class InvoiceAdminForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance.pk:
-            self.fields["status"].choices = self.instance.status_choices()
+            cast(forms.ChoiceField, self.fields["status"]).choices = self.instance.status_choices()
 
     def clean_status(self):
         status = self.cleaned_data["status"]

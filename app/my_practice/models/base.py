@@ -10,12 +10,12 @@ tagged clients are scoped), the operational checklists (instance-level backup
 routines) and GebuhZiffer (a published fee schedule).
 """
 
-from typing import TYPE_CHECKING, Any, TypeAlias
+from typing import TYPE_CHECKING, Any, Self, TypeAlias
 
 from django.db import models
-from django.http import HttpRequest
 
 if TYPE_CHECKING:
+    from ..typed_request import PracticeRequest
     from .practice import Practice
 
 
@@ -55,7 +55,7 @@ def scope_to_practice[QS: models.QuerySet[Any]](
     return queryset.filter(**{field: practice})
 
 
-class PracticeScopedQuerySet(models.QuerySet):
+class PracticeScopedQuerySet[M: models.Model](models.QuerySet[M, M]):
     """
     QuerySet for models that are scoped to a practice.
 
@@ -63,7 +63,7 @@ class PracticeScopedQuerySet(models.QuerySet):
     data isolation between practices.
     """
 
-    def for_practice(self, practice: "Practice" | None) -> "PracticeScopedQuerySet":
+    def for_practice(self, practice: "Practice" | None) -> Self:
         """
         Filter queryset to specific practice.
 
@@ -77,7 +77,7 @@ class PracticeScopedQuerySet(models.QuerySet):
             return self.none()
         return self.filter(practice=practice)
 
-    def for_current_practice(self, request: HttpRequest) -> "PracticeScopedQuerySet":
+    def for_current_practice(self, request: "PracticeRequest") -> Self:
         """
         Filter queryset by request's current practice.
 
@@ -91,7 +91,7 @@ class PracticeScopedQuerySet(models.QuerySet):
             return self.for_practice(request.current_practice)
         return self.none()
 
-    def for_current_practice_with_globals(self, request: HttpRequest) -> "PracticeScopedQuerySet":
+    def for_current_practice_with_globals(self, request: "PracticeRequest") -> Self:
         """
         Filter queryset by current practice OR global items (practice=NULL).
 
@@ -112,58 +112,36 @@ class PracticeScopedQuerySet(models.QuerySet):
         return self.filter(practice__isnull=True)
 
 
-class PracticeScopedManager(models.Manager):
+class PracticeScopedManager[M: models.Model](models.Manager[M]):
     """
     Manager for practice-scoped models.
 
     Returns PracticeScopedQuerySet for all queries, enabling
     practice filtering via .for_practice() and .for_current_practice().
 
-    Subclasses using a custom QuerySet (e.g. with extra methods) should use
-    Manager.from_queryset(MyQuerySet) — get_queryset() respects _queryset_class
-    so that from_queryset() works correctly.
+    A model whose QuerySet adds its own methods subclasses PracticeScopedQuerySet
+    and uses models.Manager.from_queryset(MyQuerySet)() (see ClientInquiry): the
+    helpers then return MyQuerySet, so its extra methods chain after them.
+    Don't call PracticeScopedManager.from_queryset(): get_queryset() always builds a
+    plain PracticeScopedQuerySet, and django-stubs cannot resolve that manager anyway.
     """
 
-    _queryset_class = PracticeScopedQuerySet
+    def get_queryset(self) -> PracticeScopedQuerySet[M]:
+        """Return a PracticeScopedQuerySet over this manager's model."""
+        return PracticeScopedQuerySet(self.model, using=self._db)
 
-    def get_queryset(self) -> PracticeScopedQuerySet:
-        """Return PracticeScopedQuerySet (or subclass when using from_queryset)."""
-        return self._queryset_class(self.model, using=self._db)
-
-    def for_practice(self, practice: "Practice" | None) -> PracticeScopedQuerySet:
-        """
-        Get queryset filtered by practice.
-
-        Args:
-            practice: Practice instance
-
-        Returns:
-            QuerySet filtered by practice
-        """
+    def for_practice(self, practice: "Practice" | None) -> PracticeScopedQuerySet[M]:
+        """Queryset filtered to ``practice``; empty for ``None``."""
         return self.get_queryset().for_practice(practice)
 
-    def for_current_practice(self, request: HttpRequest) -> PracticeScopedQuerySet:
-        """
-        Get queryset filtered by request's current practice.
-
-        Args:
-            request: HttpRequest with current_practice attribute
-
-        Returns:
-            QuerySet filtered by current practice
-        """
+    def for_current_practice(self, request: "PracticeRequest") -> PracticeScopedQuerySet[M]:
+        """Queryset filtered to the request's current practice; empty without one."""
         return self.get_queryset().for_current_practice(request)
 
-    def for_current_practice_with_globals(self, request: HttpRequest) -> PracticeScopedQuerySet:
-        """
-        Get queryset filtered by current practice OR global items (practice=NULL).
-
-        Args:
-            request: HttpRequest with current_practice attribute
-
-        Returns:
-            QuerySet filtered by current practice OR practice=NULL
-        """
+    def for_current_practice_with_globals(
+        self, request: "PracticeRequest"
+    ) -> PracticeScopedQuerySet[M]:
+        """Queryset of the current practice's rows plus the shared ones (practice=NULL)."""
         return self.get_queryset().for_current_practice_with_globals(request)
 
 

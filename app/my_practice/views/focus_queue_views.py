@@ -10,7 +10,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.db.models import Case, Count, IntegerField, Value, When
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 
 from ..models import PracticeTodo
 from ..type_aliases import StrOrPromise
+from ..typed_request import AuthenticatedRequest
 from ..utils.view_helpers import is_partial_request
 from .crud_mixins import PracticeScopedListView
 
@@ -35,7 +36,7 @@ _PRIORITY_RANK = Case(
 SNOOZE_PRESET_DAYS = {"1": 1, "3": 3, "7": 7}
 
 
-def _open_tasks_queryset(request: HttpRequest, task_type: str = ""):
+def _open_tasks_queryset(request: AuthenticatedRequest, task_type: str = ""):
     today = timezone.localdate()
     qs = (
         PracticeTodo.objects.for_current_practice(request)
@@ -61,7 +62,7 @@ def _open_tasks_queryset(request: HttpRequest, task_type: str = ""):
     )
 
 
-def _task_types_with_counts(request: HttpRequest) -> list[tuple[str, StrOrPromise, int]]:
+def _task_types_with_counts(request: AuthenticatedRequest) -> list[tuple[str, StrOrPromise, int]]:
     """
     (value, label, count) per task_type, counted over all open tasks
     regardless of the currently selected type filter — so pill counts stay
@@ -80,7 +81,7 @@ def _task_types_with_counts(request: HttpRequest) -> list[tuple[str, StrOrPromis
     return [(value, label, counts.get(value, 0)) for value, label in PracticeTodo.TASK_TYPE_CHOICES]
 
 
-def _build_focus_queue_context(request: HttpRequest) -> dict[str, Any]:
+def _build_focus_queue_context(request: AuthenticatedRequest) -> dict[str, Any]:
     """Build context for the focus queue partial (partial_post.js swap target)."""
     task_type = request.GET.get("type", "")
     today = timezone.localdate()
@@ -128,7 +129,7 @@ class FocusQueueView(PracticeScopedListView):
 
 
 @require_POST
-def focus_queue_toggle_complete(request: HttpRequest, pk: int) -> HttpResponse:
+def focus_queue_toggle_complete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """
     Toggle a task's completion status.
 
@@ -153,7 +154,7 @@ def focus_queue_toggle_complete(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @require_POST
-def focus_queue_set_due_today(request: HttpRequest, pk: int) -> HttpResponse:
+def focus_queue_set_due_today(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Set a task's due date to today, bumping it to the top of the queue. Partial swap."""
     task = get_object_or_404(PracticeTodo.objects.for_current_practice(request), pk=pk)
     task.due_date = timezone.localdate()
@@ -167,7 +168,7 @@ def focus_queue_set_due_today(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @require_POST
-def focus_queue_snooze(request: HttpRequest, pk: int) -> HttpResponse:
+def focus_queue_snooze(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Snooze a task by a preset number of days. Partial swap."""
     task = get_object_or_404(PracticeTodo.objects.for_current_practice(request), pk=pk)
     days = SNOOZE_PRESET_DAYS.get(request.POST.get("days"), 1)

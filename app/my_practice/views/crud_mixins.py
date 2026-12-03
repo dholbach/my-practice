@@ -2,24 +2,38 @@
 Generic CRUD mixins for reducing view code duplication.
 """
 
-from typing import Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
 from django.forms import ModelForm
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
+from django.views.generic.base import TemplateResponseMixin
 
 from ..type_aliases import StrOrPromise
+from ..typed_request import AuthenticatedRequest, PracticeRequest
 from ..utils.practice_helpers import is_practice_owner
 from ..utils.view_helpers import safe_next
 
+if TYPE_CHECKING:
 
-def scope_to_current_practice(queryset: QuerySet, request: HttpRequest) -> QuerySet:
+    class _AuthenticatedView(TemplateResponseMixin, View):
+        """Type-checking base for the mixins: ``LoginRequiredMiddleware`` has run, so
+        ``self.request`` carries a ``User`` and ``current_practice``."""
+
+        request: AuthenticatedRequest
+
+else:
+    _AuthenticatedView = object
+
+
+def scope_to_current_practice(queryset: QuerySet, request: PracticeRequest) -> QuerySet:
     """Scope a view's queryset to the current practice, failing closed.
 
     A model with a practice FK but a plain manager used to fall through
@@ -36,7 +50,7 @@ def scope_to_current_practice(queryset: QuerySet, request: HttpRequest) -> Query
     return queryset
 
 
-class PracticeOwnerRequiredMixin:
+class PracticeOwnerRequiredMixin(_AuthenticatedView):
     """
     Restricts an Update/DeleteView to users who own the object's practice.
 
@@ -52,6 +66,9 @@ class PracticeOwnerRequiredMixin:
     permission_denied_message: str | None = None
     permission_denied_redirect = "practice_management"
 
+    # Provided by the view this is mixed into.
+    get_object: Callable[..., Any]
+
     def permission_denied_practice(self):
         """Return the Practice to check ownership against. Override if model != Practice."""
         return self.get_object()
@@ -64,7 +81,7 @@ class PracticeOwnerRequiredMixin:
         return super().dispatch(request, *args, **kwargs)
 
 
-class NextRedirectMixin:
+class NextRedirectMixin(_AuthenticatedView):
     """
     Adds ?next= redirect support to an Update/DeleteView.
 
@@ -79,6 +96,8 @@ class NextRedirectMixin:
             success_url = reverse_lazy("expense_list")
     """
 
+    success_url: StrOrPromise | None  # Provided by the view this is mixed into.
+
     def get_success_url(self) -> str:
         return safe_next(self.request, fallback=str(self.success_url))
 
@@ -88,7 +107,7 @@ class NextRedirectMixin:
         return context
 
 
-class InvoiceFormsetMixin:
+class InvoiceFormsetMixin(_AuthenticatedView):
     """
     Mixin for views that handle Invoice with InvoiceItemFormSet.
 
@@ -168,7 +187,7 @@ class InvoiceFormsetMixin:
             item_form.instance.session = session
 
 
-class _PracticeScopedQuerysetMixin:
+class _PracticeScopedQuerysetMixin(_AuthenticatedView):
     """Scope ``get_queryset`` to the current practice, so no view reaches another practice's rows."""
 
     def get_queryset(self):
@@ -177,12 +196,14 @@ class _PracticeScopedQuerysetMixin:
         return scope_to_current_practice(queryset, self.request)
 
 
-class _ObjectSuccessMessageMixin:
+class _ObjectSuccessMessageMixin(_AuthenticatedView):
     """The ``success_message`` shared by the create, update and delete views."""
 
     success_message: StrOrPromise | None = (
         None  # Override in subclass, supports .format(obj=instance)
     )
+
+    object: Any  # Provided by the view this is mixed into.
 
     def add_success_message(self) -> None:
         """Flash ``success_message`` formatted with ``self.object``, when one is set."""

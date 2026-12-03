@@ -10,13 +10,14 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.db.models import Count, Exists, OuterRef
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from ..models import Client, Invoice, InvoiceItem, PendingCalendarEvent, ServiceType
+from ..typed_request import AuthenticatedRequest
 from ..utils.billing_helpers import is_session_already_billed, resolve_session_rate
 from ..utils.calendar_event_processor import (
     CalendarImportProcessor,
@@ -44,7 +45,7 @@ def _calendar_unreachable_message() -> str:
 
 
 @require_POST
-def calendar_authorize(request: HttpRequest) -> HttpResponse:
+def calendar_authorize(request: AuthenticatedRequest) -> HttpResponse:
     """
     Initiate OAuth2 flow to authorize Google Calendar access.
 
@@ -69,7 +70,7 @@ def calendar_authorize(request: HttpRequest) -> HttpResponse:
     return redirect(authorization_url)
 
 
-def calendar_oauth2callback(request: HttpRequest) -> HttpResponse:
+def calendar_oauth2callback(request: AuthenticatedRequest) -> HttpResponse:
     """
     Handle OAuth2 callback from Google.
     Store tokens in database.
@@ -100,7 +101,7 @@ def calendar_oauth2callback(request: HttpRequest) -> HttpResponse:
         return redirect("dashboard")
 
 
-def calendar_import(request: HttpRequest) -> HttpResponse:
+def calendar_import(request: AuthenticatedRequest) -> HttpResponse:
     """Show calendar import interface — list events from Google Calendar and allow import."""
     practice = getattr(request, "current_practice", None)
     try:
@@ -202,7 +203,7 @@ def _event_category_counts(parsed_events: list[dict]) -> dict:
 
 
 @require_POST
-def calendar_import_events(request: HttpRequest) -> JsonResponse:
+def calendar_import_events(request: AuthenticatedRequest) -> JsonResponse:
     """
     Bulk-import selected calendar events as InvoiceItems.
     Uses session-cached event data when fresh; falls back to Google API.
@@ -268,7 +269,7 @@ def calendar_import_events(request: HttpRequest) -> JsonResponse:
 # ---------------------------------------------------------------------------
 
 
-def calendar_approval_queue(request: HttpRequest) -> HttpResponse:
+def calendar_approval_queue(request: AuthenticatedRequest) -> HttpResponse:
     """
     Show all pending calendar events grouped by client and billing month.
 
@@ -357,7 +358,7 @@ def calendar_approval_queue(request: HttpRequest) -> HttpResponse:
 
 
 @require_POST
-def calendar_queue_import(request: HttpRequest) -> JsonResponse:
+def calendar_queue_import(request: AuthenticatedRequest) -> JsonResponse:
     """
     Import selected pending calendar events as invoice items (P-013).
 
@@ -436,7 +437,7 @@ def calendar_queue_import(request: HttpRequest) -> JsonResponse:
 
 
 @require_POST
-def calendar_queue_skip_duplicates(request: HttpRequest) -> JsonResponse:
+def calendar_queue_skip_duplicates(request: AuthenticatedRequest) -> JsonResponse:
     """
     Mark all pending events that already have a matching InvoiceItem as skipped.
 
@@ -467,7 +468,7 @@ def calendar_queue_skip_duplicates(request: HttpRequest) -> JsonResponse:
 
 
 @require_POST
-def calendar_queue_skip(request: HttpRequest, pk: int) -> JsonResponse:
+def calendar_queue_skip(request: AuthenticatedRequest, pk: int) -> JsonResponse:
     """Mark a single pending calendar event as skipped (P-013)."""
     practice = getattr(request, "current_practice", None)
     try:
@@ -491,7 +492,9 @@ def _fetch_pending_event(pk: int, practice) -> "PendingCalendarEvent | None":
         return None
 
 
-def _skip_pending_event(request: HttpRequest, event: "PendingCalendarEvent", redirect_target):
+def _skip_pending_event(
+    request: AuthenticatedRequest, event: "PendingCalendarEvent", redirect_target
+):
     event.skip()
     messages.success(
         request,
@@ -516,7 +519,7 @@ def _resolve_quick_action_service_type(
 
 
 def _resolve_billing_inputs(
-    request: HttpRequest, event: "PendingCalendarEvent", client, practice
+    request: AuthenticatedRequest, event: "PendingCalendarEvent", client, practice
 ) -> tuple | None:
     """Resolve (service_type, rate) for a quick-action import.
 
@@ -639,7 +642,7 @@ def _create_session_and_invoice_item(
 
 
 @require_POST
-def calendar_event_quick_action(request: HttpRequest, pk: int) -> HttpResponse:
+def calendar_event_quick_action(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """
     Handle inline import/ignore of a single pending calendar event from the client detail page.
 

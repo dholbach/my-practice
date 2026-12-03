@@ -83,9 +83,10 @@ def annotate_review_rows(
     maps = fetch_invoice_maps(_invoice_numbers(transactions), ["paid", "sent"], practice=practice)
     known_names = known_payer_names(practice=practice)
     for transaction in transactions:
-        transaction.matching_paid_invoice = _invoice_for_amount(transaction, maps["paid"])
-        transaction.matching_unpaid_invoice = _invoice_for_amount(transaction, maps["sent"])
-        transaction.payer_name_known = bool(
+        # Display-only attributes for the review template, not model fields.
+        transaction.matching_paid_invoice = _invoice_for_amount(transaction, maps["paid"])  # type: ignore[attr-defined]
+        transaction.matching_unpaid_invoice = _invoice_for_amount(transaction, maps["sent"])  # type: ignore[attr-defined]
+        transaction.payer_name_known = bool(  # type: ignore[attr-defined]
             transaction.payer_name and transaction.payer_name.lower().strip() in known_names
         )
     return transactions

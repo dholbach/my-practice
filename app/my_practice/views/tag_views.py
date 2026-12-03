@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from django.views.generic import ListView
 
 from ..models import ClientTag
+from ..typed_request import AuthenticatedRequest
 from ..utils import annotate_client_counts, sort_tags_by_category
 from ..utils.view_helpers import get_scoped_client, json_error
 from .crud_mixins import (
@@ -26,6 +27,7 @@ from .crud_mixins import (
 class TagListView(LoginRequiredMixin, ListView):
     """List all available tags"""
 
+    request: AuthenticatedRequest
     model = ClientTag
     template_name = "my_practice/tag_list.html"
     context_object_name = "tags"

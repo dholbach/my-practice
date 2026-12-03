@@ -1,7 +1,8 @@
 """Admin configuration for PracticeTodo."""
 
 from django.contrib import admin, messages
-from django.utils.html import format_html, mark_safe
+from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy, ngettext
 
 from ..models import PracticeTodo

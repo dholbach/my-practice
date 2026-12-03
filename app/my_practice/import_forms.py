@@ -2,6 +2,8 @@
 Forms for data import functionality.
 """
 
+from typing import cast
+
 from django import forms
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -77,7 +79,8 @@ class TransactionMatchForm(StyledFormMixin, forms.Form):
         if practice:
             from .models import Invoice
 
-            self.fields["invoice"].queryset = (
+            invoice_field = cast(forms.ModelMultipleChoiceField, self.fields["invoice"])
+            invoice_field.queryset = (
                 Invoice.objects.filter(
                     practice=practice,
                     status=Invoice.Status.SENT,  # Only unpaid invoices
@@ -88,7 +91,7 @@ class TransactionMatchForm(StyledFormMixin, forms.Form):
                 .order_by("-invoice_date", "invoice_number")
             )
             # Custom label format: <invoice code> (<invoice date>): <invoice amount>
-            self.fields["invoice"].label_from_instance = self._invoice_label
+            invoice_field.label_from_instance = self._invoice_label  # type: ignore[method-assign]
 
     def _invoice_label(self, invoice):
         """Generate custom label for invoice dropdown"""

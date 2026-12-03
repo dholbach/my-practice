@@ -9,7 +9,7 @@ dashboard's WeeklyFocus widget.
 """
 
 from django.contrib import messages
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext as _
@@ -17,6 +17,7 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from ..models import Client, PracticeTodo
+from ..typed_request import AuthenticatedRequest
 from ..utils import WeeklyFocusWidgetBuilder
 from ..utils.view_helpers import is_partial_request, safe_referer_path
 from .crud_mixins import (
@@ -98,7 +99,7 @@ class TodoDeleteView(PracticeScopedDeleteView):
 
 
 @require_POST
-def todo_toggle_complete(request: HttpRequest, pk: int) -> HttpResponse | JsonResponse:
+def todo_toggle_complete(request: AuthenticatedRequest, pk: int) -> HttpResponse | JsonResponse:
     """
     Toggle TODO completion status.
 

@@ -1,9 +1,11 @@
 """Time-off views: CRUD outside /admin, plus the heads-up email notice to clients."""
 
 import logging
+from typing import cast
 
+from django import forms
 from django.contrib import messages
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
@@ -12,6 +14,7 @@ from django.views import View
 from ..email_forms import TimeOffNoticeForm
 from ..forms import TimeOffForm
 from ..models import Client, TimeOff
+from ..typed_request import AuthenticatedRequest
 from ..utils.email_utils import (
     build_email,
     get_salutation_for_client,
@@ -28,7 +31,7 @@ from .crud_mixins import (
 logger = logging.getLogger("my_practice.email")
 
 
-def timeoff_list(request: HttpRequest) -> HttpResponse:
+def timeoff_list(request: AuthenticatedRequest) -> HttpResponse:
     """List all time-off periods, split into upcoming/current and past."""
     all_timeoff = TimeOff.objects.all().order_by("start_date")
     upcoming = [t for t in all_timeoff if not t.is_past]
@@ -77,14 +80,14 @@ class SendTimeOffNoticeView(View):
 
     template_name = "my_practice/time_off_notice_form.html"
 
-    def _get_time_offs(self, request: HttpRequest) -> list[TimeOff]:
+    def _get_time_offs(self, request: AuthenticatedRequest) -> list[TimeOff]:
         ids = request.GET.getlist("ids") or request.POST.getlist("ids")
         time_offs = list(TimeOff.objects.filter(pk__in=ids).order_by("start_date"))
         if not time_offs:
             raise Http404("No time-off periods selected.")
         return time_offs
 
-    def get(self, request: HttpRequest) -> HttpResponse:
+    def get(self, request: AuthenticatedRequest) -> HttpResponse:
         time_offs = self._get_time_offs(request)
         practice = request.current_practice
 
@@ -108,7 +111,10 @@ class SendTimeOffNoticeView(View):
         # template renders the recipient table by hand, so it needs the checked
         # set spelled out explicitly rather than relying on widget iteration.
         checked_ids = {
-            str(pk) for pk in form.fields["recipients"].queryset.values_list("pk", flat=True)
+            str(pk)
+            for pk in cast(
+                forms.ModelMultipleChoiceField, form.fields["recipients"]
+            ).queryset.values_list("pk", flat=True)
         }
         return render(
             request,
@@ -116,7 +122,7 @@ class SendTimeOffNoticeView(View):
             {"time_offs": time_offs, "form": form, "checked_ids": checked_ids},
         )
 
-    def post(self, request: HttpRequest) -> HttpResponse:
+    def post(self, request: AuthenticatedRequest) -> HttpResponse:
         time_offs = self._get_time_offs(request)
         practice = request.current_practice
 

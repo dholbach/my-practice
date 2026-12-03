@@ -7,7 +7,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib import messages
 from django.core.mail import EmailMessage
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -17,6 +17,7 @@ from django.views import View
 
 from ..email_forms import InvoiceEmailForm
 from ..models import Client, Invoice, Practice
+from ..typed_request import AuthenticatedRequest
 from ..utils.email_utils import (
     build_email,
     get_cancellation_email_content,
@@ -44,7 +45,7 @@ logger = logging.getLogger("my_practice.email")
 
 
 def _load_unsent_invoice(
-    request: HttpRequest, invoice_id: int
+    request: AuthenticatedRequest, invoice_id: int
 ) -> tuple[Invoice, HttpResponse | None]:
     """The practice's invoice, and a redirect to its detail page if it was already sent."""
     invoice = get_object_or_404(Invoice.objects.for_current_practice(request), pk=invoice_id)
@@ -71,7 +72,7 @@ def _success_html(text: str, recipient: str):
 
 
 def _dispatch_email(
-    request: HttpRequest,
+    request: AuthenticatedRequest,
     msg: "EmailMessage",
     *,
     success_html: str,
@@ -140,7 +141,7 @@ class BaseClientEmailView(View):
         return None
 
     def extra_get_checks(
-        self, request: HttpRequest, client: Client, practice: Practice, pk: int
+        self, request: AuthenticatedRequest, client: Client, practice: Practice, pk: int
     ) -> HttpResponse | None:
         """
         Optional extra validation before rendering the form on GET.
@@ -154,7 +155,7 @@ class BaseClientEmailView(View):
     # ── shared machinery ───────────────────────────────────────────────────
 
     def _get_client_and_practice(
-        self, request: HttpRequest, pk: int
+        self, request: AuthenticatedRequest, pk: int
     ) -> tuple[Client, Practice | None]:
         client = get_scoped_client(request, pk)
         practice = request.current_practice
@@ -163,7 +164,7 @@ class BaseClientEmailView(View):
     def _redirect_to_detail(self, pk: int) -> HttpResponse:
         return redirect(reverse("client_detail", kwargs={"pk": pk}))
 
-    def get(self, request: HttpRequest, pk: int, **kwargs) -> HttpResponse:
+    def get(self, request: AuthenticatedRequest, pk: int, **kwargs) -> HttpResponse:
         client, practice = self._get_client_and_practice(request, pk)
 
         if not practice:
@@ -187,7 +188,7 @@ class BaseClientEmailView(View):
         ctx = {"client": client, "form": form, **self.get_extra_context(client, practice)}
         return render(request, self.template_name, ctx)
 
-    def post(self, request: HttpRequest, pk: int, **kwargs) -> HttpResponse:
+    def post(self, request: AuthenticatedRequest, pk: int, **kwargs) -> HttpResponse:
         client, practice = self._get_client_and_practice(request, pk)
 
         if not practice:
@@ -236,7 +237,7 @@ class SendInvoiceEmailView(View):
     - GET or POST with 'customize': Show form for customization
     """
 
-    def get(self, request: HttpRequest, invoice_id: int) -> HttpResponse:
+    def get(self, request: AuthenticatedRequest, invoice_id: int) -> HttpResponse:
         """Show email customization form"""
         invoice, already_sent = _load_unsent_invoice(request, invoice_id)
         if already_sent:
@@ -264,7 +265,7 @@ class SendInvoiceEmailView(View):
 
         return render(request, "my_practice/send_invoice_email.html", context)
 
-    def post(self, request: HttpRequest, invoice_id: int) -> HttpResponse:
+    def post(self, request: AuthenticatedRequest, invoice_id: int) -> HttpResponse:
         """Send email - either quick or custom"""
         invoice, already_sent = _load_unsent_invoice(request, invoice_id)
         if already_sent:
@@ -288,7 +289,7 @@ class SendInvoiceEmailView(View):
         return render(request, "my_practice/send_invoice_email.html", context)
 
     def _send_quick_email(
-        self, request: HttpRequest, invoice: Invoice, practice: Practice
+        self, request: AuthenticatedRequest, invoice: Invoice, practice: Practice
     ) -> HttpResponse:
         """Send email immediately with default template"""
         subject, body = get_invoice_email_content(invoice, practice)
@@ -297,7 +298,11 @@ class SendInvoiceEmailView(View):
         return self._send_email(request, invoice, practice, recipient, subject, body)
 
     def _send_custom_email(
-        self, request: HttpRequest, invoice: Invoice, practice: Practice, form: InvoiceEmailForm
+        self,
+        request: AuthenticatedRequest,
+        invoice: Invoice,
+        practice: Practice,
+        form: InvoiceEmailForm,
     ) -> HttpResponse:
         """Send email with customized content from form"""
         recipient = form.cleaned_data["recipient"]
@@ -308,7 +313,7 @@ class SendInvoiceEmailView(View):
 
     def _send_email(
         self,
-        request: HttpRequest,
+        request: AuthenticatedRequest,
         invoice: Invoice,
         practice: Practice,
         recipient: str,
@@ -385,7 +390,7 @@ class SendPaymentReminderView(BaseClientEmailView):
         return self._open_invoices_cache
 
     def extra_get_checks(
-        self, request: HttpRequest, client: Client, practice: Practice, pk: int
+        self, request: AuthenticatedRequest, client: Client, practice: Practice, pk: int
     ) -> HttpResponse | None:
         if not self._get_open_invoices(client, practice):
             messages.warning(
@@ -439,7 +444,7 @@ class SendQuestionnaireEmailView(BaseClientEmailView):
         return docx_name, docx_path.read_bytes()
 
     def extra_get_checks(
-        self, request: HttpRequest, client: Client, practice: Practice, pk: int
+        self, request: AuthenticatedRequest, client: Client, practice: Practice, pk: int
     ) -> HttpResponse | None:
         lang = client.language or "de"
         if self._get_docx(lang) is None:
@@ -568,7 +573,7 @@ class SendQuestionnairePdfEmailView(BaseClientEmailView):
         return self.kwargs["code"]
 
     def extra_get_checks(
-        self, request: HttpRequest, client: Client, practice: Practice, pk: int
+        self, request: AuthenticatedRequest, client: Client, practice: Practice, pk: int
     ) -> HttpResponse | None:
         try:
             load_questionnaire(self.questionnaire_code)

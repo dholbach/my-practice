@@ -8,7 +8,7 @@ from io import BytesIO
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 from django.utils.translation import gettext as _
@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 from weasyprint.text.fonts import FontConfiguration
 
 from ..models import Client, Invoice, InvoiceStatusChangeError
+from ..typed_request import AuthenticatedRequest
 from ..utils import get_next_invoice_number
 from ..utils.pdf_generation import (
     generate_contract_pdf_bytes,
@@ -31,7 +32,7 @@ from ..utils.view_helpers import get_scoped_client, is_partial_request, json_err
 logger = logging.getLogger(__name__)
 
 
-def next_invoice_number(request: HttpRequest) -> JsonResponse:
+def next_invoice_number(request: AuthenticatedRequest) -> JsonResponse:
     """API endpoint to get next invoice number for a client"""
     client_id = request.GET.get("client")
     if not client_id:
@@ -45,7 +46,7 @@ def next_invoice_number(request: HttpRequest) -> JsonResponse:
         return json_error(_("Client not found"), 404)
 
 
-def invoice_pdf(request: HttpRequest, pk: int) -> HttpResponse:
+def invoice_pdf(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Generate and download PDF for a single invoice."""
     invoice = get_object_or_404(Invoice.objects.for_current_practice(request), pk=pk)
     practice = invoice.practice
@@ -58,7 +59,7 @@ def invoice_pdf(request: HttpRequest, pk: int) -> HttpResponse:
     return response
 
 
-def contract_pdf(request: HttpRequest, pk: int) -> HttpResponse:
+def contract_pdf(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Generate pre-filled Behandlungsvertrag PDF for a client.
 
     Optional query param ``?lang=en`` switches to the English version;
@@ -73,7 +74,7 @@ def contract_pdf(request: HttpRequest, pk: int) -> HttpResponse:
     return response
 
 
-def intake_form_pdf(request: HttpRequest, pk: int) -> HttpResponse:
+def intake_form_pdf(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Generate pre-filled Aufnahmebogen (intake form) PDF for a client.
 
     Optional query param ``?lang=en`` switches to the English version;
@@ -89,7 +90,7 @@ def intake_form_pdf(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @require_practice
-def questionnaire_pdf(request: HttpRequest, code: str) -> HttpResponse:
+def questionnaire_pdf(request: AuthenticatedRequest, code: str) -> HttpResponse:
     """Generate a blank, fillable clinical questionnaire PDF.
 
     Optional query param ``?lang=en`` switches to the English version
@@ -109,7 +110,7 @@ def questionnaire_pdf(request: HttpRequest, code: str) -> HttpResponse:
 
 
 @require_POST
-def invoice_batch_download(request: HttpRequest) -> HttpResponse:
+def invoice_batch_download(request: AuthenticatedRequest) -> HttpResponse:
     """
     Generate a ZIP archive of invoice PDFs for the given year and status.
 

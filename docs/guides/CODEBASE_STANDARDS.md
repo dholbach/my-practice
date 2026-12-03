@@ -697,6 +697,33 @@ django-stubs-ext's alias, which is a dev-only dependency and can't be imported
 at runtime. A dict whose values are partly plain and partly lazy (an id beside a
 label) gets a `TypedDict`, as `ChecklistItem` does.
 
+**Requests.** `attr-defined` used to be disabled for the whole project, only so
+`request.current_practice` would pass, and that hid every misspelled attribute
+with it. It is on now. A view annotates its request as `AuthenticatedRequest`
+(`my_practice/typed_request.py`): `LoginRequiredMiddleware` guarantees a `User`
+and `PracticeScopeMiddleware` sets `current_practice` (`Practice | None`, since a
+user may have no active practice). Views marked `@login_not_required` keep
+`HttpRequest`, and helpers outside `views/` take `PracticeRequest`, which promises
+`current_practice` and nothing about the user. Class-based views get the type
+through the `PracticeScoped*` base views and the `crud_mixins` mixins. A view
+that inherits from neither declares `request: AuthenticatedRequest` in its class
+body. A mixin can't declare `request` itself, because mypy then reports it as
+clashing with `View.request`; that is why the mixins share the
+type-checking-only `_AuthenticatedView` base.
+
+**Querysets.** `PracticeScopedQuerySet` and `PracticeScopedManager` are generic
+over the model and the helpers return `Self`, so `.for_current_practice(request)`
+keeps both the model type and a custom QuerySet's own methods. A model with its
+own QuerySet subclasses `PracticeScopedQuerySet["MyModel"]` and uses
+`models.Manager.from_queryset(MyQuerySet)()`, as `ClientInquiry` does.
+`PracticeScopedManager.from_queryset()` is not an option: django-stubs can't
+resolve that manager, and its `get_queryset()` builds a plain
+`PracticeScopedQuerySet` anyway.
+
+An attribute set on a model instance only for a template (`year_diff`,
+`payer_name_known`) gets `# type: ignore[attr-defined]` on the line that sets it.
+Never switch the error code off again.
+
 ### Guardrail tests
 
 Ratchets that encode a contract review cannot see. Shrink the allowlists, never

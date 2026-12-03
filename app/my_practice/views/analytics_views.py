@@ -5,18 +5,19 @@ Analytics views for the payments application.
 from decimal import Decimal
 from typing import Any
 
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from ..models import Invoice, Session
+from ..typed_request import AuthenticatedRequest
 from ..utils import AnalyticsDashboardBuilder, RevenueCalculator
 from ..utils.heatmap_utils import get_heatmap_data
 from ..utils.practice_analysis import PracticeAnalyzer, calculate_quarter_trends
 from ..utils.view_helpers import get_year_from_request
 
 
-def practice_analysis_redirect(request: HttpRequest) -> HttpResponse:
+def practice_analysis_redirect(request: AuthenticatedRequest) -> HttpResponse:
     """Redirect from old practice_analysis URL to unified analytics with capacity tab.
 
     P-004: practice_analysis was merged into analytics_dashboard.
@@ -30,7 +31,7 @@ def practice_analysis_redirect(request: HttpRequest) -> HttpResponse:
     return redirect(redirect_url)
 
 
-def analytics_dashboard(request: HttpRequest) -> HttpResponse:
+def analytics_dashboard(request: AuthenticatedRequest) -> HttpResponse:
     """Unified analytics dashboard with revenue, clients, capacity, and expenses.
 
     P-004: Consolidated analytics + practice_analysis into tab-based view.
@@ -163,23 +164,21 @@ def revenue_report(request):
         .order_by("paid_date", "invoice_date", "invoice_number")
     )
 
-    # Annotate invoices with year_diff flag
+    # Flag invoices paid in a later year than issued (for the template) and total
+    # them up in the same pass.
     invoice_list = []
-    for inv in invoices:
-        paid_year = inv.paid_date.year if inv.paid_date else inv.invoice_date.year
-        invoice_year = inv.invoice_date.year
-        inv.year_diff = paid_year != invoice_year
-        invoice_list.append(inv)
-
-    # Calculate summary statistics in one pass
     total = Decimal(0)
     same_year_total = Decimal(0)
     prev_year_total = Decimal(0)
     same_year_count = 0
     prev_year_count = 0
-    for inv in invoice_list:
+    for inv in invoices:
+        paid_year = inv.paid_date.year if inv.paid_date else inv.invoice_date.year
+        year_diff = paid_year != inv.invoice_date.year
+        inv.year_diff = year_diff  # type: ignore[attr-defined]
+        invoice_list.append(inv)
         total += inv.total
-        if inv.year_diff:
+        if year_diff:
             prev_year_total += inv.total
             prev_year_count += 1
         else:

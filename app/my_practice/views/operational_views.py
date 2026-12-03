@@ -6,13 +6,14 @@ Handles checklist display and completion tracking.
 import contextlib
 
 from django.contrib import messages
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
 from ..models import ChecklistItemPause, OperationalChecklistCompletion
 from ..type_aliases import StrOrPromise
+from ..typed_request import AuthenticatedRequest
 from ..utils.checklist_items import CHECKLIST_ITEMS
 from ..utils.date_helpers import checklist_period_start
 
@@ -63,7 +64,7 @@ class OperationalChecklistView(TemplateView):
         return context
 
 
-def checklist_complete(request: HttpRequest, checklist_type: str) -> HttpResponse:
+def checklist_complete(request: AuthenticatedRequest, checklist_type: str) -> HttpResponse:
     """Mark a checklist as completed for the current period."""
     if request.method != "POST":
         return redirect("checklist", checklist_type=checklist_type)
@@ -98,7 +99,9 @@ def checklist_complete(request: HttpRequest, checklist_type: str) -> HttpRespons
     return redirect("checklist", checklist_type=checklist_type)
 
 
-def checklist_pause_item(request: HttpRequest, checklist_type: str, item_id: str) -> HttpResponse:
+def checklist_pause_item(
+    request: AuthenticatedRequest, checklist_type: str, item_id: str
+) -> HttpResponse:
     """POST: Create or update a pause for a specific checklist item."""
     if request.method != "POST":
         return redirect("checklist", checklist_type=checklist_type)
@@ -130,7 +133,9 @@ def checklist_pause_item(request: HttpRequest, checklist_type: str, item_id: str
     return redirect("checklist", checklist_type=checklist_type)
 
 
-def checklist_unpause_item(request: HttpRequest, checklist_type: str, item_id: str) -> HttpResponse:
+def checklist_unpause_item(
+    request: AuthenticatedRequest, checklist_type: str, item_id: str
+) -> HttpResponse:
     """POST: Remove the pause for a specific checklist item."""
     if request.method != "POST":
         return redirect("checklist", checklist_type=checklist_type)
@@ -248,7 +253,7 @@ _BOILERPLATE_CARDS: list[dict] = [
 ]
 
 
-def boilerplate_view(request: HttpRequest) -> HttpResponse:
+def boilerplate_view(request: AuthenticatedRequest) -> HttpResponse:
     """Display copyable DE/EN email text templates (P-033)."""
     from django.shortcuts import render
 

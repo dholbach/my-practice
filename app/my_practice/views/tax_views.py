@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 
 from django.core.exceptions import ValidationError
 from django.db.models import Sum
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 
 from ..forms import TaxYearNoteForm
 from ..models import CompanyExpense, CompanyWithdrawal, TaxYearNote
+from ..typed_request import AuthenticatedRequest
 from ..utils import DateRangeHelper, RevenueCalculator, TaxYearContextBuilder
 from ..utils.bank_review_helpers import count_unreviewed_auto_expenses
 from ..utils.practice_days import WorkdayAuditCalculator
@@ -32,7 +33,7 @@ def _unreviewed_auto_expenses(practice, year: int) -> int:
     )
 
 
-def tax_year_summary(request: HttpRequest) -> HttpResponse:
+def tax_year_summary(request: AuthenticatedRequest) -> HttpResponse:
     """Generate comprehensive tax year summary with revenue, expenses, and deductions."""
     year = (
         get_year_from_request(request, "year", timezone.localdate().year)
@@ -46,7 +47,7 @@ def tax_year_summary(request: HttpRequest) -> HttpResponse:
 
 
 @require_POST
-def save_tax_year_note(request: HttpRequest) -> JsonResponse:
+def save_tax_year_note(request: AuthenticatedRequest) -> JsonResponse:
     """
     Save (upsert) a TaxYearNote for the current practice and a given year.
 
@@ -102,7 +103,7 @@ def save_tax_year_note(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"saved": True, "updated_at": obj.updated_at.strftime("%d.%m.%Y %H:%M")})
 
 
-def tax_workday_audit(request: HttpRequest) -> HttpResponse:
+def tax_workday_audit(request: AuthenticatedRequest) -> HttpResponse:
     """
     Printable day-by-day workday audit list for a tax year.
 
@@ -195,7 +196,7 @@ def _add_tax_payment_url(year: int) -> str:
     return f"{reverse('withdrawal_create')}?{urlencode({'category': 'tax', 'next': back})}"
 
 
-def tax_quarter_overview(request: HttpRequest) -> HttpResponse:
+def tax_quarter_overview(request: AuthenticatedRequest) -> HttpResponse:
     """
     Quarterly tax overview for Steuervorauszahlung tracking (P-013 Phase 2).
 
