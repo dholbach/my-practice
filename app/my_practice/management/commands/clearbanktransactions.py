@@ -1,5 +1,8 @@
 """
 Management command to clear bank transactions for reimporting.
+
+Always for one practice (``--practice <slug>``): bank transactions are the
+practice's records, and an instance can hold several practices.
 """
 
 from datetime import date
@@ -7,7 +10,7 @@ from datetime import date
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from ...models import BankTransaction, CompanyExpense, CompanyWithdrawal
+from ...models import BankTransaction, CompanyExpense, CompanyWithdrawal, Practice
 from ._confirm import confirm_deletion
 
 
@@ -16,23 +19,31 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
+            "--practice",
+            required=True,
+            metavar="SLUG",
+            help="The practice whose transactions to clear (its slug)",
+        )
+        # Which transactions: unprocessed ones by default, or exactly one of these.
+        which = parser.add_mutually_exclusive_group()
+        which.add_argument(
             "--all",
             action="store_true",
             help="Delete all transactions (including processed ones)",
         )
-        parser.add_argument(
+        which.add_argument(
             "--since",
             type=str,
             metavar="YYYY-MM-DD",
             help="Delete transactions with transaction_date >= this date (e.g. 2026-01-01 for all of 2026)",
         )
-        parser.add_argument(
+        which.add_argument(
             "--imported-on",
             type=str,
             metavar="YYYY-MM-DD",
             help="Delete only transactions imported on this date (useful for removing a bad import batch)",
         )
-        parser.add_argument(
+        which.add_argument(
             "--today",
             action="store_true",
             help="Shorthand for --imported-on today",
@@ -42,7 +53,8 @@ class Command(BaseCommand):
             action="store_true",
             help=(
                 "Also delete CompanyExpense and CompanyWithdrawal records linked to the selected "
-                "transactions (via linked_expense/linked_withdrawal)"
+                "transactions (via linked_expense/linked_withdrawal); with --since, "
+                "--imported-on or --today only"
             ),
         )
         parser.add_argument(
@@ -59,6 +71,16 @@ class Command(BaseCommand):
     # ── public entry point ────────────────────────────────────────────────────
 
     def handle(self, *args, **options):
+        try:
+            practice = Practice.objects.get(slug=options["practice"])
+        except Practice.DoesNotExist as exc:
+            raise CommandError(f"No practice with slug '{options['practice']}'") from exc
+        dated = options["since"] or options["imported_on"] or options["today"]
+        if options["with_financials"] and not dated:
+            # It used to be ignored silently for --all and the default.
+            raise CommandError("--with-financials needs --since, --imported-on or --today")
+        self.stdout.write(f"ℹ️  Practice: {practice.slug}")
+        self.practice = practice
         transactions, scope = self._resolve_filter(options)
         expenses_qs, withdrawals_qs = self._collect_financials(transactions, options)
 
@@ -100,7 +122,7 @@ class Command(BaseCommand):
             self.stdout.write(f"ℹ️  Deleting transactions with date >= {since_date}")
             self._print_financials_tip(with_financials)
             return (
-                BankTransaction.objects.filter(transaction_date__gte=since_date),
+                self._transactions().filter(transaction_date__gte=since_date),
                 f"transactions from {since_date}",
             )
 
@@ -109,7 +131,7 @@ class Command(BaseCommand):
             self.stdout.write(f"ℹ️  Deleting transactions imported on {today}")
             self._print_financials_tip(with_financials)
             return (
-                BankTransaction.objects.filter(imported_at__date=today),
+                self._transactions().filter(imported_at__date=today),
                 f"imported on {today}",
             )
 
@@ -123,7 +145,7 @@ class Command(BaseCommand):
             self.stdout.write(f"ℹ️  Deleting transactions imported on {import_date}")
             self._print_financials_tip(with_financials)
             return (
-                BankTransaction.objects.filter(imported_at__date=import_date),
+                self._transactions().filter(imported_at__date=import_date),
                 f"imported on {import_date}",
             )
 
@@ -133,11 +155,15 @@ class Command(BaseCommand):
                     "⚠️  --all flag: deleting ALL transactions (including processed ones)"
                 )
             )
-            return BankTransaction.objects.all(), "all"
+            return self._transactions(), "all"
 
         self.stdout.write("ℹ️  Deleting unprocessed transactions only (processed=False)")
         self.stdout.write("   Use --all to delete all transactions")
-        return BankTransaction.objects.filter(processed=False), "unprocessed"
+        return self._transactions().filter(processed=False), "unprocessed"
+
+    def _transactions(self):
+        """This practice's bank transactions; every selection starts here."""
+        return BankTransaction.objects.filter(practice=self.practice)
 
     def _print_financials_tip(self, with_financials: bool) -> None:
         if with_financials:
