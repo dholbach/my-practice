@@ -91,6 +91,18 @@ class SyncNoNextSessionTagTest(UpdateClientTagsTestBase):
         self.assertIsNone(sync_no_next_session_tag(self.client_obj))
         self.assertFalse(self._has_no_next_tag())
 
+    def test_removes_tag_once_the_last_session_has_aged_out(self):
+        """The command drops it past the window, so the real-time sync must agree."""
+        self.client_obj.tags.add(self.tag)
+        Session.objects.create(
+            client=self.client_obj,
+            session_date=self.today - timedelta(days=RECENT_ACTIVITY_WINDOW_DAYS + 10),
+            duration=60,
+            cancelled=False,
+        )
+        self.assertIs(sync_no_next_session_tag(self.client_obj), False)
+        self.assertFalse(self._has_no_next_tag())
+
     def test_cancelled_future_session_does_not_count(self):
         Session.objects.create(
             client=self.client_obj,

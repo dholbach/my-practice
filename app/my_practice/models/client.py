@@ -18,6 +18,8 @@ from .base import PracticeScopedQuerySet, TimestampedModel
 
 # The automatic tag update_client_tags puts on a client who started onboarding and has not finished.
 INCOMPLETE_INTAKE_TAG_SLUG = "incomplete-intake"
+# The automatic tag on an active client with recent sessions and none planned.
+NO_NEXT_SESSION_TAG_SLUG = "no-next-session"
 
 
 class Client(TimestampedModel):
