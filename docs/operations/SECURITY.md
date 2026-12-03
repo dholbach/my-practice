@@ -169,6 +169,20 @@ So a compromised application, or a hostile dump handed to `restore`, cannot run 
 database container (`COPY ... PROGRAM`) or read its files. The superuser stays for the database
 container itself and for the one-off role set-up. `backup` still dumps as the superuser (a read).
 
+## Verifying a Release Image
+
+From the first release after v0.19.0, the image workflow stores a signed build-provenance attestation next to each
+image in GitHub's registry. With the `gh` CLI you can check that the image you pulled was built
+by this repository's workflow from the tag you expect:
+
+```bash
+gh attestation verify oci://ghcr.io/dholbach/my-practice:vX.Y.Z --repo dholbach/my-practice
+```
+
+`./prod.py update` pulls by tag and does not check this itself (it would need `gh` on every
+host); older images have no attestation. Pinning the digest in `docker-compose.prod.yml` is the
+stricter option.
+
 ## Shared Data
 
 Tags and time-off entries are shared across practices on purpose (the practitioner's
