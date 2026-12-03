@@ -34,6 +34,7 @@ from .invoice import (
     Invoice,
     InvoiceItem,
     InvoiceLockedError,
+    InvoiceStatusChangeError,
     allow_issued_invoice_writes,
 )
 from .operational import ChecklistItemPause, OperationalChecklistCompletion
@@ -73,6 +74,7 @@ __all__ = [
     "Invoice",
     "InvoiceItem",
     "InvoiceLockedError",
+    "InvoiceStatusChangeError",
     "allow_issued_invoice_writes",
     "scope_to_practice",
     "Session",

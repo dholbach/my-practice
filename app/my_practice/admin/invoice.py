@@ -84,6 +84,11 @@ class InvoiceAdminForm(forms.ModelForm):
             "notes",
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["status"].choices = self.instance.status_choices()
+
     def clean_status(self):
         status = self.cleaned_data["status"]
         if self.instance.pk and self.instance.is_protected and status == Invoice.Status.DRAFT:
@@ -92,6 +97,14 @@ class InvoiceAdminForm(forms.ModelForm):
                     "An issued invoice cannot be set back to draft. "
                     "Cancel it and create a corrected copy instead."
                 )
+            )
+        if self.instance.pk and not Invoice.status_change_allowed(self.instance.status, status):
+            raise forms.ValidationError(
+                gettext("An invoice cannot go from %(from)s to %(to)s.")
+                % {
+                    "from": self.instance.get_status_display(),
+                    "to": dict(Invoice.STATUS_CHOICES)[status],
+                }
             )
         return status
 
@@ -128,11 +141,33 @@ class InvoiceAdmin(admin.ModelAdmin):
     # Django 5.1: Organize actions in groups
     actions = ["mark_as_sent", "mark_as_paid", "mark_as_cancelled"]
 
-    # An invoice that leaves "paid" loses its paid_date, as in the status API;
-    # otherwise the list and detail pages keep showing a payment that isn't one.
+    def _transition(self, request, queryset, status: str) -> int:
+        """Move each invoice to ``status``; report the ones that may not, and count the rest.
+
+        Per invoice through transition_to, so the status table applies and a
+        refused one (or a payment dated before its invoice) doesn't abort the batch.
+        An invoice that leaves "paid" loses its paid date there, as in the status API.
+        """
+        updated = 0
+        for invoice in queryset:
+            try:
+                invoice.transition_to(status)
+            except ValidationError as exc:
+                self.message_user(
+                    request,
+                    gettext("Invoice %(number)s could not be changed: %(error)s")
+                    % {"number": invoice.invoice_number, "error": " ".join(exc.messages)},
+                    messages.ERROR,
+                )
+                continue
+            updated += 1
+        return updated
+
     @admin.action(description=gettext_lazy("Mark as sent"))
     def mark_as_sent(self, request, queryset):
-        updated = queryset.update(status=Invoice.Status.SENT, paid_date=None)
+        updated = self._transition(request, queryset, Invoice.Status.SENT)
+        if not updated:
+            return
         self.message_user(
             request,
             ngettext(
@@ -144,20 +179,7 @@ class InvoiceAdmin(admin.ModelAdmin):
 
     @admin.action(description=gettext_lazy("Mark as paid"))
     def mark_as_paid(self, request, queryset):
-        updated = 0
-        for invoice in queryset:
-            try:
-                invoice.mark_paid()
-            except ValidationError as exc:
-                # A payment dated before its invoice must not abort the whole batch.
-                self.message_user(
-                    request,
-                    gettext("Invoice %(number)s could not be marked as paid: %(error)s")
-                    % {"number": invoice.invoice_number, "error": " ".join(exc.messages)},
-                    messages.ERROR,
-                )
-                continue
-            updated += 1
+        updated = self._transition(request, queryset, Invoice.Status.PAID)
         if not updated:
             return
         self.message_user(
@@ -171,7 +193,9 @@ class InvoiceAdmin(admin.ModelAdmin):
 
     @admin.action(description=gettext_lazy("Mark as cancelled"))
     def mark_as_cancelled(self, request, queryset):
-        updated = queryset.update(status=Invoice.Status.CANCELLED, paid_date=None)
+        updated = self._transition(request, queryset, Invoice.Status.CANCELLED)
+        if not updated:
+            return
         self.message_user(
             request,
             ngettext(

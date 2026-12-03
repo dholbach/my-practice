@@ -20,6 +20,8 @@ from .client import Client
 from .service import ServiceType
 
 if TYPE_CHECKING:
+    from django_stubs_ext import StrOrPromise
+
     from .practice import Practice
 
 
@@ -79,6 +81,14 @@ class InvoiceLockedError(ValidationError):
     """
 
 
+class InvoiceStatusChangeError(ValidationError):
+    """Raised when an invoice's status would change in a way the table refuses.
+
+    See Invoice.ALLOWED_STATUS_CHANGES; enforced by a pre_save signal
+    (signals.py), so every write path that saves an invoice is covered.
+    """
+
+
 class Invoice(TimestampedModel):
     """Invoice model"""
 
@@ -98,6 +108,20 @@ class Invoice(TimestampedModel):
         (Status.CANCELLED, gettext_lazy("Cancelled")),
         (Status.WRITTEN_OFF, gettext_lazy("Written off")),
     ]
+
+    # Which status may follow which (P-007 step 6, decided by the owner 2026-12-03).
+    # Creating an invoice in any status is not a change; staying put always is
+    # allowed. Back to draft is never allowed: an issued invoice is corrected by
+    # cancelling it and issuing a new one. A draft may be paid on the spot, a paid
+    # invoice set back to sent (a mistaken "paid"), and a written-off one paid
+    # after all (a late payment). Cancelled is final.
+    ALLOWED_STATUS_CHANGES: dict[str, frozenset[str]] = {
+        Status.DRAFT: frozenset({Status.SENT, Status.PAID, Status.CANCELLED}),
+        Status.SENT: frozenset({Status.PAID, Status.CANCELLED, Status.WRITTEN_OFF}),
+        Status.PAID: frozenset({Status.SENT}),
+        Status.WRITTEN_OFF: frozenset({Status.PAID}),
+        Status.CANCELLED: frozenset(),
+    }
 
     # Practice relationship - inherited by InvoiceItems
     practice = models.ForeignKey(
@@ -268,6 +292,36 @@ class Invoice(TimestampedModel):
     def paid_before_invoice_date(self) -> bool:
         """True if the payment is dated earlier than the invoice (worth a second look)."""
         return bool(self.paid_date and self.invoice_date and self.paid_date < self.invoice_date)
+
+    @classmethod
+    def status_change_allowed(cls, current: str, new: str) -> bool:
+        """Whether an invoice in ``current`` may move to ``new`` (staying put always may)."""
+        return current == new or new in cls.ALLOWED_STATUS_CHANGES.get(current, frozenset())
+
+    def status_choices(self) -> list[tuple[str, "StrOrPromise"]]:
+        """The STATUS_CHOICES this invoice may be set to, its current status first.
+
+        A new invoice starts as a draft, so it is offered what a draft may become.
+        """
+        current = self.status if self.pk else Invoice.Status.DRAFT
+        return [
+            (value, label)
+            for value, label in self.STATUS_CHOICES
+            if self.status_change_allowed(current, value)
+        ]
+
+    def transition_to(self, status: str, paid_on: date | None = None) -> None:
+        """Move to ``status`` and save; refused changes raise InvoiceStatusChangeError.
+
+        Paid goes through mark_paid (it needs a paid date); any other status drops
+        the paid date, since it only belongs to a paid invoice.
+        """
+        if status == Invoice.Status.PAID:
+            self.mark_paid(paid_on)
+            return
+        self.status = status
+        self.paid_date = None
+        self.save()
 
     def mark_paid(self, paid_on: date | None = None, *, bank_dated: bool = False) -> None:
         """Set the status to paid and save, validated like any other save.

@@ -78,6 +78,8 @@ class InvoiceForm(StyledFormMixin, forms.ModelForm):
                 clients = clients | practice_clients.filter(pk=chosen.pk)
             cast(ModelChoiceField, self.fields["invoice_date"]).initial = timezone.localdate()
         cast(ModelChoiceField, self.fields["client"]).queryset = clients
+        # Only the statuses this invoice may move to (Invoice.ALLOWED_STATUS_CHANGES).
+        cast(forms.ChoiceField, self.fields["status"]).choices = self.instance.status_choices()
 
     def _chosen_client(self, practice_clients: Any) -> Client | None:
         """The client preselected through ``initial`` or already submitted in the form data."""

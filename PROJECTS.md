@@ -47,8 +47,6 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ### Concept / Mid-term
 
-- **P-007 Functional guardrails**: ratchets for what the app promises rather than how code is written. Done: route walks, model registry, `on_delete` pin, cross-practice ids, money scan, clock and email sender. Left: the invoice status-transition table and the bank-transaction retention call (both owner decisions) → [docs/projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md](docs/projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md)
-
 - **P-006 Clinical documentation that stays up to date**: one clinical page (case sheet over sessions, billing in an Admin view), a lighter log form with context, a "for next time" scratchpad, dated and sourced case sheet lines (`ClinicalFact`), a one-line digest after each log, and a cheap review view; six PRs → [docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md](docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md)
 
 - **P-122 General Freelance Practice Type**: Phase 1 (free-form invoice items) done — Phase 2 (standard VAT + advance-payment report) deferred until the Kleinunternehmer election is actually dropped → [docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md](docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md)
@@ -62,6 +60,7 @@ Alle erledigten Projekte: [docs/CHANGELOG.md](docs/CHANGELOG.md) und [docs/proje
 
 | Projekt | Beschreibung | Abgeschlossen |
 | ------- | ------------ | ------------- |
+| P-007 | Functional guardrails: route walks (sign-in, GET writes nothing), model registry, `on_delete` table with retained records (incl. bank statements), cross-practice id walk, money and clock/email scans, and one invoice status table (`Invoice.ALLOWED_STATUS_CHANGES`, `transition_to`) | Dec 2026 |
 | P-047 | Command Palette (⌘K): server-rendered palette with search + 21 jump-to destinations + 8 quick-create actions; nav stripped to four links, `global-search.js` retired | Sep 2026 |
 | P-050 | Focus Queue: unified `Task` model (extends `PracticeTodo` with `task_type`, `snoozed_until`, generic `related_object`), `sync_focus_queue_tasks` materializes derived signals (missing session log, unpaid/unsent invoices, checklists) as real rows; new `/focus/` page replaces `/todos/` and the dashboard's "Braucht Aktion" pane | Jul 2026 |
 | P-039 | Django i18n: dedicated 6-phase sweep — every template, Python view/form/util, model, `admin.py`, JS-string surface wrapped (English msgids, German `.po` translations); guardrail test as a ratchet | Jul 2026 |

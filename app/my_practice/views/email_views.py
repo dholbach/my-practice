@@ -346,8 +346,7 @@ class SendInvoiceEmailView(View):
 
         def _mark_invoice_sent() -> None:
             if invoice.status == Invoice.Status.DRAFT:
-                invoice.status = Invoice.Status.SENT
-                invoice.save()
+                invoice.transition_to(Invoice.Status.SENT)
                 logger.info("Invoice status updated to 'sent'")
 
         return _dispatch_email(

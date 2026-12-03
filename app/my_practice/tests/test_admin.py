@@ -530,11 +530,24 @@ class InvoiceAdminStatusActionTests(TestCase):
         self.assertEqual(self.invoice.status, "sent")
         self.assertIsNone(self.invoice.paid_date)
 
-    def test_mark_as_cancelled_clears_paid_date(self):
+    def test_mark_as_cancelled_cancels_a_sent_invoice(self):
+        Invoice.objects.filter(pk=self.invoice.pk).update(status="sent", paid_date=None)
         self.admin.mark_as_cancelled(self.request, Invoice.objects.filter(pk=self.invoice.pk))
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.status, "cancelled")
         self.assertIsNone(self.invoice.paid_date)
+
+    def test_mark_as_cancelled_refuses_a_paid_invoice(self):
+        # Paid -> cancelled is outside Invoice.ALLOWED_STATUS_CHANGES: money is
+        # against it, so it is set back to sent first if that is really meant.
+        sent = []
+        self.admin.message_user = lambda request, message, level=None: sent.append((message, level))
+        self.admin.mark_as_cancelled(self.request, Invoice.objects.filter(pk=self.invoice.pk))
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.status, "paid")
+        self.assertEqual(self.invoice.paid_date, date(2026, 1, 20))
+        self.assertEqual([level for _message, level in sent], [messages.ERROR])
+        self.assertIn("XX-1-1", sent[0][0])
 
 
 class AdminBadgeEscapingTests(TestCase):
