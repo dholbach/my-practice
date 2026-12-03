@@ -14,7 +14,6 @@ from ..models import (
     ClientNote,
     ClientTag,
     Invoice,
-    InvoiceItem,
     SupervisionItem,
 )
 from ..models.case_sheet import ClinicalFact
@@ -206,17 +205,7 @@ class ClientDetailContextBuilder:
 
         current_draft_invoice = self.client.invoices.filter(status=Invoice.Status.DRAFT).first()
 
-        billed_session_ids = set(
-            InvoiceItem.objects.filter(invoice__client=self.client)
-            .on_live_invoices()
-            .values_list("session_id", flat=True)
-        )
-        unbilled_qs = Session.objects.filter(
-            client=self.client,
-            cancelled=False,
-            duration__gt=Session.MIN_BILLABLE_MINUTES,
-            billable=True,
-        ).exclude(pk__in=billed_session_ids)
+        unbilled_qs = Session.objects.filter(client=self.client).unbilled()
 
         current_month_pending_count = self.client.pending_calendar_events.filter(
             status="pending",

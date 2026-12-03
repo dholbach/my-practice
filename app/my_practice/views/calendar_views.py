@@ -586,7 +586,7 @@ def _event_already_billed(
             session__session_date=event.event_date,
             service_type=service_type,
         )
-        .exclude(invoice__status=Invoice.Status.CANCELLED)
+        .on_live_invoices()
         .exists()
     )
 

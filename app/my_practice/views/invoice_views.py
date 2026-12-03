@@ -21,7 +21,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import DetailView
 
 from ..invoice_forms import InvoiceForm
-from ..models import Client, Invoice, InvoiceItem, Session, scope_to_practice
+from ..models import Client, Invoice, Session, scope_to_practice
 from ..utils import RevenueCalculator, get_next_invoice_number
 from ..utils.billing_helpers import (
     bill_sessions_on_invoice,
@@ -140,15 +140,9 @@ class InvoiceListView(PracticeScopedListView):
         overviews agree on what the same session is worth.
         """
         practice = self.request.current_practice
-        billed_ids = (
-            scope_to_practice(InvoiceItem.objects.all(), practice, "invoice__practice")
-            .on_live_invoices()
-            .values_list("session_id", flat=True)
-        )
         unbilled = (
-            Session.objects.filter(client__practice=practice, cancelled=False, billable=True)
-            .exclude(id__in=billed_ids)
-            .exclude(duration__lte=Session.MIN_BILLABLE_MINUTES)
+            scope_to_practice(Session.objects.all(), practice, "client__practice")
+            .unbilled()
             .select_related("client")
         )
         service_type_map = build_service_type_map(practice)

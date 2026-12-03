@@ -164,7 +164,6 @@ def _gather_billing_data(practice, year, month_num):
         session__session_date__year=year,
         session__session_date__month=month_num,
     ).on_live_invoices()
-    billed_session_ids = set(billed_sessions_qs.values_list("session_id", flat=True))
     billed_session_count_by_client: dict[int, int] = {}
     for row in billed_sessions_qs.values("session__client_id"):
         cid = row["session__client_id"]
@@ -176,11 +175,8 @@ def _gather_billing_data(practice, year, month_num):
             client__practice=practice,
             session_date__year=year,
             session_date__month=month_num,
-            cancelled=False,
-            duration__gt=Session.MIN_BILLABLE_MINUTES,
-            billable=True,
         )
-        .exclude(pk__in=billed_session_ids)
+        .unbilled()
         .order_by("session_date")
     ):
         unbilled_sessions_by_client.setdefault(session.client_id, []).append(session)
@@ -286,19 +282,9 @@ def billing_open_overview(request):
     )
 
     # Find which months have unbilled sessions
-    billed_session_ids = set(
-        InvoiceItem.objects.filter(invoice__practice=practice)
-        .on_live_invoices()
-        .values_list("session_id", flat=True)
-    )
     unbilled_session_months = set(
-        Session.objects.filter(
-            client__practice=practice,
-            cancelled=False,
-            duration__gt=Session.MIN_BILLABLE_MINUTES,
-            billable=True,
-        )
-        .exclude(pk__in=billed_session_ids)
+        Session.objects.filter(client__practice=practice)
+        .unbilled()
         .values_list("session_date__year", "session_date__month")
     )
 

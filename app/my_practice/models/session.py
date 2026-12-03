@@ -1,9 +1,38 @@
 """Session models — central Session object."""
 
+from typing import Self
+
 from django.db import models
+from django.db.models import Exists, OuterRef
 from django.utils.translation import gettext_lazy as _
 
 from .client import Client
+
+
+class SessionQuerySet(models.QuerySet):
+    """The one definition of a billed and an unbilled session."""
+
+    def _on_live_invoice(self) -> Exists:
+        from .invoice import InvoiceItem
+
+        return Exists(InvoiceItem.objects.filter(session=OuterRef("pk")).on_live_invoices())
+
+    def billed(self) -> Self:
+        """Sessions with an item on an invoice that is not cancelled."""
+        return self.filter(self._on_live_invoice())
+
+    def unbilled(self) -> Self:
+        """Billable work not on a live invoice yet.
+
+        Not cancelled, marked billable, longer than MIN_BILLABLE_MINUTES, and
+        with no item on a non-cancelled invoice: a session on a cancelled
+        invoice counts as unbilled again.
+        """
+        return self.filter(
+            cancelled=False,
+            billable=True,
+            duration__gt=Session.MIN_BILLABLE_MINUTES,
+        ).exclude(self._on_live_invoice())
 
 
 class Session(models.Model):
@@ -17,6 +46,8 @@ class Session(models.Model):
 
     # Sessions this short or shorter (minutes) are never billed or listed as unbilled.
     MIN_BILLABLE_MINUTES = 20
+
+    objects = SessionQuerySet.as_manager()
 
     client = models.ForeignKey(
         Client,
