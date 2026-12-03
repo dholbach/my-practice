@@ -23,6 +23,18 @@ from ..utils.heatmap_utils import get_heatmap_data
 
 User = get_user_model()
 
+# Templates rendered to PDF (utils/pdf_generation.py). They lay out a document,
+# not the app's UI, so the UI guardrails (i18n wrapping, privacy blur, no <style>
+# block) exempt them. test_numbered_patterns checks this matches every *_pdf.html.
+PDF_TEMPLATES = frozenset(
+    {
+        "my_practice/intake_form_pdf.html",
+        "my_practice/invoice_pdf.html",
+        "my_practice/questionnaire_pdf.html",
+        "my_practice/treatment_contract_pdf.html",
+    }
+)
+
 
 @contextmanager
 def mark_paid_fails_for(*invoice_numbers):

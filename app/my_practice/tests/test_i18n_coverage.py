@@ -18,6 +18,8 @@ from django.conf import settings
 from django.core.management import call_command
 from django.test import SimpleTestCase
 
+from .test_helpers import PDF_TEMPLATES
+
 TEMPLATES_DIR = Path(settings.BASE_DIR) / "templates"
 LOCALE_DIR = Path(settings.BASE_DIR) / "locale"
 
@@ -25,13 +27,7 @@ LOCALE_DIR = Path(settings.BASE_DIR) / "locale"
 # includes/email_card.html is here too: its labels (Betreff/Subject,
 # Kopieren/Copy) identify the language of the authored bilingual content next
 # to them, not the app's UI language — same rationale as utils/email_utils.py.
-EXEMPT_TEMPLATES = {
-    "my_practice/invoice_pdf.html",
-    "my_practice/treatment_contract_pdf.html",
-    "my_practice/intake_form_pdf.html",
-    "my_practice/questionnaire_pdf.html",
-    "includes/email_card.html",
-}
+EXEMPT_TEMPLATES = PDF_TEMPLATES | {"includes/email_card.html"}
 
 # Templates not yet wrapped for i18n — tracked as the Phase 1 backlog of the
 # dedicated P-039 sweep (issue #69). Remove an entry here in the same PR that

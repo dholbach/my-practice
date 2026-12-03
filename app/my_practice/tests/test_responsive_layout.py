@@ -64,9 +64,7 @@ KNOWN_NO_WRAP: frozenset[str] = frozenset()
 # Fixed px floors above MIN_CONTENT_WIDTH. A floor wider than the content box
 # cannot be satisfied, so the element overflows its parent no matter what the
 # parent does. Only something inside its own scroll container belongs here.
-KNOWN_WIDE_FLOORS = {
-    ".table-container--wide > table",  # scrolls inside .table-container
-}
+KNOWN_WIDE_FLOORS: frozenset[str] = frozenset()
 
 _SELECTOR_GROUP = re.compile(
     r"^\s*(\.[A-Za-z0-9_.\-> ]*(?:actions|buttons|controls|toolbar)[A-Za-z0-9_\-]*)\s*\{([^}]*)\}",
@@ -170,15 +168,20 @@ class FixedWidthFloorTests(SimpleTestCase):
     def test_no_fixed_floor_exceeds_the_minimum_content_width(self):
         css = CSS_PATH.read_text()
         offenders = []
+        wide = set()
         for match in _RULE.finditer(css):
             selector, body = match.group(1).strip(), match.group(2)
-            if selector in KNOWN_WIDE_FLOORS or selector.startswith("@"):
+            if selector.startswith("@"):
+                continue
+            floors = [int(value) for value in _FLOOR.findall(body)]
+            if any(value > MIN_CONTENT_WIDTH for value in floors):
+                wide.add(selector)
+            if selector in KNOWN_WIDE_FLOORS:
                 continue
             offenders.extend(
-                f"{selector} ({value}px)"
-                for value in _FLOOR.findall(body)
-                if int(value) > MIN_CONTENT_WIDTH
+                f"{selector} ({value}px)" for value in floors if value > MIN_CONTENT_WIDTH
             )
+        self.assertEqual(sorted(KNOWN_WIDE_FLOORS - wide), [], "stale entry, remove it")
         self.assertEqual(
             offenders,
             [],
