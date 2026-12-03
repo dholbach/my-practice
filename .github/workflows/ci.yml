@@ -89,11 +89,11 @@ jobs:
       # the nearest config when invoked from the repo root.
       - name: Lint repo-root Python
         if: steps.scope.outputs.code == 'true'
-        run: ruff check dev.py prod.py scripts/*.py
+        run: ruff check dev.py prod.py scripts/*.py lab
 
       - name: Format repo-root Python
         if: steps.scope.outputs.code == 'true'
-        run: ruff format --check --diff dev.py prod.py scripts/*.py
+        run: ruff format --check --diff dev.py prod.py scripts/*.py lab
 
       # prod.py ships as a single stdlib-only file and cannot import a shared
       # module, so one helper is duplicated in dev.py on purpose. Ruff has no
@@ -129,7 +129,7 @@ jobs:
       # a style rewrite of scripts that already work.
       - name: Shellcheck
         if: steps.scope.outputs.code == 'true'
-        run: shellcheck -S warning scripts/*.sh
+        run: shellcheck -S warning scripts/*.sh lab/*.sh lab/*/*.sh
 
       # The hooks are only as good as each clone's `pre-commit install`, and
       # nothing makes that happen. Running the same config here means a
