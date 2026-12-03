@@ -1185,6 +1185,24 @@ def _restore_files(args):
     return files[0], (files[1] if len(files) > 1 else None)
 
 
+def _migrate_after_restore(compose_cmd):
+    """Apply the migrations a restored older backup lacks.
+
+    A restore replaces the schema, so the migrations the running image applied on start
+    are gone from ``django_migrations`` and nothing applies them until the container
+    restarts: after the PostgreSQL 18 move, a backup from v0.17.0 left 0023 pending.
+    """
+    result = subprocess.run(
+        [*compose_cmd, "exec", "-T", "django", "python", "manage.py", "migrate", "--noinput"]
+    )
+    if result.returncode != 0:
+        print(
+            "⚠️  Migrations did not run after the restore. Run them now:\n"
+            "     ./prod.py manage migrate",
+            file=sys.stderr,
+        )
+
+
 def _restore_database(compose_cmd, plain_db):
     """Load a verified dump into an emptied schema, all or nothing."""
     # --single-transaction: an error rolls the whole restore back
@@ -1277,6 +1295,7 @@ def cmd_restore(args):
                 _verify_media_archive(plain_media)
 
             _restore_database(compose_cmd, plain_db)
+            _migrate_after_restore(compose_cmd)
             if plain_media:
                 _restore_media(compose_cmd, plain_media)
     except BackupError as exc:
