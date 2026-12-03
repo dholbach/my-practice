@@ -48,7 +48,7 @@ income and expense tracking for tax purposes.
 
 ### System Description
 - **Deployment**: [Local Docker / VPS / other — describe your setup]
-- **Database**: PostgreSQL 17, located on [describe storage and encryption: e.g. LUKS-encrypted filesystem / encrypted VPS volume]
+- **Database**: PostgreSQL 18, located on [describe storage and encryption: e.g. LUKS-encrypted filesystem / encrypted VPS volume]
 - **Access**: [Single-user, localhost only / describe any remote access]
 - **Backups**: [Describe backup method, encryption, and storage locations]
 - **External data flows**: Documented in [DATA_REGISTER.md](DATA_REGISTER.md)

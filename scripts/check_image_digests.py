@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when a third-party container image is referenced without a digest.
 
-A bare ``image: postgres:17-alpine`` is a moving target: a rebuild of the tag
+A bare ``image: postgres:18-alpine`` is a moving target: a rebuild of the tag
 changes what runs and Dependabot has nothing to bump. ``repo:tag@sha256:...``
 pins the exact image while Dependabot still proposes each rebuild as a diff.
 

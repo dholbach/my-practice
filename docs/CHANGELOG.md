@@ -2,6 +2,10 @@
 
 Major features and milestones in chronological order.
 
+## Unreleased
+
+PostgreSQL moves from 17 to 18 (#768). **Cut the release that carries this on its own and say so on the release page.** The compose files use a new volume (`postgres18_data`, mounted at `/var/lib/postgresql`) because PostgreSQL 18 cannot open a 17 data directory. `./dev.py start` and `./prod.py start` / `update` refuse to start beside an old `postgres_data` volume; the move is a backup, `stop`, `start --migrate-postgres`, `restore`. Steps: [RELEASE.md § PostgreSQL 17 to 18](operations/RELEASE.md#postgresql-17-to-18-upgrade). The old volume is kept until removed by hand. PostgreSQL 19 waits: nothing in it helps this app yet.
+
 ## 2026-12-02 — v0.17.0 minor release
 
 The old client profile (intake notes, case notes, working diagnosis) is removed for good, together with the "Previous notes" block on the client page. Two quick additions (a "for next time" reminder from the command palette, a warning about unreviewed auto-booked expenses), a backup restore test, a calendar-queue fix series, and the sixth refactoring review's cleanups. Two migrations (0021 and 0022). No compose-file change beyond the version.

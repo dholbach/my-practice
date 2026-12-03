@@ -122,7 +122,8 @@ updates:
       # A Postgres major cannot open the previous major's data directory, and
       # from 18 on the image also expects a different mount point. #764 bumped
       # 17 to 19 and the database refused to start on the existing volume. A
-      # major is a dump/restore migration done by hand, not a merge.
+      # major is a dump/restore migration done by hand, not a merge (see
+      # docs/operations/RELEASE.md, "PostgreSQL 17 to 18 upgrade").
       ignore:
         - dependency-name: "postgres"
           update-types: ["version-update:semver-major"]

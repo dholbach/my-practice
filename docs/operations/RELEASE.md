@@ -42,6 +42,22 @@ Tagging triggers the GitHub Actions image build (`image.yml`), which fires on
 `push` to `v*` tags and builds `linux/amd64` + `linux/arm64` images, pushing
 both a versioned tag and `:latest`.
 
+## PostgreSQL 17 to 18 upgrade
+
+The first release with PostgreSQL 18 changes the data volume (`postgres_data` → `postgres18_data`, mounted at `/var/lib/postgresql`), so it is a dump/restore move, not an image pull. Cut it as its own release and put this warning on the release page. Until it ships, `main` must keep working for both: the start guard (`dev.py` / `prod.py`) refuses to start an empty PostgreSQL 18 beside an old volume.
+
+Rehearse first: `./dev.py restore-test` restores the newest backup into a throwaway stack on the new image (done 2026-12-03, 134 clients / 840 invoices intact). Then, with the old stack still running:
+
+```bash
+./prod.py backup                       # dev stack: ./dev.py backup
+./prod.py stop                         # dev stack: ./dev.py stop
+./prod.py start --migrate-postgres     # dev stack: ./dev.py start --migrate-postgres
+./prod.py restore <db backup>          # dev stack: scripts/restore.sh <db backup> [media backup]
+./prod.py manage encryption check      # dev stack: ./dev.py manage encryption check
+```
+
+The old volume stays until you remove it (`docker volume ls`, `docker volume rm`); keep it for a few weeks. Going back means restoring that volume's release, not this one.
+
 ## 3. GitHub Release with a real changelog
 
 Required: `./prod.py update` queries the GitHub Releases API
