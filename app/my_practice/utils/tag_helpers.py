@@ -70,14 +70,26 @@ def get_sessions_missing_log(*, practice: PracticeScope) -> QuerySet:
     return qs
 
 
+def wants_no_next_session_tag(*, last_session_date, has_future_session: bool, today) -> bool:
+    """The rule for an active client's 'no-next-session' tag.
+
+    Their last non-cancelled session is within RECENT_ACTIVITY_WINDOW_DAYS and
+    none is planned. The update_client_tags command and sync_no_next_session_tag
+    both decide through this, so they cannot drift apart.
+    """
+    if has_future_session or last_session_date is None:
+        return False
+    return (today - last_session_date).days <= RECENT_ACTIVITY_WINDOW_DAYS
+
+
 def sync_no_next_session_tag(client: "Client") -> bool | None:
     """
     Add or remove the 'no-next-session' system tag for a single client,
     based on whether they have a future (non-cancelled) session scheduled.
 
-    Mirrors the rule in the ``update_client_tags`` management command:
-    the tag applies to active clients whose last session is within
-    RECENT_ACTIVITY_WINDOW_DAYS and who have no future session.
+    Applies the same rule as the ``update_client_tags`` management command
+    (``wants_no_next_session_tag``), so a client whose last session has aged
+    out of the window loses the tag here too.
 
     Call this after anything that changes a client's sessions (creation,
     cancellation, reschedule) so the tag updates in real time without
@@ -94,36 +106,28 @@ def sync_no_next_session_tag(client: "Client") -> bool | None:
     from django.db.models import Max
 
     from ..models import ClientTag
+    from ..models.client import NO_NEXT_SESSION_TAG_SLUG
     from ..models.session import Session
 
-    tag = ClientTag.objects.filter(slug="no-next-session").first()
+    tag = ClientTag.objects.filter(slug=NO_NEXT_SESSION_TAG_SLUG).first()
     if tag is None:
         return None
 
     today = timezone.localdate()
-    has_future_sessions = Session.objects.filter(
-        client=client,
-        session_date__gte=today,
-        cancelled=False,
-    ).exists()
+    live_sessions = Session.objects.filter(client=client, cancelled=False)
+    wanted = client.active and wants_no_next_session_tag(
+        last_session_date=live_sessions.aggregate(last=Max("session_date"))["last"],
+        has_future_session=live_sessions.filter(session_date__gte=today).exists(),
+        today=today,
+    )
     has_tag = client.tags.filter(pk=tag.pk).exists()
 
-    if has_future_sessions or not client.active:
-        if has_tag:
-            client.tags.remove(tag)
-            return False
-        return None
-
-    last_session_date = Session.objects.filter(client=client, cancelled=False).aggregate(
-        last=Max("session_date")
-    )["last"]
-    recently_active = (
-        last_session_date is not None
-        and (today - last_session_date).days <= RECENT_ACTIVITY_WINDOW_DAYS
-    )
-    if recently_active and not has_tag:
+    if wanted and not has_tag:
         client.tags.add(tag)
         return True
+    if not wanted and has_tag:
+        client.tags.remove(tag)
+        return False
     return None
 
 
