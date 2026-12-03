@@ -11,11 +11,11 @@
   at: its keys are ``PROTECT``. ``InvoiceItem`` goes with its invoice, and an invoice can
   only be deleted once its retention period is over (``test_invoice_lock``).
 
-Open question for the owner (2026-12-02): ``BankTransaction``, ``TaxYearNote`` and
-``ClientInquiry`` are ``CASCADE`` from ``Practice``, so deleting a practice that has no
-invoices yet would take its bank statement rows and tax notes with it. Bank statements are
-bookkeeping records; if they count as retained, their ``practice`` key becomes ``PROTECT``
-and moves into ``RETAINED``.
+Decided (2026-12-03): ``BankTransaction`` is retained. Bank statement rows are the
+vouchers the expenses and withdrawals are booked against, so a practice with imported
+statements cannot be deleted. ``TaxYearNote`` (the owner's own working notes) and
+``ClientInquiry`` (contacts who never became clients, so data minimisation says delete them
+with the practice) stay ``CASCADE``.
 
 What it cannot see: a key declared outside the app, and deletes done by raw SQL.
 """
@@ -29,7 +29,7 @@ ON_DELETE = {
     "BankTransaction.linked_expense": "SET_NULL",
     "BankTransaction.linked_withdrawal": "SET_NULL",
     "BankTransaction.matched_invoice": "SET_NULL",
-    "BankTransaction.practice": "CASCADE",
+    "BankTransaction.practice": "PROTECT",
     "CapacityPeriod.practice": "CASCADE",
     "CaseReview.client": "CASCADE",
     "Client.practice": "PROTECT",
@@ -71,7 +71,14 @@ ON_DELETE = {
 }
 
 # Records held for retention: nothing they point at may take them along when deleted.
-RETAINED = {"Invoice", "Session", "CompanyExpense", "CompanyWithdrawal", "Leistungserfassung"}
+RETAINED = {
+    "BankTransaction",
+    "Invoice",
+    "Session",
+    "CompanyExpense",
+    "CompanyWithdrawal",
+    "Leistungserfassung",
+}
 
 
 def _foreign_keys() -> dict[str, str]:
