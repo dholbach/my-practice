@@ -145,7 +145,7 @@ class ClientListView(PracticeScopedListView):
         )
 
         # Clients eligible for GDPR deletion (inactive + last session 10+ years ago)
-        retention_cutoff = today - timedelta(days=365 * GDPR_RETENTION_YEARS + 2)
+        retention_cutoff = _gdpr_cutoff()
         clients_deletion_eligible = [
             c
             for c in clients_inactive
