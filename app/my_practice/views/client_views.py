@@ -39,6 +39,7 @@ from ..utils import (
 from ..utils.email_utils import build_email, get_gdpr_deletion_email_content
 from ..utils.file_processing import process_upload
 from ..utils.google_calendar import CalendarEventParser
+from ..utils.tag_helpers import get_sessions_missing_log
 from ..utils.view_helpers import get_practice_object_or_404, get_scoped_client, json_error
 from .crud_mixins import NextRedirectMixin, PracticeScopedListView, PracticeScopedUpdateView
 
@@ -166,20 +167,10 @@ class ClientListView(PracticeScopedListView):
         context["current_tag"] = self.request.GET.get("tag", "")
 
         # Clients with past sessions that have no SessionLog yet — live query for the 📝 indicator.
-        from ..models import Session
-        from ..utils import SESSION_LOG_MIN_DURATION, SESSION_LOG_WINDOW_DAYS
-
-        today_date = timezone.localdate()
-        cutoff = today_date - timedelta(days=SESSION_LOG_WINDOW_DAYS)
         clients_needing_log = set(
-            Session.objects.filter(
-                client__practice=self.request.current_practice,
-                log__isnull=True,
-                cancelled=False,
-                session_date__gte=cutoff,
-                session_date__lt=today_date,
-                duration__gt=SESSION_LOG_MIN_DURATION,
-            ).values_list("client_id", flat=True)
+            get_sessions_missing_log(practice=self.request.current_practice).values_list(
+                "client_id", flat=True
+            )
         )
         context["clients_needing_log"] = clients_needing_log
 
