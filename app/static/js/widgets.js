@@ -1,88 +1,64 @@
 /**
- * Widget System - P-003 Phase 3
- * Handles collapsible widgets with LocalStorage state persistence
+ * Collapsible dashboard widgets (P-003) with their open/closed state kept in
+ * localStorage per widget id (data-widget-id). A widget without a saved state
+ * starts collapsed if data-default-collapsed="true", otherwise open.
+ * Clicking a .widget-header toggles its widget.
  */
 
-// LocalStorage key prefix
-const WIDGET_STATE_PREFIX = 'widget_state_';
+(function () {
+    "use strict";
 
-/**
- * localStorage can throw (private windows, blocked site data), and a widget
- * that can't remember its state should still open and close.
- */
-function readWidgetState(widgetId) {
-    try {
-        return localStorage.getItem(WIDGET_STATE_PREFIX + widgetId);
-    } catch (e) {
-        return null;
-    }
-}
+    const WIDGET_STATE_PREFIX = "widget_state_";
 
-function writeWidgetState(widgetId, state) {
-    try {
-        localStorage.setItem(WIDGET_STATE_PREFIX + widgetId, state);
-    } catch (e) {
-        // Not persisted; the toggle itself still worked.
-    }
-}
-
-/**
- * Initialize all widgets on page load
- */
-function initializeWidgets() {
-    // Restore widget states from LocalStorage
-    document.querySelectorAll('.dashboard-widget').forEach(widget => {
-        const widgetId = widget.dataset.widgetId;
-        if (!widgetId) return;
-
-        // Check LocalStorage for saved state
-        const savedState = readWidgetState(widgetId);
-        const defaultCollapsed = widget.dataset.defaultCollapsed === 'true';
-
-        // Apply state (LocalStorage > default > expanded)
-        if (savedState !== null) {
-            if (savedState === 'collapsed') {
-                widget.classList.add('collapsed');
-            } else {
-                widget.classList.remove('collapsed');
-            }
-        } else if (defaultCollapsed) {
-            widget.classList.add('collapsed');
+    // localStorage can throw (private windows, blocked site data), and a widget
+    // that can't remember its state should still open and close.
+    function readWidgetState(widgetId) {
+        try {
+            return localStorage.getItem(WIDGET_STATE_PREFIX + widgetId);
+        } catch (e) {
+            return null;
         }
-    });
+    }
 
-    // Wire widget-header click (replaces inline onclick="toggleWidget(...)")
-    document.querySelectorAll('.widget-header').forEach(header => {
-        header.addEventListener('click', function () {
-            const widget = this.closest('.dashboard-widget');
-            if (widget) toggleWidget(widget.dataset.widgetId);
+    function writeWidgetState(widgetId, state) {
+        try {
+            localStorage.setItem(WIDGET_STATE_PREFIX + widgetId, state);
+        } catch (e) {
+            // Not persisted; the toggle itself still worked.
+        }
+    }
+
+    function toggleWidget(widget) {
+        const isCollapsed = widget.classList.toggle("collapsed");
+        writeWidgetState(widget.dataset.widgetId, isCollapsed ? "collapsed" : "expanded");
+    }
+
+    function initializeWidgets() {
+        // Saved state wins, then the widget's default, then open.
+        document.querySelectorAll(".dashboard-widget").forEach(function (widget) {
+            const widgetId = widget.dataset.widgetId;
+            if (!widgetId) return;
+            const savedState = readWidgetState(widgetId);
+            if (savedState === "collapsed") {
+                widget.classList.add("collapsed");
+            } else if (savedState !== null) {
+                widget.classList.remove("collapsed");
+            } else if (widget.dataset.defaultCollapsed === "true") {
+                widget.classList.add("collapsed");
+            }
         });
-    });
-}
 
-/**
- * Toggle widget collapsed state
- * @param {string} widgetId - Unique widget identifier
- */
-function toggleWidget(widgetId) {
-    const widget = document.querySelector(`[data-widget-id="${widgetId}"]`);
-    if (!widget) return;
+        document.querySelectorAll(".widget-header").forEach(function (header) {
+            header.addEventListener("click", function () {
+                const widget = header.closest(".dashboard-widget");
+                if (widget && widget.dataset.widgetId) toggleWidget(widget);
+            });
+        });
+    }
 
-    // Toggle collapsed class
-    const isCollapsed = widget.classList.toggle('collapsed');
-
-    // Save state to LocalStorage
-    writeWidgetState(widgetId, isCollapsed ? 'collapsed' : 'expanded');
-
-    // Trigger custom event for analytics/tracking
-    widget.dispatchEvent(new CustomEvent('widgetToggle', {
-        detail: { widgetId, collapsed: isCollapsed }
-    }));
-}
-
-// Initialize on DOMContentLoaded
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initializeWidgets);
-} else {
-    initializeWidgets();
-}
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initializeWidgets);
+    } else {
+        initializeWidgets();
+    }
+})();

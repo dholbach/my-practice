@@ -2,10 +2,8 @@
  * Tests for widgets.js — collapsible dashboard widgets with localStorage state.
  * Run with: node widgets.test.js
  *
- * Unlike the other scripts here, widgets.js is not wrapped in an IIFE: it
- * declares initializeWidgets/toggleWidget/WIDGET_STATE_PREFIX at top level and
- * self-initialises on load. The tests still drive it through the DOM rather
- * than calling those globals, since the click wiring is the actual contract.
+ * widgets.js is an IIFE that self-initialises on load and leaves no globals
+ * behind, so the tests drive it through the DOM: the click wiring is the contract.
  *
  * Hand-rolled DOM stub for the same reason as the sibling suites: the repo runs
  * JS tests as plain `node <file>` with no framework (see dev.py cmd_test_js).
@@ -110,7 +108,6 @@ function setupPage(options = {}) {
     };
 
     const store = new Map(Object.entries(storage));
-    const toggles = [];
 
     const sandbox = {
         document: document_,
@@ -135,15 +132,10 @@ function setupPage(options = {}) {
     vm.runInNewContext(SOURCE, sandbox);
     if (readyState === "loading") document_.dispatchEvent(new FakeEvent("DOMContentLoaded"));
 
-    // Listen after init so only user-driven toggles are recorded.
-    for (const { widget } of all()) {
-        widget.addEventListener("widgetToggle", (e) => toggles.push(e.detail));
-    }
-
     return {
         document: document_,
         store,
-        toggles,
+        sandbox,
         widget: (id) => nodes.get(id).widget,
         header: (id) => nodes.get(id).header,
         collapsed: (id) => nodes.get(id).widget.classList.contains("collapsed"),
@@ -278,7 +270,6 @@ test("a throwing localStorage doesn't stop the widgets from toggling", () => {
     assertTrue(page.collapsed("revenue"), "falls back to the default state");
     page.click("revenue");
     assertTrue(!page.collapsed("revenue"), "still toggles");
-    assertEquals(page.toggles.length, 1, "and still announces it");
 });
 
 test("clicking one widget leaves the others alone", () => {
@@ -299,28 +290,13 @@ test("a click inside the header still finds the owning widget", () => {
     assertTrue(page.collapsed("revenue"), "toggled via the header");
 });
 
-// --- the widgetToggle event -------------------------------------------------
+// --- no globals -------------------------------------------------------------
 
-test("toggling emits widgetToggle with the id and the new state", () => {
+test("loading the script leaves no globals behind", () => {
     const page = setupPage({ widgets: [{ id: "revenue" }] });
-    page.click("revenue");
-    assertEquals(page.toggles, [{ widgetId: "revenue", collapsed: true }], "collapse event");
-    page.click("revenue");
-    assertEquals(
-        page.toggles[1],
-        { widgetId: "revenue", collapsed: false },
-        "expand event reports the new state"
-    );
-});
-
-test("restoring state on load does not emit widgetToggle", () => {
-    // The event is for analytics, so it must mean "the user did something",
-    // not "the page loaded".
-    const page = setupPage({
-        widgets: [{ id: "revenue" }],
-        storage: { [PREFIX + "revenue"]: "collapsed" },
-    });
-    assertEquals(page.toggles, [], "no event from restoration");
+    for (const name of ["initializeWidgets", "toggleWidget", "WIDGET_STATE_PREFIX", "readWidgetState"]) {
+        assertTrue(!(name in page.sandbox), `${name} is not global`);
+    }
 });
 
 // ---------------------------------------------------------------------------
