@@ -26,6 +26,17 @@ bind), `two-practices` (`fixture_two_practices.py`), `B-2fa` (`fixture_2fa.py`, 
 | `i4_csv.py`, `i5_redirect.py`, `i6_fuzz.py` | I-4 bank CSV, I-5 redirects, I-6 hostile values | |
 | `c_recon.sh`, `c3.sh` | C-1..C-4 read-only recon inside the VM | |
 
+## Fixtures used on their own
+
+Run in the VM like the others (`./prod.py manage shell < fixture_x.py`):
+
+| Script | What it does |
+| --- | --- |
+| `fixture_clear.py` | Resets the login throttle and the admin's last-used TOTP step between runs of `a1`/`a2` |
+| `fixture_md.py` | Prints `render_markdown` output for a corpus of hostile links and tags (I-2, markdown sanitiser) |
+| `fixture_md2.py` | Same, for the scheme-splitting spellings (tab, newline, entities) behind the #786 fix |
+| `fixture_pdf.py` | Puts remote-resource and `file://` payloads in a client's name, to check the invoice PDF fetches nothing (set `PT_GW` to the Docker gateway) |
+
 `routes.txt` is the URL list of the release under test; regenerate it with a `manage shell` script
 that walks `get_resolver().url_patterns` (see `routes.py` for the format) when routes change.
 

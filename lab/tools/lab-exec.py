@@ -11,25 +11,10 @@ qemu:///system) so this script works unmodified against any lab built with build
 import argparse
 import base64
 import json
-import os
-import subprocess
 import sys
 import time
 
-DOM = os.environ.get("LAB_DOMAIN", "practice-lab")
-CONN = os.environ.get("LAB_CONN", "qemu:///system")
-
-
-def agent(payload, timeout=30):
-    out = subprocess.run(
-        ["virsh", "-c", CONN, "qemu-agent-command", DOM, json.dumps(payload)],
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
-    if out.returncode:
-        raise SystemExit("virsh: " + out.stderr.strip())
-    return json.loads(out.stdout)["return"]
+from lab_agent import agent
 
 
 def main():
