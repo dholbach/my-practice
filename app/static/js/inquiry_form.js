@@ -27,7 +27,7 @@
     if (statusEl) {
         statusEl.addEventListener("change", function () {
             const dateEl = document.getElementById(STATUS_DATE_FIELD[this.value]);
-            if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+            if (dateEl && !dateEl.value) dateEl.value = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
         });
     }
 
