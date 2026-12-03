@@ -1,0 +1,9 @@
+{% load i18n markdown_filters %}{% comment %}
+The saved text of a session-log field, rendered, under its textarea.
+Takes `text`; shows nothing when it is empty (a new log has none).
+{% endcomment %}{% if text %}
+<details class="cn-notes-preview">
+    <summary>📖 {% trans "Preview (saved state)" %}</summary>
+    <div class="md-rendered">{{ text|render_markdown }}</div>
+</details>
+{% endif %}
