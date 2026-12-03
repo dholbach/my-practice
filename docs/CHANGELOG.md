@@ -2,9 +2,27 @@
 
 Major features and milestones in chronological order.
 
-## Unreleased
+## 2026-12-03 — v0.18.0 minor release
 
-PostgreSQL moves from 17 to 18 (#768). **Cut the release that carries this on its own and say so on the release page.** The compose files use a new volume (`postgres18_data`, mounted at `/var/lib/postgresql`) because PostgreSQL 18 cannot open a 17 data directory. `./dev.py start` and `./prod.py start` / `update` refuse to start beside an old `postgres_data` volume; the move is a backup, `stop`, `start --migrate-postgres`, `restore`. Steps: [RELEASE.md § PostgreSQL 17 to 18](operations/RELEASE.md#postgresql-17-to-18-upgrade). The old volume is kept until removed by hand. PostgreSQL 19 waits: nothing in it helps this app yet.
+**PostgreSQL moves from 17 to 18 (#768), and this release changes the database volume. Do not just pull the image.** Back up first. PostgreSQL 18 cannot open a 17 data directory, so the compose files use a new volume (`postgres18_data`, mounted at `/var/lib/postgresql`). `./prod.py start` and `./prod.py update` refuse to start beside the old `postgres_data` volume, because that would come up with an empty database. The move is a dump and restore:
+
+```bash
+./prod.py backup                      # with the old stack still running
+./prod.py stop
+./prod.py start --migrate-postgres    # starts an empty PostgreSQL 18
+./prod.py restore --latest            # the backup from step 1
+./prod.py manage encryption check
+```
+
+On the dev stack use `./dev.py backup`, `./dev.py stop`, `./dev.py start --migrate-postgres`, `scripts/restore.sh --latest`. Run `./dev.py restore-test` first to rehearse. The old volume stays untouched until you remove it (`docker volume rm`); keep it for a few weeks. Going back to v0.17.0 means restoring a backup into the old volume. Then download the new `prod.py` and `docker-compose.prod.yml` (`./prod.py update` prints the commands). One migration (0023). PostgreSQL 19 waits: nothing in it helps this app yet.
+
+- **Deps — PostgreSQL 18**: images pinned to `postgres:18-alpine` in the dev, prod and smoke compose files and CI; the start guard and `--migrate-postgres` (#768); steps in [RELEASE.md § PostgreSQL 17 to 18](operations/RELEASE.md#postgresql-17-to-18-upgrade). Dependabot still ignores Postgres majors.
+- **Feature — `restore --latest`**: `./prod.py restore --latest` (and `scripts/restore.sh --latest`) restores the newest database backup and prints which file it picked.
+- **Fix — bank statements survive practice deletion**: `BankTransaction.practice` is `PROTECT` (migration 0023), like the other retained bookkeeping records.
+- **Feature — one header convention**: every page sets its icon, title and subtitle the same way, and the client-note and supervision forms keep drafts (M-PAT-06).
+- **Fix — inquiries list**: the page heading that repeated the header title is gone.
+- **Feature — demo data**: richer case sheets and an inquiry pipeline in the seed data, with new case sheet screenshots.
+- **Tests (P-007)**: guardrails for routes, cross-practice ids, `on_delete` rules, money invariants, the clock and the email sender, and template conventions.
 
 ## 2026-12-02 — v0.17.0 minor release
 
