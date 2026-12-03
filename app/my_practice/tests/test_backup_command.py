@@ -122,6 +122,7 @@ class BackupFixture(SimpleTestCase):
         passphrase = os.environ.get("BACKUP_PASSPHRASE_FILE")
         with (
             mock.patch.object(self.prod, "_compose_cmd", return_value=self.compose),
+            mock.patch.object(self.prod, "_ensure_app_db_role"),
             mock.patch.object(self.prod, "_passphrase_file", return_value=passphrase),
             contextlib.redirect_stdout(io.StringIO()),
             contextlib.redirect_stderr(io.StringIO()) as err,
@@ -136,6 +137,7 @@ class BackupFixture(SimpleTestCase):
         out, err = io.StringIO(), io.StringIO()
         with (
             mock.patch.object(self.prod, "_compose_cmd", return_value=self.compose),
+            mock.patch.object(self.prod, "_ensure_app_db_role"),
             mock.patch.object(self.prod, "_passphrase_file", return_value=None),
             mock.patch("builtins.input", return_value=answer),
             contextlib.redirect_stdout(out),
@@ -369,6 +371,7 @@ class UpdateBackupTests(SimpleTestCase):
             mock.patch.object(self.prod, "_ensure_data_dirs"),
             mock.patch.object(self.prod, "_passphrase_file", return_value=None),
             mock.patch.object(self.prod, "compose", side_effect=self._compose),
+            mock.patch.object(self.prod, "_start_stack", side_effect=self._start_stack),
             mock.patch("urllib.request.urlopen", side_effect=OSError("offline")),
         ]:
             patcher.start()
@@ -376,6 +379,10 @@ class UpdateBackupTests(SimpleTestCase):
 
     def _compose(self, *args):
         self.calls.append(args[0])
+        return subprocess.CompletedProcess(args=[], returncode=0)
+
+    def _start_stack(self, *_args):
+        self.calls.append("up")
         return subprocess.CompletedProcess(args=[], returncode=0)
 
     def _update(self, *args, backup_error=None):

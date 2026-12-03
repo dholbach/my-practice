@@ -159,6 +159,23 @@ the data directories (media, documents, questionnaires) and it can read `FERNET_
 `network_mode: host` stays because Proton Bridge listens on the host's loopback, so the
 host's loopback services remain reachable too.
 
+## Database Roles
+
+The database container is set up with `POSTGRES_USER`, a superuser. The application does not
+use it: `./prod.py start` and `update` create `POSTGRES_APP_USER` (default `my_practice_app`,
+password `POSTGRES_APP_PASSWORD`, generated into `.env`) as an unprivileged role that owns the
+database, and the `django` container connects as that. `restore` loads a dump as the same role.
+So a compromised application, or a hostile dump handed to `restore`, cannot run programs in the
+database container (`COPY ... PROGRAM`) or read its files. The superuser stays for the database
+container itself and for the one-off role set-up. `backup` still dumps as the superuser (a read).
+
+## Shared Data
+
+Tags and time-off entries are shared across practices on purpose (the practitioner's
+absences, a tag vocabulary): any signed-in user of any practice can edit or delete them.
+That fits an installation run by one practitioner. If one installation ever serves several
+unrelated users, scope those two models to a practice first.
+
 ## Production Container Privileges
 
 `docker-compose.prod.yml` runs `django` as `MY_PRACTICE_UID:MY_PRACTICE_GID` (default

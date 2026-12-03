@@ -315,6 +315,10 @@ def _add_missing_keys(env):
         env["POSTGRES_PASSWORD"] = secrets.token_urlsafe(32)
         added.append("POSTGRES_PASSWORD")
 
+    if _secret_unset(env, "POSTGRES_APP_PASSWORD"):
+        env["POSTGRES_APP_PASSWORD"] = secrets.token_urlsafe(32)
+        added.append("POSTGRES_APP_PASSWORD")
+
     if _secret_unset(env, "FERNET_KEY"):
         print("  Generating FERNET_KEY (uses the Docker image — takes a moment)...")
         env["FERNET_KEY"] = _generate_fernet_key()
@@ -396,7 +400,7 @@ def cmd_setup(args):
     # 5. Start the stack
     step("Starting the stack")
     _ensure_data_dirs()
-    result = compose("up", "-d", "--remove-orphans")
+    result = _start_stack()
     if result.returncode != 0:
         abort("docker compose up failed.\n  Check the logs for details:\n    ./prod.py logs")
 
@@ -468,6 +472,15 @@ def _require_secrets():
         )
     _tighten_env_mode()
     env = _read_env()
+    if _secret_unset(env, "POSTGRES_APP_PASSWORD") and not [
+        key for key in REQUIRED_SECRETS if _secret_unset(env, key)
+    ]:
+        # An installation set up before the application got its own database role.
+        env["POSTGRES_APP_PASSWORD"] = secrets.token_urlsafe(32)
+        _write_env(env)
+        print(
+            "ℹ️  Added POSTGRES_APP_PASSWORD to .env: the app now connects as its own database user."
+        )
     missing = [key for key in REQUIRED_SECRETS if _secret_unset(env, key)]
     if missing:
         abort(
@@ -723,6 +736,121 @@ def _ask_access_mode(env):
     return values, url
 
 
+# The application connects as an unprivileged owner of its database, not as the superuser
+# the Postgres image creates for POSTGRES_USER. A compromised app process (or a hostile
+# dump handed to `restore`) can then not run programs or read files in the database
+# container. The superuser stays for the container itself and for the one-off role setup.
+APP_ROLE_NAME = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
+
+
+def _app_db_user():
+    return _setting("POSTGRES_APP_USER", "my_practice_app")
+
+
+def _quote_ident(name):
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _quote_literal(value):
+    return "'" + value.replace("'", "''") + "'"
+
+
+def _app_role_sql(admin_user, db, app_user, app_password):
+    """The SQL that makes ``app_user`` an unprivileged owner of ``db``; safe to run again.
+
+    Two scripts, because REASSIGN OWNED acts on the database it is connected to.
+    """
+    for name in (admin_user, app_user):
+        if not APP_ROLE_NAME.match(name):
+            raise BackupError(
+                f"Database user name {name!r} must be lowercase letters, digits and _"
+            )
+    if app_user == admin_user:
+        raise BackupError("POSTGRES_APP_USER must differ from POSTGRES_USER")
+    role, database = _quote_ident(app_user), _quote_ident(db)
+    password = _quote_literal(app_password)
+    server = (
+        "SELECT format('CREATE ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION "
+        f"PASSWORD %L', {_quote_literal(app_user)}, {password}) "
+        f"WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = {_quote_literal(app_user)})\\gexec\n"
+        f"ALTER ROLE {role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD {password};\n"
+        f"ALTER DATABASE {database} OWNER TO {role};\n"
+    )
+    # REASSIGN OWNED is not usable: the image's bootstrap superuser owns system objects it
+    # refuses to move. Move what the application created, object by object.
+    app_lit = _quote_literal(app_user)
+    inside = (
+        "DO $$ DECLARE r record; BEGIN\n"
+        "  FOR r IN SELECT format('ALTER %s %I.%I OWNER TO %I', kind, nsp, name, "
+        f"{app_lit}) AS cmd FROM (\n"
+        "    SELECT 'TABLE' AS kind, schemaname AS nsp, tablename AS name, tableowner AS owner"
+        " FROM pg_tables WHERE schemaname = 'public'\n"
+        "    UNION ALL SELECT 'SEQUENCE', schemaname, sequencename, sequenceowner"
+        " FROM pg_sequences WHERE schemaname = 'public'\n"
+        "    UNION ALL SELECT 'VIEW', schemaname, viewname, viewowner"
+        " FROM pg_views WHERE schemaname = 'public'\n"
+        "    UNION ALL SELECT 'MATERIALIZED VIEW', schemaname, matviewname, matviewowner"
+        " FROM pg_matviews WHERE schemaname = 'public'\n"
+        f"  ) o WHERE owner = {_quote_literal(admin_user)} LOOP\n"
+        "    EXECUTE r.cmd;\n"
+        "  END LOOP;\n"
+        "END $$;\n"
+        f"ALTER SCHEMA public OWNER TO {role};\n"
+    )
+    return server, inside
+
+
+def _psql_admin(compose_cmd, admin_user, db, sql):
+    result = subprocess.run(
+        [
+            *compose_cmd,
+            "exec",
+            "-T",
+            "postgres",
+            "psql",
+            "-U",
+            admin_user,
+            "-d",
+            db,
+            "--quiet",
+            "--single-transaction",
+            "-v",
+            "ON_ERROR_STOP=1",
+        ],
+        input=sql.encode(),
+        stdout=subprocess.DEVNULL,
+    )
+    if result.returncode != 0:
+        raise BackupError("Could not set up the application's database role")
+
+
+def _ensure_app_db_role(compose_cmd):
+    """Create or repair the application's database role through the running database."""
+    env = _read_env()
+    password = re.sub(r"\s+#.*$", "", env.get("POSTGRES_APP_PASSWORD", "")).strip()
+    if not password or PLACEHOLDER_MARKER in password:
+        raise BackupError("POSTGRES_APP_PASSWORD is missing from .env (./prod.py setup adds it)")
+    admin_user = _setting("POSTGRES_USER", "my_practice")
+    db = _setting("POSTGRES_DB", "my_practice")
+    server, inside = _app_role_sql(admin_user, db, _app_db_user(), password)
+    _psql_admin(compose_cmd, admin_user, "postgres", server)
+    _psql_admin(compose_cmd, admin_user, db, inside)
+
+
+def _start_stack(compose_cmd=None):
+    """Start the database, make sure the application's role exists, then start the rest."""
+    compose_cmd = compose_cmd or COMPOSE
+    up_db = subprocess.run([*compose_cmd, "up", "-d", "--wait", "postgres"])
+    if up_db.returncode != 0:
+        return up_db
+    try:
+        _ensure_app_db_role(compose_cmd)
+    except BackupError as exc:
+        print(f"❌ {exc}", file=sys.stderr)
+        return subprocess.CompletedProcess(args=[], returncode=1)
+    return subprocess.run([*compose_cmd, "up", "-d", "--remove-orphans"])
+
+
 def _ensure_bind_address():
     """Keep an installation set up before v0.8.0 reachable the way it was.
 
@@ -775,7 +903,7 @@ def cmd_start(args):
     _ensure_bind_address()
     _warn_if_proxy_bypassable()
     _ensure_data_dirs()
-    return compose("up", "-d", "--remove-orphans")
+    return _start_stack()
 
 
 def cmd_stop(_args):
@@ -837,7 +965,7 @@ def cmd_update(args):
     _ensure_bind_address()
     _warn_if_proxy_bypassable()
     _ensure_data_dirs()
-    return compose("up", "-d", "--remove-orphans")
+    return _start_stack()
 
 
 def cmd_logs(args):
@@ -1221,8 +1349,12 @@ def _migrate_after_restore(compose_cmd):
         )
 
 
-def _restore_database(compose_cmd, plain_db):
-    """Load a verified dump into an emptied schema, all or nothing."""
+def _restore_database(compose_cmd, plain_db, user=None):
+    """Load a verified dump into an emptied schema, all or nothing.
+
+    Runs as the application's own unprivileged role, so SQL in a dump cannot run programs
+    in the database container (``COPY ... PROGRAM``) or read its files.
+    """
     # --single-transaction: an error rolls the whole restore back
     # instead of leaving the --clean drops done and the data half-loaded.
     # ON_ERROR_STOP: psql otherwise logs a failed statement and exits 0.
@@ -1234,7 +1366,7 @@ def _restore_database(compose_cmd, plain_db):
             "postgres",
             "psql",
             "-U",
-            _setting("POSTGRES_USER", "my_practice"),
+            user or _app_db_user(),
             "-d",
             _setting("POSTGRES_DB", "my_practice"),
             "--quiet",
@@ -1312,6 +1444,7 @@ def cmd_restore(args):
             if plain_media:
                 _verify_media_archive(plain_media)
 
+            _ensure_app_db_role(compose_cmd)
             _restore_database(compose_cmd, plain_db)
             _migrate_after_restore(compose_cmd)
             if plain_media:

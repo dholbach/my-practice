@@ -72,8 +72,10 @@ services:
       - BACKUP_MAX_AGE_HOURS=${BACKUP_MAX_AGE_HOURS:-48}
       - UPDATE_CHECK_DISABLED=${UPDATE_CHECK_DISABLED:-false}
       - POSTGRES_DB=${POSTGRES_DB:-my_practice}
-      - POSTGRES_USER=${POSTGRES_USER:-my_practice}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      # The app connects as its own unprivileged role (created by prod.py), not as the
+      # superuser the database container is set up with.
+      - POSTGRES_USER=${POSTGRES_APP_USER:-my_practice_app}
+      - POSTGRES_PASSWORD=${POSTGRES_APP_PASSWORD}
       - POSTGRES_HOST=postgres
       - POSTGRES_PORT=5432
       - USE_PROTON_BRIDGE=${USE_PROTON_BRIDGE:-false}

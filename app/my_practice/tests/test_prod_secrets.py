@@ -66,14 +66,22 @@ class AddMissingKeysTests(SimpleTestCase):
             added = self.prod._add_missing_keys(env)
         return env, added
 
-    def test_an_empty_env_gets_all_three(self):
+    def test_an_empty_env_gets_every_secret(self):
         env, added = self.generate({})
-        self.assertEqual(added, ["DJANGO_SECRET_KEY", "POSTGRES_PASSWORD", "FERNET_KEY"])
+        self.assertEqual(
+            added,
+            ["DJANGO_SECRET_KEY", "POSTGRES_PASSWORD", "POSTGRES_APP_PASSWORD", "FERNET_KEY"],
+        )
         self.assertEqual(env["FERNET_KEY"], "fernet-from-image")
         self.assertGreaterEqual(len(env["DJANGO_SECRET_KEY"]), 50)
 
     def test_existing_secrets_are_never_replaced(self):
-        existing = {"DJANGO_SECRET_KEY": "a", "POSTGRES_PASSWORD": "b", "FERNET_KEY": "c"}
+        existing = {
+            "DJANGO_SECRET_KEY": "a",
+            "POSTGRES_PASSWORD": "b",
+            "POSTGRES_APP_PASSWORD": "d",
+            "FERNET_KEY": "c",
+        }
         env, added = self.generate(dict(existing))
         self.assertEqual(added, [])
         self.assertEqual(env, existing)
@@ -83,6 +91,7 @@ class AddMissingKeysTests(SimpleTestCase):
             {
                 "DJANGO_SECRET_KEY": "GENERATE_A_KEY_AND_PUT_IT_HERE  # CHANGE ME",
                 "POSTGRES_PASSWORD": "kept",
+                "POSTGRES_APP_PASSWORD": "kept-app",
                 "FERNET_KEY": "kept-too",
             }
         )

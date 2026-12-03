@@ -292,7 +292,12 @@ def run(db_file, media_file, offline):
                     "The throwaway stack did not start (is the image built? ./dev.py build)"
                 )
             print("── restoring ──")
-            prod._restore_database(stack, plain_db)
+            # As in production: the dump is loaded by the unprivileged application role.
+            app_user, app_password = "restore_test_app", secrets.token_urlsafe(32)
+            server, inside = prod._app_role_sql(user, db, app_user, app_password)
+            prod._psql_admin(stack, user, "postgres", server)
+            prod._psql_admin(stack, user, db, inside)
+            prod._restore_database(stack, plain_db, user=app_user)
             if plain_media:
                 prod._restore_media(stack, plain_media)
             return _verify(stack, plain_media, user, db)
