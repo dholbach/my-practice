@@ -2,9 +2,22 @@
 
 Major features and milestones in chronological order.
 
-## Unreleased
+## 2026-12-03 — v0.19.0 minor release
 
-The application now connects to its database as an unprivileged role instead of the superuser (pen test #784, F-10 and F-11). `./prod.py start` and `./prod.py update` do the set-up: they generate `POSTGRES_APP_PASSWORD` into `.env`, create the role `my_practice_app`, make it the owner of the database and its tables, and then start the app. Nothing to do by hand. Download the new `prod.py` **and** `docker-compose.prod.yml` together (the compose file now passes the app credentials; with the old `prod.py` the app cannot connect). `./prod.py restore` runs as the same role, so a dump cannot run programs in the database container; `./dev.py restore-test` restores as it too. The dev compose file keeps the superuser (tests create databases). Also in this release: `.env` is created and kept owner-only (#785), odd bank CSVs, an unknown questionnaire code and tab-split link schemes no longer cause errors (#786), the production and smoke database containers drop capabilities (#787), and `restore-test` runs on PostgreSQL 18 like the rest.
+Security hardening from a simulated penetration test of the production configuration (#784), run in a lab VM against v0.18.0. The app now connects to its database as an unprivileged role, `.env` is owner-only, and a handful of robustness holes are closed. No migration.
+
+**Upgrading — read this first:** download the new `prod.py` **and** `docker-compose.prod.yml` together (`./prod.py update` prints the commands); the new compose file passes the app's own database credentials, which only the new `prod.py` creates. Then run `./prod.py update`. It backs up first, as always. On the first start it generates `POSTGRES_APP_PASSWORD` into `.env`, creates the role `my_practice_app`, moves ownership of the database and its tables to it, and starts the app as that role. Nothing to do by hand. The dev stack keeps the superuser (its tests create databases).
+
+- **Security — unprivileged database role (#788)**: the app no longer connects as the superuser the Postgres image creates, and `restore` loads a dump as the same role, so a compromised app process or a hostile dump cannot run programs or read files in the database container. `SECURITY.md` has a new "Database Roles" section.
+- **Security — `.env` owner-only (#785)**: `./prod.py setup` wrote `.env` with the umask's mode, so on a default Ubuntu other users of the machine could read the encryption key and the database password. It is now created 0600 and `start`, `update` and `restart` tighten an existing one and say so. `SECURITY.md` also says to restore only archives you made yourself.
+- **Security — database container (#787)**: the production and smoke `postgres` services drop all capabilities except the five their entrypoint needs and set `no-new-privileges`, like the dev file.
+- **Security — markdown links (#786)**: the notes renderer keeps only plainly safe link targets (http, https, mailto, tel, paths, anchors); a link with a tab inside the scheme used to survive the sanitiser (the CSP blocked it from running).
+- **Fix — bank import (#786)**: Windows-1252 and Latin-1 exports (common for German banks) and files with a byte order mark are read; a short row or an unterminated quote gives an error message instead of a 500.
+- **Fix — questionnaire email (#786)**: posting the form for an unknown questionnaire code redirects like the GET does.
+- **Fix — restore applies pending migrations (#783)**: after restoring an older backup, the migrations the running image had applied were missing until the next restart; `restore` now runs `migrate` afterwards.
+- **Fix — `restore-test` on PostgreSQL 18**: its throwaway database was still on 19 (left over from #764); it is 18 again and a test pins every compose file to the same image. It also restores as the app role now.
+- **Docs — shared data**: tags and time-off entries are shared across practices on purpose; `SECURITY.md` says so.
+- **Lab (#783)**: `lab/` builds a libvirt VM that runs a released my-practice like a self-hoster, used for the upgrade rehearsal and the pen test.
 
 ## 2026-12-03 — v0.18.0 minor release
 

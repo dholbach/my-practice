@@ -351,6 +351,7 @@ chronological record; this document only tracks current state.
 - ✅ `./prod.py backup` / `restore` for installations without a git checkout — the one implementation `scripts/backup.sh` wraps; verified archives, optional gpg encryption (`BACKUP_PASSPHRASE_FILE`); restore checks both archives first, runs in one transaction and swaps media only after unpacking succeeded
 - ✅ `./prod.py update` backs up before the new version migrates (`--skip-backup` to opt out)
 - ✅ Restore test (`./dev.py restore-test`) — restores a backup into a throwaway, offline stack and checks keys, files and record counts, without touching the real data
+- ✅ The app connects as its own unprivileged database role (created by `./prod.py start`/`update`); `restore` runs as it, and `.env` is kept owner-only (#784)
 - ✅ `./prod.py restore --latest` restores the newest database backup; the start guard sends an install that still holds a PostgreSQL 17 volume through backup, `--migrate-postgres` and restore (#768)
 - ✅ Dashboard warns when the newest backup is older than 48 hours (`BACKUP_MAX_AGE_HOURS`) — catches a backup timer that failed, stopped or was never installed
 - ✅ Development scripts

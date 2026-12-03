@@ -30,7 +30,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-03 — Functional guardrails (P-007)**: `test_route_contracts.py` (public routes listed with reasons, anonymous redirect on every route, every page renders and a GET writes nothing), `test_cross_practice_ids.py` (another practice's ids are never served or changed), `test_model_registry.py`, `test_on_delete_rules.py`, `test_money_invariants.py`, and `test_functional_guardrails.py` (no naive clock, one email builder, no `float` of an amount); the supervision, document-upload and inquiry dates and the GDPR deletion email were fixed on the way.
+- **2026-12-03 — Pen test and hardening (#784)**: a lab VM (`lab/`) running a released install, 30-odd tests, and fixes for the findings: unprivileged database role, owner-only `.env`, database container capabilities, bank CSV and markdown link robustness (v0.19.0).
 - **2026-12-03 — PostgreSQL 18 (#768)**: images pinned to 18, new `postgres18_data` volume, and `dev.py`/`prod.py` refuse to start beside the old volume until the dump/restore move is done.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
