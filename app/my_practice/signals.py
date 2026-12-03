@@ -23,7 +23,15 @@ from django.db.models.signals import post_delete, post_save, pre_delete, pre_sav
 from django.dispatch import receiver
 from django.utils.translation import gettext as _
 
-from .models import Client, ClientInquiry, Invoice, InvoiceItem, InvoiceLockedError, Practice
+from .models import (
+    Client,
+    ClientInquiry,
+    Invoice,
+    InvoiceItem,
+    InvoiceLockedError,
+    InvoiceStatusChangeError,
+    Practice,
+)
 from .models.invoice import LOCKED_INVOICE_FIELDS, issued_invoice_writes_allowed
 
 
@@ -41,7 +49,8 @@ def guard_issued_invoice_content(
     update_fields=None,
     **kwargs,  # noqa: ARG001, vulture
 ):  # pylint: disable=unused-argument
-    """Refuse changes to an issued invoice's content, and moving it back to draft.
+    """Refuse changes to an issued invoice's content, moving it back to draft, and
+    any status change outside Invoice.ALLOWED_STATUS_CHANGES.
 
     Checks the stored row, not the in-memory status, so the save that issues a
     draft (draft -> sent) may still carry its final content.
@@ -49,10 +58,21 @@ def guard_issued_invoice_content(
     if not instance.pk or issued_invoice_writes_allowed():
         return
     stored = Invoice.objects.filter(pk=instance.pk).first()
-    if stored is None or not stored.is_protected:
+    if stored is None:
         return
-    if instance.status == Invoice.Status.DRAFT:
+    if stored.is_protected and instance.status == Invoice.Status.DRAFT:
         raise InvoiceLockedError(_locked_message(stored.invoice_number))
+    if not Invoice.status_change_allowed(stored.status, instance.status):
+        raise InvoiceStatusChangeError(
+            _("Invoice %(number)s cannot go from %(from)s to %(to)s.")
+            % {
+                "number": stored.invoice_number,
+                "from": stored.get_status_display(),
+                "to": instance.get_status_display(),
+            }
+        )
+    if not stored.is_protected:
+        return
 
     fields = LOCKED_INVOICE_FIELDS
     if update_fields is not None:

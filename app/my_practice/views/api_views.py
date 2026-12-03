@@ -7,6 +7,7 @@ import zipfile
 from io import BytesIO
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
@@ -14,7 +15,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 from weasyprint.text.fonts import FontConfiguration
 
-from ..models import Client, Invoice
+from ..models import Client, Invoice, InvoiceStatusChangeError
 from ..utils import get_next_invoice_number
 from ..utils.pdf_generation import (
     generate_contract_pdf_bytes,
@@ -190,13 +191,19 @@ def update_invoice_status(request, pk):
             )
         )
 
-    if new_status == Invoice.Status.PAID:
-        invoice.mark_paid()
-    else:
-        # A paid date only belongs to a paid invoice
-        invoice.status = new_status
-        invoice.paid_date = None
-        invoice.save()
+    current_label = invoice.get_status_display()
+    try:
+        invoice.transition_to(new_status)
+    except InvoiceStatusChangeError:
+        # Outside Invoice.ALLOWED_STATUS_CHANGES.
+        return json_error(
+            _("An invoice cannot go from %(from)s to %(to)s.")
+            % {"from": current_label, "to": dict(Invoice.STATUS_CHOICES)[new_status]}
+        )
+    except ValidationError:
+        # Any other refusal on save, e.g. a payment dated before the invoice.
+        logger.info("Status change of invoice %s to %s refused", invoice.pk, new_status)
+        return json_error(_("The status could not be changed."))
 
     # Partial request: return just the badge HTML for #invoice-status-{pk}
     if is_partial_request(request):

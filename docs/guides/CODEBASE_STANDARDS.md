@@ -704,9 +704,10 @@ grow them.
 | `test_functional_guardrails.py` | P-007: no `date.today()` / `datetime.now()` / `utcnow()` (the container clock is UTC; use `timezone.localdate()`), and `EmailMessage` / `send_mail` only inside `utils/email_utils.build_email`. No `float()` of an amount (`FLOAT_MONEY_ALLOWED` lists the chart payloads and ratios). A clock read through an alias, or a message class imported under another name, is not seen |
 | `test_route_contracts.py` | P-007: the public views are exactly `PUBLIC_ROUTES` (each with its reason); every other route, with any id, redirects an anonymous visitor to sign-in; a signed-in GET of every argument-free route answers without a 5xx and changes no row (`GET_MAY_WRITE` lists the exceptions). Routes that need an id are only checked anonymously |
 | `test_model_registry.py` | P-007: every model is in exactly one of `PRACTICE_PATH` (with a lookup that really ends on `Practice`), `SHARED_MODELS` or `INFRASTRUCTURE_MODELS`, each shared/infrastructure entry with its reason; a shared model with a `practice` key fails. Says nothing about whether the views filter on the path |
-| `test_on_delete_rules.py` | P-007: `ON_DELETE` pins the rule of every foreign key between the app's models (a new key or a changed rule fails until the table says so); a retained record (`Invoice`, `Session`, expenses, withdrawals, `Leistungserfassung`) never has a `CASCADE` key. Open: whether bank statement rows count as retained |
+| `test_on_delete_rules.py` | P-007: `ON_DELETE` pins the rule of every foreign key between the app's models (a new key or a changed rule fails until the table says so); a retained record (`Invoice`, `Session`, expenses, withdrawals, `Leistungserfassung`) never has a `CASCADE` key. Bank statement rows (`BankTransaction`) are retained too |
 | `test_cross_practice_ids.py` | P-007: as a member of practice A, a GET and an empty POST on every route that takes an id, with the ids of B's rows, never answer 200 and change no row; `ROUTE_PARAMETERS` names the model of each id and a route missing from it (or from `NOT_PRACTICE_ROUTES`) fails. Mixed parents (A's client, B's session) are not tried |
 | `test_money_invariants.py` | P-007: for rates, quantities and tax rates with awkward cents, an item's total is rate × quantity to the cent, the subtotal is the sum of the items, the tax is within half a cent of exact, the total is subtotal + tax, and recalculating or removing an item keeps it so. A view that computes its own figure is not seen |
+| `test_invoice_status_transitions.py` | P-007: `Invoice.ALLOWED_STATUS_CHANGES` is the decided table, every one of the 25 status pairs is tried through a real save, and an AST scan flags `<invoice>.status =` / `.update(status=…)` outside `models/invoice.py` (`KNOWN_STATUS_WRITES` lists the one staging write in the invoice form views). Change a status with `invoice.transition_to()` |
 | `test_code_language_policy.py` | English identifiers and comments (P-038) |
 | `test_responsive_layout.py` | Button groups wrap; tables scroll instead of crushing (M-PAT-09) |
 | `test_practice_scoping.py` | No query helper defaults `practice` to `None`; no `if practice:` filters; a user without a practice sees no data |
@@ -740,7 +741,7 @@ claim is true.
 ### Functional expectations (P-007)
 
 What the app promises, with the test that enforces each line. A line with no test is a
-known gap, and goes in [P-007](../projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md).
+known gap, and goes in the backlog in [PROJECTS.md](../../PROJECTS.md).
 
 | Promise | Enforced by |
 | --- | --- |
@@ -752,8 +753,7 @@ known gap, and goes in [P-007](../projects/todo/P-007_FUNCTIONAL_GUARDRAILS.md).
 | An invoice's figures add up; amounts are never `float` | `test_money_invariants.py`, `test_functional_guardrails.py` |
 | The clock is read through `timezone`; a client email is built by `build_email` | `test_functional_guardrails.py` |
 | An issued invoice is frozen; deletion respects retention | `test_invoice_lock.py` |
-| Which status changes an invoice may make | **gap**: any status but locked → draft is accepted (`api_views.update_invoice_status`, the edit form's status field, two admin actions) |
-| Whether bank statement rows are retained records | **gap**: `BankTransaction` cascades from `Practice` (owner decision) |
+| Which status changes an invoice may make: one table, `Invoice.ALLOWED_STATUS_CHANGES`, enforced on every save | `test_invoice_status_transitions.py` |
 
 ### What CI checks that a local run does not
 

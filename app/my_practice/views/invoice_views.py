@@ -55,9 +55,8 @@ def _issue_after_items(invoice: Invoice, target_status: str, invoice_date) -> No
     if target_status == Invoice.Status.DRAFT:
         return
     invoice.refresh_from_db()
-    invoice.status = target_status
     invoice.invoice_date = invoice_date
-    invoice.save()
+    invoice.transition_to(target_status)
 
 
 class InvoiceListView(PracticeScopedListView):
@@ -491,8 +490,7 @@ def invoice_cancel_and_correct(request, pk):
         return redirect("invoice_detail", pk=invoice.pk)
 
     with transaction.atomic():
-        invoice.status = Invoice.Status.CANCELLED
-        invoice.save()
+        invoice.transition_to(Invoice.Status.CANCELLED)
 
         correction = Invoice.objects.create(
             practice=invoice.practice,
