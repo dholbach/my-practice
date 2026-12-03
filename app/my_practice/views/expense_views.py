@@ -19,7 +19,7 @@ from ..models import BankTransaction, CompanyExpense, ExpenseCategoryRule, Expen
 from ..utils.bank_import import build_counterparty_key
 from ..utils.file_processing import process_upload
 from ..utils.financial_list_context_builder import FinancialListContextBuilder
-from ..utils.view_helpers import get_object_or_403, get_year_from_request
+from ..utils.view_helpers import get_practice_object_or_404, get_year_from_request
 from .crud_mixins import (
     NextRedirectMixin,
     PracticeScopedCreateView,
@@ -220,7 +220,7 @@ def _sync_expense_amount(expense: CompanyExpense) -> None:
 @require_POST
 def expense_receipt_delete(request: HttpRequest, pk: int) -> HttpResponse:
     """Delete a single receipt attachment from an expense."""
-    receipt = get_object_or_403(
+    receipt = get_practice_object_or_404(
         ExpenseReceipt, request, pk=pk, practice_getter=lambda r: r.expense.practice
     )
     expense_pk = receipt.expense_id
@@ -234,7 +234,7 @@ def expense_receipt_delete(request: HttpRequest, pk: int) -> HttpResponse:
 @require_POST
 def expense_link_transaction(request: HttpRequest, pk: int) -> HttpResponse:
     """Link a bank transaction to this expense and sync the expense amount."""
-    expense = get_object_or_403(CompanyExpense, request, pk=pk)
+    expense = get_practice_object_or_404(CompanyExpense, request, pk=pk)
     transaction_id = request.POST.get("transaction_id")
     # Same rows the expense form offers: outgoing and not paying an invoice.
     transaction = get_object_or_404(
@@ -292,7 +292,7 @@ def expense_merge(request: HttpRequest, pk: int) -> HttpResponse:
     """
     from django.db import transaction as db_transaction
 
-    target = get_object_or_403(CompanyExpense, request, pk=pk)
+    target = get_practice_object_or_404(CompanyExpense, request, pk=pk)
 
     source_pk = request.POST.get("source_id")
     source = get_object_or_404(CompanyExpense.objects.for_current_practice(request), pk=source_pk)
@@ -340,7 +340,7 @@ def expense_merge(request: HttpRequest, pk: int) -> HttpResponse:
 @require_POST
 def expense_unlink_transaction(request: HttpRequest, pk: int, transaction_pk: int) -> HttpResponse:
     """Remove the link between a bank transaction and this expense and sync the amount."""
-    expense = get_object_or_403(CompanyExpense, request, pk=pk)
+    expense = get_practice_object_or_404(CompanyExpense, request, pk=pk)
     transaction = get_object_or_404(
         BankTransaction.objects.for_current_practice(request),
         pk=transaction_pk,

@@ -210,7 +210,11 @@ class ClientDocumentUploadTest(TestCase):
             document_date=date.today(),
         )
         response = self.http.post(reverse("client_document_delete", kwargs={"pk": doc.pk}))
-        self.assertEqual(response.status_code, 403)
+        # The same answer as for an id that does not exist: no 403 that confirms it does.
+        missing = self.http.post(reverse("client_document_delete", kwargs={"pk": doc.pk + 9999}))
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(missing.status_code, 404)
+        self.assertTrue(ClientDocument.objects.filter(pk=doc.pk).exists())
 
 
 class ClientGdprDeleteTest(TestCase):

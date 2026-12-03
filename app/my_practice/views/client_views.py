@@ -39,7 +39,7 @@ from ..utils import (
 from ..utils.email_utils import build_email, get_gdpr_deletion_email_content
 from ..utils.file_processing import process_upload
 from ..utils.google_calendar import CalendarEventParser
-from ..utils.view_helpers import get_object_or_403, get_scoped_client, json_error
+from ..utils.view_helpers import get_practice_object_or_404, get_scoped_client, json_error
 from .crud_mixins import NextRedirectMixin, PracticeScopedListView, PracticeScopedUpdateView
 
 logger = logging.getLogger(__name__)
@@ -359,7 +359,7 @@ def client_document_upload(request: HttpRequest, pk: int) -> JsonResponse:
 @require_POST
 def client_document_delete(request: HttpRequest, pk: int) -> JsonResponse:
     """Delete a client document. Returns JSON."""
-    doc = get_object_or_403(
+    doc = get_practice_object_or_404(
         ClientDocument, request, pk=pk, practice_getter=lambda d: d.client.practice
     )
     doc.file.delete(save=False)
