@@ -252,3 +252,15 @@ class SessionLogDurationThresholdTest(TestCase):
             cancelled=False,
         )
         self.assertNotIn(self.pat.pk, self._clients_needing_log())
+
+    def test_inactive_client_does_not_trigger_indicator(self):
+        """The indicator follows get_sessions_missing_log, which skips inactive clients."""
+        self.pat.active = False
+        self.pat.save()
+        Session.objects.create(
+            client=self.pat,
+            session_date=self.recent_date,
+            duration=SESSION_LOG_MIN_DURATION + 1,
+            cancelled=False,
+        )
+        self.assertNotIn(self.pat.pk, self._clients_needing_log())
