@@ -62,6 +62,7 @@ Models, views and utils are domain-split modules under `app/my_practice/{models,
 | Invoice search/filter | `InvoiceFilterHelper(qs).apply_filters(...)` |
 | Complex view context | `FinancialListContextBuilder`, `AnalyticsDashboardBuilder`, other builders in `utils/` |
 | Session counts | `count_sessions(items)` |
+| Unbilled / billed sessions | `Session.objects.unbilled()` / `.billed()` (never hand-built `cancelled`/`billable`/duration/invoice-status filters) |
 | Dates / working days | `DateRangeHelper`; `count_working_days` with `berlin_public_holidays` |
 | CRUD views | `PracticeScoped{List,Create,Update,Delete}View`, `NextRedirectMixin`, `InvoiceFormsetMixin` (`views/crud_mixins.py`) |
 | Forms | `StyledFormMixin` (no manual widget classes), `DateFormField` |
