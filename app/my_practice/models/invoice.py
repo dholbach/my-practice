@@ -384,8 +384,20 @@ class Invoice(TimestampedModel):
         return self.total
 
 
+class InvoiceItemQuerySet(models.QuerySet):
+    def on_live_invoices(self):
+        """Items whose invoice is not cancelled.
+
+        A session on a cancelled invoice counts as unbilled again, so every
+        "is this session billed?" question goes through here.
+        """
+        return self.exclude(invoice__status=Invoice.Status.CANCELLED)
+
+
 class InvoiceItem(models.Model):
     """Invoice line items"""
+
+    objects = InvoiceItemQuerySet.as_manager()
 
     invoice = models.ForeignKey(
         Invoice,

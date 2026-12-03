@@ -15,7 +15,7 @@ from decimal import Decimal
 
 from django.db.models import Q
 
-from ..models import Invoice, InvoiceItem, ServiceType
+from ..models import InvoiceItem, ServiceType
 
 
 def build_service_type_map(practice) -> dict[int, ServiceType]:
@@ -62,11 +62,7 @@ def is_session_already_billed(session) -> bool:
     Cancelled invoices are excluded so that a re-billed session (after
     cancellation) is not refused.
     """
-    return (
-        InvoiceItem.objects.filter(session=session)
-        .exclude(invoice__status=Invoice.Status.CANCELLED)
-        .exists()
-    )
+    return InvoiceItem.objects.filter(session=session).on_live_invoices().exists()
 
 
 def create_invoice_item_for_session(

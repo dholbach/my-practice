@@ -208,7 +208,7 @@ class ClientDetailContextBuilder:
 
         billed_session_ids = set(
             InvoiceItem.objects.filter(invoice__client=self.client)
-            .exclude(invoice__status=Invoice.Status.CANCELLED)
+            .on_live_invoices()
             .values_list("session_id", flat=True)
         )
         unbilled_qs = Session.objects.filter(

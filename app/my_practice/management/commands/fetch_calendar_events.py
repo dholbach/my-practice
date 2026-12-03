@@ -16,12 +16,11 @@ from django.utils import timezone
 
 from ...models import (
     GoogleCalendarToken,
-    Invoice,
-    InvoiceItem,
     PendingCalendarEvent,
     Practice,
     Session,
 )
+from ...utils.billing_helpers import is_session_already_billed
 from ...utils.google_calendar import (
     CalendarEventParser,
     CalendarUnreachable,
@@ -571,11 +570,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def _session_is_billed(obj: "PendingCalendarEvent") -> bool:
-        return bool(obj.session_id) and (
-            InvoiceItem.objects.filter(session_id=obj.session_id)
-            .exclude(invoice__status=Invoice.Status.CANCELLED)
-            .exists()
-        )
+        return bool(obj.session_id) and is_session_already_billed(obj.session_id)
 
     @classmethod
     def _cancel_unbilled_session(cls, obj: "PendingCalendarEvent") -> bool:
