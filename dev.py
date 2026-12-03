@@ -30,7 +30,7 @@ COMPOSE = ["docker", "compose"]
 # a SyntaxError on 3.13 and older, which would make ./dev.py itself unrunnable.
 # The repo-root ruff.toml sets the lower target, but the container can't see it
 # (only ./app is mounted), so it's passed through as an inline --config below.
-ROOT_PYTHON_GLOBS = ("dev.py", "prod.py", "scripts/*.py")
+ROOT_PYTHON_GLOBS = ("dev.py", "prod.py", "scripts/*.py", "lab/*/*.py")
 ROOT_RUFF_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ruff.toml")
 
 

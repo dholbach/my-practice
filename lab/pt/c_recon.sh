@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # C-1..C-4: read-only recon of the running install, as the lab user in the VM. No exploit code.
-cd ~/my-practice
+cd ~/my-practice || exit 1
 echo "== C-1 docker inspect (user, caps, no-new-privileges, mounts, ports, networks)"
 for c in $(docker ps --format '{{.Names}}'); do
   docker inspect "$c" --format '{{.Name}} user={{.Config.User}} privileged={{.HostConfig.Privileged}} capdrop={{.HostConfig.CapDrop}} capadd={{.HostConfig.CapAdd}} secopt={{.HostConfig.SecurityOpt}} readonlyrootfs={{.HostConfig.ReadonlyRootfs}} netmode={{.HostConfig.NetworkMode}} pid={{.HostConfig.PidMode}}'
