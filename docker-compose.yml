@@ -185,7 +185,7 @@ services:
     # post-merge hook) without a restart; gunicorn's --reload only watches .py.
     command: >
       sh -c "python manage.py migrate --noinput &&
-             python manage.py collectstatic --noinput --ignore tailwind.css &&
+             python manage.py collectstatic --noinput --ignore tailwind.css --ignore "*.test.js" &&
              gunicorn --bind 127.0.0.1:8000 --workers 1 --timeout 300 --reload --reload-extra-file locale/de/LC_MESSAGES/django.mo --reload-extra-file locale/en/LC_MESSAGES/django.mo config.wsgi:application"
 
   # Where ./dev.py runs everything that writes to ./app: tests, lint,
