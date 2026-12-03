@@ -3,7 +3,7 @@ Tests for analytics utility classes.
 Tests the refactored class-based analytics utilities.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.test import TestCase
@@ -30,7 +30,7 @@ from ..utils.analytics_utils import (
     RevenueAnalyzer,
     SessionAnalyzer,
 )
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_invoice, create_test_practice
 
 
 class RevenueAnalyzerTests(TestCase):
@@ -182,6 +182,56 @@ class RevenueAnalyzerTests(TestCase):
         self.assertEqual(data_2025["expenses"], 50.0)
         self.assertEqual(data_2025["withdrawals"], 100.0)
         self.assertEqual(data_2025["remaining"], 300.0)
+
+
+class DaysToPaymentTrendsTests(TestCase):
+    """RevenueAnalyzer.get_days_to_payment_trends: average days to payment per paid month."""
+
+    def setUp(self):
+        self.practice = create_test_practice(name="Payment Practice", slug="days-to-payment")
+        self.client_obj = create_test_client(self.practice, "DP")
+        self.number = 0
+        first_of_month = timezone.localdate().replace(day=1)
+        self.this_month = first_of_month
+        self.last_month = DateRangeHelper.add_months(first_of_month, -1)
+
+    def paid(self, invoice_date, paid_date, *, client=None, status=Invoice.Status.PAID):
+        self.number += 1
+        return create_test_invoice(
+            client or self.client_obj,
+            f"DP-{self.number}",
+            status,
+            invoice_date=invoice_date,
+            paid_date=paid_date,
+        )
+
+    def trends(self, months=24):
+        return RevenueAnalyzer.get_days_to_payment_trends(months, practice=self.practice)
+
+    def test_average_per_paid_month_oldest_first(self):
+        last = self.last_month
+        self.paid(last, last + timedelta(days=10))
+        self.paid(last, last + timedelta(days=20))
+        self.paid(self.this_month, self.this_month)
+
+        rows = self.trends()
+
+        self.assertEqual([row["year"] for row in rows], [last.year, self.this_month.year])
+        self.assertEqual([row["count"] for row in rows], [2, 1])
+        self.assertEqual([row["avg_days"] for row in rows], [15.0, 0.0])
+
+    def test_only_paid_invoices_inside_the_window_of_this_practice(self):
+        other = create_test_practice(name="Other Practice", slug="days-to-payment-other")
+        other_client = create_test_client(other, "OT")
+        old = DateRangeHelper.add_months(self.this_month, -3)
+        self.paid(old, old + timedelta(days=5))  # paid three months ago: outside a 2-month window
+        self.paid(self.this_month, None, status=Invoice.Status.SENT)
+        self.paid(self.this_month, self.this_month + timedelta(days=0), client=other_client)
+
+        self.assertEqual(self.trends(months=2), [])
+
+    def test_nothing_paid_is_an_empty_list(self):
+        self.assertEqual(self.trends(), [])
 
 
 class SessionAnalyzerTests(TestCase):
