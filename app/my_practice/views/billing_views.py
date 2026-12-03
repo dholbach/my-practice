@@ -129,7 +129,7 @@ def _invoiced_amount_for_month(*, practice, year: int, month_num: int) -> Decima
                 invoice__invoice_date__month=month_num,
             )
         )
-        .exclude(invoice__status=Invoice.Status.CANCELLED)
+        .on_live_invoices()
         .aggregate(amount=Sum("total"))["amount"]
     )
     return amount or Decimal("0")
@@ -167,7 +167,7 @@ def _gather_billing_data(practice, year, month_num):
         invoice__practice=practice,
         session__session_date__year=year,
         session__session_date__month=month_num,
-    ).exclude(invoice__status=Invoice.Status.CANCELLED)
+    ).on_live_invoices()
     billed_session_ids = set(billed_sessions_qs.values_list("session_id", flat=True))
     billed_session_count_by_client: dict[int, int] = {}
     for row in billed_sessions_qs.values("session__client_id"):
@@ -194,7 +194,7 @@ def _gather_billing_data(practice, year, month_num):
         session__session_date=OuterRef("event_date"),
         session__duration__gte=OuterRef("duration_minutes") - 5,
         session__duration__lte=OuterRef("duration_minutes") + 5,
-    ).exclude(invoice__status=Invoice.Status.CANCELLED)
+    ).on_live_invoices()
 
     pending_by_client: dict[int, int] = {}
     for row in (
@@ -292,7 +292,7 @@ def billing_open_overview(request):
     # Find which months have unbilled sessions
     billed_session_ids = set(
         InvoiceItem.objects.filter(invoice__practice=practice)
-        .exclude(invoice__status=Invoice.Status.CANCELLED)
+        .on_live_invoices()
         .values_list("session_id", flat=True)
     )
     unbilled_session_months = set(

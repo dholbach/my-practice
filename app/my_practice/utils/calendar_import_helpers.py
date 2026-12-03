@@ -119,11 +119,7 @@ def session_slot_billed(client: Client, session_date, session_time, *, lock: boo
     )
     if lock:
         sessions = sessions.select_for_update()
-    return (
-        InvoiceItem.objects.filter(session__in=sessions)
-        .exclude(invoice__status=Invoice.Status.CANCELLED)
-        .exists()
-    )
+    return InvoiceItem.objects.filter(session__in=sessions).on_live_invoices().exists()
 
 
 class _AlreadyBilled(Exception):
