@@ -23,6 +23,7 @@ FILES = (
     "docker-compose.yml",
     "docker-compose.prod.yml",
     "docker-compose.smoke.yml",
+    "docker-compose.restore-test.yml",
     ".github/workflows/ci.yml",
 )
 

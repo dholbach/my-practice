@@ -2,6 +2,10 @@
 
 Major features and milestones in chronological order.
 
+## Unreleased
+
+The application now connects to its database as an unprivileged role instead of the superuser (pen test #784, F-10 and F-11). `./prod.py start` and `./prod.py update` do the set-up: they generate `POSTGRES_APP_PASSWORD` into `.env`, create the role `my_practice_app`, make it the owner of the database and its tables, and then start the app. Nothing to do by hand. Download the new `prod.py` **and** `docker-compose.prod.yml` together (the compose file now passes the app credentials; with the old `prod.py` the app cannot connect). `./prod.py restore` runs as the same role, so a dump cannot run programs in the database container; `./dev.py restore-test` restores as it too. The dev compose file keeps the superuser (tests create databases). Also in this release: `.env` is created and kept owner-only (#785), odd bank CSVs, an unknown questionnaire code and tab-split link schemes no longer cause errors (#786), the production and smoke database containers drop capabilities (#787), and `restore-test` runs on PostgreSQL 18 like the rest.
+
 ## 2026-12-03 — v0.18.0 minor release
 
 **PostgreSQL moves from 17 to 18 (#768), and this release changes the database volume. Do not just pull the image.** Back up first. PostgreSQL 18 cannot open a 17 data directory, so the compose files use a new volume (`postgres18_data`, mounted at `/var/lib/postgresql`). `./prod.py start` and `./prod.py update` refuse to start beside the old `postgres_data` volume, because that would come up with an empty database. The move is a dump and restore:
