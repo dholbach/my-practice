@@ -351,7 +351,6 @@ class AdminIntegrationTestCase(TestCase):
             "language": "de",
             "hourly_rate_60": "90.00",
             "hourly_rate_90": "130.00",
-            "cancellation_fee": "0.00",
             "active": True,
             "practice": self.practice.pk,
             # ClientDocumentInline management form (prefix is the related_name "documents")

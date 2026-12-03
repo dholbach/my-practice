@@ -254,7 +254,6 @@ class ClientCreateViewTest(TestCase):
             "salutation": "Herr",
             "hourly_rate_60": "90.00",
             "hourly_rate_90": "130.00",
-            "cancellation_fee": "0.00",
             "active": True,
         }
         response = self.client_instance.post(reverse("client_intake"), data)

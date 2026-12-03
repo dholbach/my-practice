@@ -88,7 +88,7 @@ class NoLogNeededSessionIdsTest(TestCase):
     """
     Regression tests for no_log_needed_session_ids in client_detail context.
 
-    When client.cancellation_fee equals the regular session rate, the old
+    When a cancellation was billed at the regular session rate, the old
     rate-based detection incorrectly suppressed + Protokoll on all billed
     sessions. Now detection uses service_type__name__icontains='cancel'.
     """
@@ -112,13 +112,12 @@ class NoLogNeededSessionIdsTest(TestCase):
             practice=self.practice,
         )
 
-        # Client with cancellation_fee == regular session rate
+        # A cancellation billed at the regular session rate
         self.pat = Client.objects.create(
             client_code="NL1",
             full_name="Max Mustermann",
             email="nl@example.com",
             hourly_rate_60=Decimal("80.00"),
-            cancellation_fee=Decimal("80.00"),
             practice=self.practice,
         )
 
@@ -175,7 +174,7 @@ class NoLogNeededSessionIdsTest(TestCase):
         return response.context["no_log_needed_session_ids"]
 
     def test_regular_session_not_in_no_log_needed(self):
-        """Regular session at same rate as cancellation_fee must NOT be suppressed."""
+        """Regular session at the same rate as a cancellation must NOT be suppressed."""
         ids = self._get_no_log_ids()
         self.assertNotIn(self.regular_session.pk, ids)
 
