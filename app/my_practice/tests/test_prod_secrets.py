@@ -159,7 +159,9 @@ class EnvFileModeTests(ProdNetworkTestBase):
         self.assertIn("0644", out)
 
     def test_an_owner_only_env_file_is_left_alone_silently(self):
-        self.env_file.write_text("DJANGO_SECRET_KEY=a\nPOSTGRES_PASSWORD=b\nFERNET_KEY=c\n")
+        self.env_file.write_text(
+            "DJANGO_SECRET_KEY=a\nPOSTGRES_PASSWORD=b\nPOSTGRES_APP_PASSWORD=d\nFERNET_KEY=c\n"
+        )
         self.env_file.chmod(0o600)
         out = self.run_quietly(self.prod._require_secrets)[1]
         self.assertEqual(out, "")
