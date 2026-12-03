@@ -5,21 +5,7 @@
     <title>{% if lang == "en" %}Intake Form{% else %}Aufnahmebogen{% endif %} – {{ client.client_code }}</title>
     <style>
         {% include 'my_practice/invoice_pdf_base.css' %}
-
-        body {
-            font-size: 10pt;
-            line-height: 1.5;
-        }
-
-        /* Scale down invoice-title-block h1 for document (not invoice) use */
-        .invoice-title-block h1 {
-            font-size: 16pt;
-            font-weight: 600;
-        }
-        .invoice-title-block .inv-meta {
-            font-size: 8pt;
-            line-height: 1.55;
-        }
+        {% include 'my_practice/pdf_document_base.css' %}
 
         .section {
             margin-bottom: 0.5cm;
@@ -93,20 +79,7 @@
         .signature-block {
             margin-top: 1cm;
         }
-        .sig-row {
-            display: table;
-            width: 100%;
-        }
-        .sig-cell {
-            display: table-cell;
-            width: 48%;
-            padding-right: 2%;
-            vertical-align: bottom;
-        }
-        .sig-cell:last-child {
-            padding-right: 0;
-            padding-left: 2%;
-        }
+        {% include 'my_practice/pdf_signature.css' %}
         .sig-line {
             appearance: auto;
             display: block;
@@ -119,11 +92,6 @@
             font-family: inherit;
             margin-bottom: 0.1cm;
         }
-        .sig-label {
-            font-size: 8pt;
-            color: #555;
-        }
-
         .note {
             font-size: 8.5pt;
             color: #555;

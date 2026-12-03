@@ -5,20 +5,7 @@
     <title>{{ title }} – {{ practice.name }}</title>
     <style>
         {% include 'my_practice/invoice_pdf_base.css' %}
-
-        body {
-            font-size: 10pt;
-            line-height: 1.5;
-        }
-
-        .invoice-title-block h1 {
-            font-size: 16pt;
-            font-weight: 600;
-        }
-        .invoice-title-block .inv-meta {
-            font-size: 8pt;
-            line-height: 1.55;
-        }
+        {% include 'my_practice/pdf_document_base.css' %}
 
         .intro {
             margin: 0.5cm 0 0.7cm;

@@ -111,34 +111,18 @@ reusable — only the contract text needs to be replaced.
             margin-top: 0.45cm;
             break-inside: avoid;
         }
+        {% include 'my_practice/pdf_signature.css' %}
         .sig-row {
-            display: table;
-            width: 100%;
             break-inside: avoid;
         }
         .sig-row + .sig-row {
             margin-top: 0.35cm;
-        }
-        .sig-cell {
-            display: table-cell;
-            width: 48%;
-            padding-right: 2%;
-            vertical-align: bottom;
-        }
-        .sig-cell:last-child {
-            padding-right: 0;
-            padding-left: 2%;
         }
         .sig-line {
             border-bottom: 1px solid #000;
             height: 0.8cm;
             margin-bottom: 0.1cm;
         }
-        .sig-label {
-            font-size: 8pt;
-            color: #555;
-        }
-
         /* Header is not fixed on contract — renders once at top of page 1 only */
         .gdpr-section {
             page-break-before: always;

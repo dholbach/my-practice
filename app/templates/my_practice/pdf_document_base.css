@@ -1,0 +1,16 @@
+/* Shared by the PDF documents that are not invoices (intake form, questionnaire),
+   included right after invoice_pdf_base.css: body text and a smaller title block. */
+body {
+    font-size: 10pt;
+    line-height: 1.5;
+}
+
+/* Scale down invoice-title-block h1 for document (not invoice) use */
+.invoice-title-block h1 {
+    font-size: 16pt;
+    font-weight: 600;
+}
+.invoice-title-block .inv-meta {
+    font-size: 8pt;
+    line-height: 1.55;
+}
