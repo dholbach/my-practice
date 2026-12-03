@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 11:45+0100\n"
+"POT-Creation-Date: 2026-12-03 15:59+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -91,7 +91,7 @@ msgid "Match"
 msgstr "Zuordnung"
 
 #: my_practice/admin/bank_statement.py:136 my_practice/admin/session.py:44
-#: my_practice/models/invoice.py:176 my_practice/models/invoice.py:394
+#: my_practice/models/invoice.py:176 my_practice/models/invoice.py:406
 #: templates/my_practice/bank_review.html:264
 #: templates/my_practice/bank_review.html:354
 #: templates/my_practice/billing_open_overview.html:63
@@ -109,7 +109,7 @@ msgstr "Rechnung"
 #: my_practice/models/client.py:175 my_practice/models/client.py:247
 #: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
 #: my_practice/models/clinical.py:233 my_practice/models/clinical.py:271
-#: my_practice/models/invoice.py:121 my_practice/models/session.py:22
+#: my_practice/models/invoice.py:121 my_practice/models/session.py:25
 #: templates/my_practice/billing_open_overview.html:59
 #: templates/my_practice/calendar_import.html:97
 #: templates/my_practice/client_detail.html:6
@@ -253,8 +253,8 @@ msgstr "Notizen"
 
 #: my_practice/admin/clinical.py:23 my_practice/admin/invoice.py:281
 #: my_practice/models/calendar.py:149 my_practice/models/clinical.py:90
-#: my_practice/models/gebueh.py:89 my_practice/models/invoice.py:428
-#: my_practice/models/session.py:63
+#: my_practice/models/gebueh.py:89 my_practice/models/invoice.py:440
+#: my_practice/models/session.py:66
 msgid "Session"
 msgstr "Sitzung"
 
@@ -342,7 +342,7 @@ msgstr "Allgemein"
 #: my_practice/admin/financial.py:102 my_practice/forms.py:170
 #: my_practice/forms.py:197 my_practice/models/client.py:269
 #: my_practice/models/financial.py:151 my_practice/models/gebueh.py:29
-#: my_practice/models/inquiry.py:268 my_practice/models/invoice.py:436
+#: my_practice/models/inquiry.py:268 my_practice/models/invoice.py:448
 #: my_practice/models/tag.py:84
 #: templates/my_practice/expense_confirm_delete.html:11
 #: templates/my_practice/expense_list.html:79
@@ -408,7 +408,7 @@ msgstr "Beträge"
 msgid "Amounts are calculated automatically from invoice items"
 msgstr "Beträge werden automatisch aus den Rechnungspositionen berechnet"
 
-#: my_practice/admin/invoice.py:215 my_practice/models/invoice.py:408
+#: my_practice/admin/invoice.py:215 my_practice/models/invoice.py:420
 #: templates/my_practice/bank_review.html:72
 #: templates/my_practice/invoice_detail.html:89
 #: templates/my_practice/invoice_list.html:21
@@ -515,7 +515,7 @@ msgstr "Unterschrift Vorschau"
 msgid "No signature uploaded"
 msgstr "Keine Unterschrift hochgeladen"
 
-#: my_practice/admin/service.py:20 my_practice/models/invoice.py:397
+#: my_practice/admin/service.py:20 my_practice/models/invoice.py:409
 msgid "Service Type"
 msgstr "Leistungsart"
 
@@ -986,7 +986,7 @@ msgstr "Automatisch generiert (z.B. JL-5) oder manuell eingeben"
 msgid "Internal notes"
 msgstr "Interne Notizen"
 
-#: my_practice/invoice_forms.py:106 my_practice/models/session.py:24
+#: my_practice/invoice_forms.py:106 my_practice/models/session.py:27
 #: templates/my_practice/invoice_edit.html:100
 #: templates/my_practice/session_log_form.html:28
 #: templates/my_practice/session_log_form.html:34
@@ -994,7 +994,7 @@ msgid "Session date"
 msgstr "Sitzungsdatum"
 
 #: my_practice/invoice_forms.py:113 my_practice/models/calendar.py:120
-#: my_practice/models/session.py:33
+#: my_practice/models/session.py:36
 #: templates/my_practice/session_log_form.html:41
 msgid "Duration (minutes)"
 msgstr "Dauer (Minuten)"
@@ -1251,7 +1251,7 @@ msgid "Skipped"
 msgstr "Übersprungen"
 
 #: my_practice/models/calendar.py:102 my_practice/models/invoice.py:98
-#: my_practice/models/session.py:37
+#: my_practice/models/session.py:40
 #: templates/includes/calendar_preflight_widget.html:45
 #: templates/my_practice/analytics.html:33
 #: templates/my_practice/calendar_import.html:61
@@ -1269,7 +1269,7 @@ msgstr "Google Event ID"
 msgid "Summary"
 msgstr "Zusammenfassung"
 
-#: my_practice/models/calendar.py:119 my_practice/models/session.py:28
+#: my_practice/models/calendar.py:119 my_practice/models/session.py:31
 #: templates/my_practice/calendar_approval_queue.html:93
 #: templates/my_practice/calendar_import.html:94
 #: templates/my_practice/client_detail_tab_billing.html:30
@@ -2315,46 +2315,46 @@ msgstr "Rechnungsnummer \"%(number)s\" existiert bereits (Rechnung für %(client
 msgid "Payment date must not be before the invoice date"
 msgstr "Zahlungsdatum darf nicht vor dem Rechnungsdatum liegen"
 
-#: my_practice/models/invoice.py:400
+#: my_practice/models/invoice.py:412
 #: templates/my_practice/invoice_detail.html:88
 msgid "Rate"
 msgstr "Honorar"
 
-#: my_practice/models/invoice.py:406
+#: my_practice/models/invoice.py:418
 #: templates/my_practice/invoice_edit.html:119
 msgid "Quantity"
 msgstr "Menge"
 
-#: my_practice/models/invoice.py:412 my_practice/models/session.py:43
+#: my_practice/models/invoice.py:424 my_practice/models/session.py:46
 msgid "Group size"
 msgstr "Gruppengröße"
 
-#: my_practice/models/invoice.py:414
+#: my_practice/models/invoice.py:426
 msgid "Number of participants for group offerings (default 1 = individual session). Affects the calculation of therapist hours in analytics."
 msgstr "Anzahl Teilnehmer bei Gruppenangeboten (default 1 = Einzelsitzung). Beeinflusst die Berechnung der Therapeutenstunden in der Analytik."
 
-#: my_practice/models/invoice.py:430
+#: my_practice/models/invoice.py:442
 msgid "Linked session (central reference for clinical documentation + billing)"
 msgstr "Verknüpfte Sitzung (zentrale Referenz für Klinik + Abrechnung)"
 
-#: my_practice/models/invoice.py:438
+#: my_practice/models/invoice.py:450
 msgid "Free-text line item label, used instead of a linked session (day-rate/project billing) — only available when the practice allows free-form invoice items"
 msgstr "Freitext-Bezeichnung der Position, anstelle einer verknüpften Sitzung (Tagessatz-/Projektabrechnung) — nur verfügbar, wenn die Praxis Freitext-Rechnungspositionen erlaubt"
 
-#: my_practice/models/invoice.py:449
+#: my_practice/models/invoice.py:461
 msgid "Invoice item"
 msgstr "Rechnungsposition"
 
-#: my_practice/models/invoice.py:450 templates/my_practice/invoice_edit.html:67
+#: my_practice/models/invoice.py:462 templates/my_practice/invoice_edit.html:67
 #: templates/my_practice/invoice_form.html:68
 msgid "Invoice items"
 msgstr "Rechnungspositionen"
 
-#: my_practice/models/invoice.py:467
+#: my_practice/models/invoice.py:479
 msgid "Invoice item needs either a linked session or a description, not both or neither."
 msgstr "Rechnungsposition benötigt entweder eine verknüpfte Sitzung oder eine Beschreibung, nicht beides und nicht keins von beidem."
 
-#: my_practice/models/invoice.py:479
+#: my_practice/models/invoice.py:491
 msgid "This practice doesn't allow free-form invoice items."
 msgstr "Diese Praxis erlaubt keine Freitext-Rechnungspositionen."
 
@@ -2875,36 +2875,36 @@ msgstr "Standarddauer (Minuten)"
 msgid "Service types"
 msgstr "Leistungsarten"
 
-#: my_practice/models/session.py:29
+#: my_practice/models/session.py:32
 msgid "Session start (from calendar import)"
 msgstr "Sitzungsbeginn (aus Kalenderimport)"
 
-#: my_practice/models/session.py:38
+#: my_practice/models/session.py:41
 msgid "Session was cancelled (no-show)"
 msgstr "Sitzung wurde abgesagt (Ausfall)"
 
-#: my_practice/models/session.py:45
+#: my_practice/models/session.py:48
 msgid "Number of participants (>1 for group sessions); affects therapist-hours calculation"
 msgstr "Anzahl Teilnehmer (>1 für Gruppensitzungen); beeinflusst Therapeutenstunden-Berechnung"
 
-#: my_practice/models/session.py:50
+#: my_practice/models/session.py:53
 #: templates/my_practice/monthly_billing_overview.html:41
 msgid "Billable"
 msgstr "Abrechenbar"
 
-#: my_practice/models/session.py:51
+#: my_practice/models/session.py:54
 msgid "Non-billable sessions (e.g. intro meeting) are ignored in monthly billing"
 msgstr "Nicht abrechenbare Sitzungen (z.B. Erstgespräch) werden in der Monatsabrechnung ignoriert"
 
-#: my_practice/models/session.py:57
+#: my_practice/models/session.py:60
 msgid "Calendar event ID"
 msgstr "Kalender-Event-ID"
 
-#: my_practice/models/session.py:58
+#: my_practice/models/session.py:61
 msgid "Google Calendar event ID if imported"
 msgstr "Google Calendar Event-ID, falls importiert"
 
-#: my_practice/models/session.py:64 templates/includes/client_card.html:19
+#: my_practice/models/session.py:67 templates/includes/client_card.html:19
 #: templates/includes/heatmap.html:12
 #: templates/my_practice/billing_open_overview.html:61
 #: templates/my_practice/client_detail_tab_billing.html:76
@@ -3261,42 +3261,42 @@ msgstr "Rechnungs-ID %(id)s für Klient:in %(code)s nicht gefunden"
 msgid "Client %(code)s has no hourly rate — set it in client settings"
 msgstr "Klient %(code)s hat keinen Stundensatz — bitte in den Klienten-Einstellungen setzen"
 
-#: my_practice/utils/calendar_import_helpers.py:195
+#: my_practice/utils/calendar_import_helpers.py:191
 #, python-format
 msgid "No date for event: %(summary)s"
 msgstr "Kein Datum für Termin: %(summary)s"
 
-#: my_practice/utils/calendar_import_helpers.py:206
+#: my_practice/utils/calendar_import_helpers.py:202
 #, python-format
 msgid "Duplicate: %(summary)s on %(date)s"
 msgstr "Duplikat: %(summary)s am %(date)s"
 
-#: my_practice/utils/calendar_import_helpers.py:263
+#: my_practice/utils/calendar_import_helpers.py:259
 #, python-format
 msgid "Error creating %(summary)s. Details are in the server log."
 msgstr "Fehler beim Erstellen von %(summary)s. Details stehen im Server-Log."
 
-#: my_practice/utils/calendar_import_helpers.py:332
+#: my_practice/utils/calendar_import_helpers.py:328
 #: my_practice/views/calendar_views.py:527
 msgid "No matching service type found."
 msgstr "Kein passender Leistungstyp gefunden."
 
-#: my_practice/utils/calendar_import_helpers.py:336
+#: my_practice/utils/calendar_import_helpers.py:332
 #: my_practice/views/calendar_views.py:534
 #, python-format
 msgid "No hourly rate set for %(code)s."
 msgstr "Kein Stundensatz für %(code)s hinterlegt."
 
-#: my_practice/utils/calendar_import_helpers.py:340
+#: my_practice/utils/calendar_import_helpers.py:336
 msgid "Session is already billed."
 msgstr "Sitzung ist bereits abgerechnet."
 
-#: my_practice/utils/calendar_import_helpers.py:359
+#: my_practice/utils/calendar_import_helpers.py:355
 #, python-format
 msgid "Error: %(error)s"
 msgstr "Fehler: %(error)s"
 
-#: my_practice/utils/calendar_import_helpers.py:361
+#: my_practice/utils/calendar_import_helpers.py:357
 #, python-format
 msgid "Session on %(date)s was billed."
 msgstr "Sitzung am %(date)s wurde abgerechnet."
@@ -3668,7 +3668,7 @@ msgid "Client not found"
 msgstr "Klient nicht gefunden"
 
 #
-#: my_practice/views/api_views.py:103 my_practice/views/email_views.py:579
+#: my_practice/views/api_views.py:103 my_practice/views/email_views.py:578
 msgid "Questionnaire content file not found."
 msgstr "Inhaltsdatei für den Fragebogen nicht gefunden."
 
@@ -3998,35 +3998,35 @@ msgstr "Die Zeile darf nicht leer sein."
 msgid "Added to “%(row)s”."
 msgstr "Zu „%(row)s“ hinzugefügt."
 
-#: my_practice/views/client_views.py:203
+#: my_practice/views/client_views.py:194
 #, python-brace-format
 msgid "Client {obj.full_name} saved successfully!"
 msgstr "Klient:in {obj.full_name} erfolgreich gespeichert!"
 
-#: my_practice/views/client_views.py:306
+#: my_practice/views/client_views.py:297
 msgid "No file selected."
 msgstr "Keine Datei ausgewählt."
 
-#: my_practice/views/client_views.py:394
+#: my_practice/views/client_views.py:385
 #, python-format
 msgid "Client %(code)s does not meet the requirements for GDPR deletion (inactive + last session more than %(years)s years ago)."
 msgstr "Klient:in %(code)s erfüllt nicht die Voraussetzungen für die DSGVO-Löschung (inaktiv + letzte Sitzung vor mehr als %(years)s Jahren)."
 
-#: my_practice/views/client_views.py:404
+#: my_practice/views/client_views.py:395
 #, python-format
 msgid "Client %(code)s still has invoices within their %(years)s-year retention period (§ 147 AO) and cannot be deleted yet."
 msgstr "Klient:in %(code)s hat noch Rechnungen innerhalb der %(years)s-jährigen Aufbewahrungsfrist (§ 147 AO) und kann noch nicht gelöscht werden."
 
-#: my_practice/views/client_views.py:437
+#: my_practice/views/client_views.py:428
 #, python-format
 msgid "Note: The notification email to %(email)s could not be sent. Please inform the client manually."
 msgstr "Hinweis: Die Benachrichtigungs-E-Mail an %(email)s konnte nicht gesendet werden. Bitte informieren Sie die Klient:in manuell."
 
-#: my_practice/views/client_views.py:495
+#: my_practice/views/client_views.py:486
 msgid "Requirements for GDPR deletion not met."
 msgstr "Voraussetzungen für die DSGVO-Löschung nicht erfüllt."
 
-#: my_practice/views/client_views.py:532
+#: my_practice/views/client_views.py:523
 #, python-format
 msgid "Client %(code)s has been deleted pursuant to GDPR Art. 17."
 msgstr "Klient:in %(code)s wurde gemäß DSGVO Art. 17 gelöscht."
@@ -4125,58 +4125,58 @@ msgstr "Klient %(code)s hat keine E-Mail-Adresse hinterlegt."
 msgid "Error creating attachment. Details are in the server log."
 msgstr "Fehler beim Erstellen des Anhangs. Details stehen im Server-Log."
 
-#: my_practice/views/email_views.py:327
+#: my_practice/views/email_views.py:326
 #, python-format
 msgid "Invoice date was updated to %(date)s"
 msgstr "Rechnungsdatum wurde auf %(date)s aktualisiert"
 
 #
 #
-#: my_practice/views/email_views.py:336
+#: my_practice/views/email_views.py:335
 msgid "Error creating the PDF. Details are in the server log."
 msgstr "Fehler beim Erstellen der PDF. Details stehen im Server-Log."
 
-#: my_practice/views/email_views.py:357
+#: my_practice/views/email_views.py:356
 #, python-brace-format
 msgid "✅ Invoice successfully sent to {recipient}"
 msgstr "✅ Rechnung erfolgreich gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:395
+#: my_practice/views/email_views.py:394
 #, python-format
 msgid "No open invoices for %(code)s."
 msgstr "Keine offenen Rechnungen für %(code)s."
 
-#: my_practice/views/email_views.py:413
+#: my_practice/views/email_views.py:412
 #, python-brace-format
 msgid "✅ Payment reminder sent to {recipient}"
 msgstr "✅ Zahlungserinnerung gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:425
+#: my_practice/views/email_views.py:424
 #, python-brace-format
 msgid "✅ Cancellation sent to {recipient}"
 msgstr "✅ Absage gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:454
+#: my_practice/views/email_views.py:453
 #, python-format
 msgid "File not found: %(path)s. Please place the .docx file under MY_PRACTICE_DATA_DIR/documents/."
 msgstr "Datei nicht gefunden: %(path)s. Bitte die .docx-Datei unter MY_PRACTICE_DATA_DIR/documents/ ablegen."
 
-#: my_practice/views/email_views.py:477
+#: my_practice/views/email_views.py:476
 #, python-format
 msgid "File not found: %(path)s."
 msgstr "Datei nicht gefunden: %(path)s."
 
-#: my_practice/views/email_views.py:492 my_practice/views/email_views.py:606
+#: my_practice/views/email_views.py:491 my_practice/views/email_views.py:605
 #, python-brace-format
 msgid "✅ Questionnaire sent to {recipient}"
 msgstr "✅ Anamnesebogen gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:521
+#: my_practice/views/email_views.py:520
 #, python-brace-format
 msgid "✅ Treatment contract sent to {recipient}"
 msgstr "✅ Behandlungsvertrag gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:553
+#: my_practice/views/email_views.py:552
 #, python-brace-format
 msgid "✅ Intake form sent to {recipient}"
 msgstr "✅ Aufnahmebogen gesendet an {recipient}"
@@ -4633,10 +4633,9 @@ msgstr "Neue Rechnung"
 msgid "Edit client"
 msgstr "Klient:in bearbeiten"
 
-#: templates/base.html:50 templates/my_practice/billing_open_overview.html:142
+#: templates/base.html:50 templates/includes/billing_overview_row.html:75
 #: templates/my_practice/invoice_edit.html:5
 #: templates/my_practice/invoice_edit.html:8
-#: templates/my_practice/monthly_billing_overview.html:139
 msgid "Edit invoice"
 msgstr "Rechnung bearbeiten"
 
@@ -4726,6 +4725,60 @@ msgstr "Schließen"
 #, python-format
 msgid "Auto-withdrawal: %(linked_withdrawal)s"
 msgstr "Auto-Entnahme: %(linked_withdrawal)s"
+
+#: templates/includes/billing_overview_row.html:11
+#, python-format
+msgid "%(count)s pending appointments"
+msgstr "%(count)s ausstehende Termine"
+
+#: templates/includes/billing_overview_row.html:36
+#, python-format
+msgid "%(count)s cancelled session(s) on invoice"
+msgstr "%(count)s abgesagte Sitzung(en) in Rechnung"
+
+#: templates/includes/billing_overview_row.html:50
+#, python-format
+msgid "%(count)s invoices"
+msgstr "%(count)s Rechnungen"
+
+#: templates/includes/billing_overview_row.html:62
+msgid "Open client"
+msgstr "Klient öffnen"
+
+#: templates/includes/billing_overview_row.html:64
+msgid "Open invoice"
+msgstr "Rechnung öffnen"
+
+#: templates/includes/billing_overview_row.html:72
+#, python-format
+msgid "Add %(count)s session to %(number)s"
+msgid_plural "Add %(count)s sessions to %(number)s"
+msgstr[0] "%(count)s Sitzung zu %(number)s hinzufügen"
+msgstr[1] "%(count)s Sitzungen zu %(number)s hinzufügen"
+
+#: templates/includes/billing_overview_row.html:86
+#, python-format
+msgid "Create draft with %(count)s session"
+msgid_plural "Create draft with %(count)s sessions"
+msgstr[0] "Entwurf mit %(count)s Sitzung erstellen"
+msgstr[1] "Entwurf mit %(count)s Sitzungen erstellen"
+
+#: templates/includes/billing_overview_row.html:89
+msgid "Create draft"
+msgstr "Entwurf erstellen"
+
+#: templates/includes/billing_overview_row.html:98
+msgid "Write off invoice"
+msgstr "Rechnung abschreiben"
+
+#: templates/includes/billing_overview_row.html:99
+#, python-format
+msgid "Write off invoice %(number)s?"
+msgstr "Rechnung %(number)s abschreiben?"
+
+#: templates/includes/billing_overview_row.html:103
+msgid "Check calendar"
+msgstr "Kalender prüfen"
 
 #: templates/includes/calendar_preflight_widget.html:16
 msgid "Calendar match: discrepancies found"
@@ -6185,69 +6238,6 @@ msgstr "%(count)s versendet"
 #: templates/my_practice/monthly_billing_overview.html:59
 msgid "Billed"
 msgstr "Abgerechnet"
-
-#: templates/my_practice/billing_open_overview.html:78
-#: templates/my_practice/monthly_billing_overview.html:75
-#, python-format
-msgid "%(count)s pending appointments"
-msgstr "%(count)s ausstehende Termine"
-
-#: templates/my_practice/billing_open_overview.html:103
-#: templates/my_practice/monthly_billing_overview.html:100
-#, python-format
-msgid "%(count)s cancelled session(s) on invoice"
-msgstr "%(count)s abgesagte Sitzung(en) in Rechnung"
-
-#: templates/my_practice/billing_open_overview.html:117
-#: templates/my_practice/monthly_billing_overview.html:114
-#, python-format
-msgid "%(count)s invoices"
-msgstr "%(count)s Rechnungen"
-
-#: templates/my_practice/billing_open_overview.html:129
-#: templates/my_practice/monthly_billing_overview.html:126
-msgid "Open client"
-msgstr "Klient öffnen"
-
-#: templates/my_practice/billing_open_overview.html:131
-#: templates/my_practice/monthly_billing_overview.html:128
-msgid "Open invoice"
-msgstr "Rechnung öffnen"
-
-#: templates/my_practice/billing_open_overview.html:139
-#: templates/my_practice/monthly_billing_overview.html:136
-#, python-format
-msgid "Add %(count)s session to %(number)s"
-msgid_plural "Add %(count)s sessions to %(number)s"
-msgstr[0] "%(count)s Sitzung zu %(number)s hinzufügen"
-msgstr[1] "%(count)s Sitzungen zu %(number)s hinzufügen"
-
-#: templates/my_practice/billing_open_overview.html:153
-#: templates/my_practice/monthly_billing_overview.html:150
-#, python-format
-msgid "Create draft with %(count)s session"
-msgid_plural "Create draft with %(count)s sessions"
-msgstr[0] "Entwurf mit %(count)s Sitzung erstellen"
-msgstr[1] "Entwurf mit %(count)s Sitzungen erstellen"
-
-#: templates/my_practice/billing_open_overview.html:156
-#: templates/my_practice/monthly_billing_overview.html:153
-msgid "Create draft"
-msgstr "Entwurf erstellen"
-
-#: templates/my_practice/billing_open_overview.html:165
-msgid "Write off invoice"
-msgstr "Rechnung abschreiben"
-
-#: templates/my_practice/billing_open_overview.html:166
-#, python-format
-msgid "Write off invoice %(number)s?"
-msgstr "Rechnung %(number)s abschreiben?"
-
-#: templates/my_practice/billing_open_overview.html:170
-#: templates/my_practice/monthly_billing_overview.html:157
-msgid "Check calendar"
-msgstr "Kalender prüfen"
 
 #: templates/my_practice/boilerplate.html:10
 msgid "Click text to copy."
@@ -8315,12 +8305,12 @@ msgstr "~%(amount)s noch nicht in Rechnung gestellt"
 msgid "not yet invoiced"
 msgstr "noch nicht in Rechnung gestellt"
 
-#: templates/my_practice/monthly_billing_overview.html:168
+#: templates/my_practice/monthly_billing_overview.html:75
 #, python-format
 msgid "No activity for %(month)s."
 msgstr "Keine Aktivität für %(month)s."
 
-#: templates/my_practice/monthly_billing_overview.html:169
+#: templates/my_practice/monthly_billing_overview.html:76
 msgid "Sessions, calendar events, and invoices will appear here once available for this month."
 msgstr "Sitzungen, Kalendertermine und Rechnungen erscheinen hier, sobald sie für diesen Monat vorliegen."
 
