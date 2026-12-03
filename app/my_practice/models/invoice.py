@@ -15,13 +15,12 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from ..type_aliases import StrOrPromise
 from .base import PracticeScopedManager, TimestampedModel
 from .client import Client
 from .service import ServiceType
 
 if TYPE_CHECKING:
-    from django_stubs_ext import StrOrPromise
-
     from .practice import Practice
 
 
@@ -298,7 +297,7 @@ class Invoice(TimestampedModel):
         """Whether an invoice in ``current`` may move to ``new`` (staying put always may)."""
         return current == new or new in cls.ALLOWED_STATUS_CHANGES.get(current, frozenset())
 
-    def status_choices(self) -> list[tuple[str, "StrOrPromise"]]:
+    def status_choices(self) -> list[tuple[str, StrOrPromise]]:
         """The STATUS_CHOICES this invoice may be set to, its current status first.
 
         A new invoice starts as a draft, so it is offered what a draft may become.
