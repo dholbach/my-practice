@@ -9,28 +9,13 @@ qemu:///system), matching lab-exec.py.
 """
 
 import base64
-import json
-import os
-import subprocess
 import sys
 import time
 from pathlib import Path
 
-DOM = os.environ.get("LAB_DOMAIN", "practice-lab")
-CONN = os.environ.get("LAB_CONN", "qemu:///system")
+from lab_agent import agent
+
 CHUNK = 48 * 1024
-
-
-def agent(payload):
-    out = subprocess.run(
-        ["virsh", "-c", CONN, "qemu-agent-command", DOM, json.dumps(payload)],
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    if out.returncode:
-        raise SystemExit("virsh: " + out.stderr.strip())
-    return json.loads(out.stdout)["return"]
 
 
 def main():
@@ -49,9 +34,12 @@ def main():
                     "input-data": base64.b64encode(part).decode(),
                     "capture-output": True,
                 },
-            }
+            },
+            timeout=60,
         )["pid"]
-        while not agent({"execute": "guest-exec-status", "arguments": {"pid": pid}})["exited"]:
+        while not agent({"execute": "guest-exec-status", "arguments": {"pid": pid}}, timeout=60)[
+            "exited"
+        ]:
             time.sleep(0.2)
         first = False
     print("copied %d bytes to %s" % (len(data), dst))
