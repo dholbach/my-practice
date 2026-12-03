@@ -80,6 +80,7 @@ def _source_files():
 class FailOpenGuardrailTests(SimpleTestCase):
     def test_no_query_helper_defaults_practice_to_none(self):
         offenders = []
+        optional = set()
         for rel, source in _source_files():
             for node in ast.walk(ast.parse(source)):
                 if not isinstance(node, ast.FunctionDef):
@@ -92,15 +93,17 @@ class FailOpenGuardrailTests(SimpleTestCase):
                         arg.arg == "practice"
                         and isinstance(default, ast.Constant)
                         and default.value is None
-                        and f"{rel}:{node.name}" not in KNOWN_OPTIONAL_PRACTICE
                     ):
-                        offenders.append(f"{rel}:{node.lineno} {node.name}")
+                        optional.add(f"{rel}:{node.name}")
+                        if f"{rel}:{node.name}" not in KNOWN_OPTIONAL_PRACTICE:
+                            offenders.append(f"{rel}:{node.lineno} {node.name}")
         self.assertEqual(
             offenders,
             [],
             "Make practice a required keyword (`*, practice: PracticeScope`) and "
             "filter with scope_to_practice().",
         )
+        self.assertEqual(sorted(KNOWN_OPTIONAL_PRACTICE - optional), [], "stale entry, remove it")
 
     def test_no_fail_open_practice_filters(self):
         offenders = []

@@ -16,6 +16,8 @@ from pathlib import Path
 from django.conf import settings
 from django.test import SimpleTestCase
 
+from .test_helpers import PDF_TEMPLATES
+
 BASE = Path(settings.BASE_DIR)
 APP = BASE / "my_practice"
 TEMPLATES = BASE / "templates"
@@ -42,12 +44,7 @@ INVOICE_DATE_FILTER_ALLOWED = {
 
 # Templates that may carry a ``<style>`` block: PDF renderers do not load our CSS.
 # Anything else belongs in tailwind.css (``@layer components``).
-STYLE_BLOCK_ALLOWED = {
-    "my_practice/questionnaire_pdf.html",
-    "my_practice/invoice_pdf.html",
-    "my_practice/treatment_contract_pdf.html",
-    "my_practice/intake_form_pdf.html",
-}
+STYLE_BLOCK_ALLOWED = PDF_TEMPLATES
 
 
 def _python_sources():
@@ -127,3 +124,14 @@ class WorkingDaysAreCountedTests(SimpleTestCase):
         self.assertTrue(FIVE_SEVENTHS.search("round(days * 5 / 7)"))
         self.assertTrue(FIVE_SEVENTHS.search("days*5/7"))
         self.assertFalse(FIVE_SEVENTHS.search("version = 5 / 70"))
+
+
+class PdfTemplateListTests(SimpleTestCase):
+    """PDF_TEMPLATES (the UI guardrails' shared exemption) names every *_pdf.html."""
+
+    def test_list_matches_the_pdf_templates_on_disk(self):
+        on_disk = {
+            str(path.relative_to(BASE / "templates"))
+            for path in (BASE / "templates").rglob("*_pdf.html")
+        }
+        self.assertEqual(set(PDF_TEMPLATES), on_disk)

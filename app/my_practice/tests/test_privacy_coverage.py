@@ -38,6 +38,8 @@ from pathlib import Path
 from django.conf import settings
 from django.test import SimpleTestCase
 
+from .test_helpers import PDF_TEMPLATES
+
 TEMPLATES_DIR = Path(settings.BASE_DIR) / "templates"
 
 # Model fields (and the query annotations aliasing them) that identify a person
@@ -66,14 +68,7 @@ NON_PERSONAL_ROOTS = frozenset({"form", "practice", "request"})
 # PDF templates render a document, not the app UI. Privacy mode is a
 # shoulder-surfing toggle on screen; an invoice or a treatment contract has to
 # carry the client's real name and address to be valid at all.
-EXEMPT_TEMPLATES = frozenset(
-    {
-        "my_practice/invoice_pdf.html",
-        "my_practice/treatment_contract_pdf.html",
-        "my_practice/intake_form_pdf.html",
-        "my_practice/questionnaire_pdf.html",
-    }
-)
+EXEMPT_TEMPLATES = PDF_TEMPLATES
 
 # Renders that are deliberately not blurred, keyed by template. Each entry is a
 # decision, not a backlog item — add one only with a reason that holds up, and
