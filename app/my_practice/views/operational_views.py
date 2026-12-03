@@ -12,6 +12,7 @@ from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
 from ..models import ChecklistItemPause, OperationalChecklistCompletion
+from ..type_aliases import StrOrPromise
 from ..utils.checklist_items import CHECKLIST_ITEMS
 from ..utils.date_helpers import checklist_period_start
 
@@ -26,7 +27,7 @@ class OperationalChecklistView(TemplateView):
         checklist_type = self.kwargs.get("checklist_type", "monthly")
 
         # Validate type
-        valid_types: dict[str, str] = dict(OperationalChecklistCompletion.CHECKLIST_TYPES)
+        valid_types: dict[str, StrOrPromise] = dict(OperationalChecklistCompletion.CHECKLIST_TYPES)
         if checklist_type not in valid_types:
             checklist_type = "monthly"
 
@@ -67,7 +68,7 @@ def checklist_complete(request: HttpRequest, checklist_type: str) -> HttpRespons
     if request.method != "POST":
         return redirect("checklist", checklist_type=checklist_type)
 
-    valid_types: dict[str, str] = dict(OperationalChecklistCompletion.CHECKLIST_TYPES)
+    valid_types: dict[str, StrOrPromise] = dict(OperationalChecklistCompletion.CHECKLIST_TYPES)
     if checklist_type not in valid_types:
         messages.error(request, _("Unknown checklist type."))
         return redirect("dashboard")

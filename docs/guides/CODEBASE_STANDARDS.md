@@ -689,6 +689,14 @@ necessary becomes an error rather than quiet cruft. The ones in `models/` mark
 a single django-stubs limitation: a set FK id (`self.session_id`) does not
 narrow the FK object (`self.session`) to non-`None`.
 
+Annotate a string that may come from `gettext_lazy` / `ngettext_lazy`
+(`success_message`, choice labels, `page_title`) as `StrOrPromise` from
+`my_practice/type_aliases.py`, not `str`: mypy rejects a lazy string where `str`
+is declared, and an untyped attribute hides the mistake instead. It mirrors
+django-stubs-ext's alias, which is a dev-only dependency and can't be imported
+at runtime. A dict whose values are partly plain and partly lazy (an id beside a
+label) gets a `TypedDict`, as `ChecklistItem` does.
+
 ### Guardrail tests
 
 Ratchets that encode a contract review cannot see. Shrink the allowlists, never

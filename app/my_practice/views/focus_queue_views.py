@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..models import PracticeTodo
+from ..type_aliases import StrOrPromise
 from ..utils.view_helpers import is_partial_request
 from .crud_mixins import PracticeScopedListView
 
@@ -60,7 +61,7 @@ def _open_tasks_queryset(request: HttpRequest, task_type: str = ""):
     )
 
 
-def _task_types_with_counts(request: HttpRequest) -> list[tuple[str, str, int]]:
+def _task_types_with_counts(request: HttpRequest) -> list[tuple[str, StrOrPromise, int]]:
     """
     (value, label, count) per task_type, counted over all open tasks
     regardless of the currently selected type filter — so pill counts stay

@@ -24,6 +24,7 @@ from ..models import (
     ExpenseCategoryRule,
     Invoice,
 )
+from ..type_aliases import StrOrPromise
 from ..utils import BankStatementImporter, build_counterparty_key
 from ..utils.bank_import import amounts_match
 from ..utils.bank_matching import (
@@ -465,13 +466,13 @@ class BankFinancialReviewView(PracticeScopedListView):
     record_model: type[CompanyExpense] | type[CompanyWithdrawal]
     link_field: str
     redirect_name: str
-    page_title: str
+    page_title: StrOrPromise
     default_category: str
     # Data strings, not UI: written into the record's description / the
     # transaction's notes, so they are deliberately not passed through i18n.
     record_label: str
     grouped_note_prefix: str
-    group_success_message: str  # ngettext_lazy with %(count)s and %(amount)s
+    group_success_message: StrOrPromise  # ngettext_lazy with %(count)s and %(amount)s
 
     def get_queryset(self):
         return super().get_queryset().filter(**self.queryset_filter()).order_by("-transaction_date")
