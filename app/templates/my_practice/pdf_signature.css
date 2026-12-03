@@ -1,0 +1,21 @@
+/* Signature rows shared by the PDFs that are signed (intake form, treatment
+   contract): two cells side by side, each a line with a small label under it.
+   Each template styles its own .signature-block and .sig-line. */
+.sig-row {
+    display: table;
+    width: 100%;
+}
+.sig-cell {
+    display: table-cell;
+    width: 48%;
+    padding-right: 2%;
+    vertical-align: bottom;
+}
+.sig-cell:last-child {
+    padding-right: 0;
+    padding-left: 2%;
+}
+.sig-label {
+    font-size: 8pt;
+    color: #555;
+}
