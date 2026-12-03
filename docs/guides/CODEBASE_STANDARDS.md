@@ -79,7 +79,7 @@ binds to a practice; `KNOWN_UNBOUND_QUERIES` holds the deliberate exceptions.
 - Complex queryset logic: add methods to a custom `QuerySet` class, not to views
 - `Meta.ordering` set to the most common sort order (avoids scattered `.order_by()` calls)
 - `__str__` returns a human-readable identifier (client code + type, not just pk)
-- Type hints use Python 3.12+ syntax: `str | None`, `list[str]`, `dict[str, int]`
+- Type hints use Python 3.15 syntax: `str | None`, `list[str]`, `dict[str, int]`
 
 ### Anti-patterns to flag
 
@@ -402,7 +402,7 @@ def calculate_revenue(invoice_items, year=None):
 ### Anti-patterns to flag
 
 - New feature with no entry in `docs/FEATURES.md`
-- Completed project still in `docs/projects/wip/` → graduate to `done/`
+- Completed project doc still in `docs/projects/todo/` → delete it, or move it to `done/` if code or another doc links to it
 - `docs/architecture/CODE_STRUCTURE.md` references a module that no longer exists
 - `PROJECTS.md` with more than 2 "Recent Activity" entries → trim oldest
 - Docstring missing on a new public function or class
@@ -803,7 +803,7 @@ Language
 [ ] Mixed-language file (half migrated)?
 
 Documentation
-[ ] Completed project still in wip/?
+[ ] Completed project doc still in todo/?
 [ ] PROJECTS.md > 2 Recent Activity entries?
 [ ] CODE_STRUCTURE.md still accurate?
 [ ] New public functions missing docstrings?

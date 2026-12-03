@@ -7,7 +7,7 @@ public repo's git history — only the generic rendering shell is committed.
 Public-domain instruments (e.g. GAD-7) can ship as an in-repo content file;
 everything else is placed by the practice owner under
 ``MY_PRACTICE_DATA_DIR/questionnaires/<code>.json`` at runtime and is never
-committed. See docs/projects/todo/P-118_QUESTIONNAIRE_PDFS.md.
+committed. See docs/projects/done/P-118_QUESTIONNAIRE_PDFS.md.
 """
 
 import json

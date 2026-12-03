@@ -199,6 +199,7 @@ Everything that is not backup or systemd. Most of these are run for you by a hoo
 | --- | --- | --- |
 | `_compose_file.sh` | `backup.sh`, `restore.sh` | Sourced, not run: sets `COMPOSE_FILE` to what a plain `docker compose` uses here (environment, then `.env`, else `docker-compose.yml`) |
 | `check_python_pins.py` | CI | Fails when the Python version in the Dockerfile, the CI workflows, `mypy.ini` and `pyproject.toml` differ |
+| `check_image_digests.py` | CI | Fails when a third-party image in a compose file is not pinned by digest, or when the copies of one image disagree |
 | `check_env.py` | pre-commit | Fails on duplicate keys in `.env` and on `.env.example` placeholders marked `# CHANGE ME` that `.env` still holds |
 | `check_pii.py` | pre-commit | Blocks commits containing terms from the local denylist `.git/pii-denylist`; `python3 scripts/check_pii.py --all` scans the whole tree (see [SECURITY.md](SECURITY.md)) |
 | `check_requirements_sync.py` | pre-commit, CI, `dev.py lint` | Fails when a pin in `requirements.txt` is missing from `requirements-dev.txt` or differs in version |
@@ -208,6 +209,26 @@ Everything that is not backup or systemd. Most of these are run for you by a hoo
 | `create_default_tags.py` | by hand | Creates the standard client tags: `./dev.py run scripts/create_default_tags.py` ([CLIENT_TAGGING.md](../guides/CLIENT_TAGGING.md)) |
 | `report_monthly_sessions.py` | by hand | Prints a table of therapist hours, billing hours, paid revenue and capacity hours per month: `./dev.py run scripts/report_monthly_sessions.py` |
 | `browser_contrast_tester.js` | by hand | Paste into the browser console to flag low-contrast text in the dark theme |
+
+## 🧩 Management commands
+
+Run as `./dev.py manage <command>` (or `./prod.py manage <command>` on a self-hosted install). The scheduled ones run from `run_scheduled_jobs` (see above), and `--dry-run` is accepted by every command that changes data.
+
+| Command | What it does |
+| --- | --- |
+| `setup_practice` | First-run wizard: creates a practice and links it to every superuser |
+| `seed_sample_data` | Fills a demo practice with fictional clients, sessions and invoices (`--clear` drops it first) |
+| `run_scheduled_jobs` | The hourly timer's entry point: calendar sync, tag recalculation, Focus Queue sync, `tidy_inquiries` |
+| `fetch_calendar_events` | Fetches Google Calendar events into the pending queue and marks vanished ones cancelled |
+| `update_client_tags` | Recalculates the system tags (no next session, incomplete intake) |
+| `sync_focus_queue_tasks` | Materialises the derived Focus Queue tasks and closes resolved ones |
+| `tidy_inquiries` | Lapses inquiries after 60 days and anonymises them after 180 (`--apply`) |
+| `encryption` | Checks or rotates the field-encryption keys: `check` (do the keys open every value?) and `rotate` |
+| `two_factor_reset <username>` | Turns two-factor sign-in off for a user who lost phone and recovery codes |
+| `check_media` | Lists media files with no database record and records whose file is gone |
+| `compress_media` | Compresses existing images and PDFs under `MEDIA_ROOT` (`--path`, `--force`, `--rotate-pages`) |
+| `remove_financial_duplicates` | Removes duplicate expense and withdrawal records, keeping linked ones |
+| `clearbanktransactions` | Clears bank transactions so a statement can be imported again; **not scoped to one practice** |
 
 ## 📤 External Backups
 

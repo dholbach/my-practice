@@ -178,6 +178,4 @@ divergence), not more regex tightening on the existing test.
 
 ## Related
 
-- [P-038 Language EN cleanup](P-038_LANGUAGE_EN.md)
-- [P-024 OSS Release](P-024_OSS_RELEASE.md)
 - Django docs: https://docs.djangoproject.com/en/stable/topics/i18n/
