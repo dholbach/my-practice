@@ -11,14 +11,17 @@ name: Dependabot auto-merge
 # sits there exactly as it does today. What it removes is the click, not the
 # check.
 #
-# `pull_request_target` rather than `pull_request`: a workflow triggered by
-# `pull_request` from Dependabot gets a read-only GITHUB_TOKEN regardless of
-# the permissions block below, so it cannot enable auto-merge.
-# `pull_request_target` runs in the *base* branch's context with a writable
-# token — which is only safe because nothing here checks out or executes the
-# PR's code. Do not add actions/checkout to this workflow.
+# `pull_request`, not `pull_request_target`: GitHub blocks
+# `pull_request_target` on public repositories by default since 2026-12-02,
+# and this never needed it. A `pull_request` run on a Dependabot PR starts with
+# a read-only GITHUB_TOKEN; the permissions block below raises it (GitHub's own
+# auto-merge example does the same). Fork PRs get no write token at all, and
+# the job guard skips them anyway. The workflow file is taken from the PR's
+# branch, but only someone with write access can push to a same-repo branch,
+# and they can already run workflows; what they can't do is get their commits
+# auto-merged, which the commit check below refuses.
 
-on: pull_request_target
+on: pull_request
 
 permissions:
   contents: write
