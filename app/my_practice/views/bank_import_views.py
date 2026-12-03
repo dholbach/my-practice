@@ -20,11 +20,9 @@ from ..import_forms import BankStatementUploadForm, TransactionMatchForm
 from ..models import (
     BankTransaction,
     CompanyExpense,
-    CompanyWithdrawal,
     ExpenseCategoryRule,
     Invoice,
 )
-from ..type_aliases import StrOrPromise
 from ..typed_request import AuthenticatedRequest
 from ..utils import BankStatementImporter, build_counterparty_key
 from ..utils.bank_import import amounts_match
@@ -448,205 +446,26 @@ class BankReviewView(FormMixin, PracticeScopedListView):
         create_payer_alias(transaction, invoice, notes)
 
 
-class BankFinancialReviewView(PracticeScopedListView):
+class BankExpenseReviewView(PracticeScopedListView):
     """
-    Review outgoing bank transactions and group them into a financial record.
+    Review outgoing bank transactions and group them into a CompanyExpense.
 
-    Shared by the expense and withdrawal review pages, which differ only in
-    which transactions they list, which record they create and how it is
-    labelled. Each subclass sets the class attributes below; the grouping and
-    ignoring flow — including cleanup of per-transaction records the importer
-    auto-created and which the manual decision now supersedes — is the same.
+    Grouping creates one expense for the selected transactions and links them to
+    it; ignoring marks them as never an expense. Both clean up the
+    per-transaction expenses the importer auto-created and the manual decision
+    now supersedes.
     """
 
     model = BankTransaction
     context_object_name = "transactions"
     paginate_by = 50
 
-    # The record type a group of transactions becomes, and the BankTransaction
-    # field that links a transaction to one of them.
-    record_model: type[CompanyExpense] | type[CompanyWithdrawal]
-    link_field: str
-    redirect_name: str
-    page_title: StrOrPromise
-    default_category: str
-    # Data strings, not UI: written into the record's description / the
-    # transaction's notes, so they are deliberately not passed through i18n.
-    record_label: str
-    grouped_note_prefix: str
-    group_success_message: StrOrPromise  # ngettext_lazy with %(count)s and %(amount)s
-
-    def get_queryset(self):
-        return super().get_queryset().filter(**self.queryset_filter()).order_by("-transaction_date")
-
-    def queryset_filter(self) -> dict:
-        """Filter selecting the transactions this page reviews."""
-        raise NotImplementedError
-
-    def total_amount(self, transactions: list[BankTransaction]) -> Decimal:
-        """Headline total for the stats card."""
-        return sum((abs(trans.amount) for trans in transactions), Decimal("0"))
-
-    def record_fields(self, request) -> dict:
-        """Extra fields for the created record, read from the grouping form."""
-        return {}
-
-    def after_group(self, request, transactions, category: str) -> None:
-        """Hook run after the grouped record is created and linked."""
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["page_title"] = self.page_title
-
-        transactions = list(self.get_queryset())
-        context["stats"] = {
-            "unmatched": len(transactions),
-            "total_amount": self.total_amount(transactions),
-        }
-        context["category_choices"] = self.record_model.CATEGORY_CHOICES
-        return context
-
-    def post(self, request, *args, **kwargs):
-        action = request.POST.get("action")
-        if action == "group":
-            return self._handle_group(request)
-        if action == "ignore":
-            return self._handle_ignore(request)
-        return redirect(self.redirect_name)
-
-    def _selected_transactions(self, request):
-        """
-        The selected transactions this page lists, or None with an error set.
-
-        Limited to the page's own queryset, not just the practice: a posted id
-        for an already-matched or manually linked transaction must not be
-        regrouped, which would also delete the record it is linked to.
-        """
-        transaction_ids = request.POST.getlist("transactions")
-        if not transaction_ids:
-            messages.error(request, _("Please select at least one transaction."))
-            return None
-        return BankTransaction.objects.for_current_practice(request).filter(
-            id__in=transaction_ids, **self.queryset_filter()
-        )
-
-    def _orphan_record_ids(self, transactions) -> list[int]:
-        """Records the selected transactions were linked to before this action."""
-        link_id = f"{self.link_field}_id"
-        return [getattr(trans, link_id) for trans in transactions if getattr(trans, link_id)]
-
-    def _delete_orphans(self, orphan_ids: list[int]) -> None:
-        """
-        Delete the superseded per-transaction records that nothing else uses.
-
-        Call after the selected transactions have been re-linked or unlinked.
-        The importer reuses an existing record with the same date, amount and
-        description, which may be one the owner entered by hand, so a record
-        that still has receipts or other linked transactions is kept.
-        """
-        orphans = self.record_model.objects.filter(
-            id__in=orphan_ids, bank_transactions__isnull=True
-        )
-        if self.record_model is CompanyExpense:
-            orphans = orphans.filter(receipts__isnull=True)
-        orphans.delete()
-
-    def _handle_group(self, request):
-        transactions = self._selected_transactions(request)
-        if transactions is None or not transactions.exists():
-            if transactions is not None:
-                messages.error(request, _("No transactions found."))
-            return redirect(self.redirect_name)
-
-        category = request.POST.get("category", self.default_category)
-        if category not in dict(self.record_model.CATEGORY_CHOICES):
-            messages.error(request, _("Invalid category."))
-            return redirect(self.redirect_name)
-        description = request.POST.get("description", "")
-        total_amount = sum(abs(trans.amount) for trans in transactions)
-        dates = [trans.transaction_date for trans in transactions]
-        min_date, max_date = min(dates), max(dates)
-
-        if not description:
-            count = transactions.count()
-            if count == 1:
-                description = transactions.first().reference
-            else:
-                label = dict(self.record_model.CATEGORY_CHOICES).get(category, self.record_label)
-                description = f"{count}x {label} ({min_date.strftime('%d.%m.%Y')} – {max_date.strftime('%d.%m.%Y')})"
-
-        # Collected before the grouped record exists so it can never be in the list.
-        orphan_ids = self._orphan_record_ids(transactions)
-
-        # Evaluated now: the loop below takes every row out of the page's
-        # queryset, which would leave a lazy queryset empty.
-        transactions = list(transactions)
-        with db_transaction.atomic():
-            record = self.record_model.objects.create(
-                practice=request.current_practice,
-                date=max_date,
-                amount=total_amount,
-                description=description,
-                category=category,
-                **self.record_fields(request),
-            )
-
-            notes = f"{self.grouped_note_prefix}: {record} (ID: {record.id})"
-            for trans in transactions:
-                trans.match_confidence = BankTransaction.Confidence.IGNORED
-                setattr(trans, self.link_field, record)
-                trans.notes = notes
-                trans.processed = True
-                trans.save()
-
-            self.after_group(request, transactions, category)
-            self._delete_orphans(orphan_ids)
-
-        messages.success(
-            request,
-            self.group_success_message
-            % {"count": len(transactions), "amount": f"{total_amount:.2f}"},
-        )
-        return redirect(self.redirect_name)
-
-    def _handle_ignore(self, request):
-        transactions = self._selected_transactions(request)
-        if transactions is None:
-            return redirect(self.redirect_name)
-
-        # Ignoring says "this was never a record": drop what the importer
-        # auto-created for it, otherwise the amount stays in the books.
-        orphan_ids = self._orphan_record_ids(transactions)
-        with db_transaction.atomic():
-            count = transactions.update(
-                match_confidence=BankTransaction.Confidence.IGNORED,
-                notes="Manuell ignoriert",
-                processed=True,
-                **{self.link_field: None},
-            )
-            self._delete_orphans(orphan_ids)
-
-        messages.success(
-            request,
-            ngettext(
-                "%(count)s transaction ignored.",
-                "%(count)s transactions ignored.",
-                count,
-            )
-            % {"count": count},
-        )
-        return redirect(self.redirect_name)
-
-
-class BankExpenseReviewView(BankFinancialReviewView):
-    """Group unmatched negative transactions into CompanyExpenses."""
-
     template_name = "my_practice/bank_expense_review.html"
-    record_model = CompanyExpense
-    link_field = "linked_expense"
     redirect_name = "bank_expense_review"
     page_title = gettext_lazy("Bank Import - Assign Expenses")
     default_category = "other"
+    # Data strings, not UI: written into the expense's description / the
+    # transaction's notes, so they are deliberately not passed through i18n.
     record_label = "Ausgabe"
     grouped_note_prefix = "Zu Ausgabe zusammengefasst"
     group_success_message = ngettext_lazy(
@@ -690,3 +509,145 @@ class BankExpenseReviewView(BankFinancialReviewView):
                     match_key=match_key,
                     defaults={"category": category},
                 )
+
+    def get_queryset(self):
+        return super().get_queryset().filter(**self.queryset_filter()).order_by("-transaction_date")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_title"] = self.page_title
+
+        transactions = list(self.get_queryset())
+        context["stats"] = {
+            "unmatched": len(transactions),
+            "total_amount": self.total_amount(transactions),
+        }
+        context["category_choices"] = CompanyExpense.CATEGORY_CHOICES
+        return context
+
+    def post(self, request, *args, **kwargs):
+        action = request.POST.get("action")
+        if action == "group":
+            return self._handle_group(request)
+        if action == "ignore":
+            return self._handle_ignore(request)
+        return redirect(self.redirect_name)
+
+    def _selected_transactions(self, request):
+        """
+        The selected transactions this page lists, or None with an error set.
+
+        Limited to the page's own queryset, not just the practice: a posted id
+        for an already-matched or manually linked transaction must not be
+        regrouped, which would also delete the record it is linked to.
+        """
+        transaction_ids = request.POST.getlist("transactions")
+        if not transaction_ids:
+            messages.error(request, _("Please select at least one transaction."))
+            return None
+        return BankTransaction.objects.for_current_practice(request).filter(
+            id__in=transaction_ids, **self.queryset_filter()
+        )
+
+    def _orphan_record_ids(self, transactions) -> list[int]:
+        """Records the selected transactions were linked to before this action."""
+        return [trans.linked_expense_id for trans in transactions if trans.linked_expense_id]
+
+    def _delete_orphans(self, orphan_ids: list[int]) -> None:
+        """
+        Delete the superseded per-transaction records that nothing else uses.
+
+        Call after the selected transactions have been re-linked or unlinked.
+        The importer reuses an existing record with the same date, amount and
+        description, which may be one the owner entered by hand, so a record
+        that still has receipts or other linked transactions is kept.
+        """
+        CompanyExpense.objects.filter(id__in=orphan_ids, bank_transactions__isnull=True).filter(
+            receipts__isnull=True
+        ).delete()
+
+    def _handle_group(self, request):
+        transactions = self._selected_transactions(request)
+        if transactions is None or not transactions.exists():
+            if transactions is not None:
+                messages.error(request, _("No transactions found."))
+            return redirect(self.redirect_name)
+
+        category = request.POST.get("category", self.default_category)
+        if category not in dict(CompanyExpense.CATEGORY_CHOICES):
+            messages.error(request, _("Invalid category."))
+            return redirect(self.redirect_name)
+        description = request.POST.get("description", "")
+        total_amount = sum(abs(trans.amount) for trans in transactions)
+        dates = [trans.transaction_date for trans in transactions]
+        min_date, max_date = min(dates), max(dates)
+
+        if not description:
+            count = transactions.count()
+            if count == 1:
+                description = transactions.first().reference
+            else:
+                label = dict(CompanyExpense.CATEGORY_CHOICES).get(category, self.record_label)
+                description = f"{count}x {label} ({min_date.strftime('%d.%m.%Y')} – {max_date.strftime('%d.%m.%Y')})"
+
+        # Collected before the grouped record exists so it can never be in the list.
+        orphan_ids = self._orphan_record_ids(transactions)
+
+        # Evaluated now: the loop below takes every row out of the page's
+        # queryset, which would leave a lazy queryset empty.
+        transactions = list(transactions)
+        with db_transaction.atomic():
+            record = CompanyExpense.objects.create(
+                practice=request.current_practice,
+                date=max_date,
+                amount=total_amount,
+                description=description,
+                category=category,
+                **self.record_fields(request),
+            )
+
+            notes = f"{self.grouped_note_prefix}: {record} (ID: {record.id})"
+            for trans in transactions:
+                trans.match_confidence = BankTransaction.Confidence.IGNORED
+                trans.linked_expense = record
+                trans.notes = notes
+                trans.processed = True
+                trans.save()
+
+            self.after_group(request, transactions, category)
+            self._delete_orphans(orphan_ids)
+
+        messages.success(
+            request,
+            self.group_success_message
+            % {"count": len(transactions), "amount": f"{total_amount:.2f}"},
+        )
+        return redirect(self.redirect_name)
+
+    def _handle_ignore(self, request):
+        transactions = self._selected_transactions(request)
+        if transactions is None:
+            return redirect(self.redirect_name)
+
+        # Ignoring says "this was never a record": drop what the importer
+        # auto-created for it, otherwise the amount stays in the books.
+        orphan_ids = self._orphan_record_ids(transactions)
+        with db_transaction.atomic():
+            count = transactions.update(
+                match_confidence=BankTransaction.Confidence.IGNORED,
+                notes="Manuell ignoriert",
+                processed=True,
+                linked_expense=None,
+            )
+            self._delete_orphans(orphan_ids)
+
+        messages.success(
+            request,
+            ngettext(
+                "%(count)s transaction ignored.",
+                "%(count)s transactions ignored.",
+                count,
+            )
+            % {"count": count},
+        )
+        return redirect(self.redirect_name)

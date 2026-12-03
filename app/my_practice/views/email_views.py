@@ -272,14 +272,17 @@ class SendInvoiceEmailView(View):
             return already_sent
         practice = invoice.practice
 
-        # Check for quick send
         if "quick_send" in request.POST:
-            return self._send_quick_email(request, invoice, practice)
+            # Send right away with the default text.
+            subject, body = get_invoice_email_content(invoice, practice)
+            return self._send_email(request, invoice, practice, invoice.client.email, subject, body)
 
-        # Custom send with form validation
         form = InvoiceEmailForm(request.POST)
         if form.is_valid():
-            return self._send_custom_email(request, invoice, practice, form)
+            data = form.cleaned_data
+            return self._send_email(
+                request, invoice, practice, data["recipient"], data["subject"], data["body"]
+            )
 
         # Form validation failed
         context = {
@@ -287,29 +290,6 @@ class SendInvoiceEmailView(View):
             "form": form,
         }
         return render(request, "my_practice/send_invoice_email.html", context)
-
-    def _send_quick_email(
-        self, request: AuthenticatedRequest, invoice: Invoice, practice: Practice
-    ) -> HttpResponse:
-        """Send email immediately with default template"""
-        subject, body = get_invoice_email_content(invoice, practice)
-        recipient = invoice.client.email
-
-        return self._send_email(request, invoice, practice, recipient, subject, body)
-
-    def _send_custom_email(
-        self,
-        request: AuthenticatedRequest,
-        invoice: Invoice,
-        practice: Practice,
-        form: InvoiceEmailForm,
-    ) -> HttpResponse:
-        """Send email with customized content from form"""
-        recipient = form.cleaned_data["recipient"]
-        subject = form.cleaned_data["subject"]
-        body = form.cleaned_data["body"]
-
-        return self._send_email(request, invoice, practice, recipient, subject, body)
 
     def _send_email(
         self,
