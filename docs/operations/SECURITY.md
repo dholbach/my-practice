@@ -169,6 +169,25 @@ So a compromised application, or a hostile dump handed to `restore`, cannot run 
 database container (`COPY ... PROGRAM`) or read its files. The superuser stays for the database
 container itself and for the one-off role set-up. `backup` still dumps as the superuser (a read).
 
+## Known Limits
+
+Found in the 2026 penetration test (#784) and accepted for an installation run by one practitioner:
+
+- **The sign-in lockout can be triggered by anyone.** Five failed passwords lock a username for
+  15 minutes for everyone coming from the same address. Behind a reverse proxy that is
+  every visitor, so anyone who can reach the sign-in page can keep an account locked (they
+  cannot get in). If it happens, wait, or clear the table: `./prod.py manage shell`, then
+  `from my_practice.models import LoginThrottle; LoginThrottle.objects.all().delete()`.
+  Keep the app off the public internet, or behind a VPN, if that matters to you.
+- **The app container may connect anywhere.** It needs Google (calendar) and your mail server,
+  so Docker's default network is left as is. A compromised app process could also reach other
+  services on the host's addresses. A host firewall rule on the Docker bridge, or an egress
+  proxy, narrows it if you want that.
+- **Image scans** (trivy) of the release image and of `postgres:18-alpine` show only operating
+  system packages without a fix upstream or fixed in a newer base-image build; they are
+  picked up when the base images are rebuilt and the pinned digests are bumped. The release
+  image runs as root unless `docker-compose.prod.yml` sets `user:` (it does, 1000:1000).
+
 ## Verifying a Release Image
 
 From the first release after v0.19.0, the image workflow stores a signed build-provenance attestation next to each
