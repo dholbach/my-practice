@@ -1,11 +1,9 @@
 """Tests for date helper utilities."""
 
-from datetime import date, datetime
-from datetime import timezone as dt_timezone
+from datetime import date
 from unittest.mock import patch
 
 from django.test import TestCase
-from django.utils import timezone
 
 from my_practice.utils import DateRangeHelper
 from my_practice.utils.date_helpers import checklist_period_start
@@ -66,18 +64,6 @@ class TestDateRangeHelper(TestCase):
         self.assertEqual(start, date(2023, 2, 1))
         self.assertEqual(end, date(2023, 2, 28))
 
-    def test_get_first_of_month(self):
-        """Test get_first_of_month returns first day of month."""
-        test_cases = [
-            (date(2024, 6, 15), date(2024, 6, 1)),
-            (date(2024, 1, 1), date(2024, 1, 1)),
-            (date(2024, 12, 31), date(2024, 12, 1)),
-        ]
-
-        for input_date, expected in test_cases:
-            result = DateRangeHelper.get_first_of_month(input_date)
-            self.assertEqual(result, expected, f"Failed for {input_date}")
-
     def test_get_last_of_month(self):
         """Test get_last_of_month returns last day of month."""
         test_cases = [
@@ -128,104 +114,6 @@ class TestDateRangeHelper(TestCase):
         # January 31 + 1 month = February 28 (non-leap year)
         result = DateRangeHelper.add_months(date(2023, 1, 31), 1)
         self.assertEqual(result, date(2023, 2, 28))
-
-    def test_add_years_positive(self):
-        """Test add_years with positive year offset."""
-        start_date = date(2024, 6, 15)
-
-        # Add 1 year
-        result = DateRangeHelper.add_years(start_date, 1)
-        self.assertEqual(result, date(2025, 6, 15))
-
-        # Add 5 years
-        result = DateRangeHelper.add_years(start_date, 5)
-        self.assertEqual(result, date(2029, 6, 15))
-
-    def test_add_years_negative(self):
-        """Test add_years with negative year offset."""
-        start_date = date(2024, 6, 15)
-
-        # Subtract 1 year
-        result = DateRangeHelper.add_years(start_date, -1)
-        self.assertEqual(result, date(2023, 6, 15))
-
-    def test_add_years_leap_year_edge_case(self):
-        """Test add_years handles leap year edge case."""
-        # February 29, 2024 + 1 year = February 28, 2025 (not a leap year)
-        result = DateRangeHelper.add_years(date(2024, 2, 29), 1)
-        self.assertEqual(result, date(2025, 2, 28))
-
-    def test_months_between_same_year(self):
-        """Test months_between for dates in same year."""
-        start = date(2024, 3, 15)
-        end = date(2024, 8, 20)
-
-        result = DateRangeHelper.months_between(start, end)
-        self.assertEqual(result, 5)
-
-    def test_months_between_cross_year(self):
-        """Test months_between for dates crossing year boundary."""
-        start = date(2023, 10, 15)
-        end = date(2024, 3, 20)
-
-        result = DateRangeHelper.months_between(start, end)
-        self.assertEqual(result, 5)
-
-    def test_months_between_same_month(self):
-        """Test months_between for dates in same month."""
-        start = date(2024, 6, 1)
-        end = date(2024, 6, 30)
-
-        result = DateRangeHelper.months_between(start, end)
-        self.assertEqual(result, 0)
-
-    def test_months_between_exact_years(self):
-        """Test months_between for exactly 12 months."""
-        start = date(2023, 6, 15)
-        end = date(2024, 6, 15)
-
-        result = DateRangeHelper.months_between(start, end)
-        self.assertEqual(result, 12)
-
-    def test_generate_month_range_same_year(self):
-        """Test generate_month_range within same year."""
-        start = date(2024, 3, 15)
-        end = date(2024, 6, 20)
-
-        result = DateRangeHelper.generate_month_range(start, end)
-
-        expected = [
-            date(2024, 3, 1),
-            date(2024, 4, 1),
-            date(2024, 5, 1),
-            date(2024, 6, 1),
-        ]
-        self.assertEqual(result, expected)
-
-    def test_generate_month_range_cross_year(self):
-        """Test generate_month_range crossing year boundary."""
-        start = date(2023, 11, 15)
-        end = date(2024, 2, 20)
-
-        result = DateRangeHelper.generate_month_range(start, end)
-
-        expected = [
-            date(2023, 11, 1),
-            date(2023, 12, 1),
-            date(2024, 1, 1),
-            date(2024, 2, 1),
-        ]
-        self.assertEqual(result, expected)
-
-    def test_generate_month_range_same_month(self):
-        """Test generate_month_range for dates in same month."""
-        start = date(2024, 6, 1)
-        end = date(2024, 6, 30)
-
-        result = DateRangeHelper.generate_month_range(start, end)
-
-        expected = [date(2024, 6, 1)]
-        self.assertEqual(result, expected)
 
     def test_format_month_year_long(self):
         """Test format_month_year with long format."""
@@ -354,19 +242,6 @@ class TimezoneLocaldateBoundaryTest(TestCase):
     """Regression: date.today()/timezone.now().date() read the OS clock's UTC date,
     ignoring Django's TIME_ZONE ("Europe/Berlin") — wrong near UTC midnight, when
     Berlin has already rolled over to the next day. timezone.localdate() is correct."""
-
-    def test_get_current_year_start_uses_berlin_local_date_not_utc(self):
-        # 2025-12-31 23:30 UTC == 2026-01-01 00:30 in Berlin (CET, UTC+1)
-        fake_utc_now = datetime(2025, 12, 31, 23, 30, tzinfo=dt_timezone.utc)
-        with patch("django.utils.timezone.now", return_value=fake_utc_now):
-            self.assertEqual(timezone.localdate(), date(2026, 1, 1))
-            self.assertEqual(DateRangeHelper.get_current_year_start(), date(2026, 1, 1))
-
-    def test_get_current_month_first_uses_berlin_local_date_not_utc(self):
-        # 2026-01-31 23:15 UTC == 2026-02-01 00:15 in Berlin (CET, UTC+1)
-        fake_utc_now = datetime(2026, 1, 31, 23, 15, tzinfo=dt_timezone.utc)
-        with patch("django.utils.timezone.now", return_value=fake_utc_now):
-            self.assertEqual(DateRangeHelper.get_current_month_first(), date(2026, 2, 1))
 
 
 class ChecklistPeriodStartTests(TestCase):

@@ -14,7 +14,6 @@ from my_practice.templatetags.payment_tags import (
     format_hours,
     format_month_year,
     highlight_diff,
-    hours,
     percentage,
     privacy_name,
 )
@@ -93,34 +92,6 @@ class PercentageFilterTests(TestCase):
     def test_percentage_fractional(self):
         """Test percentage with fractional values."""
         self.assertEqual(percentage(12.5, 50), "25.0%")
-
-
-class HoursFilterTests(TestCase):
-    """Tests for the hours template filter."""
-
-    def test_hours_basic(self):
-        """Test basic hours formatting."""
-        self.assertEqual(hours(5.5), "5.5h")
-
-    def test_hours_with_none(self):
-        """Test hours with None value."""
-        self.assertEqual(hours(None), "–")
-
-    def test_hours_with_zero(self):
-        """Test hours with zero value."""
-        self.assertEqual(hours(0), "0.0h")
-
-    def test_hours_integer(self):
-        """Test hours with integer value."""
-        self.assertEqual(hours(8), "8.0h")
-
-    def test_hours_fractional(self):
-        """Test hours with fractional value."""
-        self.assertEqual(hours(2.75), "2.8h")  # rounds to 1 decimal
-
-    def test_hours_large_number(self):
-        """Test hours with large number."""
-        self.assertEqual(hours(168.5), "168.5h")  # full week
 
 
 class FormatHoursFilterTests(TestCase):

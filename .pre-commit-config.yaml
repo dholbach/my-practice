@@ -35,14 +35,12 @@ repos:
         entry: ruff format --force-exclude
         language: system
         types_or: [python, pyi]
-        exclude: ^scripts/archive/
 
       - id: ruff-check
         name: ruff check
         entry: ruff check --fix --force-exclude
         language: system
         types_or: [python, pyi]
-        exclude: ^scripts/archive/
 
   # Import sorting is ruff's job too ("I" is in `select` in both configs).
   # A standalone isort hook used to run here as well; it did not know about

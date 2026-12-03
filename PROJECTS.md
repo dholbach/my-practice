@@ -31,7 +31,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 ## 🔍 Recent Activity
 
 - **2026-12-03 — Pen test and hardening (#784)**: a lab VM (`lab/`) running a released install, 30-odd tests, and fixes for the findings: unprivileged database role, owner-only `.env`, database container capabilities, bank CSV and markdown link robustness (v0.19.0).
-- **2026-12-03 — PostgreSQL 18 (#768)**: images pinned to 18, new `postgres18_data` volume, and `dev.py`/`prod.py` refuse to start beside the old volume until the dump/restore move is done.
+- **2026-12-03 — Refactoring review 8**: a cancelled invoice no longer blocks re-billing a session in `bill_session`, questionnaire/intake emails are marked sent only after a successful send, the year palette reaches 2030 (`test_year_palette.py`), and dead date helpers, CSS and scripts are gone.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
