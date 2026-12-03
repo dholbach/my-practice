@@ -71,3 +71,32 @@ class MigrationGuardTests(SimpleTestCase):
 
     def test_first_install_is_not_blocked(self):
         self.assertIsNone(self._guard(set())[0])
+
+
+class RestoreLatestTests(SimpleTestCase):
+    def test_latest_picks_the_newest_database_backup_only(self):
+        import tempfile
+        from pathlib import Path
+
+        prod = _load_prod()
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in (
+                "db_backup_20261202_053315.sql.gz.gpg",
+                "db_backup_20261203_100244.sql.gz.gpg",
+                "media_backup_20261203_100244.tar.gz.gpg",
+            ):
+                (Path(tmp) / name).touch()
+            with mock.patch.object(prod, "_backup_dir", return_value=tmp):
+                db_file, media_file = prod._restore_files(["--latest"])
+                self.assertEqual(Path(db_file).name, "db_backup_20261203_100244.sql.gz.gpg")
+                self.assertIsNone(media_file)
+
+    def test_latest_with_no_backups_is_no_files(self):
+        import tempfile
+
+        prod = _load_prod()
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(prod, "_backup_dir", return_value=tmp),
+        ):
+            self.assertIsNone(prod._restore_files(["--latest"]))

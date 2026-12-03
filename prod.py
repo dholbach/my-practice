@@ -562,7 +562,7 @@ def _require_postgres_migration_done(tool, args):
         f"     1. {tool} backup\n"
         f"     2. {tool} stop\n"
         f"     3. {tool} start {MIGRATE_POSTGRES_FLAG}\n"
-        f"     4. {restore} <the database backup from step 1>\n\n"
+        f"     4. {restore} --latest   (the database backup from step 1)\n\n"
         "   The old volume stays untouched until you remove it yourself\n"
         "   (docker volume ls, then docker volume rm). If the old stack is down,\n"
         "   start it from the release you were running before step 1.",
@@ -1176,6 +1176,10 @@ def _restore_files(args):
         for i, a in enumerate(args)
         if not a.startswith("--") and (i == 0 or args[i - 1] != "--compose-file")
     ]
+    if "--latest" in args and not files:
+        # Names carry a timestamp, so the last one sorted is the newest.
+        newest = sorted(glob.glob(os.path.join(_backup_dir(), "db_backup_*.sql.gz*")))
+        return (newest[-1], None) if newest else None
     if not files:
         return None
     return files[0], (files[1] if len(files) > 1 else None)
@@ -1244,10 +1248,12 @@ def cmd_restore(args):
     """Restore a database backup (and optionally a media backup) — overwrites current data."""
     named = _restore_files(args)
     if not named:
-        print("Usage: ./prod.py restore <db_backup_file> [media_backup_file]")
+        print("Usage: ./prod.py restore <db_backup_file> [media_backup_file] | --latest")
         print(f"Backups live in {_backup_dir()}")
         return subprocess.CompletedProcess(args=[], returncode=1)
     db_file, media_file = named
+    if "--latest" in args:
+        print(f"Newest database backup: {db_file}")
     for path in filter(None, (db_file, media_file)):
         if not os.path.isfile(path):
             print(f"❌ Backup file not found: {path}", file=sys.stderr)
@@ -1318,6 +1324,7 @@ def print_help():
     print("  ./prod.py shell                         # Django shell")
     print("  ./prod.py backup                        # back up now (schedule it daily)")
     print("  ./prod.py restore <db.sql.gz> [media]   # restore from a backup")
+    print("  ./prod.py restore --latest              # restore the newest database backup")
 
 
 def main():

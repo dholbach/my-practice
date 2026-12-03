@@ -52,7 +52,7 @@ Rehearse first: `./dev.py restore-test` restores the newest backup into a throwa
 ./prod.py backup                       # dev stack: ./dev.py backup
 ./prod.py stop                         # dev stack: ./dev.py stop
 ./prod.py start --migrate-postgres     # dev stack: ./dev.py start --migrate-postgres
-./prod.py restore <db backup>          # dev stack: scripts/restore.sh <db backup> [media backup]
+./prod.py restore --latest             # dev stack: scripts/restore.sh --latest (or name the db backup)
 ./prod.py manage encryption check      # dev stack: ./dev.py manage encryption check
 ```
 

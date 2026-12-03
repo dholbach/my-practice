@@ -542,7 +542,7 @@ def _require_postgres_migration_done(tool, args):
         f"     1. {tool} backup\n"
         f"     2. {tool} stop\n"
         f"     3. {tool} start {MIGRATE_POSTGRES_FLAG}\n"
-        f"     4. {restore} <the database backup from step 1>\n\n"
+        f"     4. {restore} --latest   (the database backup from step 1)\n\n"
         "   The old volume stays untouched until you remove it yourself\n"
         "   (docker volume ls, then docker volume rm). If the old stack is down,\n"
         "   start it from the release you were running before step 1.",
