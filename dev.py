@@ -488,8 +488,75 @@ def _ensure_mount_targets():
             )
 
 
+# PostgreSQL 18 mounts its volume at /var/lib/postgresql (data in a versioned
+# subdirectory) and cannot open a 17 data directory, so the data moves to a new
+# volume by dump and restore. Starting the new stack beside the old volume would
+# quietly create an empty database, so the old volume has to be dealt with first (#768).
+LEGACY_POSTGRES_VOLUME = "postgres_data"
+CURRENT_POSTGRES_VOLUME = "postgres18_data"
+MIGRATE_POSTGRES_FLAG = "--migrate-postgres"
+
+
+def _compose_volume_exists(volume):
+    """Whether this Compose project owns a Docker volume made from the ``volume`` key."""
+    config = subprocess.run(
+        [*COMPOSE, "config", "--format", "json"], capture_output=True, text=True
+    )
+    if config.returncode != 0:
+        return False
+    project = json.loads(config.stdout).get("name", "")
+    listed = subprocess.run(
+        [
+            "docker",
+            "volume",
+            "ls",
+            "-q",
+            "--filter",
+            f"label=com.docker.compose.project={project}",
+            "--filter",
+            f"label=com.docker.compose.volume={volume}",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    return bool(listed.stdout.split())
+
+
+def _require_postgres_migration_done(tool, args):
+    """Refuse to start on an empty PostgreSQL 18 volume while the PostgreSQL 17 one holds the data.
+
+    Returns a failed result to hand back, or None to go on. ``--migrate-postgres`` is the
+    owner saying a backup exists and the database should start empty to restore into.
+    """
+    if MIGRATE_POSTGRES_FLAG in args:
+        return None
+    restore = "scripts/restore.sh" if tool == "./dev.py" else f"{tool} restore"
+    if _compose_volume_exists(CURRENT_POSTGRES_VOLUME):
+        return None
+    if not _compose_volume_exists(LEGACY_POSTGRES_VOLUME):
+        return None  # a first install
+    print(
+        "\n❌ PostgreSQL 18 needs a new data volume, and your data is still in the PostgreSQL 17\n"
+        f'   one ("{LEGACY_POSTGRES_VOLUME}"). Starting now would create an EMPTY database.\n'
+        "   Move it over first, with the old stack still running:\n\n"
+        f"     1. {tool} backup\n"
+        f"     2. {tool} stop\n"
+        f"     3. {tool} start {MIGRATE_POSTGRES_FLAG}\n"
+        f"     4. {restore} --latest   (the database backup from step 1)\n\n"
+        "   The old volume stays untouched until you remove it yourself\n"
+        "   (docker volume ls, then docker volume rm). If the old stack is down,\n"
+        "   start it from the release you were running before step 1.",
+        file=sys.stderr,
+    )
+    return subprocess.CompletedProcess(args=[], returncode=1)
+
+
 def cmd_start(args):
-    """Start all containers with compose."""
+    """Start all containers with compose. --migrate-postgres starts an empty PostgreSQL 18 database."""
+    blocked = _require_postgres_migration_done("./dev.py", args)
+    if blocked:
+        return blocked
+    args = [a for a in args if a != MIGRATE_POSTGRES_FLAG]
     _ensure_mount_targets()
     print("Starting containers with compose...")
     result = subprocess.run([*COMPOSE, "up", "-d", *args])

@@ -330,7 +330,7 @@ When you're ready to use this for an actual practice:
 ./dev.py logs -f        # tail logs
 ```
 
-Data lives in Docker volumes (`postgres_data`) and the `MY_PRACTICE_DATA_DIR`
+Data lives in Docker volumes (`postgres18_data`) and the `MY_PRACTICE_DATA_DIR`
 directory, so it survives restarts.
 
 ---

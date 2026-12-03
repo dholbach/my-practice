@@ -508,6 +508,69 @@ def _project_container_ids():
     return out.stdout.split() if out.returncode == 0 else []
 
 
+# PostgreSQL 18 mounts its volume at /var/lib/postgresql (data in a versioned
+# subdirectory) and cannot open a 17 data directory, so the data moves to a new
+# volume by dump and restore. Starting the new stack beside the old volume would
+# quietly create an empty database, so the old volume has to be dealt with first (#768).
+LEGACY_POSTGRES_VOLUME = "postgres_data"
+CURRENT_POSTGRES_VOLUME = "postgres18_data"
+MIGRATE_POSTGRES_FLAG = "--migrate-postgres"
+
+
+def _compose_volume_exists(volume):
+    """Whether this Compose project owns a Docker volume made from the ``volume`` key."""
+    config = subprocess.run(
+        [*COMPOSE, "config", "--format", "json"], capture_output=True, text=True
+    )
+    if config.returncode != 0:
+        return False
+    project = json.loads(config.stdout).get("name", "")
+    listed = subprocess.run(
+        [
+            "docker",
+            "volume",
+            "ls",
+            "-q",
+            "--filter",
+            f"label=com.docker.compose.project={project}",
+            "--filter",
+            f"label=com.docker.compose.volume={volume}",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    return bool(listed.stdout.split())
+
+
+def _require_postgres_migration_done(tool, args):
+    """Refuse to start on an empty PostgreSQL 18 volume while the PostgreSQL 17 one holds the data.
+
+    Returns a failed result to hand back, or None to go on. ``--migrate-postgres`` is the
+    owner saying a backup exists and the database should start empty to restore into.
+    """
+    if MIGRATE_POSTGRES_FLAG in args:
+        return None
+    restore = f"{tool} restore"
+    if _compose_volume_exists(CURRENT_POSTGRES_VOLUME):
+        return None
+    if not _compose_volume_exists(LEGACY_POSTGRES_VOLUME):
+        return None  # a first install
+    print(
+        "\n❌ PostgreSQL 18 needs a new data volume, and your data is still in the PostgreSQL 17\n"
+        f'   one ("{LEGACY_POSTGRES_VOLUME}"). Starting now would create an EMPTY database.\n'
+        "   Move it over first, with the old stack still running:\n\n"
+        f"     1. {tool} backup\n"
+        f"     2. {tool} stop\n"
+        f"     3. {tool} start {MIGRATE_POSTGRES_FLAG}\n"
+        f"     4. {restore} --latest   (the database backup from step 1)\n\n"
+        "   The old volume stays untouched until you remove it yourself\n"
+        "   (docker volume ls, then docker volume rm). If the old stack is down,\n"
+        "   start it from the release you were running before step 1.",
+        file=sys.stderr,
+    )
+    return subprocess.CompletedProcess(args=[], returncode=1)
+
+
 def _require_no_foreign_containers():
     """Abort rather than touch containers this compose file did not create.
 
@@ -684,10 +747,13 @@ def _warn_if_proxy_bypassable():
 # ── commands ────────────────────────────────────────────────────────────────
 
 
-def cmd_start(_args):
-    """Start the stack."""
+def cmd_start(args):
+    """Start the stack. --migrate-postgres starts an empty PostgreSQL 18 database to restore into."""
     _require_secrets()
     _require_no_foreign_containers()
+    blocked = _require_postgres_migration_done("./prod.py", args)
+    if blocked:
+        return blocked
     _ensure_bind_address()
     _warn_if_proxy_bypassable()
     _ensure_data_dirs()
@@ -711,6 +777,9 @@ def cmd_update(args):
     """Back up, pull the latest image and restart. --yes skips the metered-connection prompt."""
     _require_secrets()
     _require_no_foreign_containers()
+    blocked = _require_postgres_migration_done("./prod.py", args)
+    if blocked:
+        return blocked
     if "--yes" not in args and not _confirm_metered_download("Pulling the latest image"):
         print("Aborted.")
         return subprocess.CompletedProcess(args=[], returncode=1)
@@ -1107,6 +1176,10 @@ def _restore_files(args):
         for i, a in enumerate(args)
         if not a.startswith("--") and (i == 0 or args[i - 1] != "--compose-file")
     ]
+    if "--latest" in args and not files:
+        # Names carry a timestamp, so the last one sorted is the newest.
+        newest = sorted(glob.glob(os.path.join(_backup_dir(), "db_backup_*.sql.gz*")))
+        return (newest[-1], None) if newest else None
     if not files:
         return None
     return files[0], (files[1] if len(files) > 1 else None)
@@ -1175,10 +1248,12 @@ def cmd_restore(args):
     """Restore a database backup (and optionally a media backup) — overwrites current data."""
     named = _restore_files(args)
     if not named:
-        print("Usage: ./prod.py restore <db_backup_file> [media_backup_file]")
+        print("Usage: ./prod.py restore <db_backup_file> [media_backup_file] | --latest")
         print(f"Backups live in {_backup_dir()}")
         return subprocess.CompletedProcess(args=[], returncode=1)
     db_file, media_file = named
+    if "--latest" in args:
+        print(f"Newest database backup: {db_file}")
     for path in filter(None, (db_file, media_file)):
         if not os.path.isfile(path):
             print(f"❌ Backup file not found: {path}", file=sys.stderr)
@@ -1249,6 +1324,7 @@ def print_help():
     print("  ./prod.py shell                         # Django shell")
     print("  ./prod.py backup                        # back up now (schedule it daily)")
     print("  ./prod.py restore <db.sql.gz> [media]   # restore from a backup")
+    print("  ./prod.py restore --latest              # restore the newest database backup")
 
 
 def main():

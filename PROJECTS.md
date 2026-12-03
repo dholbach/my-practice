@@ -31,7 +31,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 ## 🔍 Recent Activity
 
 - **2026-12-03 — Functional guardrails (P-007)**: `test_route_contracts.py` (public routes listed with reasons, anonymous redirect on every route, every page renders and a GET writes nothing), `test_cross_practice_ids.py` (another practice's ids are never served or changed), `test_model_registry.py`, `test_on_delete_rules.py`, `test_money_invariants.py`, and `test_functional_guardrails.py` (no naive clock, one email builder, no `float` of an amount); the supervision, document-upload and inquiry dates and the GDPR deletion email were fixed on the way.
-- **2026-12-02 — More guardrails**: template references (`{% url %}`, `reverse()`, `{% static %}`, includes, `template_name`) and URL paths written out in JavaScript must resolve; a `<button>` in a form says its `type`; `test_numbered_patterns.py` enforces M-PAT-02 to M-PAT-05 (revenue lookups, `new Chart`, `<style>` blocks, `5/7` arithmetic).
+- **2026-12-03 — PostgreSQL 18 (#768)**: images pinned to 18, new `postgres18_data` volume, and `dev.py`/`prod.py` refuse to start beside the old volume until the dump/restore move is done.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

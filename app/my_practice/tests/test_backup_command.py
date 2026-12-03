@@ -347,6 +347,7 @@ class UpdateBackupTests(SimpleTestCase):
         for patcher in [
             mock.patch.object(self.prod, "_require_secrets"),
             mock.patch.object(self.prod, "_require_no_foreign_containers"),
+            mock.patch.object(self.prod, "_require_postgres_migration_done", return_value=None),
             mock.patch.object(self.prod, "_ensure_bind_address"),
             mock.patch.object(self.prod, "_warn_if_proxy_bypassable"),
             # Would otherwise create the real data directories on the machine
