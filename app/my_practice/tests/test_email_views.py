@@ -829,6 +829,16 @@ class SendQuestionnairePdfEmailViewTest(TestCase):
             practice=self.practice,
         )
 
+    def test_posting_an_unknown_questionnaire_code_redirects_instead_of_failing(self):
+        response = self.client_http.post(
+            reverse(
+                "send_questionnaire_pdf_email",
+                kwargs={"pk": self.test_client.pk, "code": "does-not-exist"},
+            ),
+            {"x": "1"},
+        )
+        self.assertRedirects(response, reverse("client_detail", kwargs={"pk": self.test_client.pk}))
+
     def test_unknown_questionnaire_code_redirects_with_error(self):
         response = self.client_http.get(
             reverse(

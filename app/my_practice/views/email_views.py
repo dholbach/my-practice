@@ -194,6 +194,11 @@ class BaseClientEmailView(View):
             messages.error(request, _("Practice settings not configured."))
             return self._redirect_to_detail(pk)
 
+        # The same pre-flight as get(): an unknown questionnaire code must redirect, not raise
+        # when the form's context asks for its filename.
+        if early := self.extra_get_checks(request, client, practice, pk):
+            return early
+
         form = InvoiceEmailForm(request.POST)
         if not form.is_valid():
             ctx = {"client": client, "form": form, **self.get_extra_context(client, practice)}

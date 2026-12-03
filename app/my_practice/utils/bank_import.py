@@ -405,7 +405,18 @@ class BankStatementImporter:
             Dictionary with parsed transaction data or None if parsing fails
         """
         practice = self.practice
+        required = (
+            practice.csv_column_date,
+            practice.csv_column_value_date,
+            practice.csv_column_payer_name,
+            practice.csv_column_reference,
+            practice.csv_column_amount,
+            practice.csv_column_balance,
+        )
         try:
+            # A short row leaves its missing columns as None; refuse it as a parse error.
+            if any(row[column] is None for column in required):
+                return None
             return {
                 "transaction_date": self.parse_german_date(row[practice.csv_column_date]),
                 "value_date": self.parse_german_date(row[practice.csv_column_value_date]),
@@ -415,14 +426,15 @@ class BankStatementImporter:
                 "amount": self.parse_german_decimal(row[practice.csv_column_amount]),
                 "balance_after": self.parse_german_decimal(row[practice.csv_column_balance]),
             }
-        except KeyError, ValueError, InvalidOperation:
+        except KeyError, ValueError, InvalidOperation, AttributeError:
             return None
 
     def _validate_csv_account(self, rows: list) -> bool:
         """Verify the CSV belongs to this practice's bank account. Returns False and sets error if mismatch."""
         if not rows:
             return True
-        csv_account_iban = rows[0].get(self.practice.csv_column_account_iban, "").strip()
+        # A short row has no value for the column at all (None, not "").
+        csv_account_iban = (rows[0].get(self.practice.csv_column_account_iban) or "").strip()
         self.account_iban = csv_account_iban
         practice_iban_norm = self._normalize_iban(self.practice.iban)
         csv_iban_norm = self._normalize_iban(csv_account_iban)
@@ -583,6 +595,20 @@ class BankStatementImporter:
 
         return confidence, notes, matched_invoice, linked_withdrawal
 
+    @staticmethod
+    def _decode(raw: bytes) -> str:
+        """Text of a bank export: UTF-8 (with or without BOM), else Windows-1252.
+
+        German banks often export Windows-1252 or ISO-8859-1; Latin-1 maps every byte, so
+        the last fallback cannot fail and leaves bad rows to the row checks.
+        """
+        for encoding in ("utf-8-sig", "cp1252", "latin-1"):
+            try:
+                return raw.decode(encoding)
+            except UnicodeDecodeError:
+                continue
+        raise AssertionError("latin-1 decodes every byte")
+
     @transaction.atomic
     def process(self, skip_negatives: bool = True) -> dict[str, Any]:
         """
@@ -594,13 +620,19 @@ class BankStatementImporter:
         Returns:
             Dictionary with processing results
         """
-        content = self.csv_file.read().decode("utf-8")
+        content = self._decode(self.csv_file.read())
         # newline="" leaves line endings to the csv module, which honours
         # quoting. str.splitlines() would also split on \x0b, \x1c-\x1e,
         # \x85 and \u2028 inside a quoted reference.
-        rows = list(
-            csv.DictReader(io.StringIO(content, newline=""), delimiter=self.practice.csv_delimiter)
-        )
+        try:
+            rows = list(
+                csv.DictReader(
+                    io.StringIO(content, newline=""), delimiter=self.practice.csv_delimiter
+                )
+            )
+        except csv.Error:
+            self.results["errors"].append(_("The file is not a readable CSV."))
+            return self.results
 
         if not self._validate_csv_account(rows):
             return self.results

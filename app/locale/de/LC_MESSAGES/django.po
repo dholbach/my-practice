@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 22:47+0100\n"
+"POT-Creation-Date: 2026-12-03 11:45+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -683,7 +683,7 @@ msgstr "z.B. Selbstzahler, Allianz PKV, Beihilfe"
 msgid "Additional notes"
 msgstr "Zusätzliche Notizen"
 
-#: my_practice/forms.py:120 my_practice/inquiry_forms.py:94
+#: my_practice/forms.py:120 my_practice/inquiry_forms.py:93
 #: my_practice/models/client.py:59
 msgid "Client code"
 msgstr "Klientenkürzel"
@@ -908,61 +908,61 @@ msgstr "Eine oder mehrere Rechnungen der Zahlung zuordnen (für Sammelzahlungen)
 msgid "Optional notes for the manual match"
 msgstr "Optionale Notizen zur manuellen Zuordnung"
 
-#: my_practice/inquiry_forms.py:23 my_practice/models/inquiry.py:134
+#: my_practice/inquiry_forms.py:22 my_practice/models/inquiry.py:134
 #: templates/my_practice/inquiry_confirm_delete.html:10
 msgid "Date received"
 msgstr "Eingangsdatum"
 
-#: my_practice/inquiry_forms.py:26 my_practice/models/inquiry.py:156
+#: my_practice/inquiry_forms.py:25 my_practice/models/inquiry.py:156
 msgid "Responded on"
 msgstr "Rückmeldung am"
 
-#: my_practice/inquiry_forms.py:27 my_practice/models/inquiry.py:162
+#: my_practice/inquiry_forms.py:26 my_practice/models/inquiry.py:162
 msgid "Intro meeting on"
 msgstr "Vorgespräch am"
 
-#: my_practice/inquiry_forms.py:28 my_practice/models/inquiry.py:168
+#: my_practice/inquiry_forms.py:27 my_practice/models/inquiry.py:168
 msgid "Decision on"
 msgstr "Entscheidung am"
 
-#: my_practice/inquiry_forms.py:29 my_practice/models/inquiry.py:174
+#: my_practice/inquiry_forms.py:28 my_practice/models/inquiry.py:174
 msgid "Onboarded on"
 msgstr "Aufgenommen am"
 
-#: my_practice/inquiry_forms.py:95
+#: my_practice/inquiry_forms.py:94
 msgid "Unique code, e.g. AB-1"
 msgstr "Eindeutiges Kürzel, z.B. AB-1"
 
-#: my_practice/inquiry_forms.py:98 my_practice/models/client.py:67
+#: my_practice/inquiry_forms.py:97 my_practice/models/client.py:67
 msgid "First appointment"
 msgstr "Ersttermin"
 
-#: my_practice/inquiry_forms.py:104 templates/my_practice/invoice_edit.html:126
+#: my_practice/inquiry_forms.py:103 templates/my_practice/invoice_edit.html:126
 msgid "Hourly rate (€)"
 msgstr "Stundensatz (€)"
 
-#: my_practice/inquiry_forms.py:111
+#: my_practice/inquiry_forms.py:110
 #, python-format
 msgid "Code \"%(code)s\" is already taken."
 msgstr "Kürzel \"%(code)s\" ist bereits vergeben."
 
-#: my_practice/inquiry_forms.py:118 my_practice/models/inquiry.py:259
+#: my_practice/inquiry_forms.py:117 my_practice/models/inquiry.py:259
 #: templates/my_practice/analytics.html:57
 #: templates/my_practice/marketing_period_confirm_delete.html:10
 msgid "From"
 msgstr "Von"
 
-#: my_practice/inquiry_forms.py:119 my_practice/models/inquiry.py:263
+#: my_practice/inquiry_forms.py:118 my_practice/models/inquiry.py:263
 #: templates/my_practice/analytics.html:63
 #: templates/my_practice/marketing_period_confirm_delete.html:12
 msgid "To"
 msgstr "Bis"
 
-#: my_practice/inquiry_forms.py:125
+#: my_practice/inquiry_forms.py:124
 msgid "e.g. \"Google Ads €5/day\""
 msgstr "z.B. \"Google Ads 5 €/Tag\""
 
-#: my_practice/inquiry_forms.py:133
+#: my_practice/inquiry_forms.py:132
 msgid "The end date must be after the start date."
 msgstr "Das Enddatum muss nach dem Startdatum liegen."
 
@@ -3194,30 +3194,34 @@ msgstr "90-Min Sitzungen"
 msgid "Group sessions"
 msgstr "Gruppensitzungen"
 
-#: my_practice/utils/bank_import.py:432
+#: my_practice/utils/bank_import.py:444
 #, python-format
 msgid "Wrong account: the CSV file belongs to IBAN %(csv_iban)s, expected the practice IBAN %(practice_iban)s. Import aborted."
 msgstr "Falsches Konto: Die CSV-Datei gehört zu IBAN %(csv_iban)s, erwartet wird die Praxis-IBAN %(practice_iban)s. Import abgebrochen."
 
-#: my_practice/utils/bank_import.py:544
+#: my_practice/utils/bank_import.py:556
 msgid "Erroneous booking / correction from private account"
 msgstr "Fehlbuchung / Korrektur vom privaten Konto"
 
-#: my_practice/utils/bank_import.py:548
+#: my_practice/utils/bank_import.py:560
 #: templates/my_practice/bank_review.html:235
 msgid "Capital contribution from private account"
 msgstr "Kapitaleinlage vom privaten Konto"
 
-#: my_practice/utils/bank_import.py:570
+#: my_practice/utils/bank_import.py:582
 msgid "Own payment (capital contribution), ignored automatically"
 msgstr "Eigene Zahlung (Einlage), automatisch ignoriert"
 
-#: my_practice/utils/bank_import.py:612
+#: my_practice/utils/bank_import.py:634
+msgid "The file is not a readable CSV."
+msgstr "Die Datei ist keine lesbare CSV-Datei."
+
+#: my_practice/utils/bank_import.py:644
 #, python-format
 msgid "Failed to parse row: %(row)s"
 msgstr "Zeile konnte nicht verarbeitet werden: %(row)s"
 
-#: my_practice/utils/bank_import.py:621
+#: my_practice/utils/bank_import.py:653
 #, python-format
 msgid "Row from %(date)s over %(amount)s could not be imported: %(error)s"
 msgstr "Buchung vom %(date)s über %(amount)s konnte nicht importiert werden: %(error)s"
@@ -3664,7 +3668,7 @@ msgid "Client not found"
 msgstr "Klient nicht gefunden"
 
 #
-#: my_practice/views/api_views.py:103 my_practice/views/email_views.py:586
+#: my_practice/views/api_views.py:103 my_practice/views/email_views.py:579
 msgid "Questionnaire content file not found."
 msgstr "Inhaltsdatei für den Fragebogen nicht gefunden."
 
@@ -3994,35 +3998,35 @@ msgstr "Die Zeile darf nicht leer sein."
 msgid "Added to “%(row)s”."
 msgstr "Zu „%(row)s“ hinzugefügt."
 
-#: my_practice/views/client_views.py:204
+#: my_practice/views/client_views.py:203
 #, python-brace-format
 msgid "Client {obj.full_name} saved successfully!"
 msgstr "Klient:in {obj.full_name} erfolgreich gespeichert!"
 
-#: my_practice/views/client_views.py:307
+#: my_practice/views/client_views.py:306
 msgid "No file selected."
 msgstr "Keine Datei ausgewählt."
 
-#: my_practice/views/client_views.py:395
+#: my_practice/views/client_views.py:394
 #, python-format
 msgid "Client %(code)s does not meet the requirements for GDPR deletion (inactive + last session more than %(years)s years ago)."
 msgstr "Klient:in %(code)s erfüllt nicht die Voraussetzungen für die DSGVO-Löschung (inaktiv + letzte Sitzung vor mehr als %(years)s Jahren)."
 
-#: my_practice/views/client_views.py:405
+#: my_practice/views/client_views.py:404
 #, python-format
 msgid "Client %(code)s still has invoices within their %(years)s-year retention period (§ 147 AO) and cannot be deleted yet."
 msgstr "Klient:in %(code)s hat noch Rechnungen innerhalb der %(years)s-jährigen Aufbewahrungsfrist (§ 147 AO) und kann noch nicht gelöscht werden."
 
-#: my_practice/views/client_views.py:443
+#: my_practice/views/client_views.py:437
 #, python-format
 msgid "Note: The notification email to %(email)s could not be sent. Please inform the client manually."
 msgstr "Hinweis: Die Benachrichtigungs-E-Mail an %(email)s konnte nicht gesendet werden. Bitte informieren Sie die Klient:in manuell."
 
-#: my_practice/views/client_views.py:501
+#: my_practice/views/client_views.py:495
 msgid "Requirements for GDPR deletion not met."
 msgstr "Voraussetzungen für die DSGVO-Löschung nicht erfüllt."
 
-#: my_practice/views/client_views.py:538
+#: my_practice/views/client_views.py:532
 #, python-format
 msgid "Client %(code)s has been deleted pursuant to GDPR Art. 17."
 msgstr "Klient:in %(code)s wurde gemäß DSGVO Art. 17 gelöscht."
@@ -4073,7 +4077,7 @@ msgid "Note saved."
 msgstr "Notiz gespeichert."
 
 #: my_practice/views/clinical_views.py:259
-#: my_practice/views/supervision_views.py:33
+#: my_practice/views/supervision_views.py:34
 msgid "Content must not be empty."
 msgstr "Inhalt darf nicht leer sein."
 
@@ -4106,7 +4110,7 @@ msgid "Error while sending. Details are in the server log."
 msgstr "Fehler beim Senden. Details stehen im Server-Log."
 
 #: my_practice/views/email_views.py:170 my_practice/views/email_views.py:194
-#: my_practice/views/timeoff_views.py:93 my_practice/views/timeoff_views.py:125
+#: my_practice/views/timeoff_views.py:92 my_practice/views/timeoff_views.py:124
 msgid "Practice settings not configured."
 msgstr "Praxis-Einstellungen nicht konfiguriert."
 
@@ -4117,62 +4121,62 @@ msgstr "Klient %(code)s hat keine E-Mail-Adresse hinterlegt."
 
 #
 #
-#: my_practice/views/email_views.py:210
+#: my_practice/views/email_views.py:215
 msgid "Error creating attachment. Details are in the server log."
 msgstr "Fehler beim Erstellen des Anhangs. Details stehen im Server-Log."
 
-#: my_practice/views/email_views.py:330
+#: my_practice/views/email_views.py:327
 #, python-format
 msgid "Invoice date was updated to %(date)s"
 msgstr "Rechnungsdatum wurde auf %(date)s aktualisiert"
 
 #
 #
-#: my_practice/views/email_views.py:339
+#: my_practice/views/email_views.py:336
 msgid "Error creating the PDF. Details are in the server log."
 msgstr "Fehler beim Erstellen der PDF. Details stehen im Server-Log."
 
-#: my_practice/views/email_views.py:364
+#: my_practice/views/email_views.py:357
 #, python-brace-format
 msgid "✅ Invoice successfully sent to {recipient}"
 msgstr "✅ Rechnung erfolgreich gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:402
+#: my_practice/views/email_views.py:395
 #, python-format
 msgid "No open invoices for %(code)s."
 msgstr "Keine offenen Rechnungen für %(code)s."
 
-#: my_practice/views/email_views.py:420
+#: my_practice/views/email_views.py:413
 #, python-brace-format
 msgid "✅ Payment reminder sent to {recipient}"
 msgstr "✅ Zahlungserinnerung gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:432
+#: my_practice/views/email_views.py:425
 #, python-brace-format
 msgid "✅ Cancellation sent to {recipient}"
 msgstr "✅ Absage gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:461
+#: my_practice/views/email_views.py:454
 #, python-format
 msgid "File not found: %(path)s. Please place the .docx file under MY_PRACTICE_DATA_DIR/documents/."
 msgstr "Datei nicht gefunden: %(path)s. Bitte die .docx-Datei unter MY_PRACTICE_DATA_DIR/documents/ ablegen."
 
-#: my_practice/views/email_views.py:484
+#: my_practice/views/email_views.py:477
 #, python-format
 msgid "File not found: %(path)s."
 msgstr "Datei nicht gefunden: %(path)s."
 
-#: my_practice/views/email_views.py:499 my_practice/views/email_views.py:613
+#: my_practice/views/email_views.py:492 my_practice/views/email_views.py:606
 #, python-brace-format
 msgid "✅ Questionnaire sent to {recipient}"
 msgstr "✅ Anamnesebogen gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:528
+#: my_practice/views/email_views.py:521
 #, python-brace-format
 msgid "✅ Treatment contract sent to {recipient}"
 msgstr "✅ Behandlungsvertrag gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:560
+#: my_practice/views/email_views.py:553
 #, python-brace-format
 msgid "✅ Intake form sent to {recipient}"
 msgstr "✅ Aufnahmebogen gesendet an {recipient}"
@@ -4493,15 +4497,15 @@ msgstr "Achtung: Ziffer %(nr)s – bereits %(count)s× innerhalb von %(days)s Ta
 msgid "%(count)s GebüH code(s) saved for %(date)s."
 msgstr "%(count)s GebüH-Ziffer(n) für %(date)s gespeichert."
 
-#: my_practice/views/supervision_views.py:37
+#: my_practice/views/supervision_views.py:38
 msgid "Supervision topic added."
 msgstr "Supervisionsthema hinzugefügt."
 
-#: my_practice/views/supervision_views.py:52
+#: my_practice/views/supervision_views.py:53
 msgid "Supervision topic deleted."
 msgstr "Supervisionsthema gelöscht."
 
-#: my_practice/views/supervision_views.py:107
+#: my_practice/views/supervision_views.py:110
 msgid "Supervision topic marked discussed."
 msgstr "Supervisionsthema als besprochen markiert."
 
@@ -4550,27 +4554,27 @@ msgstr "Ungültiger Betrag."
 msgid "Invalid date"
 msgstr "Ungültiges Datum"
 
-#: my_practice/views/timeoff_views.py:52 my_practice/views/todo_views.py:44
+#: my_practice/views/timeoff_views.py:51 my_practice/views/todo_views.py:44
 #, python-brace-format
 msgid "'{obj.title}' created successfully."
 msgstr "„{obj.title}“ erfolgreich erstellt."
 
-#: my_practice/views/timeoff_views.py:62 my_practice/views/todo_views.py:87
+#: my_practice/views/timeoff_views.py:61 my_practice/views/todo_views.py:87
 #, python-brace-format
 msgid "'{obj.title}' updated successfully."
 msgstr "„{obj.title}“ erfolgreich aktualisiert."
 
-#: my_practice/views/timeoff_views.py:73 my_practice/views/todo_views.py:97
+#: my_practice/views/timeoff_views.py:72 my_practice/views/todo_views.py:97
 #, python-brace-format
 msgid "'{obj.title}' deleted successfully."
 msgstr "„{obj.title}“ erfolgreich gelöscht."
 
-#: my_practice/views/timeoff_views.py:171
+#: my_practice/views/timeoff_views.py:166
 #, python-format
 msgid "Heads-up email sent to %(count)d of %(total)d clients."
 msgstr "Hinweis-E-Mail an %(count)d von %(total)d Klient:innen gesendet."
 
-#: my_practice/views/timeoff_views.py:177
+#: my_practice/views/timeoff_views.py:172
 #, python-format
 msgid "Failed to send to: %(clients)s"
 msgstr "Versand fehlgeschlagen an: %(clients)s"
