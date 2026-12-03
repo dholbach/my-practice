@@ -78,7 +78,7 @@ class ClientAdmin(admin.ModelAdmin):
         (
             gettext_lazy("Rates"),
             {
-                "fields": ("hourly_rate_60", "hourly_rate_90", "cancellation_fee"),
+                "fields": ("hourly_rate_60", "hourly_rate_90"),
                 "description": gettext_lazy("Standard hourly rates for this client"),
             },
         ),
