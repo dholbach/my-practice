@@ -73,3 +73,8 @@ class TransactionMatchFormLabelTest(TestCase):
 
         # Used to be "LB-1 (2026-01-15): 1 090.00 €".
         self.assertEqual(label, "LB-1 (2026-01-15): 1.090,00 €")
+
+        # bank_review.js tallies selected invoices from data-amount, never the label:
+        # the switch to German labels once broke the tally silently.
+        html = str(form["invoice"])
+        self.assertIn(f'value="{invoice.pk}" data-amount="1090.00"', html)
