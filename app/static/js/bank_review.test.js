@@ -14,9 +14,10 @@
  * Two contracts are pinned here that span the Python/JS boundary and are
  * invisible to both the i18n guardrail and any Django test:
  *
- *   1. Option text comes from TransactionMatchForm._invoice_label
- *      (import_forms.py), which formats "{total:,.2f}" and then replaces ","
- *      with " " — so thousands are space-separated and the decimal is a DOT.
+ *   1. Each option's data-amount comes from InvoiceAmountSelectMultiple
+ *      (import_forms.py) as a plain dot decimal ("1090.00"). The visible label
+ *      is never parsed: when it switched to German currency format the old
+ *      label parser stopped matching and the tally silently disappeared.
  *   2. data-amount on the surrounding form must be a machine-readable dot
  *      decimal. Django localises template numbers, so under
  *      LANGUAGE_CODE="de-de" a bare {{ trans.amount }} renders "90,50" and
@@ -114,9 +115,15 @@ class FakeNode {
     }
 }
 
-function makeOption(text, selected = false) {
+/** spec is a label() result, or a bare string for an option without data-amount. */
+function makeOption(spec, selected = false) {
     const option = new FakeNode("option");
-    option.text = text;
+    if (typeof spec === "string") {
+        option.text = spec;
+    } else {
+        option.text = spec.text;
+        option.dataset.amount = spec.amount;
+    }
     option.selected = selected;
     return option;
 }
@@ -127,7 +134,7 @@ function makeOption(text, selected = false) {
  *
  * @param options.amount     data-amount on the form; null omits the attribute
  *                           entirely (and with it the whole form wrapper).
- * @param options.options    option label strings.
+ * @param options.options    label() results, or bare strings (no data-amount).
  * @param options.i18n       dataset for the #bank-review-js tag; null omits it.
  */
 function setupPage(options = {}) {
@@ -215,9 +222,13 @@ function assertContains(haystack, needle, message) {
     }
 }
 
-/** Invoice option label exactly as _invoice_label builds it. */
+/** An invoice option: German label for people, dot-decimal data-amount for the script. */
 function label(number, date, amount) {
-    return `${number} (${date}): ${amount} €`;
+    const german = Number(amount)
+        .toFixed(2)
+        .replace(".", ",")
+        .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return { text: `${number} (${date}): ${german}\u00a0€`, amount };
 }
 
 console.log("\n🏦 Running bank_review Tests\n");
@@ -242,20 +253,22 @@ test("deselecting everything hides the tally again", () => {
     assertEquals(page.choose().style.display, "none", "tally hides when cleared");
 });
 
-// --- amount parsing (the _invoice_label contract) --------------------------
+// --- amount parsing (the data-amount contract) ------------------------------
 
 test("parses a plain dot-decimal amount", () => {
     const page = setupPage({ options: [label("XX-1", "2026-01-15", "90.00")] });
     assertContains(page.choose(0).innerHTML, "90,00 €", "90.00 should tally as 90,00 €");
 });
 
-test("parses space-separated thousands, as _invoice_label emits them", () => {
-    // "{:,.2f}" then "," -> " ", so 1234.56 reaches the DOM as "1 234.56".
+test("reads data-amount, not the German-formatted label", () => {
+    // The label says "1.234,56 €"; parsing it would give 1.23456 or NaN.
     const page = setupPage({
         amount: "1234.56",
-        options: [label("XX-1", "2026-01-15", "1 234.56")],
+        options: [label("XX-1", "2026-01-15", "1234.56")],
     });
-    assertContains(page.choose(0).innerHTML, "1.234,56 €", "spaces are thousands separators");
+    const tally = page.choose(0);
+    assertContains(tally.innerHTML, "1.234,56 €", "total comes from data-amount");
+    assertContains(tally.innerHTML, "✅", "and matches the transaction");
 });
 
 test("sums multiple selected invoices", () => {
@@ -269,12 +282,12 @@ test("sums multiple selected invoices", () => {
     assertContains(page.choose(0, 1).innerHTML, "150,50 €", "90.00 + 60.50 = 150,50");
 });
 
-test("hides the tally when an option label cannot be parsed", () => {
+test("hides the tally when an option has no data-amount", () => {
     const page = setupPage({ options: ["Something without an amount"] });
-    assertEquals(page.choose(0).style.display, "none", "unparseable label hides the tally");
+    assertEquals(page.choose(0).style.display, "none", "an option without data-amount hides the tally");
 });
 
-test("one unparseable option suppresses the whole tally", () => {
+test("one option without data-amount suppresses the whole tally", () => {
     const page = setupPage({
         options: [label("XX-1", "2026-01-15", "90.00"), "no amount here"],
     });
@@ -286,7 +299,7 @@ test("one unparseable option suppresses the whole tally", () => {
 test("formats thousands with a dot and decimals with a comma", () => {
     const page = setupPage({
         amount: "1000.00",
-        options: [label("XX-1", "2026-01-15", "1 000.00")],
+        options: [label("XX-1", "2026-01-15", "1000.00")],
     });
     assertContains(page.choose(0).innerHTML, "1.000,00 €", "1000 formats as 1.000,00");
 });
@@ -294,7 +307,7 @@ test("formats thousands with a dot and decimals with a comma", () => {
 test("formats millions with both thousands separators", () => {
     const page = setupPage({
         amount: "1234567.89",
-        options: [label("XX-1", "2026-01-15", "1 234 567.89")],
+        options: [label("XX-1", "2026-01-15", "1234567.89")],
     });
     assertContains(page.choose(0).innerHTML, "1.234.567,89 €", "grouping repeats every 3 digits");
 });

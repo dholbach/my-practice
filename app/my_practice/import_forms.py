@@ -52,6 +52,24 @@ class BankStatementUploadForm(StyledFormMixin, forms.Form):
         return csv_file
 
 
+class InvoiceAmountSelectMultiple(forms.SelectMultiple):
+    """Multi-select that puts each invoice's total on its <option> as data-amount.
+
+    bank_review.js sums the selected options into a live tally against the
+    transaction amount. It reads this machine-readable dot decimal rather than
+    the visible label, so reformatting the label can't silently break the tally
+    again (it did when labels switched to German currency format).
+    """
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        invoice = getattr(value, "instance", None)
+        if invoice is not None:
+            # The label is built first and calls calculate_total(), which sets .total.
+            option["attrs"]["data-amount"] = f"{invoice.total:.2f}"
+        return option
+
+
 class TransactionMatchForm(StyledFormMixin, forms.Form):
     """Form for manually matching a transaction to one or more invoices"""
 
@@ -62,7 +80,7 @@ class TransactionMatchForm(StyledFormMixin, forms.Form):
             "Assign one or more invoices to the payment (for combined payments)"
         ),
         required=False,  # Not required when ignoring
-        widget=forms.SelectMultiple(attrs={"size": "10"}),
+        widget=InvoiceAmountSelectMultiple(attrs={"size": "10"}),
     )
 
     notes = forms.CharField(

@@ -5,8 +5,9 @@
  * shows the sum of selected invoices and highlights whether it matches
  * the transaction amount.
  *
- * Option label format (from TransactionMatchForm._invoice_label):
- *   "XX-1 (2025-12-15): 90.00 €"  (thousands separated by space, decimal by dot)
+ * Each <option> carries its invoice total as data-amount, a plain dot decimal
+ * ("1090.00"), set by InvoiceAmountSelectMultiple in import_forms.py. The
+ * visible label is for people only; parsing it broke the tally once already.
  */
 
 (function () {
@@ -22,12 +23,9 @@
         return tag ? tag.dataset : {};
     }
 
-    function parseOptionAmount(optionText) {
-        // Extract the amount from "XX-1 (2025-12-15): 1 234.56 €"
-        const match = optionText.match(/:\s*([\d\s]+\.?\d*)\s*€\s*$/);
-        if (!match) return NaN;
-        // Spaces are used as thousands separators – remove them before parsing
-        return parseFloat(match[1].replace(/\s/g, ""));
+    function optionAmount(option) {
+        const raw = option.dataset.amount;
+        return raw === undefined ? NaN : parseFloat(raw);
     }
 
     function formatAmount(value) {
@@ -49,7 +47,7 @@
         let total = 0;
         let parseError = false;
         selected.forEach(function (opt) {
-            const amount = parseOptionAmount(opt.text);
+            const amount = optionAmount(opt);
             if (isNaN(amount)) {
                 parseError = true;
             } else {
