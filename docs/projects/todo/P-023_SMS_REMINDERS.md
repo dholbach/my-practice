@@ -58,12 +58,13 @@ Read against this plan; the parts that matter for a solo practice:
 | Topic | AVV | Consequence here |
 |---|---|---|
 | Acceptance | Concluded by clicking through at registration, no signature (§ 13); written form on request | Keep the PDF with the acceptance date in the practice records as proof (Art. 5(2) GDPR) |
-| Location | Processing in the EU/EEA, "mostly in certified European data centres" (Annex C.2.1); not "Germany" | Consent text says "EU/EEA", as the AVV does, not "servers in Germany"; tighten it only if the sub-processor list shows more |
-| Retention | Logbook (traffic and status data, all channels) deleted after 90 days by default, configurable in account settings (§ 9, Annex A.5); legal retention duties (telecoms, tax) take precedence | Set the shortest period in the dashboard; ask seven whether the logbook also keeps message texts and what the minimum is |
+| Location | Processing "in principle" in the EU/EEA (§ 6, Annex D.1; the cover page says "exclusively"), third-country sub-processors possible under Chapter V safeguards (D.2), "mostly in certified European data centres" (Annex C.2.1); not "Germany" | Consent text says "EU/EEA", as the AVV does, not "servers in Germany"; tighten it only if the sub-processor list shows more |
+| Retention | Logbook (traffic and status data, all channels) deleted after 90 days by default, configurable in account settings (§ 9, Annex A.5); legal retention duties (telecoms, tax) take precedence | Set the shortest period in the dashboard. Gap: Annex A.3 lists message contents as processed data, but A.5 gives retention periods only for the logbook (traffic and status data), contacts and lookups, none for message texts. Ask seven in text form how long texts are kept and whether the logbook setting covers them |
 | Logged fields | Timestamp, delivery status, carrier, cost, foreign IDs, labels (Annex A.3) | Never send `foreign_id` or `label` with a client code or anything identifying; the provider message id is stored locally in `SmsLog` instead |
 | Sub-processors | Listed only at seven.io/de/subunternehmer/; changes announced there with 30 days' notice, silence counts as approval (§ 5.2) | Subscribe to the e-mail notification there; object if a change adds a non-EU processor for plain SMS |
+| Confidentiality | Staff are bound to confidentiality, expressly including professional secrecy under § 203 StGB and telecoms secrecy under § 3 TDDDG where relevant (§ 3) | Matters for a professional bound by § 203 StGB: disclosure to a service provider is allowed only if it is bound to secrecy. Keep this clause in mind if a later AVV version drops it |
 | TOMs | ISO/IEC 27001-certified ISMS (Annex C.1); seven may change TOMs without consent as long as the level is kept (§ 4) | Nothing to do; ISO 27001 in DATA_REGISTER.md is confirmed |
-| Non-EEA numbers | Number and text go to the carrier in the recipient's country under Art. 49(1)(b) GDPR; lawfulness is the practice's responsibility (Annex D.3) | Mentioned in the consent text ("In transit") |
+| Non-EEA numbers | Number and text go to the carrier in the recipient's country under Art. 49(1)(b) GDPR; lawfulness is the practice's responsibility (Annex D.3) | Mentioned in the consent text ("In transit"). Open: the AVV relies on Art. 49(1)(b) (contract), while these messages rest on consent; Art. 49(1)(a) would need the client to be told that the recipient country may not protect the data as the EU does. Decide whether to add that sentence for non-EEA numbers |
 | OTT channels | RCS (Google) and WhatsApp Business (Meta) run through platform operators with possible third-country transfers (Annex D.4) | Use the SMS endpoint only; no RCS/WhatsApp, no fallback to them |
 | Lookups, address book | HLR/MNP/CNAM lookups and seven's address book are separate processing (Annex A.1–A.3) | Not used: the code check replaces lookups, numbers stay in the app |
 | End of contract | Delete or return at the practice's choice; confirmation in text form on request (§ 9) | Choose deletion and ask for the confirmation; noted in DATA_REGISTER.md |
@@ -182,6 +183,7 @@ can go out with the contract email or be printed. Placeholders in `[brackets]` a
 > *Without SMS* you will keep getting cancellations by email or phone, as before.
 
 Open points before printing: the logbook period actually set in the seven.io account (`[X]`),
+how long seven keeps message texts (not stated in the AVV), the extra sentence for non-EEA numbers,
 whether the sub-processor list confirms EU-only processing for plain SMS, how long the app keeps
 `SmsLog` rows, and whether the message texts above still fit one segment once real weekday and
 time formats are in.
