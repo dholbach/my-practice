@@ -74,7 +74,7 @@ class TimeOff(TimestampedModel):
         if not (self.start_date and self.end_date):
             return 0
         from ..utils.date_helpers import DateRangeHelper
-        from ..utils.practice_days import berlin_public_holidays_between
+        from ..utils.holidays import berlin_public_holidays_between
 
         holidays = berlin_public_holidays_between(self.start_date.year, self.end_date.year)
         return DateRangeHelper.count_working_days(self.start_date, self.end_date, holidays)

@@ -23,6 +23,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
+from .holidays import berlin_public_holidays
+
 if TYPE_CHECKING:
     from ..models import Practice
 
@@ -37,69 +39,7 @@ HOME_OFFICE_DAILY_RATE = Decimal("6.00")
 HOME_OFFICE_MAX_DAYS = 210
 
 
-def _easter(year: int) -> date:
-    """Compute Easter Sunday via the Anonymous Gregorian algorithm."""
-    a = year % 19
-    b = year // 100
-    c = year % 100
-    d = b // 4
-    e = b % 4
-    f = (b + 8) // 25
-    g = (b - f + 1) // 3
-    h = (19 * a + b - d - g + 15) % 30
-    i = c // 4
-    k = c % 4
-    ll = (32 + 2 * e + 2 * i - h - k) % 7
-    m = (a + 11 * h + 22 * ll) // 451
-    month = (h + ll - 7 * m + 114) // 31
-    day = ((h + ll - 7 * m + 114) % 31) + 1
-    return date(year, month, day)
-
-
-def berlin_public_holidays(year: int) -> set[date]:
-    """
-    Return the set of Berlin public holidays for the given year.
-
-    Includes all federal holidays observed in Berlin plus Berlin-specific ones
-    (Tag der Deutschen Einheit, Reformationstag since 2018, International Women's Day since 2019).
-    Does NOT include Heilige Drei Könige (Berlin: not a public holiday).
-    """
-    easter = _easter(year)
-
-    holidays = {
-        date(year, 1, 1),  # Neujahr
-        easter - timedelta(days=2),  # Karfreitag
-        easter,  # Ostersonntag (kein gesetzl. Feiertag, but included for safety)
-        easter + timedelta(days=1),  # Ostermontag
-        date(year, 5, 1),  # Tag der Arbeit
-        easter + timedelta(days=39),  # Christi Himmelfahrt
-        easter + timedelta(days=49),  # Pfingstsonntag
-        easter + timedelta(days=50),  # Pfingstmontag
-        date(year, 10, 3),  # Tag der Deutschen Einheit
-        date(year, 12, 25),  # 1. Weihnachtstag
-        date(year, 12, 26),  # 2. Weihnachtstag
-    }
-
-    # Reformationstag: Berlin since 2018
-    if year >= 2018:
-        holidays.add(date(year, 10, 31))
-
-    # Internationaler Frauentag: Berlin since 2019
-    if year >= 2019:
-        holidays.add(date(year, 3, 8))
-
-    return holidays
-
-
-def berlin_public_holidays_between(start_year: int, end_year: int) -> set[date]:
-    """Return the Berlin public holidays for every year in [start_year, end_year]."""
-    holidays: set[date] = set()
-    for year in range(start_year, end_year + 1):
-        holidays |= berlin_public_holidays(year)
-    return holidays
-
-
-def _timeoff_dates_for_year(year: int) -> set[date]:
+def timeoff_dates_for_year(year: int) -> set[date]:
     """Return all dates within TimeOff entries that fall inside the given year."""
     from ..models import TimeOff
 
@@ -210,7 +150,7 @@ class PracticeDayCalculator:
             )
 
         holidays = berlin_public_holidays(self.year)
-        timeoff = _timeoff_dates_for_year(self.year)
+        timeoff = timeoff_dates_for_year(self.year)
         sessions = self._session_dates()
 
         year_start = date(self.year, 1, 1)
@@ -286,7 +226,7 @@ class HomeOfficeDayCalculator:
             )
 
         holidays = berlin_public_holidays(self.year)
-        timeoff = _timeoff_dates_for_year(self.year)
+        timeoff = timeoff_dates_for_year(self.year)
 
         total_possible = 0
         timeoff_excluded = 0
@@ -317,136 +257,4 @@ class HomeOfficeDayCalculator:
             home_office_days=home_office_days,
             capped_days=capped_days,
             deduction_total=deduction_total,
-        )
-
-
-@dataclass
-class DayAuditEntry:
-    """A single row in the workday audit list."""
-
-    day: date
-    day_type: str  # "practice" | "home_office" | "holiday" | "timeoff" | "weekend"
-    sessions: int  # number of sessions on this day (0 if none / non-session day)
-    holiday_name: str  # non-empty only for public holidays
-
-
-@dataclass
-class WorkdayAuditResult:
-    """Full year workday audit data."""
-
-    year: int
-    entries: list[DayAuditEntry]
-    practice_days: int
-    home_office_days: int
-    holiday_count: int
-    timeoff_days: int
-
-
-# Human-readable Berlin holiday names for the audit list
-def _berlin_holiday_names(year: int) -> dict[date, str]:
-    """Return a mapping of Berlin public holiday dates to German names."""
-    easter = _easter(year)
-    names: dict[date, str] = {
-        date(year, 1, 1): "Neujahr",
-        easter - timedelta(days=2): "Karfreitag",
-        easter: "Ostersonntag",
-        easter + timedelta(days=1): "Ostermontag",
-        date(year, 5, 1): "Tag der Arbeit",
-        easter + timedelta(days=39): "Christi Himmelfahrt",
-        easter + timedelta(days=49): "Pfingstsonntag",
-        easter + timedelta(days=50): "Pfingstmontag",
-        date(year, 10, 3): "Tag der Deutschen Einheit",
-        date(year, 12, 25): "1. Weihnachtstag",
-        date(year, 12, 26): "2. Weihnachtstag",
-    }
-    if year >= 2018:
-        names[date(year, 10, 31)] = "Reformationstag"
-    if year >= 2019:
-        names[date(year, 3, 8)] = "Internationaler Frauentag"
-    return names
-
-
-class WorkdayAuditCalculator:
-    """
-    Build a full-year day-by-day audit list showing each weekday's classification.
-
-    Only weekdays (Mon–Fri) are included; Sat/Sun are skipped.
-    Day types:
-      - "practice"     — a configured practice weekday, not holiday/timeoff
-      - "home_office"  — a non-practice weekday, not holiday/timeoff
-      - "holiday"      — a Berlin public holiday (any weekday)
-      - "timeoff"      — within a TimeOff period (practice or HO day, not holiday)
-    """
-
-    def __init__(self, practice: "Practice", year: int) -> None:
-        self.practice = practice
-        self.year = year
-
-    def _session_counts(self) -> dict[date, int]:
-        """Return {date: session_count} for all non-cancelled sessions in the year."""
-        from ..models import Session
-
-        qs = Session.objects.filter(
-            client__practice=self.practice,
-            session_date__year=self.year,
-            cancelled=False,
-        ).values_list("session_date", flat=True)
-        counts: dict[date, int] = {}
-        for d in qs:
-            counts[d] = counts.get(d, 0) + 1
-        return counts
-
-    def calculate(self) -> WorkdayAuditResult:
-        """Build the audit list for the full year."""
-        practice_weekdays = {
-            int(d) for d in (self.practice.practice_weekdays or []) if 0 <= int(d) <= 4
-        }
-        holidays = berlin_public_holidays(self.year)
-        holiday_names = _berlin_holiday_names(self.year)
-        timeoff = _timeoff_dates_for_year(self.year)
-        session_counts = self._session_counts()
-
-        entries: list[DayAuditEntry] = []
-        practice_days = home_office_days = holiday_count = timeoff_days = 0
-
-        current = date(self.year, 1, 1)
-        year_end = date(self.year, 12, 31)
-        while current <= year_end:
-            wd = current.weekday()
-            if wd >= 5:  # skip weekends
-                current += timedelta(days=1)
-                continue
-
-            sessions = session_counts.get(current, 0)
-
-            if current in holidays:
-                day_type = "holiday"
-                holiday_count += 1
-            elif current in timeoff:
-                day_type = "timeoff"
-                timeoff_days += 1
-            elif wd in practice_weekdays:
-                day_type = "practice"
-                practice_days += 1
-            else:
-                day_type = "home_office"
-                home_office_days += 1
-
-            entries.append(
-                DayAuditEntry(
-                    day=current,
-                    day_type=day_type,
-                    sessions=sessions,
-                    holiday_name=holiday_names.get(current, ""),
-                )
-            )
-            current += timedelta(days=1)
-
-        return WorkdayAuditResult(
-            year=self.year,
-            entries=entries,
-            practice_days=practice_days,
-            home_office_days=home_office_days,
-            holiday_count=holiday_count,
-            timeoff_days=timeoff_days,
         )

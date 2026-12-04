@@ -21,9 +21,9 @@ from ..models import CompanyExpense, CompanyWithdrawal, TaxYearNote
 from ..typed_request import AuthenticatedRequest
 from ..utils import DateRangeHelper, RevenueCalculator, TaxYearContextBuilder
 from ..utils.bank_review_helpers import count_unreviewed_auto_expenses
-from ..utils.practice_days import WorkdayAuditCalculator
 from ..utils.tax_context_builder import available_data_years
 from ..utils.view_helpers import get_year_from_request, json_error
+from ..utils.workday_audit import WorkdayAuditCalculator
 
 
 def _unreviewed_auto_expenses(practice, year: int) -> int:

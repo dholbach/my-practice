@@ -26,7 +26,7 @@ so you know what you're taking on.
 | Item | Location | Notes |
 |------|----------|-------|
 | Calendar duration → service code mapping | `app/my_practice/utils/google_calendar.py` → `DURATION_TO_SERVICE_CODE` | Maps event lengths to service type codes seeded by `seed_sample_data`. If your service types differ, update this dict or configure service types via the admin. |
-| Public holidays | `app/my_practice/utils/practice_days.py` → `berlin_public_holidays()` | Capacity utilisation is calculated against Berlin/Brandenburg public holidays. Other states or countries will need the holiday set replaced. |
+| Public holidays | `app/my_practice/utils/holidays.py` → `berlin_holiday_names()` | Capacity utilisation is calculated against Berlin/Brandenburg public holidays. Other states or countries will need the holiday set replaced. |
 
 ---
 

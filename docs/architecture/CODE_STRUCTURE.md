@@ -129,6 +129,7 @@ app/my_practice/
 │   ├── gebueh_helpers.py           # GebüH block building shared by PDF + invoice detail
 │   ├── google_calendar.py          # Google Calendar API wrapper
 │   ├── heatmap_utils.py            # Session heatmap generation
+│   ├── holidays.py                 # berlin_holiday_names(), berlin_public_holidays[_between]()
 │   ├── inquiry_analytics.py        # build_inquiry_analytics() — funnel, time in stage, sources, trend
 │   ├── invoice_filter_helper.py    # InvoiceFilterHelper
 │   ├── inquiry_email_templates.py  # Stage-appropriate copy-paste email templates for inquiries (P-037)
@@ -137,8 +138,7 @@ app/my_practice/
 │   ├── name_search.py              # search_name(): German full-text name match + rank, shared by every search box
 │   ├── pdf_generation.py           # Invoice/contract/intake/questionnaire PDFs as bytes (WeasyPrint)
 │   ├── practice_analysis.py        # PracticeAnalyzer
-│   ├── practice_days.py            # berlin_public_holidays[_between](), PracticeDayCalculator,
-│   │                               #   WorkdayAuditCalculator
+│   ├── practice_days.py            # PracticeDayCalculator (Fahrtkosten), HomeOfficeDayCalculator
 │   ├── practice_helpers.py         # Practice-scoped query helpers
 │   ├── questionnaire_content.py    # Loader for clinical questionnaire content (P-118/119/120)
 │   ├── revenue_helpers.py          # RevenueCalculator
@@ -151,7 +151,8 @@ app/my_practice/
 │   ├── tax_context_builder.py      # TaxYearContextBuilder, available_data_years()
 │   ├── timeoff_helpers.py          # Time-off query helpers
 │   ├── view_helpers.py             # Year/date/search filter helpers
-│   └── weekly_focus_widget.py      # WeeklyFocusWidgetBuilder
+│   ├── weekly_focus_widget.py      # WeeklyFocusWidgetBuilder
+│   └── workday_audit.py            # WorkdayAuditCalculator: the tax year day by day (P-042)
 │
 ├── templatetags/
 │   ├── payment_tags.py        # Custom template tags/filters (query_string, etc.)
