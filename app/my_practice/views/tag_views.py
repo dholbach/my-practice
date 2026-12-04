@@ -2,8 +2,6 @@
 Tag management views for clients.
 """
 
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
@@ -24,7 +22,7 @@ from .crud_mixins import (
 )
 
 
-class TagListView(LoginRequiredMixin, ListView):
+class TagListView(ListView):
     """List all available tags"""
 
     request: AuthenticatedRequest
@@ -73,7 +71,6 @@ class TagDeleteView(PracticeScopedDeleteView):
     success_message = gettext_lazy("Tag '{obj.name}' deleted successfully!")
 
 
-@login_required
 @require_POST
 def client_add_tag(request, client_id):
     """Add a tag to a client (AJAX endpoint)"""
@@ -95,7 +92,6 @@ def client_add_tag(request, client_id):
     )
 
 
-@login_required
 @require_POST
 def client_remove_tag(request, client_id, tag_id):
     """Remove a tag from a client (AJAX endpoint)"""
@@ -112,7 +108,6 @@ def client_remove_tag(request, client_id, tag_id):
     )
 
 
-@login_required
 @require_http_methods(["GET"])
 def get_available_tags(request):
     """Get all available tags (AJAX endpoint for autocomplete/dropdown)"""
