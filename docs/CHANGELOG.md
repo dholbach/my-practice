@@ -2,6 +2,23 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-04 — v0.20.0 minor release
+
+Fee suggestions for unusual session lengths, one table for invoice status changes, and the follow-ups from refactoring review 8 (#796). Two migrations (0024, 0025) run on the first start. `./prod.py update` as usual; no new `prod.py` or compose file to download.
+
+**Changed command:** `manage clearbanktransactions` now requires `--practice <slug>` and clears only that practice's bank transactions; `--all`, `--since`, `--imported-on` and `--today` can no longer be combined (#819).
+
+- **Feature — prorated fee suggestion (ADR-0009, #812)**: a session of a length no service type has (e.g. ended after 30 minutes) suggests the nearest charged type's fee scaled by minutes instead of €0. Free types (intro call, cancellation) never serve as the base; matching lengths and group sessions keep their price; existing invoices are untouched. The invoice list banner and both billing overviews price unbilled work the same way.
+- **Feature — invoice status table (P-007, #816)**: draft → sent, paid or cancelled; sent → paid, cancelled or written off; paid → sent (undo a mistaken payment); written off → paid (a late payment); cancelled is final. Status menus offer only what is allowed; every other path refuses the rest with a message.
+- **Fix — another practice's id answers 404**, like a missing one, instead of a different error.
+- **Fix — "today" in date fields** is the Berlin date, not the UTC one, between midnight and 02:00 (#810).
+- **Fix — `clearbanktransactions`** clears one practice's transactions only (#819).
+- **Fix — re-billing**: a session on a cancelled invoice counts as unbilled everywhere (`Session.objects.unbilled()`, #815).
+- **Refactor — `Client.cancellation_fee`** leaves the admin; the column goes in a later release (#814, #813).
+- **Refactor — review 8 (#796)**: one billing core for the calendar import and the quick action (#831); invoice create and edit handle form errors the same way (#830); shared PDF title and signature styles, byte-identical output (#827); `practice_days.py` split into holidays, tax day counts and the workday audit (#835); admin badges from one palette (#834); unique constraints in one style and a redundant invoice index dropped (migration 0025, #821); redundant `login_required` checks removed under `LoginRequiredMiddleware` (#837).
+- **Tests**: shared test base classes, one PDF template list for the UI guardrails, a ratchet on hand-built fixtures, `dev.py quality`/`review` covered (#824–#826, #836).
+- **CI**: release images carry build provenance attestations.
+
 ## 2026-12-03 — v0.19.0 minor release
 
 Security hardening from a simulated penetration test of the production configuration (#784), run in a lab VM against v0.18.0. The app now connects to its database as an unprivileged role, `.env` is owner-only, and a handful of robustness holes are closed. No migration.

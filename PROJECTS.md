@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-04 — Review 8 done, v0.20.0**: the last review-8 follow-ups landed (#819–#837): one billing core for the calendar import and the quick action, one invoice status table, shared PDF styles, `practice_days.py` split, `dev.py quality`/`review` as numbered steps with tests, redundant login checks gone. Open from #796: the JS toast/`alert()`/debounce/`.json()` cleanup and dropping `Client.cancellation_fee` (#813).
 - **2026-12-03 — Session fees and the unbilled definition**: a session of a length no service type has suggests the nearest charged type's fee scaled by minutes, never €0 (ADR-0009, #812); the invoice list banner and both billing overviews price unbilled work the same way; `Session.objects.unbilled()` / `.billed()` are the one definition of unbilled work; `Client.cancellation_fee` leaves the admin on its way out (#814, #813).
-- **2026-12-03 — Refactoring review 8**: a cancelled invoice no longer blocks re-billing a session in `bill_session`, questionnaire/intake emails are marked sent only after a successful send, the year palette reaches 2030 (`test_year_palette.py`), and dead date helpers, CSS and scripts are gone. Follow-ups (tracked in #796): one `InvoiceItem.on_live_invoices()` for the cancelled-invoice rule, `search_name()` for the German name search, one rule for the `no-next-session` tag, a shared billing-overview row, Jest files kept out of `collectstatic`, `lab/` linted, and the date fields default to the Berlin day.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
