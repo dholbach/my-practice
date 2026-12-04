@@ -4,7 +4,6 @@ from datetime import timedelta
 from itertools import groupby
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.db.models import (
     Case,
@@ -229,7 +228,7 @@ class MarketingPeriodDeleteView(PracticeScopedDeleteView):
     success_message = gettext_lazy("Marketing period deleted.")
 
 
-class InquiryConvertView(LoginRequiredMixin, View):
+class InquiryConvertView(View):
     """
     Convert an inquiry to a Client.
 

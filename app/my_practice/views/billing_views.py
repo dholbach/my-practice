@@ -8,7 +8,6 @@ from typing import Any
 
 from dateutil.relativedelta import relativedelta
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.db.models import Exists, OuterRef, Q, Sum
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -255,14 +254,12 @@ def _determine_client_billing_status(
     return "ok", _("OK"), "✅"
 
 
-@login_required
 def monthly_billing_redirect(request):
     """Redirect to the current month's billing overview."""
     today = timezone.localdate()
     return redirect("monthly_billing_overview", month=f"{today.year}-{today.month:02d}")
 
 
-@login_required
 def billing_open_overview(request):
     """Cross-month view of all unresolved billing items (warning, draft, sent)."""
     practice = getattr(request, "current_practice", None)
@@ -366,7 +363,6 @@ def billing_open_overview(request):
     )
 
 
-@login_required
 def monthly_billing_overview(request, month):
     """
     Single-page billing status for all clients in a given month.

@@ -5,7 +5,6 @@ Views for managing company expenses.
 import datetime
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -217,7 +216,6 @@ def _sync_expense_amount(expense: CompanyExpense) -> None:
         expense.save(update_fields=["amount"])
 
 
-@login_required
 @require_POST
 def expense_receipt_delete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Delete a single receipt attachment from an expense."""
@@ -231,7 +229,6 @@ def expense_receipt_delete(request: AuthenticatedRequest, pk: int) -> HttpRespon
     return redirect("expense_update", pk=expense_pk)
 
 
-@login_required
 @require_POST
 def expense_link_transaction(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Link a bank transaction to this expense and sync the expense amount."""
@@ -282,7 +279,6 @@ def expense_link_transaction(request: AuthenticatedRequest, pk: int) -> HttpResp
     return redirect("expense_update", pk=pk)
 
 
-@login_required
 @require_POST
 def expense_merge(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Merge a source expense into this (target) expense.
@@ -337,7 +333,6 @@ def expense_merge(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     return redirect("expense_update", pk=pk)
 
 
-@login_required
 @require_POST
 def expense_unlink_transaction(
     request: AuthenticatedRequest, pk: int, transaction_pk: int

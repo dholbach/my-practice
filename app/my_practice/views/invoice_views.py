@@ -7,7 +7,6 @@ from decimal import Decimal
 from typing import Any
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import QuerySet
@@ -382,7 +381,6 @@ class InvoiceEditView(NextRedirectMixin, InvoiceFormsetMixin, PracticeScopedUpda
         return redirect(self.get_success_url())
 
 
-@login_required
 def invoice_delete(request, pk):
     """Delete an invoice (with confirmation page)"""
     invoice = get_object_or_404(Invoice.objects.for_current_practice(request), pk=pk)
@@ -464,7 +462,6 @@ def invoice_cancel_and_correct(request, pk):
     return redirect("invoice_edit", pk=correction.pk)
 
 
-@login_required
 def add_sessions_to_invoice(request, pk):
     """Add one or more unbilled sessions to an existing draft invoice as line items."""
     if request.method != "POST":
@@ -503,7 +500,6 @@ def add_sessions_to_invoice(request, pk):
     return redirect(safe_next(request, fallback=reverse("invoice_detail", kwargs={"pk": pk})))
 
 
-@login_required
 def create_invoice_with_sessions(request):
     """Create a new draft invoice for a client and immediately attach unbilled sessions."""
     if request.method != "POST":

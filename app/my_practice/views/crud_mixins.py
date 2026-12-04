@@ -6,7 +6,6 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
 from django.forms import ModelForm
@@ -228,7 +227,7 @@ class _ObjectSuccessMessageMixin(_AuthenticatedView):
             messages.success(self.request, self.success_message.format(obj=self.object))
 
 
-class PracticeScopedListView(LoginRequiredMixin, _PracticeScopedQuerysetMixin, ListView):
+class PracticeScopedListView(_PracticeScopedQuerysetMixin, ListView):
     """
     Base ListView that automatically scopes queryset by current practice.
 
@@ -241,7 +240,7 @@ class PracticeScopedListView(LoginRequiredMixin, _PracticeScopedQuerysetMixin, L
     """
 
 
-class PracticeScopedCreateView(LoginRequiredMixin, _ObjectSuccessMessageMixin, CreateView):
+class PracticeScopedCreateView(_ObjectSuccessMessageMixin, CreateView):
     """
     Base CreateView that automatically assigns practice to new objects.
 
@@ -272,7 +271,7 @@ class PracticeScopedCreateView(LoginRequiredMixin, _ObjectSuccessMessageMixin, C
 
 
 class PracticeScopedUpdateView(
-    LoginRequiredMixin, _PracticeScopedQuerysetMixin, _ObjectSuccessMessageMixin, UpdateView
+    _PracticeScopedQuerysetMixin, _ObjectSuccessMessageMixin, UpdateView
 ):
     """
     Base UpdateView that ensures objects are scoped to current practice.
@@ -301,7 +300,7 @@ class PracticeScopedUpdateView(
 
 
 class PracticeScopedDeleteView(
-    LoginRequiredMixin, _PracticeScopedQuerysetMixin, _ObjectSuccessMessageMixin, DeleteView
+    _PracticeScopedQuerysetMixin, _ObjectSuccessMessageMixin, DeleteView
 ):
     """
     Base DeleteView scoped to current practice.
