@@ -100,7 +100,7 @@ German company, GDPR-compliant, ISO 27001 certified. EU data residency.
 No SMS is sent without `sms_consent = True`. Consent and consent date are logged.
 
 **Legal basis**: Art. 6(1)(a) GDPR — freely given, specific, informed consent.
-**DPA with seven.io**: AVV must be signed before activating the API key (see P-023).
+**DPA with seven.io**: AVV must be signed before activating the API key (see [P-023](../projects/todo/P-023_SMS_REMINDERS.md)).
 
 ---
 
