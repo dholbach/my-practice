@@ -654,6 +654,91 @@ def cmd_i18n(args):
     return result
 
 
+class _Steps:
+    """Numbered check steps and their results, for `quality` and `review`.
+
+    The numbers come from the order the steps run in, so adding or skipping one
+    never leaves two steps with the same number.
+    """
+
+    def __init__(self):
+        self.count = 0
+        self.results = []
+
+    def start(self, title):
+        self.count += 1
+        print(f"{self.count}. {title}")
+        print("-" * 30)
+
+    def record(self, name, code, ok=None, bad=None):
+        """Store a step's result (None = skipped) and print its one-line verdict."""
+        self.results.append((name, code))
+        if code == 0 and ok:
+            print(f"✅ {ok}")
+        elif code not in (0, None) and bad:
+            print(bad)
+        print()
+
+
+def _quality_format(steps, verbose):
+    steps.start("Ruff format (code formatter)")
+    cmd = ["python", "-m", "ruff", "format", ".", "--check"]
+    if not verbose:
+        cmd.append("--quiet")
+    fmt_result = run_docker_command(cmd)
+    # ./app is all the container can see; check the repo-root scripts too.
+    root_result = _ruff_root_python(verbose=verbose)
+    code = 0 if fmt_result.returncode == 0 and root_result == 0 else 1
+    bad = "❌ Code needs formatting" + ("" if verbose else "\n   Run: ./dev.py format")
+    steps.record("Ruff format", code, "Ruff format OK", bad)
+
+
+def _quality_lint(steps, verbose):
+    steps.start("Ruff lint")
+    cmd = ["python", "-m", "ruff", "check", "."]
+    if not verbose:
+        cmd.append("--quiet")
+    code = run_docker_command(cmd).returncode
+    bad = "❌ Ruff found issues" + ("" if verbose else "\n   Run with --verbose to see details")
+    steps.record("Ruff lint", code, "Ruff lint passed", bad)
+
+
+def _quality_sync_checks(steps):
+    # These run on the host Python, not in the container: that mounts just ./app,
+    # and they read files at the repo root.
+    steps.start("Duplicated helpers (dev.py ↔ prod.py)")
+    code = subprocess.run([sys.executable, "scripts/check_shared_helpers.py"]).returncode
+    steps.record(
+        "Duplicated helpers",
+        code,
+        "Duplicated helpers in sync",
+        "❌ Duplicated helpers have drifted",
+    )
+    # The other pair of files that duplicate content on purpose.
+    steps.start("Requirements pins (requirements.txt ↔ requirements-dev.txt)")
+    code = subprocess.run([sys.executable, "scripts/check_requirements_sync.py"]).returncode
+    steps.record("Requirements sync", code, "Runtime pins in sync", "❌ Runtime pins have drifted")
+
+
+def _quality_css(steps):
+    steps.start("Tailwind CSS build")
+    code = run_docker_command(["npm", "run", "build:css"]).returncode
+    steps.record("Tailwind CSS", code, "Tailwind CSS built", "❌ Tailwind CSS build failed")
+
+
+def _quality_tests(steps, verbose, run):
+    steps.start("Django tests")
+    if not run:
+        print("⏭️  Skipped (--no-tests flag)")
+        print()
+        return
+    # --keepdb reuses the test database between runs
+    cmd = ["python", "manage.py", "test", "my_practice", "--keepdb", "--parallel"]
+    if not verbose:
+        cmd.append("--verbosity=1")
+    steps.record("Tests", run_django_tests(cmd).returncode)
+
+
 def cmd_quality(args):
     """Run code quality checks (ruff format, ruff lint, dev.py/prod.py helper and
     requirements sync, Tailwind CSS build, tests)
@@ -668,15 +753,9 @@ def cmd_quality(args):
           not here. Wider mypy run by hand if needed:
             docker exec my-practice-tools python -m mypy my_practice
     """
-    results = []
     verbose = "--verbose" in args
-    run_tests = "--no-tests" not in args
-    only_format = "--only-format" in args
-    only_tests = "--only-tests" in args
-
-    # Determine which checks to run
-    run_format = not only_tests
-    run_tests = run_tests and not only_format
+    run_checks = "--only-tests" not in args
+    run_tests = "--no-tests" not in args and "--only-format" not in args
 
     print("🔍 Code Quality Checks")
     print("=" * 50)
@@ -684,114 +763,29 @@ def cmd_quality(args):
         print("💡 Use --verbose for full output")
     print()
 
-    # Ruff format check
-    if run_format:
-        print("1️⃣  Ruff format (code formatter)")
-        print("-" * 30)
-        cmd = ["python", "-m", "ruff", "format", ".", "--check"]
-        if not verbose:
-            cmd.append("--quiet")
-        fmt_result = run_docker_command(cmd)
-        # ./app is all the container can see; check the repo-root scripts too.
-        root_result = _ruff_root_python(verbose=verbose)
-        if fmt_result.returncode == 0 and root_result == 0:
-            print("✅ Ruff format OK")
-            results.append(("Ruff format", 0))
-        else:
-            print("❌ Code needs formatting")
-            if not verbose:
-                print("   Run: ./dev.py format")
-            results.append(("Ruff format", 1))
-        print()
+    steps = _Steps()
+    if run_checks:
+        _quality_format(steps, verbose)
+        _quality_lint(steps, verbose)
+        _quality_sync_checks(steps)
+        _quality_css(steps)
+    _quality_tests(steps, verbose, run_tests)
 
-    # Ruff linter
-    if run_format:
-        print("2️⃣  Ruff lint")
-        print("-" * 30)
-        cmd = ["python", "-m", "ruff", "check", "."]
-        if not verbose:
-            cmd.extend(["--quiet"])
-        ruff_result = run_docker_command(cmd)
-        results.append(("Ruff lint", ruff_result.returncode))
-        if ruff_result.returncode == 0:
-            print("✅ Ruff lint passed")
-        else:
-            print("❌ Ruff found issues")
-            if not verbose:
-                print("   Run with --verbose to see details")
-        print()
-
-        # Runs on the host Python, not in the container: that mounts just ./app,
-        # and this reads dev.py and prod.py from the repo root.
-        print("2️⃣ ½ Duplicated helpers (dev.py ↔ prod.py)")
-        print("-" * 30)
-        dup_result = subprocess.run([sys.executable, "scripts/check_shared_helpers.py"])
-        results.append(("Duplicated helpers", dup_result.returncode))
-        if dup_result.returncode == 0:
-            print("✅ Duplicated helpers in sync")
-        else:
-            print("❌ Duplicated helpers have drifted")
-        print()
-
-        # Same reasoning as above, for the other pair of files that duplicate
-        # content on purpose: requirements.txt and requirements-dev.txt.
-        print("2️⃣ ¾ Requirements pins (requirements.txt ↔ requirements-dev.txt)")
-        print("-" * 30)
-        req_result = subprocess.run([sys.executable, "scripts/check_requirements_sync.py"])
-        results.append(("Requirements sync", req_result.returncode))
-        if req_result.returncode == 0:
-            print("✅ Runtime pins in sync")
-        else:
-            print("❌ Runtime pins have drifted")
-        print()
-
-    # Tailwind CSS build
-    if run_format:
-        print("3️⃣  Tailwind CSS build")
-        print("-" * 30)
-        css_result = run_docker_command(["npm", "run", "build:css"])
-        results.append(("Tailwind CSS", css_result.returncode))
-        if css_result.returncode == 0:
-            print("✅ Tailwind CSS built")
-        else:
-            print("❌ Tailwind CSS build failed")
-        print()
-
-    # Django tests (optional)
-    if run_tests:
-        print("4️⃣  Django Tests")
-        print("-" * 30)
-
-        # Note: Using --keepdb to reuse test database between runs
-        cmd = ["python", "manage.py", "test", "my_practice", "--keepdb", "--parallel"]
-        if not verbose:
-            cmd.append("--verbosity=1")
-        test_result = run_django_tests(cmd)
-        results.append(("Tests", test_result.returncode))
-        print()
-    else:
-        print("4️⃣  Django Tests")
-        print("-" * 30)
-        print("⏭️  Skipped (--no-tests flag)")
-        print()
-
-    # Summary
     print()
     print("=" * 50)
     print("Quality Check Summary:")
     print("=" * 50)
-    for name, code in results:
+    for name, code in steps.results:
         status = "✅ PASSED" if code == 0 else "❌ FAILED"
         print(f"{name:<20} {status}")
     print("=" * 50)
 
-    if not results:
+    if not steps.results:
         print("⚠️  No checks were run")
         print("   Use --only-format or --only-tests")
         return subprocess.CompletedProcess(args=[], returncode=0)
 
-    # Return overall status
-    overall_status = 0 if all(code == 0 for _, code in results) else 1
+    overall_status = 0 if all(code == 0 for _, code in steps.results) else 1
     if overall_status == 0:
         print("✅ All checks passed")
     else:
@@ -845,6 +839,148 @@ def _print_outdated_dev_packages():
         print("  All dev packages up to date")
 
 
+def _review_dead_code(steps, verbose):
+    steps.start("Dead code (vulture)")
+    code = run_docker_command(
+        ["python", "-m", "vulture", "my_practice", "--min-confidence", "80"]
+    ).returncode
+    steps.record("Dead code (vulture)", code, "No dead code found", "⚠️  Potential dead code above")
+
+
+def _review_unused_symbols(steps, verbose):
+    steps.start("Unused imports & variables (ruff)")
+    cmd = ["python", "-m", "ruff", "check", ".", "--select", "F401,F841"]
+    if not verbose:
+        cmd.append("--quiet")
+    code = run_docker_command(cmd).returncode
+    steps.record(
+        "Unused symbols (ruff)",
+        code,
+        "No unused imports or variables",
+        "⚠️  Unused symbols found above",
+    )
+
+
+def _review_types(steps, verbose):
+    # The strict modules, the same list CI uses.
+    steps.start("Types (mypy, strict modules)")
+    paths_file = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "app", "mypy_strict_paths.txt"
+    )
+    with open(paths_file) as handle:
+        mypy_paths = [line.strip() for line in handle if line.strip() and not line.startswith("#")]
+    code = run_docker_command(
+        ["python", "-m", "mypy", "--follow-imports=silent", *mypy_paths]
+    ).returncode
+    steps.record(
+        "Types (mypy)", code, "No type errors in the strict modules", "⚠️  Type errors above"
+    )
+
+
+def _review_security(steps, verbose):
+    steps.start("Dependency security (pip-audit + npm audit)")
+    if run_docker_command(["python", "-c", "import pip_audit"]).returncode != 0:
+        print("⏭️  pip-audit not installed — skipping Python CVE check")
+        print("   Install: pip install pip-audit")
+        steps.results.append(("CVE audit (pip-audit)", None))
+    else:
+        code = run_docker_command(
+            ["python", "-m", "pip_audit", "--progress-spinner", "off"]
+        ).returncode
+        steps.results.append(("CVE audit (pip-audit)", code))
+        print("✅ No known Python CVEs" if code == 0 else "⚠️  Python vulnerabilities found above")
+    code = run_docker_command(["npm", "audit", "--prefix", "/app"]).returncode
+    steps.record(
+        "CVE audit (npm audit)", code, "No known JS CVEs", "⚠️  JS vulnerabilities found above"
+    )
+
+
+def _review_outdated(steps, verbose):
+    steps.start("Outdated packages (pip list --outdated)")
+    print("App (container / requirements.txt):")
+    run_docker_command(["pip", "list", "--outdated", "--format", "columns"])
+    print("Dev tools (host / requirements-dev.txt):")
+    _print_outdated_dev_packages()
+    steps.record("Outdated packages", 0)  # informational only
+
+
+def _review_coverage(steps, verbose, run):
+    steps.start("Test coverage (coverage report)")
+    if not run:
+        print("⏭️  Skipped (--no-tests)")
+        steps.record("Coverage", None)
+        return
+    # source/omit/skip flags and the fail_under floor all live in app/pyproject.toml,
+    # so a `coverage report` run by hand reports the same thing this does.
+    run_docker_command(
+        [
+            "python",
+            "-m",
+            "coverage",
+            "run",
+            "manage.py",
+            "test",
+            "my_practice",
+            "--keepdb",
+            "--verbosity=0",
+        ]
+    )
+    cov_cmd = ["python", "-m", "coverage", "report"]
+    if not verbose:
+        cov_cmd.append("--sort=miss")
+    code = run_docker_command(cov_cmd).returncode
+    steps.record("Coverage", code, bad="❌ Coverage is below the floor in app/pyproject.toml")
+
+
+def _review_complexity(steps, verbose):
+    steps.start("Complexity hotspots (radon cc)")
+    if run_docker_command(["python", "-c", "import radon"]).returncode != 0:
+        print("⏭️  radon not installed in container — skipping complexity check")
+        print("   Rebuild the container to install it: ./dev.py build")
+        steps.record("Complexity (radon)", None)
+        return
+    # C = complex, D/E/F = very complex
+    cmd = [
+        "python",
+        "-m",
+        "radon",
+        "cc",
+        "my_practice",
+        "--min",
+        "C",
+        "--show-complexity",
+        "--average",
+    ]
+    steps.record("Complexity (radon)", run_docker_command(cmd).returncode)
+
+
+def _review_long_files(steps, verbose):
+    # Same threshold and pathspecs as the generated metrics page, so the two never
+    # disagree; that page has the month-by-month trend, this is the list.
+    steps.start("Long files (scripts/codebase_metrics.py --largest)")
+    code = subprocess.run(
+        [sys.executable, "scripts/codebase_metrics.py", "--largest"],
+        cwd=os.path.dirname(os.path.abspath(__file__)),
+    ).returncode
+    steps.record("Long files", code)
+
+
+REVIEW_CHECKLIST_MONTHLY = [
+    "git log: repeated fixes in same area? (design smell)",
+    "German comments/identifiers in touched files? (P-038)",
+    "GH issues: close stale items inactive >2 months",
+    "New views bypassing mixins/builders? Consolidate",
+]
+REVIEW_CHECKLIST_QUARTERLY = [
+    "Similar blocks across views/utils? Extract a helper",
+    "Django/Python/WeasyPrint/psycopg major versions?",
+    "New builder/helper patterns followed by recent code?",
+    "PROJECTS.md: stale WIPs → done/cancelled?",
+    "docs/architecture/CODE_STRUCTURE.md still accurate?",
+    "New language features that simplify existing code?",
+]
+
+
 def cmd_review(args):
     """Periodic codebase health review (monthly/quarterly).
 
@@ -863,8 +999,6 @@ def cmd_review(args):
 
     full = "--full" in args
     verbose = "--verbose" in args
-    no_tests = "--no-tests" in args
-    results = []
 
     mode = "Quarterly" if full else "Monthly"
     print(f"🔬 Codebase Health Review — {mode}")
@@ -873,197 +1007,39 @@ def cmd_review(args):
         print("💡 Use --verbose for full tool output")
     print()
 
-    # --- 1. Dead code (vulture) ---
-    print("1️⃣  Dead code (vulture)")
-    print("-" * 30)
-    vulture_result = run_docker_command(
-        ["python", "-m", "vulture", "my_practice", "--min-confidence", "80"]
-    )
-    results.append(("Dead code (vulture)", vulture_result.returncode))
-    if vulture_result.returncode == 0:
-        print("✅ No dead code found")
-    else:
-        print("⚠️  Potential dead code above")
-    print()
-
-    # --- 2. Unused imports / variables (ruff F401/F841) ---
-    print("2️⃣  Unused imports & variables (ruff)")
-    print("-" * 30)
-    ruff_cmd = ["python", "-m", "ruff", "check", ".", "--select", "F401,F841"]
-    if not verbose:
-        ruff_cmd.append("--quiet")
-    ruff_result = run_docker_command(ruff_cmd)
-    results.append(("Unused symbols (ruff)", ruff_result.returncode))
-    if ruff_result.returncode == 0:
-        print("✅ No unused imports or variables")
-    else:
-        print("⚠️  Unused symbols found above")
-    print()
-
-    # --- 3. Types (mypy over the strict modules, the same list CI uses) ---
-    print("3️⃣  Types (mypy, strict modules)")
-    print("-" * 30)
-    paths_file = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "app", "mypy_strict_paths.txt"
-    )
-    with open(paths_file) as handle:
-        mypy_paths = [line.strip() for line in handle if line.strip() and not line.startswith("#")]
-    mypy_result = run_docker_command(
-        ["python", "-m", "mypy", "--follow-imports=silent", *mypy_paths]
-    )
-    results.append(("Types (mypy)", mypy_result.returncode))
-    if mypy_result.returncode == 0:
-        print("✅ No type errors in the strict modules")
-    else:
-        print("⚠️  Type errors above")
-    print()
-
-    # --- 3. Security: known CVEs (pip-audit + npm audit) ---
-    print("4️⃣  Dependency security (pip-audit + npm audit)")
-    print("-" * 30)
-    # Check if pip-audit is available before running
-    check = run_docker_command(["python", "-c", "import pip_audit"])
-    if check.returncode != 0:
-        print("⏭️  pip-audit not installed — skipping Python CVE check")
-        print("   Install: pip install pip-audit")
-        results.append(("CVE audit (pip-audit)", None))
-    else:
-        audit_result = run_docker_command(
-            ["python", "-m", "pip_audit", "--progress-spinner", "off"]
-        )
-        results.append(("CVE audit (pip-audit)", audit_result.returncode))
-        if audit_result.returncode == 0:
-            print("✅ No known Python CVEs")
-        else:
-            print("⚠️  Python vulnerabilities found above")
-
-    npm_audit = run_docker_command(["npm", "audit", "--prefix", "/app"])
-    results.append(("CVE audit (npm audit)", npm_audit.returncode))
-    if npm_audit.returncode == 0:
-        print("✅ No known JS CVEs")
-    else:
-        print("⚠️  JS vulnerabilities found above")
-    print()
-
-    # --- 4. Outdated packages ---
-    print("5️⃣  Outdated packages (pip list --outdated)")
-    print("-" * 30)
-    print("App (container / requirements.txt):")
-    run_docker_command(["pip", "list", "--outdated", "--format", "columns"])
-    print("Dev tools (host / requirements-dev.txt):")
-    _print_outdated_dev_packages()
-    results.append(("Outdated packages", 0))  # informational only
-    print()
-
-    # --- 5. Test coverage ---
-    print("6️⃣  Test coverage (coverage report)")
-    print("-" * 30)
-    if no_tests:
-        print("⏭️  Skipped (--no-tests)")
-        results.append(("Coverage", None))
-    else:
-        # source/omit/skip flags and the fail_under floor all live in
-        # app/pyproject.toml, so a `coverage report` run by hand reports the
-        # same thing this does.
-        run_docker_command(
-            [
-                "python",
-                "-m",
-                "coverage",
-                "run",
-                "manage.py",
-                "test",
-                "my_practice",
-                "--keepdb",
-                "--verbosity=0",
-            ]
-        )
-        cov_cmd = ["python", "-m", "coverage", "report"]
-        if not verbose:
-            cov_cmd.extend(["--sort=miss"])
-        cov_result = run_docker_command(cov_cmd)
-        results.append(("Coverage", cov_result.returncode))
-        if cov_result.returncode != 0:
-            print("❌ Coverage is below the floor in app/pyproject.toml")
-    print()
-
-    # --- 6. Complexity (quarterly only) ---
+    steps = _Steps()
+    _review_dead_code(steps, verbose)
+    _review_unused_symbols(steps, verbose)
+    _review_types(steps, verbose)
+    _review_security(steps, verbose)
+    _review_outdated(steps, verbose)
+    _review_coverage(steps, verbose, run="--no-tests" not in args)
     if full:
-        print("7️⃣  Complexity hotspots (radon cc)")
-        print("-" * 30)
-        check = run_docker_command(["python", "-c", "import radon"])
-        if check.returncode != 0:
-            print("⏭️  radon not installed in container — skipping complexity check")
-            print("   Rebuild the container to install it: ./dev.py build")
-            results.append(("Complexity (radon)", None))
-        else:
-            radon_result = run_docker_command(
-                [
-                    "python",
-                    "-m",
-                    "radon",
-                    "cc",
-                    "my_practice",
-                    "--min",
-                    "C",  # C = complex, D/E/F = very complex
-                    "--show-complexity",
-                    "--average",
-                ]
-            )
-            results.append(("Complexity (radon)", radon_result.returncode))
-        print()
+        _review_complexity(steps, verbose)
+        _review_long_files(steps, verbose)
 
-        # --- 7. Long files (quarterly only) ---
-        # Same threshold and pathspecs as the generated metrics page, so the two
-        # never disagree; that page has the month-by-month trend, this is the list.
-        print("8️⃣  Long files (scripts/codebase_metrics.py --largest)")
-        print("-" * 30)
-        long_result = subprocess.run(
-            [sys.executable, "scripts/codebase_metrics.py", "--largest"],
-            cwd=os.path.dirname(os.path.abspath(__file__)),
-        )
-        results.append(("Long files", long_result.returncode))
-        print()
-
-    # --- Summary ---
     print("=" * 55)
     print("Automated Check Summary:")
     print("=" * 55)
-    for name, code in results:
+    for name, code in steps.results:
         status = "⏭️  Skipped" if code is None else ("✅ OK" if code == 0 else "⚠️  Review")
         print(f"  {name:<30} {status}")
     print()
 
-    # --- Manual checklist ---
     print("=" * 55)
     print(f"Manual Checklist — {mode}:")
     print("=" * 55)
-    monthly_items = [
-        "git log: repeated fixes in same area? (design smell)",
-        "German comments/identifiers in touched files? (P-038)",
-        "GH issues: close stale items inactive >2 months",
-        "New views bypassing mixins/builders? Consolidate",
-    ]
-    quarterly_items = [
-        "Similar blocks across views/utils? Extract a helper",
-        "Django/Python/WeasyPrint/psycopg major versions?",
-        "New builder/helper patterns followed by recent code?",
-        "PROJECTS.md: stale WIPs → done/cancelled?",
-        "docs/architecture/CODE_STRUCTURE.md still accurate?",
-        "New language features that simplify existing code?",
-    ]
-    for item in monthly_items:
+    for item in REVIEW_CHECKLIST_MONTHLY:
         print(f"  [ ] {item}")
     if full:
         print()
         print("  Quarterly extras:")
-        for item in quarterly_items:
+        for item in REVIEW_CHECKLIST_QUARTERLY:
             print(f"  [ ] {item}")
     print()
     print(
         "See docs/guides/CODEBASE_STANDARDS.md for the full scan checklist and canonical patterns."
     )
-
     return subprocess.CompletedProcess(args=[], returncode=0)
 
 
