@@ -49,6 +49,7 @@ from ...models.gebueh import Leistungserfassung
 from ...utils.case_sheet import add_line
 from ...utils.date_helpers import DateRangeHelper
 from ...utils.invoice_helpers import get_next_invoice_number
+from ._confirm import confirm_deletion
 from ._seed_data import (
     CASE_SHEET_TEMPLATES,
     CHARACTERS,
@@ -80,21 +81,8 @@ RECURRING_EXPENSES: list[tuple[str, str, str, int, int]] = [
     ("verband", "Professional association fee", "60.00", 1, 12),
 ]
 
-SEED_TODO_TITLES: frozenset[str] = frozenset(
-    [
-        "File 2024 tax return",
-        "Book supervision for next month",
-        "Update the practice handbook",
-        "Research trauma therapy training",
-        "Review the privacy policy",
-        "Prepare a new client folder",
-    ]
-)
-
 # Derived sets for idempotency checks and cleanup
-SEED_CODES: frozenset[str] = frozenset(c[0] for c in CHARACTERS)
 SEED_NAMES: frozenset[str] = frozenset(c[1] for c in CHARACTERS)
-SEED_INQUIRY_NAMES: frozenset[str] = frozenset(i.full_name for i in INQUIRIES)
 SEED_TAG_NAMES: frozenset[str] = frozenset(
     ["Individual therapy", "Long-term client", "Short-term intervention", "Group therapy"]
 )
@@ -168,7 +156,7 @@ class Command(BaseCommand):
         )
 
         # Idempotency check: fictional names like "Frodo Baggins" won't appear in a real practice
-        if Client.objects.filter(full_name__in=SEED_NAMES).exists():
+        if Client.objects.filter(practice__slug=DEMO_SLUG, full_name__in=SEED_NAMES).exists():
             self.stdout.write("ℹ️  Demo data already exists. Use --clear to reset.")
             return
 
@@ -196,9 +184,9 @@ class Command(BaseCommand):
         self._create_time_off()
 
         total_sessions = sum(len(s) for s in sessions_by_client.values())
-        total_invoices = Invoice.objects.filter(client__full_name__in=SEED_NAMES).count()
+        total_invoices = Invoice.objects.filter(practice=practice).count()
         total_pending = PendingCalendarEvent.objects.filter(
-            google_event_id__startswith=SEED_PENDING_EVENT_PREFIX
+            practice=practice, google_event_id__startswith=SEED_PENDING_EVENT_PREFIX
         ).count()
         self.stdout.write(
             self.style.SUCCESS(
@@ -777,7 +765,9 @@ class Command(BaseCommand):
         count = 0
         for i, client in enumerate(event_clients):
             event_id = f"{SEED_PENDING_EVENT_PREFIX}{client.client_code}-{i}"
-            if PendingCalendarEvent.objects.filter(google_event_id=event_id).exists():
+            if PendingCalendarEvent.objects.filter(
+                practice=practice, google_event_id=event_id
+            ).exists():
                 continue
 
             # Spread events across the last three weeks
@@ -941,91 +931,51 @@ class Command(BaseCommand):
 
     @allow_issued_invoice_writes()
     def _clear(self, skip_confirm: bool) -> None:
-        seeded = Client.objects.filter(full_name__in=SEED_NAMES)
-        demo_practice = Practice.objects.filter(slug=DEMO_SLUG).first()
-        # Seeded todos live in the demo practice only; the titles are ordinary
-        # phrases a real practice may use too.
-        seeded_todos = PracticeTodo.objects.filter(
-            practice=demo_practice, title__in=SEED_TODO_TITLES
-        )
-        has_todos = demo_practice is not None and seeded_todos.exists()
-        has_expenses = (
-            demo_practice and CompanyExpense.objects.filter(practice=demo_practice).exists()
-        )
-        has_inquiries = ClientInquiry.objects.filter(full_name__in=SEED_INQUIRY_NAMES).exists()
-        seeded_timeoff = TimeOff.objects.filter(_seeded_timeoff_filter())
-        has_timeoff = seeded_timeoff.exists()
+        """Delete the demo practice with everything in it, and the seeded time off.
 
-        if (
-            not seeded.exists()
-            and not has_todos
-            and not has_expenses
-            and not has_inquiries
-            and not has_timeoff
-            and not demo_practice
-        ):
+        Scoped by practice, never by name: the seeder writes its clients,
+        invoices, todos and inquiries into the demo practice only, and a
+        name-matched delete (with the issued-invoice lock lifted) could reach a
+        client of the same name in a real practice. Time off is shared between
+        practices, so that alone is matched by the exact seeded rows.
+        """
+        demo_practice = Practice.objects.filter(slug=DEMO_SLUG).first()
+        seeded_timeoff = TimeOff.objects.filter(_seeded_timeoff_filter())
+        timeoff_count = seeded_timeoff.count()
+        if demo_practice is None and not timeoff_count:
             self.stdout.write("  Nothing to clear.")
             return
 
-        count = seeded.count()
-        if not skip_confirm:
-            if not sys.stdin.isatty():
-                self.stdout.write(
-                    self.style.WARNING("⚠️  No interactive terminal. Use --yes to confirm.")
-                )
-                self.stdout.write(self.style.ERROR("❌ Aborted"))
-                return
-            answer = input(
-                f"⚠️  Delete all seeded demo data ({count} clients and the demo practice's "
-                f"todos, expenses and inquiries, plus {seeded_timeoff.count()} seeded "
-                "time-off entries)? Other practices are not touched. (yes/no): "
-            )
-            if answer.lower() != "yes":
-                raise CommandError("Aborted.")
+        client_count = Client.objects.filter(practice=demo_practice).count() if demo_practice else 0
+        prompt = (
+            f"⚠️  Delete the demo practice ({client_count} clients with their sessions, "
+            f"invoices, todos, expenses and inquiries) and {timeoff_count} seeded "
+            "time-off entries? Other practices are not touched. (yes/no): "
+        )
+        if not confirm_deletion(self, prompt, skip_confirm):
+            return
 
-        # Delete in dependency order, all or nothing: a clear that dies halfway
-        # (a PROTECT the ordering below missed) otherwise leaves a stripped demo
-        # practice behind that neither reseeds nor reads as demo data.
+        # All or nothing: a clear that dies halfway (a PROTECT the ordering in
+        # _clear_demo_practice missed) otherwise leaves a stripped demo practice
+        # behind that neither reseeds nor reads as demo data.
         with transaction.atomic():
-            Invoice.objects.filter(client__full_name__in=SEED_NAMES).delete()
-            # Leistungserfassung.session is PROTECT, so the GebüH lines have to go
-            # before the sessions they hang off.
-            Leistungserfassung.objects.filter(session__client__full_name__in=SEED_NAMES).delete()
-            Session.objects.filter(client__full_name__in=SEED_NAMES).delete()
-            PendingCalendarEvent.objects.filter(
-                google_event_id__startswith=SEED_PENDING_EVENT_PREFIX
-            ).delete()
-            seeded.delete()
-            ClientInquiry.objects.filter(full_name__in=SEED_INQUIRY_NAMES).delete()
-            if demo_practice:
-                seeded_todos.delete()
-            seeded_timeoff.delete()
             if demo_practice:
                 self._clear_demo_practice(demo_practice)
-
+            seeded_timeoff.delete()
             # Remove seed tags only if no real (non-seed) clients still use them.
-            # Deleting seed clients above already removed the M2M associations, so
-            # any remaining .clients are real clients — leave those tags alone.
-            deleted_tags = ClientTag.objects.filter(
+            # Deleting the demo clients above already removed their M2M
+            # associations, so any remaining .clients are real clients.
+            n_tags, _ = ClientTag.objects.filter(
                 name__in=SEED_TAG_NAMES, clients__isnull=True
             ).delete()
-        n_tags = deleted_tags[0]
 
         parts = []
-        if count:
-            parts.append(f"{count} clients")
-        if has_todos:
-            parts.append("todos")
-        if has_inquiries:
-            parts.append("inquiries")
-        if has_timeoff:
-            parts.append("time-off entries")
-        if has_expenses:
-            parts.append("expenses")
+        if demo_practice:
+            parts.append(f"demo practice with {client_count} clients")
+        if timeoff_count:
+            parts.append(f"{timeoff_count} time-off entries")
         if n_tags:
             parts.append(f"{n_tags} tags")
-        if demo_practice:
-            parts.append("demo practice")
         self.stdout.write(self.style.WARNING(f"🗑  Cleared seeded: {', '.join(parts)}."))
 
     @allow_issued_invoice_writes()

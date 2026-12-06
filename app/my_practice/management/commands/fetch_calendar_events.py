@@ -553,7 +553,7 @@ class Command(BaseCommand):
     def _report_dry_run_event(self, event, event_date, status) -> None:
         code = event["matched_client"].client_code if event.get("matched_client") else "?"
         self.stdout.write(
-            f"  [dry-run] {code} am {event_date} "
+            f"  [dry-run] {code} on {event_date} "
             f"({event.get('duration_minutes')} min) status={status}"
         )
 

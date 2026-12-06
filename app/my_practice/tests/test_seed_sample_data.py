@@ -12,7 +12,7 @@ from io import StringIO
 from django.core.management import call_command
 from django.test import TestCase
 
-from ..management.commands.seed_sample_data import DEMO_SLUG
+from ..management.commands.seed_sample_data import DEMO_SLUG, SEED_NAMES
 from ..models import (
     CapacityPeriod,
     Client,
@@ -27,6 +27,7 @@ from ..models import (
 )
 from ..models.gebueh import Leistungserfassung
 from ..utils.gebueh_helpers import build_gebueh_blocks, gebueh_total_for_blocks
+from .test_helpers import create_test_client, create_test_invoice
 
 
 class SeedSampleDataCommandTests(TestCase):
@@ -148,6 +149,21 @@ class SeedClearLeavesRealDataTests(TestCase):
 
         self.assertTrue(PracticeTodo.objects.filter(pk=todo.pk).exists())
         self.assertTrue(TimeOff.objects.filter(pk=holiday.pk).exists())
+
+    def test_clear_keeps_a_real_client_who_shares_a_seed_name(self):
+        # Seed clients live in the demo practice only. --clear used to delete
+        # clients, sessions and (with the issued-invoice lock lifted) invoices
+        # by name in every practice.
+        practice = Practice.objects.create(name="Praxis", slug="real-practice", title="T")
+        client = create_test_client(practice, code="XX-1", full_name=sorted(SEED_NAMES)[0])
+        invoice = create_test_invoice(client, status=Invoice.Status.SENT)
+        session = Session.objects.create(client=client, session_date=date(2024, 3, 4))
+
+        call_command("seed_sample_data", "--clear", "--yes", stdout=StringIO())
+
+        self.assertTrue(Client.objects.filter(pk=client.pk).exists())
+        self.assertTrue(Invoice.objects.filter(pk=invoice.pk).exists())
+        self.assertTrue(Session.objects.filter(pk=session.pk).exists())
 
 
 class SeedBesideRealPracticeTests(TestCase):

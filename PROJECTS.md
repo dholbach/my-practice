@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-06 — Review 9 (#841), do-now batch**: the treatment contract, intake form and questionnaire PDFs embed the Newsreader font (they rendered without a base URL and fell back to Liberation); snoozing or bumping a task keeps the focus queue on its page instead of listing every task; `seed_sample_data --clear` deletes the demo practice by scope, never clients or issued invoices by name in other practices; the calendar fetch's dry-run output is English. The rest of #841 is open.
 - **2026-12-04 — Review 8 done, v0.20.0**: the last review-8 follow-ups landed (#819–#837): one billing core for the calendar import and the quick action, one invoice status table, shared PDF styles, `practice_days.py` split, `dev.py quality`/`review` as numbered steps with tests, redundant login checks gone. Open from #796: the JS toast/`alert()`/debounce/`.json()` cleanup and dropping `Client.cancellation_fee` (#813).
-- **2026-12-03 — Session fees and the unbilled definition**: a session of a length no service type has suggests the nearest charged type's fee scaled by minutes, never €0 (ADR-0009, #812); the invoice list banner and both billing overviews price unbilled work the same way; `Session.objects.unbilled()` / `.billed()` are the one definition of unbilled work; `Client.cancellation_fee` leaves the admin on its way out (#814, #813).
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

@@ -9,6 +9,7 @@ dashboard's "Needs Action" pane (see docs/projects/done/P-050_FOCUS_QUEUE.md).
 from datetime import timedelta
 from typing import Any
 
+from django.core.paginator import Paginator
 from django.db.models import Case, Count, IntegerField, Value, When
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -34,6 +35,8 @@ _PRIORITY_RANK = Case(
 # Snooze presets offered on each row — deliberately just a few fixed options
 # rather than a date picker, to keep triage fast (v1 scope, see P-050 doc).
 SNOOZE_PRESET_DAYS = {"1": 1, "3": 3, "7": 7}
+
+FOCUS_QUEUE_PAGE_SIZE = 50
 
 
 def _open_tasks_queryset(request: AuthenticatedRequest, task_type: str = ""):
@@ -81,20 +84,35 @@ def _task_types_with_counts(request: AuthenticatedRequest) -> list[tuple[str, St
     return [(value, label, counts.get(value, 0)) for value, label in PracticeTodo.TASK_TYPE_CHOICES]
 
 
-def _build_focus_queue_context(request: AuthenticatedRequest) -> dict[str, Any]:
-    """Build context for the focus queue partial (partial_post.js swap target)."""
-    task_type = request.GET.get("type", "")
-    today = timezone.localdate()
+def _queue_extras(request: AuthenticatedRequest, task_type: str) -> dict[str, Any]:
+    """The queue page's context besides the tasks: filter pills and snoozed count."""
     snoozed_qs = PracticeTodo.objects.for_current_practice(request).filter(
-        completed_at__isnull=True, snoozed_until__gte=today
+        completed_at__isnull=True, snoozed_until__gte=timezone.localdate()
     )
     if task_type:
         snoozed_qs = snoozed_qs.filter(task_type=task_type)
     return {
-        "tasks": _open_tasks_queryset(request, task_type),
         "snoozed_count": snoozed_qs.count(),
         "current_type": task_type,
         "task_types_with_counts": _task_types_with_counts(request),
+    }
+
+
+def _build_focus_queue_context(request: AuthenticatedRequest) -> dict[str, Any]:
+    """Build context for the focus queue partial (partial_post.js swap target).
+
+    Paginated like FocusQueueView: the row buttons pass the page they were
+    clicked on, so the swap shows that page again instead of every open task.
+    get_page() falls back to the last page when snoozing emptied this one.
+    """
+    task_type = request.GET.get("type", "")
+    paginator = Paginator(_open_tasks_queryset(request, task_type), FOCUS_QUEUE_PAGE_SIZE)
+    page = paginator.get_page(request.GET.get("page"))
+    return {
+        "tasks": page.object_list,
+        "page_obj": page,
+        "is_paginated": page.has_other_pages(),
+        **_queue_extras(request, task_type),
     }
 
 
@@ -108,23 +126,14 @@ class FocusQueueView(PracticeScopedListView):
     model = PracticeTodo
     template_name = "my_practice/focus_queue.html"
     context_object_name = "tasks"
-    paginate_by = 50
+    paginate_by = FOCUS_QUEUE_PAGE_SIZE
 
     def get_queryset(self):
         return _open_tasks_queryset(self.request, self.request.GET.get("type", ""))
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        task_type = self.request.GET.get("type", "")
-        today = timezone.localdate()
-        snoozed_qs = PracticeTodo.objects.for_current_practice(self.request).filter(
-            completed_at__isnull=True, snoozed_until__gte=today
-        )
-        if task_type:
-            snoozed_qs = snoozed_qs.filter(task_type=task_type)
-        context["snoozed_count"] = snoozed_qs.count()
-        context["current_type"] = task_type
-        context["task_types_with_counts"] = _task_types_with_counts(self.request)
+        context.update(_queue_extras(self.request, self.request.GET.get("type", "")))
         return context
 
 
