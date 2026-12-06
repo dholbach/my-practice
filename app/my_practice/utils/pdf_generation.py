@@ -10,6 +10,7 @@ import base64
 import logging
 import os
 from io import BytesIO
+from typing import Any
 
 from django.conf import settings
 from django.core.cache import cache
@@ -28,7 +29,7 @@ from .questionnaire_content import load_questionnaire
 logger = logging.getLogger(__name__)
 
 
-def _render_pdf(template_name: str, context: dict, **write_kwargs) -> bytes:
+def _render_pdf(template_name: str, context: dict, **write_kwargs: Any) -> bytes:
     """Render a PDF template to bytes, resolving its relative URLs against static/.
 
     Every PDF template includes invoice_pdf_base.css, whose @font-face rules load
@@ -38,7 +39,8 @@ def _render_pdf(template_name: str, context: dict, **write_kwargs) -> bytes:
     """
     html_string = render_to_string(template_name, context)
     base_url = f"file://{settings.BASE_DIR}/static/"
-    return HTML(string=html_string, base_url=base_url).write_pdf(**write_kwargs)
+    pdf_bytes: bytes = HTML(string=html_string, base_url=base_url).write_pdf(**write_kwargs)
+    return pdf_bytes
 
 
 def prepare_practice_images(
