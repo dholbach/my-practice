@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from ..models import PracticeTodo
 from ..tests.test_helpers import create_test_practice, link_user_to_practice
+from ..views.focus_queue_views import FOCUS_QUEUE_PAGE_SIZE
 from .test_helpers import login_to_practice
 
 
@@ -314,6 +315,43 @@ class FocusQueueSetDueTodayTest(TestCase):
         other_task = PracticeTodo.objects.create(practice=other_practice, title="Other")
         response = self.tc.post(reverse("focus_queue_due_today", args=[other_task.pk]))
         self.assertEqual(response.status_code, 404)
+
+
+class FocusQueuePartialPaginationTest(TestCase):
+    """The snooze / due-today swap shows the page it was clicked on, like the full page."""
+
+    def setUp(self):
+        self.practice = create_test_practice(slug="focus-queue-paging")
+        self.user = User.objects.create_user(username="fqpaging", password="testpass123")
+        link_user_to_practice(self.user, self.practice)
+        self.tc = login_to_practice(self.user, self.practice)
+        PracticeTodo.objects.bulk_create(
+            PracticeTodo(practice=self.practice, title=f"Task {i}")
+            for i in range(FOCUS_QUEUE_PAGE_SIZE + 10)
+        )
+        self.task = PracticeTodo.objects.filter(practice=self.practice).first()
+
+    def _snooze(self, query: str = ""):
+        return self.tc.post(
+            reverse("focus_queue_snooze", args=[self.task.pk]) + query,
+            {"days": "1"},
+            HTTP_X_PARTIAL="1",
+        )
+
+    def test_partial_is_paginated(self):
+        response = self._snooze()
+        self.assertEqual(len(response.context["tasks"]), FOCUS_QUEUE_PAGE_SIZE)
+        self.assertTrue(response.context["is_paginated"])
+        self.assertContains(response, 'class="pagination"')
+
+    def test_partial_keeps_the_page_it_was_clicked_on(self):
+        response = self._snooze("?type=&page=2")
+        self.assertEqual(response.context["page_obj"].number, 2)
+        self.assertEqual(len(response.context["tasks"]), 9)
+
+    def test_row_buttons_carry_the_page(self):
+        response = self.tc.get(reverse("focus_queue") + "?page=2")
+        self.assertContains(response, "?type=&amp;page=2")
 
 
 class FocusQueueNewTaskReturnsToFilterTest(TestCase):

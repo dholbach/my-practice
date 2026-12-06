@@ -28,6 +28,19 @@ from .questionnaire_content import load_questionnaire
 logger = logging.getLogger(__name__)
 
 
+def _render_pdf(template_name: str, context: dict, **write_kwargs) -> bytes:
+    """Render a PDF template to bytes, resolving its relative URLs against static/.
+
+    Every PDF template includes invoice_pdf_base.css, whose @font-face rules load
+    fonts/newsreader*.woff2 by relative URL. Without a base_url WeasyPrint cannot
+    resolve them and quietly falls back to a default font, so all PDFs go
+    through here.
+    """
+    html_string = render_to_string(template_name, context)
+    base_url = f"file://{settings.BASE_DIR}/static/"
+    return HTML(string=html_string, base_url=base_url).write_pdf(**write_kwargs)
+
+
 def prepare_practice_images(
     practice: Practice,
 ) -> tuple[str | None, str | None]:
@@ -126,10 +139,7 @@ def render_invoice_pdf_bytes(
         ctx["gebueh_total"] = gebueh_total_for_blocks(ctx["gebueh_blocks"])
         ctx["arbeitsdiagnose"] = working_diagnosis(invoice.client)
 
-    html_string = render_to_string("my_practice/invoice_pdf.html", ctx)
-    # base_url lets WeasyPrint resolve static font files (fonts/ dir) relative to the app
-    base_url = f"file://{settings.BASE_DIR}/static/"
-    pdf_bytes = HTML(string=html_string, base_url=base_url).write_pdf(font_config=font_config)
+    pdf_bytes = _render_pdf("my_practice/invoice_pdf.html", ctx, font_config=font_config)
     return pdf_bytes, filename
 
 
@@ -140,11 +150,10 @@ def generate_contract_pdf_bytes(client: Client, practice: Practice, lang: str) -
         (pdf_bytes, filename) — filename is suitable for download or attachment.
     """
     logo_data, _signature = prepare_practice_images(practice)
-    html_string = render_to_string(
+    pdf_bytes = _render_pdf(
         "my_practice/treatment_contract_pdf.html",
         {"client": client, "practice": practice, "logo_data": logo_data, "lang": lang},
     )
-    pdf_bytes = HTML(string=html_string).write_pdf()
     pdf_bytes = add_contract_form_fields(pdf_bytes)
     safe_code = client.client_code.replace("/", "-")
     filename = (
@@ -164,11 +173,11 @@ def generate_intake_form_pdf_bytes(
         (pdf_bytes, filename) — filename is suitable for download or attachment.
     """
     logo_data, _signature = prepare_practice_images(practice)
-    html_string = render_to_string(
+    pdf_bytes = _render_pdf(
         "my_practice/intake_form_pdf.html",
         {"client": client, "practice": practice, "logo_data": logo_data, "lang": lang},
+        pdf_forms=True,
     )
-    pdf_bytes = HTML(string=html_string).write_pdf(pdf_forms=True)
     safe_code = client.client_code.replace("/", "-")
     filename = (
         f"Aufnahmebogen_{safe_code}.pdf"
@@ -253,7 +262,7 @@ def generate_questionnaire_pdf_bytes(code: str, practice: Practice, lang: str) -
         resolve_questionnaire_section(section, lang, index)
         for index, section in enumerate(content.sections)
     ]
-    html_string = render_to_string(
+    pdf_bytes = _render_pdf(
         "my_practice/questionnaire_pdf.html",
         {
             "practice": practice,
@@ -263,7 +272,7 @@ def generate_questionnaire_pdf_bytes(code: str, practice: Practice, lang: str) -
             "intro": content.intro.get(lang, ""),
             "sections": sections,
         },
+        pdf_forms=True,
     )
-    pdf_bytes = HTML(string=html_string).write_pdf(pdf_forms=True)
     filename = f"{content.code.upper()}_{lang}.pdf"
     return pdf_bytes, filename

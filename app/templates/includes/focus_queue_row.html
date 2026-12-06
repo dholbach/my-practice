@@ -9,7 +9,7 @@ an in-place undo affordance instead of vanishing on the next full swap.
     <input type="checkbox"
            class="todo-checkbox"
            {% if task.is_completed %}checked{% endif %}
-           data-post="{% url 'focus_queue_complete' task.pk %}?type={{ current_type }}"
+           data-post="{% url 'focus_queue_complete' task.pk %}?type={{ current_type }}&amp;page={{ page_obj.number }}"
            data-post-closest=".todo-item"
            title="{% if task.is_completed %}{% trans 'Mark as not done' %}{% else %}{% trans 'Mark as completed' %}{% endif %}">
 
@@ -45,11 +45,11 @@ an in-place undo affordance instead of vanishing on the next full swap.
 
     <div class="todo-actions">
         {% if not task.is_completed %}
-        <button class="btn-due-today" data-post="{% url 'focus_queue_due_today' task.pk %}?type={{ current_type }}" data-post-target="#focus-queue-content" title="{% trans 'Set due today — bumps this task to the top of the queue' %}">📅 {% trans "Today" %}</button>
+        <button class="btn-due-today" data-post="{% url 'focus_queue_due_today' task.pk %}?type={{ current_type }}&amp;page={{ page_obj.number }}" data-post-target="#focus-queue-content" title="{% trans 'Set due today — bumps this task to the top of the queue' %}">📅 {% trans "Today" %}</button>
         <div class="focus-queue-snooze-group">
-            <button class="btn-snooze" data-post="{% url 'focus_queue_snooze' task.pk %}?type={{ current_type }}" data-post-vals='{"days": "1"}' data-post-target="#focus-queue-content" title="{% trans 'Snooze 1 day' %}">+1d</button>
-            <button class="btn-snooze" data-post="{% url 'focus_queue_snooze' task.pk %}?type={{ current_type }}" data-post-vals='{"days": "3"}' data-post-target="#focus-queue-content" title="{% trans 'Snooze 3 days' %}">+3d</button>
-            <button class="btn-snooze" data-post="{% url 'focus_queue_snooze' task.pk %}?type={{ current_type }}" data-post-vals='{"days": "7"}' data-post-target="#focus-queue-content" title="{% trans 'Snooze 1 week' %}">+1w</button>
+            <button class="btn-snooze" data-post="{% url 'focus_queue_snooze' task.pk %}?type={{ current_type }}&amp;page={{ page_obj.number }}" data-post-vals='{"days": "1"}' data-post-target="#focus-queue-content" title="{% trans 'Snooze 1 day' %}">+1d</button>
+            <button class="btn-snooze" data-post="{% url 'focus_queue_snooze' task.pk %}?type={{ current_type }}&amp;page={{ page_obj.number }}" data-post-vals='{"days": "3"}' data-post-target="#focus-queue-content" title="{% trans 'Snooze 3 days' %}">+3d</button>
+            <button class="btn-snooze" data-post="{% url 'focus_queue_snooze' task.pk %}?type={{ current_type }}&amp;page={{ page_obj.number }}" data-post-vals='{"days": "7"}' data-post-target="#focus-queue-content" title="{% trans 'Snooze 1 week' %}">+1w</button>
         </div>
         {% endif %}
         <a href="{% url 'todo_edit' task.pk %}" class="link-primary" title="{% trans 'Edit' %}">✏️</a>
