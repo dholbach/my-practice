@@ -281,6 +281,16 @@ class TaxYearPracticeSplitTest(TaxBuilderTestBase):
             client_code="CD-2", full_name="Anna Schmidt", practice=self.other
         )
 
+    def test_no_practice_selected_builds_without_a_split(self):
+        # __init__ computed the split from self.practice.pk unguarded, so a
+        # user with two practices and none selected crashed the page.
+        self._two_practice_setup()
+
+        context = TaxYearContextBuilder(YEAR, None, self.user).build()
+
+        self.assertIsNone(context["practice_split"])
+        self.assertEqual(context["active_practice_count"], 2)
+
     def test_revenue_share_is_this_practices_fraction_of_the_total(self):
         self._two_practice_setup()
         self.make_invoice(

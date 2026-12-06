@@ -9,7 +9,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
-from ..models import Invoice, Session
+from ..models import Session
 from ..typed_request import AuthenticatedRequest
 from ..utils import AnalyticsDashboardBuilder, RevenueCalculator
 from ..utils.heatmap_utils import get_heatmap_data
@@ -116,19 +116,10 @@ def analytics_dashboard(request: AuthenticatedRequest) -> HttpResponse:
     return render(request, "my_practice/analytics.html", context)
 
 
-def revenue_report(request):
+def revenue_report(request: AuthenticatedRequest) -> HttpResponse:
     """Detailed revenue report by payment year"""
     # Get available years from paid invoices (filtered by current practice)
-    available_years = sorted(
-        set(
-            Invoice.objects.for_current_practice(request)
-            .filter(status=Invoice.Status.PAID)
-            .exclude(paid_date__isnull=True)
-            .values_list("paid_date__year", flat=True)
-            .distinct()
-        ),
-        reverse=True,
-    )
+    available_years = RevenueCalculator.paid_years(practice=request.current_practice)
 
     # A plain visit shows the current year rather than an empty page. Before
     # the year has any payments (early January, or a brand-new practice) that
@@ -152,16 +143,8 @@ def revenue_report(request):
         "selected_year": selected_year,
     }
 
-    # Get all invoices paid in the selected year
-    # Use centralized filter helper (M-PAT-02: Date Filter Patterns)
-    invoices = (
-        Invoice.objects.for_current_practice(request)
-        .filter(
-            RevenueCalculator.build_paid_date_filter(selected_year),
-            status=Invoice.Status.PAID,
-        )
-        .select_related("client")  # Optimize client access (2026-01-30)
-        .order_by("paid_date", "invoice_date", "invoice_number")
+    invoices = RevenueCalculator.paid_invoices_in_year(
+        selected_year, practice=request.current_practice
     )
 
     # Flag invoices paid in a later year than issued (for the template) and total

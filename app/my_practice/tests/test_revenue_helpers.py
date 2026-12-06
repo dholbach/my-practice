@@ -16,7 +16,7 @@ from my_practice.models import (
 )
 from my_practice.utils.revenue_helpers import RevenueCalculator
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_invoice, create_test_practice
 
 
 class RevenueCalculatorTests(TestCase):
@@ -593,3 +593,47 @@ class RevenueSubqueryTests(TestCase):
 
         self.assertIsNone(result.total_revenue)
         self.assertIsNone(result.total_sessions)
+
+
+class PaidInvoicesInYearTests(TestCase):
+    """The paid-invoice list and paid years shared by the revenue report and the tax summary."""
+
+    def setUp(self):
+        self.practice = create_test_practice(slug="paid-in-year")
+        self.client_obj = create_test_client(self.practice, code="XX-1")
+
+    def _invoice(self, number, status, invoice_date, paid_date=None, client=None):
+        return create_test_invoice(
+            client or self.client_obj,
+            number=number,
+            status=status,
+            invoice_date=invoice_date,
+            paid_date=paid_date,
+        )
+
+    def test_paid_in_year_by_payment_date_in_payment_order(self):
+        late = self._invoice("INV-001", Invoice.Status.PAID, date(2025, 12, 1), date(2026, 2, 1))
+        early = self._invoice("INV-002", Invoice.Status.PAID, date(2026, 1, 1), date(2026, 1, 5))
+        self._invoice("INV-003", Invoice.Status.PAID, date(2025, 6, 1), date(2025, 6, 9))
+        self._invoice("INV-004", Invoice.Status.SENT, date(2026, 3, 1))
+
+        invoices = RevenueCalculator.paid_invoices_in_year(2026, practice=self.practice)
+
+        self.assertEqual([i.pk for i in invoices], [early.pk, late.pk])
+
+    def test_paid_in_year_is_practice_scoped(self):
+        other = create_test_practice(slug="paid-in-year-other")
+        other_client = create_test_client(other, code="YY-2")
+        self._invoice(
+            "INV-005", Invoice.Status.PAID, date(2026, 1, 1), date(2026, 1, 5), other_client
+        )
+
+        self.assertFalse(RevenueCalculator.paid_invoices_in_year(2026, practice=self.practice))
+        self.assertFalse(RevenueCalculator.paid_invoices_in_year(2026, practice=None))
+
+    def test_paid_years_newest_first_by_payment_date(self):
+        self._invoice("INV-006", Invoice.Status.PAID, date(2024, 12, 1), date(2025, 1, 3))
+        self._invoice("INV-007", Invoice.Status.PAID, date(2026, 4, 1), date(2026, 4, 2))
+        self._invoice("INV-008", Invoice.Status.SENT, date(2023, 4, 1))
+
+        self.assertEqual(RevenueCalculator.paid_years(practice=self.practice), [2026, 2025])

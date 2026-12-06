@@ -55,6 +55,7 @@ class TaxYearContextBuilder:
         self.year = year
         self.practice = practice
         self.user = user
+        self._active_practices = list(user.practices.filter(is_active=True))
         self._practice_split = self._compute_practice_split()
         # Set by _build_deductions(); used by _build_split_context()
         self._fahrtkosten_deduction = Decimal("0")
@@ -85,15 +86,7 @@ class TaxYearContextBuilder:
     # ── Private builders ──────────────────────────────────────────────────────
 
     def _build_revenue(self) -> dict:
-        paid_invoices = (
-            Invoice.objects.filter(
-                RevenueCalculator.build_paid_date_filter(self.year),
-                status=Invoice.Status.PAID,
-                practice=self.practice,
-            )
-            .select_related("client")
-            .order_by("paid_date", "invoice_date")
-        )
+        paid_invoices = RevenueCalculator.paid_invoices_in_year(self.year, practice=self.practice)
         year_stats = RevenueCalculator.get_year_revenue(self.year, practice=self.practice)
 
         monthly_revenue: dict[str, dict[str, Any]] = {}
@@ -168,35 +161,27 @@ class TaxYearContextBuilder:
     def _build_split_context(self) -> dict:
         ps = self._practice_split
         fd, hd = self._fahrtkosten_deduction, self._home_office_deduction
+
+        def share(amount: Decimal, ratio_name: str, places: str = "0.01") -> Decimal | None:
+            return (amount * getattr(ps, ratio_name)).quantize(Decimal(places)) if ps else None
+
         return {
             "show_multi_practice_allocation_notice": ps is not None,
-            "active_practice_count": self.user.practices.filter(is_active=True).count(),
+            "active_practice_count": len(self._active_practices),
             "practice_split": ps,
-            "home_office_split_revenue": (
-                (hd * ps.revenue_share).quantize(Decimal("0.01")) if ps else None
-            ),
-            "home_office_split_sessions": (
-                (hd * ps.session_share).quantize(Decimal("0.01")) if ps else None
-            ),
-            "fahrtkosten_split_revenue": (
-                (fd * ps.revenue_share).quantize(Decimal("0.01")) if ps else None
-            ),
-            "fahrtkosten_split_sessions": (
-                (fd * ps.session_share).quantize(Decimal("0.01")) if ps else None
-            ),
-            "revenue_share_pct": (
-                (ps.revenue_share * 100).quantize(Decimal("0.1")) if ps else None
-            ),
-            "session_share_pct": (
-                (ps.session_share * 100).quantize(Decimal("0.1")) if ps else None
-            ),
+            "home_office_split_revenue": share(hd, "revenue_share"),
+            "home_office_split_sessions": share(hd, "session_share"),
+            "fahrtkosten_split_revenue": share(fd, "revenue_share"),
+            "fahrtkosten_split_sessions": share(fd, "session_share"),
+            "revenue_share_pct": share(Decimal(100), "revenue_share", "0.1"),
+            "session_share_pct": share(Decimal(100), "session_share", "0.1"),
         }
 
     def _compute_practice_split(self) -> PracticeSplitCalc | None:
         from ..models import Session
 
-        active_practices = list(self.user.practices.filter(is_active=True))
-        if len(active_practices) <= 1:
+        active_practices = self._active_practices
+        if self.practice is None or len(active_practices) <= 1:
             return None
 
         total_revenue_all = Decimal("0")
