@@ -857,15 +857,11 @@ class Command(BaseCommand):
             current = date(two_years_ago.year, two_years_ago.month, 1)
             month_step = 0
             while True:
-                # Advance by interval months
-                target_month = current.month + month_step * interval
-                target_year = current.year + (target_month - 1) // 12
-                target_month = (target_month - 1) % 12 + 1
-                expense_date = date(
-                    target_year,
-                    target_month,
-                    min(day_of_month, _days_in_month(target_year, target_month)),
-                )
+                # Advance by interval months; a day past the month's end
+                # (the 31st in April) falls on its last day
+                month_start = DateRangeHelper.add_months(current, month_step * interval)
+                last_day = DateRangeHelper.get_last_of_month(month_start).day
+                expense_date = month_start.replace(day=min(day_of_month, last_day))
                 if expense_date > today:
                     break
                 _, created = CompanyExpense.objects.get_or_create(
@@ -1009,10 +1005,3 @@ class Command(BaseCommand):
         BankTransaction.objects.filter(practice=demo_practice).delete()
         UserPractice.objects.filter(practice=demo_practice).delete()
         demo_practice.delete()
-
-
-def _days_in_month(year: int, month: int) -> int:
-    """Return the number of days in the given month."""
-    import calendar
-
-    return calendar.monthrange(year, month)[1]

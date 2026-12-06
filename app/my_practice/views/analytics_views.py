@@ -7,12 +7,12 @@ from typing import Any
 
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Session
 from ..typed_request import AuthenticatedRequest
 from ..utils import AnalyticsDashboardBuilder, RevenueCalculator
-from ..utils.heatmap_utils import get_heatmap_data
+from ..utils.heatmap_utils import heatmap_page_context
 from ..utils.practice_analysis import PracticeAnalyzer, calculate_quarter_trends
 from ..utils.view_helpers import get_year_from_request
 
@@ -25,7 +25,7 @@ def practice_analysis_redirect(request: AuthenticatedRequest) -> HttpResponse:
     """
     # Preserve query parameters and redirect to capacity tab
     query_string = request.META.get("QUERY_STRING", "")
-    redirect_url = "/analytics/?tab=capacity"
+    redirect_url = f"{reverse('analytics')}?tab=capacity"
     if query_string:
         redirect_url += f"&{query_string}"
     return redirect(redirect_url)
@@ -81,36 +81,14 @@ def analytics_dashboard(request: AuthenticatedRequest) -> HttpResponse:
             start_offset = 0
         _sort = request.GET.get("sort")
         heatmap_sort = _sort if _sort in ("total", "recent") else "total"
-        heatmap_result = get_heatmap_data(
-            today.year,
-            today.month,
-            months_to_show,
-            start_offset,
-            practice=request.current_practice,
-            sort=heatmap_sort,
-        )
-        range_start = heatmap_result["range_start_date"]
-        range_end = heatmap_result["range_end_date_full"]
         context.update(
-            {
-                "heatmap_data": heatmap_result["heatmap_data"],
-                "active_clients_with_totals": heatmap_result["active_clients_with_totals"],
-                "months_to_show": months_to_show,
-                "start_offset": start_offset,
-                "heatmap_sort": heatmap_sort,
-                "next_offset": start_offset - months_to_show,
-                "can_go_back": Session.objects.filter(
-                    client__practice=request.current_practice,
-                    session_date__lt=range_start,
-                ).exists(),
-                "can_go_forward": (
-                    start_offset > 0
-                    or Session.objects.filter(
-                        client__practice=request.current_practice,
-                        session_date__gt=range_end,
-                    ).exists()
-                ),
-            }
+            heatmap_page_context(
+                today,
+                months_to_show,
+                start_offset,
+                practice=request.current_practice,
+                sort=heatmap_sort,
+            )
         )
 
     return render(request, "my_practice/analytics.html", context)

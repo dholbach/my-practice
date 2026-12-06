@@ -356,6 +356,9 @@ class CapacityMonitoringWidgetBuilder:
             "target_revenue": target_revenue,
             "hours_pct": hours_pct,
             "revenue_pct": revenue_pct,
+            # Bar widths: the text shows 130 %, the bar stops at full
+            "hours_bar_pct": min(hours_pct, 100) if hours_pct is not None else None,
+            "revenue_bar_pct": min(revenue_pct, 100) if revenue_pct is not None else None,
             "warn_hours": warn_hours,
             "warn_revenue": warn_revenue,
             "show_warning": warn_hours or warn_revenue,

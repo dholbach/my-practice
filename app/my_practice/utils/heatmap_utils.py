@@ -4,7 +4,7 @@ Utilities for generating activity heatmap data from InvoiceItems.
 
 from datetime import date
 
-from ..models import InvoiceItem
+from ..models import InvoiceItem, Session
 from ..models.base import PracticeScope, scope_to_practice
 from . import DateRangeHelper, count_sessions
 
@@ -115,4 +115,31 @@ def get_heatmap_data(
         "active_clients_with_totals": active_clients_with_totals,
         "range_start_date": range_start_date,
         "range_end_date_full": range_end_date_full,
+    }
+
+
+def heatmap_page_context(
+    today: date, months_to_show: int, start_offset: int, *, practice: PracticeScope, sort: str
+) -> dict:
+    """The analytics clients tab's heatmap: its data plus the paging around it.
+
+    Paging asks whether any session lies before or after the shown range, so
+    the arrows stop where the practice's history does.
+    """
+    result = get_heatmap_data(
+        today.year, today.month, months_to_show, start_offset, practice=practice, sort=sort
+    )
+    sessions = scope_to_practice(Session.objects.all(), practice, "client__practice")
+    return {
+        "heatmap_data": result["heatmap_data"],
+        "active_clients_with_totals": result["active_clients_with_totals"],
+        "months_to_show": months_to_show,
+        "start_offset": start_offset,
+        "heatmap_sort": sort,
+        "next_offset": start_offset - months_to_show,
+        "can_go_back": sessions.filter(session_date__lt=result["range_start_date"]).exists(),
+        "can_go_forward": (
+            start_offset > 0
+            or sessions.filter(session_date__gt=result["range_end_date_full"]).exists()
+        ),
     }

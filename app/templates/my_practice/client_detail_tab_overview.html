@@ -14,7 +14,7 @@
         </div>
         <div class="info-card">
             <h4>{% trans "Session hours" %}</h4>
-            <div class="value">{{ stats.total_hours|floatformat:1 }} h</div>
+            <div class="value">{{ stats.total_hours|floatformat:1 }}&nbsp;{% trans "hrs" %}</div>
             <div class="sub-value">{% blocktrans count count=stats.session_count %}{{ count }} session{% plural %}{{ count }} sessions{% endblocktrans %}</div>
         </div>
         <div class="info-card {% if stats.open_amount %}info-card-warn{% endif %}">

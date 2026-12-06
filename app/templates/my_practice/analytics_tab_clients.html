@@ -86,8 +86,8 @@
                                 <span class="badge badge-dormant">{% trans "Dormant" %}</span>
                             {% endif %}
                         </td>
-                        <td class="font-weight-600">{{ client.sessions_in_period|floatformat:1 }}h</td>
-                        <td>{{ client.sessions_total|floatformat:1 }}h</td>
+                        <td class="font-weight-600">{{ client.sessions_in_period|floatformat:1 }}&nbsp;{% trans "hrs" %}</td>
+                        <td>{{ client.sessions_total|floatformat:1 }}&nbsp;{% trans "hrs" %}</td>
                         <td>
                             {% if client.is_online %}
                                 <span class="badge badge-online">{% trans "💻 Online" %}</span>
