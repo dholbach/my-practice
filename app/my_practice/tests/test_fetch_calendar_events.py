@@ -1306,7 +1306,7 @@ class BilledSessionNotCancelledTest(TestCase):
     def test_cancelled_in_calendar_billed_session_not_cancelled(self):
         self._bill()
         self.pce.refresh_from_db()
-        self.cmd._transition_to_cancelled(self.pce, "billed-event", None)
+        self.cmd._cancel_row(self.pce, None, dry_run=False)
         self.session.refresh_from_db()
         self.assertFalse(self.session.cancelled)
         self.pce.refresh_from_db()

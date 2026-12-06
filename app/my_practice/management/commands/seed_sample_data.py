@@ -235,7 +235,7 @@ class Command(BaseCommand):
 
     def _get_or_create_service_types(self) -> tuple[ServiceType, ServiceType, ServiceType]:
         service_60, _ = ServiceType.objects.get_or_create(
-            code="therapy_60",
+            code=ServiceType.THERAPY_60,
             defaults={
                 "name": "60-Min Therapy Session",
                 "name_de": "Psychotherapie, 60 Min.",

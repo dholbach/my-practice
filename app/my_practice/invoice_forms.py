@@ -183,7 +183,9 @@ class InvoiceItemForm(StyledFormMixin, forms.ModelForm):
                 ).first()
             else:
                 try:
-                    default_service = ServiceType.objects.filter(code="therapy_60").first()
+                    default_service = ServiceType.objects.filter(
+                        code=ServiceType.THERAPY_60
+                    ).first()
                 except ServiceType.DoesNotExist:
                     default_service = None
 

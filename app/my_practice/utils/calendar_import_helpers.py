@@ -55,7 +55,7 @@ def _resolve_service_type(
     if event.get("suggested_service_type_obj"):
         return event["suggested_service_type_obj"], None
     default = ServiceType.objects.filter(
-        Q(practice=practice) | Q(practice__isnull=True), code="therapy_60"
+        Q(practice=practice) | Q(practice__isnull=True), code=ServiceType.THERAPY_60
     ).first()
     if not default:
         return None, _("No default service type found for event: %(summary)s") % {
@@ -109,7 +109,7 @@ def resolve_rate(
         rate = resolve_session_rate(
             client, service_type, minutes=session.duration, group_size=session.group_size
         )
-    if rate == Decimal("0") and service_type.code != "initial_consultation":
+    if rate == Decimal("0") and service_type.code != ServiceType.INITIAL_CONSULTATION:
         return None, _("Client %(code)s has no hourly rate — set it in client settings") % {
             "code": client.client_code
         }
@@ -138,7 +138,7 @@ def default_service_type(practice) -> ServiceType | None:
     """The 60-minute therapy type, for a session with no calendar-matched type."""
     return ServiceType.objects.filter(
         Q(practice=practice) | Q(practice__isnull=True),
-        code="therapy_60",
+        code=ServiceType.THERAPY_60,
     ).first()
 
 
@@ -165,7 +165,7 @@ def bill_calendar_slot(
     first initial consultation sets the client's first-seen date.
     """
     with transaction.atomic():
-        if service_type.code == "initial_consultation" and not client.first_seen_date:
+        if service_type.code == ServiceType.INITIAL_CONSULTATION and not client.first_seen_date:
             client.first_seen_date = session_date
             client.save(update_fields=["first_seen_date"])
         session, _created = Session.objects.get_or_create(

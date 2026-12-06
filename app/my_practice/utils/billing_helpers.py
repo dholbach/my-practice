@@ -35,7 +35,7 @@ def build_service_type_map(practice) -> dict[int, ServiceType]:
     }
 
 
-FREE_SERVICE_CODES = frozenset({"initial_consultation"})
+FREE_SERVICE_CODES = frozenset({ServiceType.INITIAL_CONSULTATION})
 
 
 def _is_charged(service_type: ServiceType) -> bool:

@@ -18,6 +18,7 @@ from ...models import (
     GoogleCalendarToken,
     PendingCalendarEvent,
     Practice,
+    ServiceType,
     Session,
 )
 from ...utils.billing_helpers import is_session_already_billed
@@ -45,6 +46,11 @@ def _stored_summary(event) -> str:
     created the event, invitations included, and Google doesn't cap them at 500."""
     max_length = PendingCalendarEvent._meta.get_field("summary").max_length
     return (event.get("summary") or "")[:max_length]
+
+
+def _code(client) -> str:
+    """A client's code for the console; "?" for an event matched to nobody."""
+    return client.client_code if client else "?"
 
 
 def _format_time(value) -> str:
@@ -384,7 +390,7 @@ class Command(BaseCommand):
 
     def _report_move(self, db_event: "PendingCalendarEvent", candidate) -> None:
         _, event_time = self._split_event_datetime(candidate["start"])
-        code = db_event.matched_client.client_code if db_event.matched_client else "?"
+        code = _code(db_event.matched_client)
         self.stdout.write(
             self.style.WARNING(
                 f"  🔀 Moved: {code} on {db_event.event_date} "
@@ -411,7 +417,9 @@ class Command(BaseCommand):
         """
         cancelled = 0
         flagged = 0
-        existing = self._pending_events_in_window(practice, start_dt, end_dt)
+        existing = self._pending_events_in_window(practice, start_dt, end_dt).select_related(
+            "matched_client"
+        )
         for db_event in existing:
             if db_event.google_event_id in live_ids:
                 if db_event.missing_since and not dry_run:
@@ -427,14 +435,10 @@ class Command(BaseCommand):
                 continue
 
             cancelled += 1
-            if not dry_run:
-                db_event.status = PendingCalendarEvent.Status.CANCELLED
-                db_event.save(update_fields=["status"])
-                if self._cancel_unbilled_session(db_event) and affected_clients is not None:
-                    affected_clients.add(db_event.matched_client)
-            code = db_event.matched_client.client_code if db_event.matched_client else "?"
-            self.stdout.write(f"  🚫 Cancelled: {code} on {db_event.event_date}")
-            self._warn_if_billed(db_event)
+            self.stdout.write(
+                f"  🚫 Cancelled: {_code(db_event.matched_client)} on {db_event.event_date}"
+            )
+            self._cancel_row(db_event, affected_clients, dry_run)
         return cancelled, flagged
 
     def resolve_past_missing_events(
@@ -473,17 +477,11 @@ class Command(BaseCommand):
                     PendingCalendarEvent.objects.filter(pk=db_event.pk).update(missing_since=None)
                 continue
             counts["cancelled"] += 1
-            code = db_event.matched_client.client_code if db_event.matched_client else "?"
+            code = _code(db_event.matched_client)
             self.stdout.write(
                 f"  🚫 Cancelled (gone from calendar): {code} on {db_event.event_date}"
             )
-            if not dry_run:
-                PendingCalendarEvent.objects.filter(
-                    pk=db_event.pk, status=PendingCalendarEvent.Status.PENDING
-                ).update(status=PendingCalendarEvent.Status.CANCELLED)
-                if self._cancel_unbilled_session(db_event) and affected_clients is not None:
-                    affected_clients.add(db_event.matched_client)
-            self._warn_if_billed(db_event)
+            self._cancel_row(db_event, affected_clients, dry_run)
         counts["unresolved"] = remaining
         if any(counts.values()):
             self.stdout.write(
@@ -530,7 +528,7 @@ class Command(BaseCommand):
             return "created"
 
         if status == PendingCalendarEvent.Status.CANCELLED:
-            self._transition_to_cancelled(obj, event_id, affected_clients)
+            self._cancel_row(obj, affected_clients, dry_run=False)
             return "skipped"
 
         if obj.status == PendingCalendarEvent.Status.CANCELLED:
@@ -551,22 +549,29 @@ class Command(BaseCommand):
         return event_date, event_time
 
     def _report_dry_run_event(self, event, event_date, status) -> None:
-        code = event["matched_client"].client_code if event.get("matched_client") else "?"
+        code = _code(event.get("matched_client"))
         self.stdout.write(
             f"  [dry-run] {code} on {event_date} "
             f"({event.get('duration_minutes')} min) status={status}"
         )
 
-    def _transition_to_cancelled(
-        self, obj: "PendingCalendarEvent", event_id: str, affected_clients: set | None
+    def _cancel_row(
+        self, db_event: "PendingCalendarEvent", affected_clients: set | None, dry_run: bool
     ) -> None:
-        PendingCalendarEvent.objects.filter(
-            pk=obj.pk,
-            status=PendingCalendarEvent.Status.PENDING,
-        ).update(status=PendingCalendarEvent.Status.CANCELLED)
-        if self._cancel_unbilled_session(obj) and affected_clients is not None:
-            affected_clients.add(obj.matched_client)
-        self._warn_if_billed(obj)
+        """Cancel a pending row and its session, unless the session is already billed.
+
+        The one way every pass (cancelled in Google, missing twice, gone when
+        looked up by id) cancels an event, so the PENDING guard, the billed-session
+        rule and the tag resync can't drift apart. The billed warning prints in a
+        dry run too: it is what the real run would leave for the owner.
+        """
+        if not dry_run:
+            PendingCalendarEvent.objects.filter(
+                pk=db_event.pk, status=PendingCalendarEvent.Status.PENDING
+            ).update(status=PendingCalendarEvent.Status.CANCELLED)
+            if self._cancel_unbilled_session(db_event) and affected_clients is not None:
+                affected_clients.add(db_event.matched_client)
+        self._warn_if_billed(db_event)
 
     @staticmethod
     def _session_is_billed(obj: "PendingCalendarEvent") -> bool:
@@ -588,7 +593,7 @@ class Command(BaseCommand):
 
     def _warn_if_billed(self, obj: "PendingCalendarEvent") -> None:
         if self._session_is_billed(obj):
-            code = obj.matched_client.client_code if obj.matched_client else "?"
+            code = _code(obj.matched_client)
             self.stdout.write(
                 self.style.WARNING(
                     f"  ⚠️  {code} on {obj.event_date} is gone from the calendar but its "
@@ -628,8 +633,7 @@ class Command(BaseCommand):
             )
             if obj.matched_client and affected_clients is not None:
                 affected_clients.add(obj.matched_client)
-        code = event.get("matched_client")
-        code = code.client_code if code else "?"
+        code = _code(event.get("matched_client"))
         self.stdout.write(self.style.SUCCESS(f"  ✅ Reinstated: {code} on {event_date}"))
 
     def _apply_reschedule_if_changed(
@@ -719,8 +723,7 @@ class Command(BaseCommand):
         new_duration,
         changes: dict,
     ) -> None:
-        code = event.get("matched_client")
-        code = code.client_code if code else "?"
+        code = _code(event.get("matched_client"))
         if changes["date"]:
             self.stdout.write(
                 self.style.WARNING(
@@ -759,7 +762,7 @@ class Command(BaseCommand):
         if event.get("is_cancelled"):
             return PendingCalendarEvent.Status.CANCELLED
         stype = event.get("suggested_service_type_obj")
-        if stype and stype.code == "initial_consultation":
+        if stype and stype.code == ServiceType.INITIAL_CONSULTATION:
             return PendingCalendarEvent.Status.SKIPPED
         return PendingCalendarEvent.Status.PENDING
 
