@@ -278,7 +278,7 @@ class InvoiceDetailView(DetailView):
         if invoice.client.needs_gebueh_invoice:
             context["gebueh_blocks"] = build_gebueh_blocks(invoice)
             context["gebueh_total"] = gebueh_total_for_blocks(context["gebueh_blocks"])
-            context["arbeitsdiagnose"] = working_diagnosis(invoice.client)
+            context["working_diagnosis"] = working_diagnosis(invoice.client)
         return context
 
 

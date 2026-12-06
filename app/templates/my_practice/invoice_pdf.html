@@ -49,8 +49,8 @@
 <!-- Line items -->
 {% if invoice.client.needs_gebueh_invoice and gebueh_blocks %}
 {% if not invoice.client.gebueh_no_diagnosis %}
-{% if arbeitsdiagnose %}
-<div class="gebueh-diagnose"><strong>{% if lang == "en" %}Diagnosis{% else %}Diagnose{% endif %}:</strong> {{ arbeitsdiagnose }}</div>
+{% if working_diagnosis %}
+<div class="gebueh-diagnose"><strong>{% if lang == "en" %}Diagnosis{% else %}Diagnose{% endif %}:</strong> {{ working_diagnosis }}</div>
 {% else %}
 <div class="gebueh-diagnose"><strong>{% if lang == "en" %}Diagnosis{% else %}Diagnose{% endif %}:</strong> {% if lang == "en" %}Probatory phase{% else %}Probatorik{% endif %}</div>
 {% endif %}

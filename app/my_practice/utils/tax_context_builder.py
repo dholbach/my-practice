@@ -58,7 +58,7 @@ class TaxYearContextBuilder:
         self._active_practices = list(user.practices.filter(is_active=True))
         self._practice_split = self._compute_practice_split()
         # Set by _build_deductions(); used by _build_split_context()
-        self._fahrtkosten_deduction = Decimal("0")
+        self._commute_deduction = Decimal("0")
         self._home_office_deduction = Decimal("0")
 
     # ── Public API ────────────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ class TaxYearContextBuilder:
         context["gross_profit"] = (
             Decimal(str(context["total_revenue"]))
             - Decimal(context["total_expenses"])
-            - self._fahrtkosten_deduction
+            - self._commute_deduction
             - self._home_office_deduction
         )
         context["tax_year_note"] = (
@@ -130,12 +130,12 @@ class TaxYearContextBuilder:
         }
 
     def _build_deductions(self) -> dict:
-        fahrtkosten = (
+        commute = (
             PracticeDayCalculator(self.practice, self.year).calculate() if self.practice else None
         )
-        self._fahrtkosten_deduction = (
-            Decimal(str(fahrtkosten.deduction_total))
-            if fahrtkosten and fahrtkosten.is_configured
+        self._commute_deduction = (
+            Decimal(str(commute.deduction_total))
+            if commute and commute.is_configured
             else Decimal("0")
         )
 
@@ -149,8 +149,8 @@ class TaxYearContextBuilder:
         )
 
         return {
-            "fahrtkosten": fahrtkosten,
-            "fahrtkosten_deduction": self._fahrtkosten_deduction,
+            "commute": commute,
+            "commute_deduction": self._commute_deduction,
             "home_office": home_office,
             "home_office_deduction": self._home_office_deduction,
         }
@@ -160,7 +160,7 @@ class TaxYearContextBuilder:
 
     def _build_split_context(self) -> dict:
         ps = self._practice_split
-        fd, hd = self._fahrtkosten_deduction, self._home_office_deduction
+        fd, hd = self._commute_deduction, self._home_office_deduction
 
         def share(amount: Decimal, ratio_name: str, places: str = "0.01") -> Decimal | None:
             return (amount * getattr(ps, ratio_name)).quantize(Decimal(places)) if ps else None
@@ -171,8 +171,8 @@ class TaxYearContextBuilder:
             "practice_split": ps,
             "home_office_split_revenue": share(hd, "revenue_share"),
             "home_office_split_sessions": share(hd, "session_share"),
-            "fahrtkosten_split_revenue": share(fd, "revenue_share"),
-            "fahrtkosten_split_sessions": share(fd, "session_share"),
+            "commute_split_revenue": share(fd, "revenue_share"),
+            "commute_split_sessions": share(fd, "session_share"),
             "revenue_share_pct": share(Decimal(100), "revenue_share", "0.1"),
             "session_share_pct": share(Decimal(100), "session_share", "0.1"),
         }

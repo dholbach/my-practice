@@ -54,7 +54,7 @@ PII_FIELDS = (
     "phone",
     "address",
     "cost_carrier",
-    "arbeitsdiagnose",
+    "working_diagnosis",
     "payer_name",
 )
 PII_RE = re.compile(r"\b([\w.]+)\.(" + "|".join(PII_FIELDS) + r")\b")

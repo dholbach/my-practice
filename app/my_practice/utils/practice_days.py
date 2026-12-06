@@ -60,7 +60,7 @@ def timeoff_dates_for_year(year: int) -> set[date]:
 
 
 @dataclass
-class FahrtkostenResult:
+class CommuteResult:
     """Result of a Fahrtkosten calculation."""
 
     year: int
@@ -125,18 +125,18 @@ class PracticeDayCalculator:
         )
         return set(sessions.values_list("session_date", flat=True))
 
-    def calculate(self) -> FahrtkostenResult:
+    def calculate(self) -> CommuteResult:
         """
         Calculate practice days and Entfernungspauschale.
 
-        Returns a FahrtkostenResult dataclass. If practice is not configured
+        Returns a CommuteResult dataclass. If practice is not configured
         (no distance or no weekdays), returns a result with zeros.
         """
         distance_km: int = self.practice.commute_distance_km or 0
         weekdays: list[int] = list(self.practice.practice_weekdays or [])
 
         if not distance_km or not weekdays:
-            return FahrtkostenResult(
+            return CommuteResult(
                 year=self.year,
                 distance_km=distance_km,
                 practice_days=0,
@@ -185,7 +185,7 @@ class PracticeDayCalculator:
         deduction_first = Decimal(str(first_part_km)) * RATE_FIRST_20_KM * session_days
         deduction_above = Decimal(str(above_part_km)) * RATE_ABOVE_20_KM * session_days
 
-        return FahrtkostenResult(
+        return CommuteResult(
             year=self.year,
             distance_km=km,
             practice_days=practice_days,

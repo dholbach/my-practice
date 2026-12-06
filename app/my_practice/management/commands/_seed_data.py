@@ -72,7 +72,7 @@ CHARACTERS: list[tuple[str, str, str, float, bool]] = [
 # ── GebüH billing demo clients ────────────────────────────────────────────────
 # Client codes billed via the GebüH fee schedule (Client.needs_gebueh_invoice).
 # Mode drives what the demo shows on the client detail page:
-#   diagnosed       — Arbeitsdiagnose on file; invoices print the ICD-10 code
+#   diagnosed       — working diagnosis on file; invoices print the ICD-10 code
 #   probatorik      — early in the probationary phase, no diagnosis yet
 #   probatorik_due  — no diagnosis but >= 5 diagnostic codes billed, so the
 #                     client detail callout escalates to its warning variant

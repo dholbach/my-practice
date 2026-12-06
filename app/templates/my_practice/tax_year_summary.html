@@ -71,13 +71,13 @@
                         <td>{% blocktrans with this=practice_split.this_revenue|currency total=practice_split.total_revenue_all|currency %}Revenue ({{ this }} / {{ total }} total){% endblocktrans %}</td>
                         <td class="text-right">{{ revenue_share_pct }} %</td>
                         <td class="text-right">{{ home_office_split_revenue|currency }}</td>
-                        <td class="text-right">{{ fahrtkosten_split_revenue|currency }}</td>
+                        <td class="text-right">{{ commute_split_revenue|currency }}</td>
                     </tr>
                     <tr>
                         <td>{% blocktrans with this=practice_split.this_session_days total=practice_split.total_session_days_all %}Session days ({{ this }} / {{ total }} total){% endblocktrans %}</td>
                         <td class="text-right">{{ session_share_pct }} %</td>
                         <td class="text-right">{{ home_office_split_sessions|currency }}</td>
-                        <td class="text-right">{{ fahrtkosten_split_sessions|currency }}</td>
+                        <td class="text-right">{{ commute_split_sessions|currency }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -234,12 +234,12 @@
     </div>
 
     <!-- Fahrtkosten Section (P-027) -->
-    {% if fahrtkosten and fahrtkosten.is_configured %}
+    {% if commute and commute.is_configured %}
     <div class="section-card">
         <h2>🚗 {% blocktrans %}Travel costs — commute allowance ({{ year }}){% endblocktrans %}</h2>
         <p class="section-subtitle">
-            {% blocktrans with days=fahrtkosten.session_days km=fahrtkosten.distance_km %}{{ days }} session days at {{ km }} km each —{% endblocktrans %}
-            <strong>{% blocktrans with total=fahrtkosten.deduction_total|currency %}{{ total }} deductible{% endblocktrans %}</strong>
+            {% blocktrans with days=commute.session_days km=commute.distance_km %}{{ days }} session days at {{ km }} km each —{% endblocktrans %}
+            <strong>{% blocktrans with total=commute.deduction_total|currency %}{{ total }} deductible{% endblocktrans %}</strong>
         </p>
         <details>
             <summary>{% trans "Show details" %}</summary>
@@ -250,37 +250,37 @@
                             <tr>
                                 <td>{% trans "Configured practice days" %}</td>
                                 <td>
-                                    {% for wd in fahrtkosten.configured_weekdays %}
+                                    {% for wd in commute.configured_weekdays %}
                                     <span class="tag">{{ wd|weekday_name }}</span>
                                     {% endfor %}
                                 </td>
                             </tr>
                             <tr>
                                 <td>{% blocktrans %}Days with sessions in {{ year }}{% endblocktrans %}</td>
-                                <td><strong>{{ fahrtkosten.session_days }}</strong></td>
+                                <td><strong>{{ commute.session_days }}</strong></td>
                             </tr>
                             <tr class="muted-row">
                                 <td>{% trans "Calendar-based (weekdays − public holidays − vacation)" %}</td>
-                                <td>{{ fahrtkosten.practice_days }}</td>
+                                <td>{{ commute.practice_days }}</td>
                             </tr>
                             <tr><td colspan="2"><hr></td></tr>
                             <tr>
                                 <td>{% trans "Distance (one-way)" %}</td>
-                                <td>{{ fahrtkosten.distance_km }} km</td>
+                                <td>{{ commute.distance_km }} km</td>
                             </tr>
                             <tr>
-                                <td>{% blocktrans with days=fahrtkosten.session_days %}First 20 km × €0.30 × {{ days }} days{% endblocktrans %}</td>
-                                <td>{{ fahrtkosten.deduction_first_20_km|currency }}</td>
+                                <td>{% blocktrans with days=commute.session_days %}First 20 km × €0.30 × {{ days }} days{% endblocktrans %}</td>
+                                <td>{{ commute.deduction_first_20_km|currency }}</td>
                             </tr>
-                            {% if fahrtkosten.distance_km > 20 %}
+                            {% if commute.distance_km > 20 %}
                             <tr>
-                                <td>{% blocktrans with remaining_km=fahrtkosten.distance_km|add:"-20" days=fahrtkosten.session_days %}From km 21 ({{ remaining_km }} km) × €0.38 × {{ days }} days{% endblocktrans %}</td>
-                                <td>{{ fahrtkosten.deduction_above_20_km|currency }}</td>
+                                <td>{% blocktrans with remaining_km=commute.distance_km|add:"-20" days=commute.session_days %}From km 21 ({{ remaining_km }} km) × €0.38 × {{ days }} days{% endblocktrans %}</td>
+                                <td>{{ commute.deduction_above_20_km|currency }}</td>
                             </tr>
                             {% endif %}
                             <tr class="total-row">
                                 <td><strong>{% trans "Distance allowance total" %}</strong></td>
-                                <td><strong>{{ fahrtkosten.deduction_total|currency }}</strong></td>
+                                <td><strong>{{ commute.deduction_total|currency }}</strong></td>
                             </tr>
                         </tbody>
                     </table>
@@ -294,7 +294,7 @@
             </div>
         </details>
     </div>
-    {% elif fahrtkosten %}
+    {% elif commute %}
     <div class="section-card">
         <h2>🚗 {% trans "Travel costs — commute allowance" %}</h2>
         <p class="section-subtitle">
@@ -375,10 +375,10 @@
                     <td class="label">{% trans "Less tax-deductible expenses" %}</td>
                     <td class="value warning-color">{{ total_expenses|currency }}</td>
                 </tr>
-                {% if fahrtkosten_deduction %}
+                {% if commute_deduction %}
                 <tr>
                     <td class="label">{% trans "Less travel costs (commute allowance)" %}</td>
-                    <td class="value warning-color">{{ fahrtkosten_deduction|currency }}</td>
+                    <td class="value warning-color">{{ commute_deduction|currency }}</td>
                 </tr>
                 {% endif %}
                 {% if home_office_deduction %}
