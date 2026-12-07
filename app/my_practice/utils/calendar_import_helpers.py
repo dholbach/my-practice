@@ -4,6 +4,7 @@ Helper functions for calendar event import to InvoiceItems.
 
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date, datetime, time
 from decimal import Decimal
 
@@ -18,56 +19,74 @@ from .tag_helpers import sync_no_next_session_tag
 
 logger = logging.getLogger(__name__)
 
+
+@dataclass(frozen=True)
+class Refusal:
+    """Why an event can't be billed: the message the user sees.
+
+    ``skipped`` says whether it counts among the skipped events in the import
+    summary; an event with no service type or no date is reported as an error
+    only. The resolvers below return their value or a Refusal, so a caller
+    checks ``isinstance(value, Refusal)`` and never holds a value that may be
+    missing. Not an exception on purpose: its text is written for the user,
+    and no exception's text reaches the user (test_exception_text_not_shown).
+    """
+
+    message: str
+    skipped: bool = True
+
+
 # ── Private resolution helpers ────────────────────────────────────────────────
 
 
-def _resolve_client(event: dict, overrides: dict, practice) -> tuple[Client | None, str | None]:
-    """Return (client, None) or (None, error_message)."""
+def _resolve_client(event: dict, overrides: dict, practice) -> Client | Refusal:
+    """The event's client in the importing practice."""
     client_id = overrides.get("client_id")
     if client_id:
         try:
-            return Client.objects.for_practice(practice).get(id=client_id), None
+            return Client.objects.for_practice(practice).get(id=client_id)
         except Client.DoesNotExist:
-            return None, _("Client ID %(id)s not found for event %(summary)s") % {
-                "id": client_id,
-                "summary": event.get("summary"),
-            }
-    matched = event.get("matched_client")
+            return Refusal(
+                _("Client ID %(id)s not found for event %(summary)s")
+                % {"id": client_id, "summary": event.get("summary")}
+            )
+    matched: Client | None = event.get("matched_client")
     # A stored match from before matching was scoped may name another
     # practice's client; never write sessions or invoice items onto it.
     if matched and practice is not None and matched.practice_id == practice.id:
-        return matched, None
-    return None, _("No client for event: %(summary)s") % {"summary": event.get("summary")}
+        return matched
+    return Refusal(_("No client for event: %(summary)s") % {"summary": event.get("summary")})
 
 
-def _resolve_service_type(
-    event: dict, overrides: dict, practice
-) -> tuple[ServiceType | None, str | None]:
-    """Return (service_type, None) or (None, error_message)."""
+def _resolve_service_type(event: dict, overrides: dict, practice) -> ServiceType | Refusal:
+    """The chosen, suggested or default service type."""
     service_type_id = overrides.get("service_type_id")
     if service_type_id:
         service_type = ServiceType.objects.filter(
             Q(practice=practice) | Q(practice__isnull=True), id=service_type_id
         ).first()
         if service_type is None:
-            return None, _("Service type ID %(id)s not found") % {"id": service_type_id}
-        return service_type, None
-    if event.get("suggested_service_type_obj"):
-        return event["suggested_service_type_obj"], None
-    default = ServiceType.objects.filter(
-        Q(practice=practice) | Q(practice__isnull=True), code=ServiceType.THERAPY_60
-    ).first()
-    if not default:
-        return None, _("No default service type found for event: %(summary)s") % {
-            "summary": event.get("summary")
-        }
-    return default, None
+            return Refusal(
+                _("Service type ID %(id)s not found") % {"id": service_type_id}, skipped=False
+            )
+        return service_type
+    suggested: ServiceType | None = event.get("suggested_service_type_obj")
+    if suggested:
+        return suggested
+    default = default_service_type(practice)
+    if default is None:
+        return Refusal(
+            _("No default service type found for event: %(summary)s")
+            % {"summary": event.get("summary")},
+            skipped=False,
+        )
+    return default
 
 
 def _resolve_invoice(
     client: Client, event_date: datetime, overrides: dict, new_invoices: dict[int, Invoice]
-) -> tuple[Invoice | None, str | None]:
-    """Return (invoice, None) or (None, error_message).
+) -> Invoice | Refusal:
+    """The invoice the event's item goes on.
 
     Honors an explicit invoice_id override (e.g. the invoice picked in the
     calendar approval queue's dropdown) instead of always falling back to the
@@ -81,22 +100,22 @@ def _resolve_invoice(
     if invoice_id == "new":
         if client.pk not in new_invoices:
             new_invoices[client.pk] = create_draft_invoice(client, event_date)
-        return new_invoices[client.pk], None
+        return new_invoices[client.pk]
     if invoice_id:
         try:
-            return Invoice.objects.get(pk=invoice_id, client=client), None
+            return Invoice.objects.get(pk=invoice_id, client=client)
         except Invoice.DoesNotExist:
-            return None, _("Invoice ID %(id)s not found for client %(code)s") % {
-                "id": invoice_id,
-                "code": client.client_code,
-            }
-    return get_or_create_invoice_for_month(client, event_date), None
+            return Refusal(
+                _("Invoice ID %(id)s not found for client %(code)s")
+                % {"id": invoice_id, "code": client.client_code}
+            )
+    return get_or_create_invoice_for_month(client, event_date)
 
 
 def resolve_rate(
     client: Client, service_type: ServiceType, session: Session | None = None
-) -> tuple[Decimal | None, str | None]:
-    """Return (rate, None) or (None, error_message).
+) -> Decimal | Refusal:
+    """The suggested rate, or a Refusal when the client has no hourly rate.
 
     Delegates to billing_helpers.resolve_session_rate — the single source of
     truth for rate resolution shared with the manual invoice-creation and
@@ -110,10 +129,11 @@ def resolve_rate(
             client, service_type, minutes=session.duration, group_size=session.group_size
         )
     if rate == Decimal("0") and service_type.code != ServiceType.INITIAL_CONSULTATION:
-        return None, _("Client %(code)s has no hourly rate — set it in client settings") % {
-            "code": client.client_code
-        }
-    return rate, None
+        return Refusal(
+            _("Client %(code)s has no hourly rate — set it in client settings")
+            % {"code": client.client_code}
+        )
+    return rate
 
 
 def session_slot_billed(client: Client, session_date, session_time, *, lock: bool = False) -> bool:
@@ -194,6 +214,76 @@ def bill_calendar_slot(
     return session, item
 
 
+def _import_event(
+    event: dict,
+    event_id: str,
+    overrides: dict,
+    practice,
+    new_invoices: dict[int, Invoice],
+) -> Refusal | None:
+    """Bill one approved event; the Refusal says why it couldn't be, None that it was."""
+    client = _resolve_client(event, overrides, practice)
+    if isinstance(client, Refusal):
+        return client
+    service_type = _resolve_service_type(event, overrides, practice)
+    if isinstance(service_type, Refusal):
+        return service_type
+
+    event_date = event.get("start")
+    if not event_date:
+        return Refusal(
+            _("No date for event: %(summary)s") % {"summary": event.get("summary")},
+            skipped=False,
+        )
+
+    # Before the invoice: a missing rate must not leave an empty new draft behind.
+    rate = resolve_rate(client, service_type)
+    if isinstance(rate, Refusal):
+        return rate
+
+    session_time = event_date.time() if isinstance(event_date, datetime) else None
+    duplicate = Refusal(
+        _("Duplicate: %(summary)s on %(date)s")
+        % {"summary": event.get("summary"), "date": event_date.date()}
+    )
+    # Also before the invoice, for the same reason.
+    if session_slot_billed(client, event_date.date(), session_time):
+        return duplicate
+
+    invoice = _resolve_invoice(client, event_date, overrides, new_invoices)
+    if isinstance(invoice, Refusal):
+        return invoice
+    if InvoiceItem.objects.filter(
+        invoice=invoice,
+        session__session_date=event_date.date(),
+        service_type=service_type,
+    ).exists():
+        return duplicate
+
+    try:
+        bill_calendar_slot(
+            client=client,
+            service_type=service_type,
+            rate=rate,
+            session_date=event_date.date(),
+            session_time=session_time,
+            calendar_event_id=event_id,
+            invoice=invoice,
+        )
+    except AlreadyBilled:
+        return duplicate
+    except Exception:
+        # Only around the billing itself, which runs in its own transaction, so a
+        # failure here leaves the rest of the batch importable.
+        logger.exception("Creating an invoice item from a calendar event failed")
+        return Refusal(
+            _("Error creating %(summary)s. Details are in the server log.")
+            % {"summary": event.get("summary")},
+            skipped=False,
+        )
+    return None
+
+
 # ── Public API ────────────────────────────────────────────────────────────────
 
 
@@ -242,88 +332,25 @@ def create_invoice_items_from_events(
             skipped += 1
             continue
 
-        client, err = _resolve_client(event, overrides, request.current_practice)
-        if err:
-            errors.append(err)
-            if not client:
-                skipped += 1
-            continue
-
-        service_type, err = _resolve_service_type(event, overrides, request.current_practice)
-        if err:
-            errors.append(err)
-            continue
-
-        event_date = event.get("start")
-        if not event_date:
-            errors.append(_("No date for event: %(summary)s") % {"summary": event.get("summary")})
-            continue
-
-        # Before the invoice: a missing rate must not leave an empty new draft behind.
-        rate, err = resolve_rate(client, service_type)
-        if err:
-            errors.append(err)
-            skipped += 1
-            continue
-
-        session_time = event_date.time() if isinstance(event_date, datetime) else None
-        duplicate_error = _("Duplicate: %(summary)s on %(date)s") % {
-            "summary": event.get("summary"),
-            "date": event_date.date(),
-        }
-        # Also before the invoice, for the same reason.
-        if session_slot_billed(client, event_date.date(), session_time):
-            errors.append(duplicate_error)
-            skipped += 1
-            continue
-
-        invoice, err = _resolve_invoice(client, event_date, overrides, new_invoices)
-        if err:
-            errors.append(err)
-            skipped += 1
-            continue
-
-        if InvoiceItem.objects.filter(
-            invoice=invoice,
-            session__session_date=event_date.date(),
-            service_type=service_type,
-        ).exists():
-            errors.append(duplicate_error)
-            skipped += 1
-            continue
-
-        try:
-            bill_calendar_slot(
-                client=client,
-                service_type=service_type,
-                rate=rate,
-                session_date=event_date.date(),
-                session_time=session_time,
-                calendar_event_id=event_id,
-                invoice=invoice,
-            )
+        refusal = _import_event(event, event_id, overrides, request.current_practice, new_invoices)
+        if refusal is None:
             created += 1
-        except AlreadyBilled:
-            errors.append(duplicate_error)
+            continue
+        errors.append(refusal.message)
+        if refusal.skipped:
             skipped += 1
-        except Exception:
-            logger.exception("Creating an invoice item from a calendar event failed")
-            errors.append(
-                _("Error creating %(summary)s. Details are in the server log.")
-                % {"summary": event.get("summary")}
-            )
 
     return created, skipped, errors
 
 
-def get_or_create_invoice_for_month(client: Client, date: datetime) -> Invoice:
+def get_or_create_invoice_for_month(client: Client, day: date) -> Invoice:
     """
     Get or create a draft invoice for the given client.
     Uses a single running draft invoice per client instead of monthly invoices.
 
     Args:
         client: Client object
-        date: Date within the target period (used for invoice_date if creating new)
+        day: Date within the target period (used for invoice_date if creating new)
 
     Returns:
         Invoice object (existing draft or newly created)
@@ -334,12 +361,12 @@ def get_or_create_invoice_for_month(client: Client, date: datetime) -> Invoice:
     if existing:
         return existing
 
-    return create_draft_invoice(client, date)
+    return create_draft_invoice(client, day)
 
 
-def create_draft_invoice(client: Client, date: datetime) -> Invoice:
+def create_draft_invoice(client: Client, day: date) -> Invoice:
     """Create a new draft invoice, first day of the given date's month as invoice_date."""
-    first_day = date.replace(day=1)
+    first_day = day.replace(day=1)
     invoice_number = get_next_invoice_number(client)
     return Invoice.objects.create(
         client=client,
@@ -376,8 +403,8 @@ def bill_session(session: "Session", practice) -> tuple[bool, str]:
     if service_type is None:
         return False, _("No matching service type found.")
 
-    rate, err = resolve_rate(client, service_type, session)
-    if err:
+    rate = resolve_rate(client, service_type, session)
+    if isinstance(rate, Refusal):
         return False, _("No hourly rate set for %(code)s.") % {"code": client.client_code}
 
     # Guard: already billed
