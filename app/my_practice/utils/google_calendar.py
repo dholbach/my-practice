@@ -268,6 +268,12 @@ class CalendarEventParser:
         Returns:
             Tuple of (ServiceType object, suggested_description) or (None, None)
         """
+        # calculate_duration gives 0 for an all-day event or an unreadable date:
+        # no length at all, which would otherwise match the zero-length
+        # cancellation type exactly. Without a suggestion the session falls back
+        # to the default type, as before the billing rule was used here.
+        if duration_minutes <= 0:
+            return (None, None)
         if service_type_map is None:
             service_type_map = build_service_type_map(practice)
         free_types = [

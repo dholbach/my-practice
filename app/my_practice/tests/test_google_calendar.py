@@ -509,6 +509,28 @@ class CalendarEventParserTest(TestCase):
         self.assertEqual(service_type.code, "therapy_90")
         self.assertEqual(description, "Verlängerte Sitzung")
 
+    def test_an_event_without_a_length_gets_no_suggestion(self):
+        """0 minutes is what calculate_duration gives an all-day event or an
+        unreadable date, not a length: it must not match the zero-length
+        cancellation type exactly."""
+        service_type, description = CalendarEventParser.map_duration_to_service_type(
+            0, practice=self.practice
+        )
+        self.assertIsNone(service_type)
+        self.assertIsNone(description)
+
+    def test_an_all_day_event_gets_no_suggestion(self):
+        event = {
+            "summary": "ABC123 Workshop",
+            "start": {"date": "2024-01-15"},
+            "end": {"date": "2024-01-16"},
+        }
+        result = CalendarEventParser.parse_event(
+            event, Client.objects.all(), practice=self.practice
+        )
+        self.assertEqual(result["duration_minutes"], 0)
+        self.assertIsNone(result["suggested_service_type_obj"])
+
     def test_map_duration_to_service_type_no_match(self):
         """Without a charged type there is nothing to suggest."""
         ServiceType.objects.exclude(code="initial_consultation").delete()
