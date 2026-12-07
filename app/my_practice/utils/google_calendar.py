@@ -19,19 +19,17 @@ from googleapiclient.errors import HttpError
 
 from ..models import ALL_PRACTICES, Client, GoogleCalendarToken, ServiceType
 from ..models.base import PracticeScope
+from .billing_helpers import FREE_SERVICE_CODES, build_service_type_map, service_type_for_minutes
 
 logger = logging.getLogger(__name__)
 
 SCOPES = ["https://www.googleapis.com/auth/calendar.readonly"]
 
 
-# Duration to ServiceType code mapping
-DURATION_TO_SERVICE_CODE = {
-    (14, 16): "checkin_15",  # 15min = Check-in
-    (18, 22): ServiceType.INITIAL_CONSULTATION,  # 20min = initial consultation
-    (50, 65): ServiceType.THERAPY_60,  # 50-60min = Standard session
-    (80, 95): "therapy_90",  # 80-90min = Extended session
-}
+# How far an event may be from a free type's duration and still count as one.
+# Billing never falls back to a free type (it takes the nearest charged one), so
+# without this slack a 19-minute intro call would be suggested as a check-in.
+FREE_TYPE_TOLERANCE_MINUTES = 2
 
 
 class CalendarUnreachable(Exception):
@@ -245,35 +243,49 @@ class CalendarEventParser:
     """Parse Google Calendar events into structured data."""
 
     @staticmethod
-    def map_duration_to_service_type(duration_minutes: int, *, practice: PracticeScope) -> tuple:
+    def map_duration_to_service_type(
+        duration_minutes: int,
+        *,
+        practice: PracticeScope,
+        service_type_map: dict[int, ServiceType] | None = None,
+    ) -> tuple:
         """
-        Map event duration to ServiceType object and description.
+        Suggest the practice's service type for an event of this length.
+
+        The same rule billing uses (ADR-0009, `service_type_for_minutes`): an
+        exact duration match, else the nearest charged type, both read from the
+        practice's own service types. An event within
+        FREE_TYPE_TOLERANCE_MINUTES of a free type's duration is that free type,
+        so intro calls are still recognised (and skipped) when they run a
+        minute short or long.
 
         Args:
             duration_minutes: Event duration in minutes
             practice: The importing practice; only its own and global types match
+            service_type_map: The practice's map, when the caller built it once
+                for many events
 
         Returns:
             Tuple of (ServiceType object, suggested_description) or (None, None)
         """
-        for (min_dur, max_dur), service_code in DURATION_TO_SERVICE_CODE.items():
-            if min_dur <= duration_minutes <= max_dur:
-                service_type = _service_types(practice).filter(code=service_code).first()
-                if service_type:
-                    return (service_type, service_type.name_de or service_type.name)
-                # A code with no ServiceType row degrades silently: the event just
-                # gets no suggestion, and every rule keyed on the code (free-consult
-                # rate, auto-skip) stops firing. This mapping pointed at two codes
-                # that never existed, so intro calls were billed for months.
-                logger.warning(
-                    "DURATION_TO_SERVICE_CODE maps %s-%s min to unknown ServiceType "
-                    "code %r — event suggestions and code-keyed billing rules are "
-                    "inactive for this duration",
-                    min_dur,
-                    max_dur,
-                    service_code,
-                )
-        return (None, None)
+        if service_type_map is None:
+            service_type_map = build_service_type_map(practice)
+        free_types = [
+            st
+            for st in service_type_map.values()
+            if st.code in FREE_SERVICE_CODES and st.default_duration > 0
+        ]
+        service_type = next(
+            (
+                st
+                for st in free_types
+                if abs(st.default_duration - duration_minutes) <= FREE_TYPE_TOLERANCE_MINUTES
+            ),
+            None,
+        ) or service_type_for_minutes(service_type_map, duration_minutes)
+        if service_type is None:
+            return (None, None)
+        return (service_type, service_type.name_de or service_type.name)
 
     @staticmethod
     def parse_datetime(date_str: str) -> datetime | None:
@@ -378,7 +390,14 @@ class CalendarEventParser:
         return "blocked" in summary.lower()
 
     @classmethod
-    def parse_event(cls, event: dict, clients, *, practice: PracticeScope) -> dict:
+    def parse_event(
+        cls,
+        event: dict,
+        clients,
+        *,
+        practice: PracticeScope,
+        service_type_map: dict[int, ServiceType] | None = None,
+    ) -> dict:
         """
         Parse a Google Calendar event into structured data.
 
@@ -413,7 +432,7 @@ class CalendarEventParser:
 
         # Map duration to service type
         service_type_obj, description = cls.map_duration_to_service_type(
-            duration_minutes, practice=practice
+            duration_minutes, practice=practice, service_type_map=service_type_map
         )
 
         # Override for cancellations - try to find "cancel" service type
@@ -450,8 +469,9 @@ class CalendarEventParser:
             List of parsed event dicts
         """
         clients = list(clients)  # evaluated once, not per event
+        service_type_map = build_service_type_map(practice)  # likewise
         return [
-            cls.parse_event(event, clients, practice=practice)
+            cls.parse_event(event, clients, practice=practice, service_type_map=service_type_map)
             for event in events
             if not cls.is_blocked(event.get("summary", ""))
         ]

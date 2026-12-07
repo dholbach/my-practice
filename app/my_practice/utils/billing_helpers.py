@@ -13,25 +13,32 @@ Keeping this logic in one place means bugs fixed here fix all four.
 
 from decimal import Decimal
 
-from django.db.models import Q
+from django.db.models import F, Q
 
-from ..models import InvoiceItem, ServiceType
+from ..models import ALL_PRACTICES, InvoiceItem, ServiceType
+from ..models.base import PracticeScope
 
 
-def build_service_type_map(practice) -> dict[int, ServiceType]:
+def build_service_type_map(practice: PracticeScope) -> dict[int, ServiceType]:
     """
     Return a {default_duration: ServiceType} dict for a practice.
 
-    Includes global service types (practice=None). When two types share the
-    same default_duration the one with the higher code (alphabetically) wins —
-    the dict is built in ascending code order so later entries overwrite earlier
-    ones, and iteration order is stable.
+    Includes global service types (practice=None); None gives only those, and
+    ALL_PRACTICES every row. When two types share a default_duration, the
+    practice's own type beats a global one, and between types of the same
+    scope the higher code (alphabetically) wins: the dict is built globals
+    first, then in ascending code order, so later entries overwrite earlier
+    ones and iteration order is stable.
     """
+    service_types = ServiceType.objects.all()
+    if practice is not ALL_PRACTICES:
+        global_types = Q(practice__isnull=True)
+        service_types = service_types.filter(
+            global_types | Q(practice=practice) if practice else global_types
+        )
     return {
         st.default_duration: st
-        for st in ServiceType.objects.filter(
-            Q(practice=practice) | Q(practice__isnull=True)
-        ).order_by("code")
+        for st in service_types.order_by(F("practice").asc(nulls_first=True), "code")
     }
 
 
