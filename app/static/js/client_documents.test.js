@@ -37,7 +37,7 @@ function node(extra = {}) {
     );
 }
 
-function load({ response = { id: 9 }, confirmAnswer = true } = {}) {
+function load({ response = { id: 9 }, confirmAnswer = true, status = 200 } = {}) {
     const dropLabel = { textContent: "", innerHTML: "" };
     const ids = {
         "client-documents": node({ dataset: { uploadUrl: "/up/", dropHint: "<b>hint</b>", uploadFailed: "up failed", deleteConfirm: "sure?", deleteFailed: "del failed" } }),
@@ -52,7 +52,7 @@ function load({ response = { id: 9 }, confirmAnswer = true } = {}) {
         docDescription: node(),
     };
     const requests = [];
-    const alerts = [];
+    const toasts = [];
     let reloaded = false;
     const deleteButton = node({ dataset: { docId: "4" } });
     const row = { removed: false, remove() { this.removed = true; } };
@@ -64,8 +64,8 @@ function load({ response = { id: 9 }, confirmAnswer = true } = {}) {
             querySelectorAll: () => [deleteButton],
         },
         FormData: class { constructor() { this.data = {}; } append(k, v) { this.data[k] = v; } },
-        fetch: (url, init) => { requests.push({ url, init }); return Promise.resolve({ json: () => Promise.resolve(response) }); },
-        alert: (m) => alerts.push(m),
+        fetch: (url, init) => { requests.push({ url, init }); return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(response) }); },
+        MPToast: { show: (m, o) => toasts.push(`${(o || {}).kind}: ${m}`) },
         confirm: () => confirmAnswer,
         location: { reload: () => (reloaded = true) },
         Date, String, URLSearchParams,
@@ -74,7 +74,7 @@ function load({ response = { id: 9 }, confirmAnswer = true } = {}) {
     vm.runInContext(POST_JSON, context);
     vm.runInContext(SOURCE, context);
     const settle = () => new Promise((r) => setImmediate(r));
-    return { ids, dropLabel, requests, alerts, deleteButton, row, settle, reloaded: () => reloaded };
+    return { ids, dropLabel, requests, toasts, deleteButton, row, settle, reloaded: () => reloaded };
 }
 
 console.log("client_documents.js");
@@ -103,7 +103,14 @@ console.log("client_documents.js");
     page.ids.docFileInput.listeners.change();
     page.ids.docUploadBtn.click();
     await page.settle();
-    check("a server error is alerted and re-enables the button", page.alerts[0] === "too big" && page.ids.docUploadBtn.disabled === false);
+    check("a server error is shown and re-enables the button", page.toasts[0] === "error: too big" && page.ids.docUploadBtn.disabled === false);
+
+    page = load({ response: { success: false, error: "File type '.svg' is not allowed." }, status: 400 });
+    page.ids.docFileInput.files = [{ name: "scan.svg" }];
+    page.ids.docFileInput.listeners.change();
+    page.ids.docUploadBtn.click();
+    await page.settle();
+    check("a refused upload (4xx) shows the server's message", page.toasts[0] === "error: File type '.svg' is not allowed." && page.ids.docUploadBtn.disabled === false);
 
     page = load({ response: { id: 9 } });
     page.ids.docFileInput.files = [{ name: "scan.pdf" }];
@@ -115,6 +122,11 @@ console.log("client_documents.js");
     page.deleteButton.click();
     await page.settle();
     check("delete asks first, then posts and removes the row", page.requests[0].url === "/documents/4/delete/" && page.requests[0].init.headers["X-CSRFToken"] === "csrf-body" && page.row.removed);
+
+    page = load({ response: { success: false } });
+    page.deleteButton.click();
+    await page.settle();
+    check("a refused delete says so and keeps the row", page.toasts[0] === "error: del failed" && !page.row.removed);
 
     page = load({ confirmAnswer: false });
     page.deleteButton.click();

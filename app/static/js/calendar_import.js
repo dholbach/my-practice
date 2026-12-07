@@ -5,7 +5,7 @@
  * Translated strings and the import URL come from data-* attributes on this
  * file's own <script> tag (see calendar_import.html), so the strings stay inside
  * the template surface the i18n coverage guardrail scans. Requests go
- * through MPHttp.postJson (post_json.js).
+ * through MPHttp.postJson (post_json.js); messages are toasts (MPToast, toast.js).
  */
 
 (function () {
@@ -75,20 +75,28 @@
         updateBulkActions();
     }
 
-    function importSummary(result) {
-        let message = `✅ ${text.success}\n\n${result.created} ${text.eventsImported}\n${result.skipped} ${text.skipped}`;
-        if (result.errors && result.errors.length > 0) {
-            message += `\n\n❌ ${result.errors.length} ${text.errors}:\n\n`;
-            result.errors.forEach((err, idx) => {
-                message += `${idx + 1}. ${err}\n`;
-            });
+    // The summary toast: counts, then each error. Error texts name calendar
+    // entries, and MPToast sets them as text only.
+    function showImportSummary(result) {
+        const lines = [`${result.created} ${text.eventsImported}`, `${result.skipped} ${text.skipped}`];
+        const errors = result.errors || [];
+        if (errors.length > 0) {
+            lines.push(`❌ ${errors.length} ${text.errors}:`);
+            errors.forEach((err, idx) => lines.push(`${idx + 1}. ${err}`));
         }
-        return message;
+        const options = errors.length ? { kind: "warning", lines, duration: 10000 } : { lines };
+        // Something was created: reload to show it, and the summary after the reload
+        if (result.created > 0) {
+            MPToast.showAfterReload(`✅ ${text.success}`, options);
+            window.location.reload();
+        } else {
+            MPToast.show(`✅ ${text.success}`, options);
+        }
     }
 
     async function importSelected(button) {
         if (selectedEvents.size === 0) {
-            alert(text.selectOne);
+            MPToast.show(text.selectOne, { kind: "warning" });
             return;
         }
 
@@ -112,7 +120,7 @@
             .filter((event) => event !== null);
 
         if (events.length === 0) {
-            alert(text.selectClientAndService);
+            MPToast.show(text.selectClientAndService, { kind: "warning" });
             button.disabled = false;
             button.textContent = label;
             return;
@@ -120,16 +128,17 @@
 
         try {
             const response = await MPHttp.postJson(text.importUrl, { events: events });
-            const result = await response.json();
+            const result = await MPHttp.readJson(response);
             if (result.success) {
-                alert(importSummary(result));
-                // Only reload if something was created
-                if (result.created > 0) window.location.reload();
+                showImportSummary(result);
             } else {
-                alert(`❌ ${text.error}: ${result.error}`);
+                MPToast.show(`❌ ${text.error}: ${result.error}`, { kind: "error" });
             }
         } catch (error) {
-            alert(`❌ ${text.importError}: ${error.message}`);
+            const message = error.serverMessage
+                ? `${text.error}: ${error.serverMessage}`
+                : `${text.importError}: ${error.message}`;
+            MPToast.show(`❌ ${message}`, { kind: "error" });
         } finally {
             button.disabled = false;
             button.textContent = label;

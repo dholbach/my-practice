@@ -4,7 +4,7 @@
  * Wired per .tag-container[data-client-id]; the error texts come from
  * data-add-error / data-remove-error on the container so they stay in the
  * template. Both requests go out through MPHttp.postForm (post_json.js), which
- * adds the CSRF token.
+ * adds the CSRF token; a failure shows an error toast (MPToast, toast.js).
  */
 
 (function () {
@@ -32,36 +32,33 @@
         }, 100);
     }
 
-    function addTag(clientId, tagId, container) {
-        MPHttp.postForm("/api/clients/" + clientId + "/tags/add/", { tag_id: tagId })
-            .then((response) => response.json())
+    // A refusal from the server ({"success": false, "error": ...}) shows its own
+    // message; anything else (offline, an error page) the container's text.
+    function showError(error, fallback) {
+        MPToast.show(error.serverMessage || fallback, { kind: "error" });
+    }
+
+    function post(url, fields) {
+        return MPHttp.postForm(url, fields)
+            .then(MPHttp.readJson)
             .then(function (data) {
-                if (data.success) {
-                    location.reload();
-                } else {
-                    alert(container.dataset.addError);
-                }
-            })
-            .catch(function (error) {
-                console.error("Error:", error);
-                alert(container.dataset.addError);
+                if (data.success) return data;
+                const refused = new Error("refused");
+                refused.serverMessage = data.error || null;
+                throw refused;
             });
     }
 
+    function addTag(clientId, tagId, container) {
+        post("/api/clients/" + clientId + "/tags/add/", { tag_id: tagId })
+            .then(() => location.reload())
+            .catch((error) => showError(error, container.dataset.addError));
+    }
+
     function removeTag(clientId, tagId, element, container) {
-        MPHttp.postForm("/api/clients/" + clientId + "/tags/" + tagId + "/remove/")
-            .then((response) => response.json())
-            .then(function (data) {
-                if (data.success) {
-                    element.closest(".tag").remove();
-                } else {
-                    alert(container.dataset.removeError);
-                }
-            })
-            .catch(function (error) {
-                console.error("Error:", error);
-                alert(container.dataset.removeError);
-            });
+        post("/api/clients/" + clientId + "/tags/" + tagId + "/remove/")
+            .then(() => element.closest(".tag").remove())
+            .catch((error) => showError(error, container.dataset.removeError));
     }
 
     document.querySelectorAll(".tag-container[data-client-id]").forEach(function (container) {
