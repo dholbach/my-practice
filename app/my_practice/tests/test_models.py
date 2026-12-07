@@ -97,7 +97,6 @@ class ClientModelTestCase(TestCase):
         )
         self.assertEqual(client.hourly_rate_60, Decimal("90.00"))
         self.assertEqual(client.hourly_rate_90, Decimal("130.00"))
-        self.assertEqual(client.cancellation_fee, Decimal("0.00"))
         self.assertEqual(client.language, "de")
         self.assertTrue(client.active)
         self.assertFalse(client.is_online_client)

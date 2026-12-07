@@ -122,17 +122,6 @@ class Client(TimestampedModel):
         verbose_name=_("Hourly rate (90 min)"),
         help_text=_("Rate for 90-minute session"),
     )
-    # Retiring (#813): nothing reads it, a cancellation is charged at the session
-    # rate. The database default lets the next release drop the field while an
-    # older image, still selecting the column, can run against the same database.
-    cancellation_fee = models.DecimalField(
-        max_digits=6,
-        decimal_places=2,
-        default=Decimal("0.00"),
-        db_default=Decimal("0.00"),
-        verbose_name=_("Cancellation fee"),
-    )
-
     language = models.CharField(
         max_length=2,
         choices=LANGUAGE_CHOICES,
