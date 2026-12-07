@@ -29,6 +29,13 @@ const vm = require("vm");
 const { FakeEvent } = require("./test_dom.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "command_palette.js"), "utf8");
+
+// The real MPHttp.readJson, from post_json.js, which base.html loads on every page.
+const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
+const httpContext = { document: { body: { dataset: {} } }, JSON, URLSearchParams };
+vm.createContext(httpContext);
+vm.runInContext(POST_JSON, httpContext);
+const MPHttp = httpContext.MPHttp;
 const TYPING = fs.readFileSync(path.join(__dirname, "typing_target.js"), "utf8");
 
 // ---------------------------------------------------------------------------
@@ -253,7 +260,7 @@ function makeFetch() {
         const call = { url };
         call.promise = new Promise((resolve, reject) => {
             call.respond = (results) =>
-                resolve({ json: () => Promise.resolve({ results }) });
+                resolve({ ok: true, status: 200, json: () => Promise.resolve({ results }) });
             call.fail = () => reject(new Error("network down"));
         });
         calls.push(call);
@@ -283,12 +290,14 @@ function load(dom, { platform = "Linux x86_64" } = {}) {
             postForm: (url, fields) => {
                 const post = { url, fields };
                 post.promise = new Promise((resolve, reject) => {
-                    post.respond = (body) => resolve({ json: () => Promise.resolve(body) });
+                    post.respond = (body, status = 200) =>
+                        resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
                     post.fail = () => reject(new Error("network down"));
                 });
                 posts.push(post);
                 return post.promise;
             },
+            readJson: MPHttp.readJson,
         },
         setTimeout: (fn) => {
             const id = nextTimerId++;

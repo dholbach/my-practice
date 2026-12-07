@@ -35,18 +35,19 @@
     const strip = document.getElementById("inquiry-code-suggestions");
     if (!nameEl || !strip) return;
 
-    let debounce;
+    const suggestSoon = MPCodeSuggestions.debounce(function (name) {
+        MPCodeSuggestions.load(text.suggestUrl, name).then(function (codes) {
+            // Typing went on and cleared the field meanwhile: keep the strip empty
+            if (!nameEl.value.trim()) return;
+            MPCodeSuggestions.render(strip, { label: text.label, codes: codes });
+        });
+    }, 400);
     nameEl.addEventListener("input", function () {
-        clearTimeout(debounce);
         const name = this.value.trim();
         if (!name) {
             strip.replaceChildren();
             return;
         }
-        debounce = setTimeout(function () {
-            MPCodeSuggestions.load(text.suggestUrl, name).then(function (codes) {
-                MPCodeSuggestions.render(strip, { label: text.label, codes: codes });
-            });
-        }, 400);
+        suggestSoon(name);
     });
 })();

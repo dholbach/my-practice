@@ -60,7 +60,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
     console.log("tax_year_summary.js");
 
     {
-        const { nodes, click, calls } = load(() => Promise.resolve({ json: () => Promise.resolve({ saved: true, updated_at: "15.11.2026 10:00" }) }));
+        const { nodes, click, calls } = load(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ saved: true, updated_at: "15.11.2026 10:00" }) }));
         click();
         check("the button is disabled and the status says saving", nodes["tax-note-save-btn"].disabled && nodes["tax-note-status"].textContent === "Saving…");
         await flush();
@@ -72,7 +72,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
         check("the button is enabled again", !nodes["tax-note-save-btn"].disabled);
     }
     {
-        const { nodes, click } = load(() => Promise.resolve({ json: () => Promise.resolve({ saved: false }) }));
+        const { nodes, click } = load(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ saved: false }) }));
         click();
         await flush();
         check("a refused save shows the error", nodes["tax-note-status"].textContent === "Error saving.");

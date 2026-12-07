@@ -44,14 +44,15 @@ document.addEventListener("alpine:init", function () {
                         settlement_amount: this.amount,
                         settlement_date: this.settlementDate,
                     });
-                    const json = await response.json();
+                    const json = await MPHttp.readJson(response);
                     if (json.saved) {
                         window.location.reload();
                     } else {
                         this.error = json.error || text.saveFailed;
                     }
-                } catch {
-                    this.error = text.networkError;
+                } catch (error) {
+                    // An error status brings the server's reason; no answer at all is the network
+                    this.error = error.serverMessage || (error.status ? text.saveFailed : text.networkError);
                 } finally {
                     this.saving = false;
                 }

@@ -36,13 +36,12 @@
     if (text.inquiryName) suggest();
 
     // Offer them again once the code field is cleared
-    let debounce;
+    const suggestSoon = MPCodeSuggestions.debounce(suggest, 200);
     codeEl.addEventListener("input", function () {
         if (this.value.trim()) {
             strip.replaceChildren();
             return;
         }
-        clearTimeout(debounce);
-        debounce = setTimeout(suggest, 200);
+        suggestSoon();
     });
 })();

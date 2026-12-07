@@ -23,12 +23,12 @@
         status.textContent = text.saving;
 
         MPHttp.postForm(text.saveUrl, { year: text.year, note: textarea.value })
-            .then((response) => response.json())
+            .then(MPHttp.readJson)
             .then((data) => {
                 status.textContent = data.saved ? text.savedPrefix + data.updated_at : text.saveError;
             })
-            .catch(() => {
-                status.textContent = text.networkError;
+            .catch((error) => {
+                status.textContent = error.serverMessage || (error.status ? text.saveError : text.networkError);
             })
             .finally(() => {
                 button.disabled = false;
