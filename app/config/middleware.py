@@ -23,7 +23,32 @@ class PracticeScopeMiddleware:
     3. First available practice
 
     Sets request.current_practice for use in views and templates.
+
+    A signed-in user without an active practice is sent to create one (or, when
+    they have only inactive ones, to practice management to reactivate one),
+    except on the pages that need no practice. Every other view can rely on
+    request.current_practice being set (``AuthenticatedRequest`` says so), instead
+    of each checking for None or failing on it.
     """
+
+    # Pages a signed-in user without an active practice can still reach: managing
+    # and creating practices, the account pages and switching language. The admin
+    # and anything marked @login_not_required are let through as well.
+    NO_PRACTICE_URL_NAMES = {
+        "practice_management",
+        "practice_create",
+        "practice_edit",
+        "practice_delete",
+        "practice_switch",
+        "practice_select",
+        "login",
+        "login_verify",
+        "logout",
+        "password_change",
+        "password_change_done",
+        "two_factor_settings",
+        "set_language",
+    }
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -36,6 +61,23 @@ class PracticeScopeMiddleware:
 
         response = self.get_response(request)
         return response
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        from django.contrib import messages
+        from django.shortcuts import redirect
+        from django.utils.translation import gettext as _
+
+        if not request.user.is_authenticated or request.current_practice is not None:
+            return None
+        if getattr(view_func, "login_required", True) is False:
+            return None
+        match = request.resolver_match
+        if match and (match.url_name in self.NO_PRACTICE_URL_NAMES or "admin" in match.namespaces):
+            return None
+        if request.user.practices.exists():
+            messages.info(request, _("Activate one of your practices, or create one, to continue."))
+            return redirect("practice_management")
+        return redirect("practice_create")
 
     def get_practice(self, request):
         """

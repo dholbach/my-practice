@@ -701,10 +701,15 @@ label) gets a `TypedDict`, as `ChecklistItem` does.
 `request.current_practice` would pass, and that hid every misspelled attribute
 with it. It is on now. A view annotates its request as `AuthenticatedRequest`
 (`my_practice/typed_request.py`): `LoginRequiredMiddleware` guarantees a `User`
-and `PracticeScopeMiddleware` sets `current_practice` (`Practice | None`, since a
-user may have no active practice). Views marked `@login_not_required` keep
-`HttpRequest`, and helpers outside `views/` take `PracticeRequest`, which promises
-`current_practice` and nothing about the user. Class-based views get the type
+and `PracticeScopeMiddleware` a `current_practice`: it sends a signed-in user
+without an active practice to create one (or to practice management, to
+reactivate one) before any other view runs, so no view checks for `None`. The
+pages it lets through (`NO_PRACTICE_URL_NAMES`: practice management, sign-in,
+2FA, language) annotate `SignedInRequest`, where `current_practice` may still be
+`None`; a new page a user without a practice must reach goes in that set. Views
+marked `@login_not_required` keep `HttpRequest`, and helpers outside `views/`
+take `PracticeRequest`, which promises `current_practice` (possibly `None`) and
+nothing about the user. Class-based views get the type
 through the `PracticeScoped*` base views and the `crud_mixins` mixins. A view
 that inherits from neither declares `request: AuthenticatedRequest` in its class
 body. A mixin can't declare `request` itself, because mypy then reports it as

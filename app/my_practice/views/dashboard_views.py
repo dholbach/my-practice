@@ -17,8 +17,6 @@ def home(_request: AuthenticatedRequest) -> HttpResponse:
 
 def dashboard(request: AuthenticatedRequest) -> HttpResponse:
     """Dashboard with statistics, widgets, and session heatmap."""
-    if request.current_practice is None:
-        return redirect("practice_create")
     today = timezone.localdate()
     context = DashboardContextAssembler(request, today=today).build()
     return render(request, "my_practice/dashboard.html", context)

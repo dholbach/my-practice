@@ -360,14 +360,14 @@ class NoPracticeSeesNothingTests(TestCase):
                     Decimal("500.00"),
                 )
 
-    def test_analytics_page_for_user_without_practice_shows_no_clients(self):
+    def test_analytics_page_for_user_without_practice_shows_nothing(self):
+        """The middleware sends them to create a practice before any figures load."""
         User.objects.create_user(username="nopractice", password="testpass123")
         self.client.login(username="nopractice", password="testpass123")
 
         response = self.client.get(reverse("analytics"))
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["top_clients"], [])
+        self.assertRedirects(response, reverse("practice_create"), fetch_redirect_response=False)
 
     def test_analytics_page_for_member_shows_its_clients(self):
         create_test_user(self.practice, username="member", password="testpass123")
