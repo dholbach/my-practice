@@ -26,6 +26,7 @@ from ..utils.calendar_event_processor import (
 )
 from ..utils.calendar_import_helpers import (
     AlreadyBilled,
+    Refusal,
     bill_calendar_slot,
     create_draft_invoice,
     default_service_type,
@@ -536,8 +537,8 @@ def _resolve_billing_inputs(
     if service_type is None:
         messages.error(request, _("No matching service type found."))
         return None
-    rate, error = resolve_rate(client, service_type)
-    if error:
+    rate = resolve_rate(client, service_type)
+    if isinstance(rate, Refusal):
         messages.error(
             request, _("No hourly rate set for %(code)s.") % {"code": client.client_code}
         )

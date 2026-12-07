@@ -109,6 +109,19 @@ class CreateInvoiceItemsFromEventsTest(TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(InvoiceItem.objects.count(), 1)
 
+    def test_refusals_without_a_service_type_or_date_are_errors_not_skips(self):
+        """The summary counts these as errors only; the other refusals also as skipped."""
+        undated = self._make_event(event_id="evt2")
+        undated["start"] = None
+        created, skipped, errors = create_invoice_items_from_events(
+            approved_events=[self._make_event(), undated],
+            user_overrides={"evt1": {"service_type_id": 999999}},
+            request=self.request,
+        )
+
+        self.assertEqual((created, skipped, len(errors)), (0, 0, 2))
+        self.assertEqual(InvoiceItem.objects.count(), 0)
+
     def test_skip_action(self):
         event = self._make_event()
         created, skipped, errors = create_invoice_items_from_events(

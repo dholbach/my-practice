@@ -18,7 +18,7 @@ from my_practice.models import (
     Practice,
     ServiceType,
 )
-from my_practice.utils.calendar_import_helpers import _resolve_client
+from my_practice.utils.calendar_import_helpers import Refusal, _resolve_client
 from my_practice.utils.google_calendar import (
     CalendarEventParser,
     CalendarUnreachable,
@@ -665,11 +665,8 @@ class PracticeScopedMatchingTests(TestCase):
         self.assertIsNone(parsed[0]["matched_client"])
 
     def test_stored_foreign_match_is_not_imported(self):
-        client, error = _resolve_client(
-            {"matched_client": self.foreign, "summary": "YY"}, {}, self.own
-        )
-        self.assertIsNone(client)
-        self.assertIsNotNone(error)
+        result = _resolve_client({"matched_client": self.foreign, "summary": "YY"}, {}, self.own)
+        self.assertIsInstance(result, Refusal)
 
 
 class ServiceTypeSuggestionScopeTest(TestCase):
