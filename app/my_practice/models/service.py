@@ -9,6 +9,11 @@ from .base import PracticeScopedManager
 class ServiceType(models.Model):
     """Service types for invoice items (internal names, will be translated in invoice templates)"""
 
+    # Codes the code relies on by name: the free intro call (never billed, its
+    # calendar events skipped) and the standard session (the default line item).
+    INITIAL_CONSULTATION = "initial_consultation"
+    THERAPY_60 = "therapy_60"
+
     # Practice relationship
     practice = models.ForeignKey(
         "Practice",

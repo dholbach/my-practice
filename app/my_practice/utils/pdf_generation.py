@@ -139,7 +139,7 @@ def render_invoice_pdf_bytes(
     if invoice.client.needs_gebueh_invoice:
         ctx["gebueh_blocks"] = build_gebueh_blocks(invoice)
         ctx["gebueh_total"] = gebueh_total_for_blocks(ctx["gebueh_blocks"])
-        ctx["arbeitsdiagnose"] = working_diagnosis(invoice.client)
+        ctx["working_diagnosis"] = working_diagnosis(invoice.client)
 
     pdf_bytes = _render_pdf("my_practice/invoice_pdf.html", ctx, font_config=font_config)
     return pdf_bytes, filename

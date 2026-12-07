@@ -314,7 +314,7 @@ class Practice(models.Model):
         help_text=_("Used for all outgoing emails"),
     )
 
-    # Commute / Fahrtkosten (P-027)
+    # Commute deduction (P-027)
     commute_distance_km = models.PositiveIntegerField(
         null=True,
         blank=True,

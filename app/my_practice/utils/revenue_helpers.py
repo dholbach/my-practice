@@ -115,6 +115,30 @@ class RevenueCalculator:
         return result if result is not None else Decimal("0")
 
     @staticmethod
+    def paid_invoices_in_year(year: int, *, practice: PracticeScope) -> QuerySet[Invoice]:
+        """The paid invoices counted in ``year``'s revenue, with their clients,
+        in payment order (paid date, invoice date fallback; see
+        build_paid_date_filter). The revenue report and the tax summary list these."""
+        qs = Invoice.objects.filter(
+            RevenueCalculator.build_paid_date_filter(year),
+            status=Invoice.Status.PAID,
+        )
+        return (
+            scope_to_practice(qs, practice)
+            .select_related("client")
+            .order_by("paid_date", "invoice_date", "invoice_number")
+        )
+
+    @staticmethod
+    def paid_years(*, practice: PracticeScope) -> list[int]:
+        """Years in which a paid invoice was paid, newest first."""
+        qs = Invoice.objects.filter(status=Invoice.Status.PAID, paid_date__isnull=False)
+        return sorted(
+            (d.year for d in scope_to_practice(qs, practice).dates("paid_date", "year")),
+            reverse=True,
+        )
+
+    @staticmethod
     def get_client_revenue_subquery() -> Subquery:
         """
         Get a Subquery for safely aggregating client revenue.

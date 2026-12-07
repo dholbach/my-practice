@@ -228,7 +228,7 @@ class TaxYearGrossProfitTest(TaxBuilderTestBase):
         context = TaxYearContextBuilder(YEAR, self.practice, self.user).build()
 
         # An unconfigured practice claims neither deduction.
-        self.assertEqual(context["fahrtkosten_deduction"], Decimal("0"))
+        self.assertEqual(context["commute_deduction"], Decimal("0"))
         self.assertEqual(context["home_office_deduction"], Decimal("0"))
         self.assertEqual(context["gross_profit"], Decimal("750.00"))
 
@@ -245,14 +245,14 @@ class TaxYearGrossProfitTest(TaxBuilderTestBase):
         context = TaxYearContextBuilder(YEAR, self.practice, self.user).build()
 
         # Configuring the practice must actually claim something...
-        self.assertGreater(context["fahrtkosten_deduction"], Decimal("0"))
+        self.assertGreater(context["commute_deduction"], Decimal("0"))
         self.assertGreater(context["home_office_deduction"], Decimal("0"))
         # ...and gross_profit must account for both, not just revenue − expenses.
         self.assertEqual(
             context["gross_profit"],
             Decimal("1000.00")
             - Decimal("250.00")
-            - context["fahrtkosten_deduction"]
+            - context["commute_deduction"]
             - context["home_office_deduction"],
         )
         self.assertLess(context["gross_profit"], Decimal("750.00"))
@@ -280,6 +280,16 @@ class TaxYearPracticeSplitTest(TaxBuilderTestBase):
         self.other_client = Client.objects.create(
             client_code="CD-2", full_name="Anna Schmidt", practice=self.other
         )
+
+    def test_no_practice_selected_builds_without_a_split(self):
+        # __init__ computed the split from self.practice.pk unguarded, so a
+        # user with two practices and none selected crashed the page.
+        self._two_practice_setup()
+
+        context = TaxYearContextBuilder(YEAR, None, self.user).build()
+
+        self.assertIsNone(context["practice_split"])
+        self.assertEqual(context["active_practice_count"], 2)
 
     def test_revenue_share_is_this_practices_fraction_of_the_total(self):
         self._two_practice_setup()
@@ -356,7 +366,7 @@ class TaxYearPracticeSplitTest(TaxBuilderTestBase):
         expected = (context["home_office_deduction"] * Decimal("0.7500")).quantize(Decimal("0.01"))
         self.assertEqual(context["home_office_split_revenue"], expected)
         self.assertGreater(context["home_office_split_revenue"], Decimal("0"))
-        self.assertGreater(context["fahrtkosten_split_revenue"], Decimal("0"))
+        self.assertGreater(context["commute_split_revenue"], Decimal("0"))
 
     def test_inactive_practices_are_not_part_of_the_split(self):
         self._two_practice_setup()

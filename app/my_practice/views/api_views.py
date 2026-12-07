@@ -175,14 +175,7 @@ def update_invoice_status(request, pk):
     invoice = get_object_or_404(Invoice.objects.for_current_practice(request), pk=pk)
     new_status = request.POST.get("status")
 
-    valid_statuses = {
-        Invoice.Status.DRAFT,
-        Invoice.Status.SENT,
-        Invoice.Status.PAID,
-        Invoice.Status.CANCELLED,
-        Invoice.Status.WRITTEN_OFF,
-    }
-    if new_status not in valid_statuses:
+    if new_status not in set(Invoice.Status):
         return json_error(_("Invalid status"))
     if invoice.is_locked and new_status == Invoice.Status.DRAFT:
         return json_error(

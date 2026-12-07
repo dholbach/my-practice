@@ -227,7 +227,7 @@ class TaxYearSummaryViewTest(TestCase):
         self.assertEqual(split.session_share, Decimal("1"))
         # Pre-computed split amounts are present
         self.assertIn("home_office_split_revenue", response.context)
-        self.assertIn("fahrtkosten_split_revenue", response.context)
+        self.assertIn("commute_split_revenue", response.context)
 
     def test_practice_split_is_none_for_single_practice(self):
         """practice_split is None when only one active practice."""

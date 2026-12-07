@@ -91,10 +91,10 @@
         </thead>
         <tbody>
             {% if gebueh_blocks %}
-            {% if arbeitsdiagnose and not invoice.client.gebueh_no_diagnosis %}
+            {% if working_diagnosis and not invoice.client.gebueh_no_diagnosis %}
             <tr>
                 <td colspan="5" class="text-secondary italic">
-                    {% trans "Diagnosis" %}: {{ arbeitsdiagnose }}
+                    {% trans "Diagnosis" %}: {{ working_diagnosis }}
                 </td>
             </tr>
             {% endif %}

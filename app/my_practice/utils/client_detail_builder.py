@@ -240,7 +240,7 @@ class ClientDetailContextBuilder:
         return {
             "case_sheet": case_sheet,
             # Named like the field it stands for, so privacy mode treats it as personal data.
-            "case_summary": {"arbeitsdiagnose": working_diagnosis(self.client, sheet=case_sheet)},
+            "case_summary": {"working_diagnosis": working_diagnosis(self.client, sheet=case_sheet)},
             "intake_steps_done": self._intake_steps_done(),
             "log_entries": log_entries,
             # The newest session with a note is shown unfolded, so the latest work reads without

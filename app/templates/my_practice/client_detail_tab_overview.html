@@ -5,7 +5,7 @@
     <div class="cockpit-stats">
         <div class="info-card">
             <h4>{% trans "Working diagnosis" %}</h4>
-            <div class="value sensitive-data">{% if case_summary.arbeitsdiagnose %}{{ case_summary.arbeitsdiagnose }}{% else %}–{% endif %}</div>
+            <div class="value sensitive-data">{% if case_summary.working_diagnosis %}{{ case_summary.working_diagnosis }}{% else %}–{% endif %}</div>
         </div>
         <div class="info-card">
             <h4>{% trans "Last session" %}</h4>
@@ -14,7 +14,7 @@
         </div>
         <div class="info-card">
             <h4>{% trans "Session hours" %}</h4>
-            <div class="value">{{ stats.total_hours|floatformat:1 }} h</div>
+            <div class="value">{{ stats.total_hours|floatformat:1 }}&nbsp;{% trans "hrs" %}</div>
             <div class="sub-value">{% blocktrans count count=stats.session_count %}{{ count }} session{% plural %}{{ count }} sessions{% endblocktrans %}</div>
         </div>
         <div class="info-card {% if stats.open_amount %}info-card-warn{% endif %}">
@@ -61,7 +61,7 @@
         {% include 'includes/client_tags.html' with client=client editable=True %}
     </div>
 
-    {% if client.needs_gebueh_invoice and not case_summary.arbeitsdiagnose %}
+    {% if client.needs_gebueh_invoice and not case_summary.working_diagnosis %}
     <div class="callout {% if gebueh_diagnostic_count >= 5 %}callout-warning{% else %}callout-primary{% endif %}">
         {% if gebueh_diagnostic_count >= 5 %}
         ⚠️ {% trans "Diagnosis not yet set — the probationary phase appears to be complete. Please update the diagnosis." %}

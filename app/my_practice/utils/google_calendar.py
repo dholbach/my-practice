@@ -28,8 +28,8 @@ SCOPES = ["https://www.googleapis.com/auth/calendar.readonly"]
 # Duration to ServiceType code mapping
 DURATION_TO_SERVICE_CODE = {
     (14, 16): "checkin_15",  # 15min = Check-in
-    (18, 22): "initial_consultation",  # 20min = initial consultation
-    (50, 65): "therapy_60",  # 50-60min = Standard session
+    (18, 22): ServiceType.INITIAL_CONSULTATION,  # 20min = initial consultation
+    (50, 65): ServiceType.THERAPY_60,  # 50-60min = Standard session
     (80, 95): "therapy_90",  # 80-90min = Extended session
 }
 
@@ -59,6 +59,18 @@ def _token_rejected(error: Exception) -> bool:
         return False
     details = error.args[1] if len(error.args) > 1 else None
     return isinstance(details, dict) and details.get("error") in _TOKEN_REJECTED_ERRORS
+
+
+def _credentials(token: GoogleCalendarToken) -> Credentials:
+    """Google credentials from a stored token, for a refresh or an API client."""
+    return Credentials(
+        token=token.token,
+        refresh_token=token.refresh_token,
+        token_uri=token.token_uri,
+        client_id=token.client_id,
+        client_secret=token.client_secret,
+        scopes=token.scopes,
+    )
 
 
 class GoogleCalendarOAuth:
@@ -183,14 +195,7 @@ class GoogleCalendarOAuth:
             # Refresh the token using Google's OAuth2 flow
             from google.auth.transport.requests import Request
 
-            credentials = Credentials(
-                token=token.token,
-                refresh_token=token.refresh_token,
-                token_uri=token.token_uri,
-                client_id=token.client_id,
-                client_secret=token.client_secret,
-                scopes=token.scopes,
-            )
+            credentials = _credentials(token)
 
             try:
                 credentials.refresh(Request())
@@ -220,17 +225,7 @@ class GoogleCalendarOAuth:
                 )
             token.save(update_fields=["token", "expires_at"])
 
-        # Build credentials
-        credentials = Credentials(
-            token=token.token,
-            refresh_token=token.refresh_token,
-            token_uri=token.token_uri,
-            client_id=token.client_id,
-            client_secret=token.client_secret,
-            scopes=token.scopes,
-        )
-
-        return build("calendar", "v3", credentials=credentials)
+        return build("calendar", "v3", credentials=_credentials(token))
 
 
 def _service_types(practice: PracticeScope):
@@ -364,8 +359,7 @@ class CalendarEventParser:
         Returns:
             True if event contains cancel indicator
         """
-        summary_lower = summary.lower()
-        return "(cancel)" in summary_lower or "cancel" in summary_lower
+        return "cancel" in summary.lower()
 
     @staticmethod
     def is_blocked(summary: str) -> bool:

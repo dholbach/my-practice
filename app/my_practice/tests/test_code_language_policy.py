@@ -111,6 +111,8 @@ GERMAN_WORDS = {
     "waehrend",
     "wochentag",
     "wochentage",
+    "fahrtkosten",
+    "arbeitsdiagnose",
 }
 _WORD_ALTERNATION = "|".join(sorted(GERMAN_WORDS, key=len, reverse=True))
 GERMAN_WORD_RE = re.compile(rf"\b(?:{_WORD_ALTERNATION})\b", re.IGNORECASE)

@@ -454,7 +454,7 @@ class GebuhPdfTemplateTest(TestCase):
                 "practice": self.practice,
                 "gebueh_blocks": blocks,
                 "gebueh_total": self._total(blocks),
-                "arbeitsdiagnose": "",
+                "working_diagnosis": "",
             },
         )
         return html.split("<body>", 1)[1]
