@@ -30,7 +30,22 @@ function check(name, condition) {
     }
 }
 
-const RATES = { 1: { code: "XX-1", rate_60: 100, rate_90: 150 } };
+const RATES = { 1: { code: "XX-1", rate_60: 100, rate_90: 140 } };
+
+// The options as ServiceTypeSelect renders them; "Other" is the empty choice, without data
+function type(text, duration, priceBasis, group = "false") {
+    return { text, dataset: { duration: String(duration), priceBasis, group } };
+}
+const OPTIONS = [
+    type("60-Min session", 60, "rate_60"),
+    type("90-Min session", 90, "rate_90"),
+    type("Cancellation", 0, "rate_60"),
+    { text: "Other" },
+    type("120-Min group", 120, "rate_90", "true"),
+    type("120-Min session", 120, "rate_60"),
+    type("Intro call", 20, "free"),
+    type("Check-in", 15, "rate_60"),
+];
 
 function classList() {
     const names = new Set();
@@ -53,7 +68,7 @@ function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = ""
     const addButton = field("add", { dataset: { mode, itemLabel: "Item", nextNumberUrl: "/next/" } });
     const row = { rate: field("rate"), classList: classList() };
     row.duration = field("items-0-duration", { matches: (sel) => sel === 'input[name*="duration"]', closest: () => row });
-    const service = select([{ text: "60-Min session" }, { text: "90-Min session" }, { text: "Cancellation" }, { text: "Other" }, { text: "120-Min group" }], 0);
+    const service = select(OPTIONS, 0);
     row.querySelector = (sel) => (sel === "[data-item-rate]" ? row.rate : sel === 'input[name*="duration"]' ? row.duration : sel === "[data-item-service]" ? service : null);
     service.closest = () => row;
     const sessionDates = [field("items-0-session_date", { value: "2026-03-01", matches: (sel) => sel.includes("session_date") }), field("items-1-session_date", { value: "2026-03-09", matches: (sel) => sel.includes("session_date") })];
@@ -71,7 +86,16 @@ function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = ""
 console.log("invoice_items.js");
 
 (function () {
-    for (const [index, duration, rate, name] of [[0, "60", 100, "60 minutes"], [1, "90", 150, "90 minutes"], [2, "0", 100, "cancellation"], [3, "60", 100, "other services"]]) {
+    for (const [index, duration, rate, name] of [
+        [0, "60", "100.00", "60 minutes"],
+        [1, "90", "140.00", "90 minutes, the flat 90-min fee"],
+        [2, "0", "100.00", "cancellation"],
+        [3, "60", "100.00", "the empty choice"],
+        [4, "120", "140.00", "a 2-hour group keeps the 90-min fee"],
+        [5, "120", "200.00", "an individual 2-hour session is two 60-min sessions"],
+        [6, "20", "0.00", "the intro call is free"],
+        [7, "15", "25.00", "a check-in is a quarter of the 60-min fee"],
+    ]) {
         const page = load();
         page.service.selectedIndex = index;
         page.change(page.service);
@@ -81,10 +105,11 @@ console.log("invoice_items.js");
 
 (function () {
     for (const [index, minutes, rate, name] of [
-        [0, "30", "50.00", "30 minutes is half the 60-min fee"],
+        [0, "30", "50.00", "30 minutes is twice the check-in"],
         [0, "45", "75.00", "45 minutes is three quarters of the 60-min fee"],
-        [1, "120", "200.00", "120 minutes is 120/90 of the 90-min fee"],
-        [0, "100", "166.67", "100 minutes prorates from the 90-min fee"],
+        [1, "120", "200.00", "120 minutes is the individual 2-hour type, not 120/90 of the 90-min fee"],
+        [0, "100", "155.56", "100 minutes prorates from the 90-min fee"],
+        [0, "110", "183.33", "110 minutes prorates from the 2-hour type"],
     ]) {
         const page = load();
         page.service.selectedIndex = index;
@@ -93,7 +118,7 @@ console.log("invoice_items.js");
         page.change(page.row.duration);
         check(`duration edit: ${name}`, page.row.rate.value === rate);
     }
-    for (const [index, minutes, name] of [[4, "120", "a length the type names keeps its flat fee"], [2, "30", "a cancellation keeps its fee"], [0, "", "an empty duration changes nothing"]]) {
+    for (const [index, minutes, name] of [[5, "120", "a length the type has keeps its fee"], [4, "100", "a group type keeps its fee"], [2, "30", "a cancellation keeps its fee"], [0, "", "an empty duration changes nothing"]]) {
         const page = load();
         page.service.selectedIndex = index;
         page.row.rate.value = "1";

@@ -48,6 +48,15 @@ class ServiceType(models.Model):
         help_text=_('English name (e.g., "60-Min Therapy Session")'),
     )
     default_duration = models.IntegerField(default=60, verbose_name=_("Default duration (minutes)"))
+    is_group = models.BooleanField(
+        db_default=False,
+        default=False,
+        verbose_name=_("Group session"),
+        help_text=_(
+            "Only suggested for sessions with more than one participant; a session with one "
+            "person never gets this type."
+        ),
+    )
 
     # Practice-scoped manager
     objects = PracticeScopedManager()

@@ -99,9 +99,10 @@ def _build_billing_summary(rows: list[dict]) -> dict:
 def _estimate_unbilled_fees(rows: list[dict], practice) -> Decimal:
     """Price the rows' unbilled sessions the way invoice creation would."""
     service_type_map = build_service_type_map(practice)
+    group_type_map = build_service_type_map(practice, group=True)
     return sum(
         (
-            session_fee(row["client"], session, service_type_map)
+            session_fee(row["client"], session, service_type_map, group_type_map)
             for row in rows
             for session in row["unbilled_sessions"]
         ),

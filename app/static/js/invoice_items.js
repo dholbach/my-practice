@@ -2,7 +2,7 @@
  * Invoice create and edit forms: line items.
  *
  * Both pages share the item behaviour (the rate and duration follow the service
- * type, editing the duration prorates the rate, "add item" clones a row); #add-item says which page this is with
+ * type by the server's pricing rule, editing the duration prorates the rate, "add item" clones a row); #add-item says which page this is with
  * data-mode="new" | "edit". The client hourly rates come from #client-rates-data
  * ({clientId: {code, rate_60, rate_90}}), the "Item" label from data-item-label
  * and the invoice-number suggestion URL from data-next-number-url.
@@ -55,11 +55,39 @@
         }
     }
 
+    // Each service type option carries its length, price basis and group flag
+    // (ServiceTypeSelect in invoice_forms.py), so a row is priced by the server's
+    // rule (billing_helpers.price_basis): "free" costs nothing, "rate_90" is the
+    // flat 90-min fee, "rate_60" the 60-min fee scaled by the type's length, so an
+    // individual 2-hour session is two 60-minute sessions. An option without the
+    // data (the empty choice) counts as a 60-minute type.
+    function typeOf(option) {
+        const data = (option && option.dataset) || {};
+        if (data.duration === undefined) return { duration: 60, basis: "rate_60", group: false };
+        return { duration: parseInt(data.duration, 10), basis: data.priceBasis, group: data.group === "true" };
+    }
+
+    function selectedType(select) {
+        return select ? typeOf(select.options[select.selectedIndex]) : null;
+    }
+
+    // The price of one session of exactly this type's length. A zero-length type
+    // (the cancellation) keeps the 60-min fee, as the form always suggested.
+    function typeFee(type, rates) {
+        if (type.basis === "free") return 0;
+        if (type.basis === "rate_90") return parseFloat(rates.rate_90 || rates.rate_60);
+        const rate60 = parseFloat(rates.rate_60);
+        return type.duration > 0 ? (rate60 * type.duration) / 60 : rate60;
+    }
+
+    function setRate(rateField, fee) {
+        if (rateField && Number.isFinite(fee)) rateField.value = fee.toFixed(2);
+    }
+
     function updateRateForItem(rateField, serviceSelect) {
         const rates = ratesForClient();
-        if (!rates) return;
-        const serviceText = serviceSelect?.options[serviceSelect.selectedIndex]?.text || "";
-        rateField.value = serviceText.includes("90") ? rates.rate_90 : rates.rate_60;
+        const type = selectedType(serviceSelect);
+        if (rates && type) setRate(rateField, typeFee(type, rates));
     }
 
     function updateAllRates() {
@@ -86,45 +114,38 @@
     // Duration and rate follow the service type of a row
     function applyServiceType(select) {
         const row = select.closest(".formset-item");
-        const rateField = row.querySelector("[data-item-rate]");
+        const type = selectedType(select);
+        if (!type) return;
         const durationField = row.querySelector('input[name*="duration"]');
-        const serviceText = select.options[select.selectedIndex]?.text;
-        if (!serviceText) return;
-
+        if (durationField) durationField.value = String(type.duration);
         const rates = ratesForClient();
-        let duration = "60";
-        let rate = rates && rates.rate_60;
-        if (serviceText.includes("60")) {
-            duration = "60";
-        } else if (serviceText.includes("90")) {
-            duration = "90";
-            rate = rates && rates.rate_90;
-        } else if (serviceText.toLowerCase().includes("cancellation")) {
-            duration = "0";
-        }
-        if (durationField) durationField.value = duration;
-        if (rates && rateField) rateField.value = rate;
+        if (rates) setRate(row.querySelector("[data-item-rate]"), typeFee(type, rates));
     }
 
-    // Editing the duration re-suggests a prorated fee (ADR-0009): under 90 minutes
-    // a share of the 60-min rate, from 90 on a share of the 90-min rate. A length
-    // the service type itself names keeps that type's flat fee, and cancellations
-    // keep theirs. The rate stays editable.
+    // Editing the duration re-suggests a fee by the billing rule (ADR-0009): the
+    // nearest charged individual type among the options (ties to the shorter),
+    // its price scaled by minutes. A length the selected type itself has keeps
+    // its fee, and cancellations and group types keep theirs. The rate stays
+    // editable.
     function prorateForDuration(durationField) {
         const row = durationField.closest(".formset-item");
         const rates = ratesForClient();
         if (!row || !rates) return;
-        const rateField = row.querySelector("[data-item-rate]");
         const select = row.querySelector("[data-item-service]");
-        const serviceText = select?.options[select.selectedIndex]?.text || "";
+        const selected = selectedType(select);
         const minutes = parseInt(durationField.value, 10);
-        if (!rateField || !(minutes > 0)) return;
-        if (serviceText.toLowerCase().includes("cancellation")) return;
-        if (new RegExp("(^|\\D)" + minutes + "(\\D|$)").test(serviceText)) return;
-        const fee = minutes >= 90
-            ? parseFloat(rates.rate_90 || rates.rate_60) * minutes / 90
-            : parseFloat(rates.rate_60) * minutes / 60;
-        rateField.value = fee.toFixed(2);
+        if (!selected || !(minutes > 0)) return;
+        if (selected.duration === 0 || selected.group || selected.duration === minutes) return;
+        let base = null;
+        Array.from(select.options).forEach(function (option) {
+            const type = typeOf(option);
+            if (!option.dataset || option.dataset.duration === undefined) return;
+            if (type.basis === "free" || type.duration <= 0 || type.group) return;
+            const distance = Math.abs(type.duration - minutes);
+            const best = base && Math.abs(base.duration - minutes);
+            if (!base || distance < best || (distance === best && type.duration < base.duration)) base = type;
+        });
+        if (base) setRate(row.querySelector("[data-item-rate]"), (typeFee(base, rates) * minutes) / base.duration);
     }
 
     function addItem() {

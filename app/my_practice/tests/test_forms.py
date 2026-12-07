@@ -169,6 +169,20 @@ class InvoiceItemFormTestCase(TestCase):
             practice=self.practice,
         )
 
+    def test_service_type_options_carry_the_pricing_rule(self):
+        """invoice_items.js prices a row from these attributes, not from the label."""
+        ServiceType.objects.create(
+            code="group_120",
+            name="Group",
+            default_duration=120,
+            practice=self.practice,
+            is_group=True,
+        )
+        form = InvoiceItemForm(request=practice_request(self.practice))
+        html = str(form["service_type"])
+        self.assertIn('data-duration="60" data-price-basis="rate_60" data-group="false"', html)
+        self.assertIn('data-duration="120" data-price-basis="rate_90" data-group="true"', html)
+
     def test_form_valid_data(self):
         """Test form with valid data"""
         form_data = {
