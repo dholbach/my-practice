@@ -1,6 +1,7 @@
 /**
  * Invoice detail page: change the invoice status from the dropdown without a
- * reload, then update the badge and the "Paid on" date and flash a toast.
+ * reload, then update the badge and the "Paid on" date and show a toast
+ * (MPToast, toast.js); a refused change shows the server's reason instead.
  *
  * The update URL and the texts come from data-* attributes on this file's own
  * <script> tag (see invoice_detail.html), so the strings stay inside the template
@@ -30,36 +31,27 @@
         }
     }
 
-    function showToast(display) {
-        const toast = document.createElement("div");
-        toast.className = "alert-box success";
-        toast.style.cssText =
-            "position: fixed; top: 20px; right: 20px; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.15);";
-        const message = document.createElement("strong");
-        message.textContent = `${text.statusChanged} ${display}`;
-        toast.appendChild(message);
-        document.body.appendChild(toast);
-        setTimeout(() => toast.remove(), 3000);
-    }
-
     select.addEventListener("change", async function () {
         const newStatus = this.value;
         if (!newStatus) return;
 
+        let data;
         try {
             const response = await MPHttp.postForm(text.updateUrl, { status: newStatus });
-            if (!response.ok) return;
-
-            const data = await response.json();
-            const badge = document.getElementById("status-badge");
-            badge.className = `status-badge ${data.status}`;
-            badge.textContent = data.display;
-            this.value = "";
-            showPaidDate(data.paid_date);
-            showToast(data.display);
+            data = await MPHttp.readJson(response);
         } catch (error) {
-            console.error("Error:", error);
-            alert(text.error);
+            // A refused change ("An invoice cannot go from … to …", a payment
+            // dated before the invoice) comes with the server's own message.
+            MPToast.show(error.serverMessage || text.error, { kind: "error" });
+            this.value = "";
+            return;
         }
+
+        const badge = document.getElementById("status-badge");
+        badge.className = `status-badge ${data.status}`;
+        badge.textContent = data.display;
+        this.value = "";
+        showPaidDate(data.paid_date);
+        MPToast.show(`${text.statusChanged} ${data.display}`);
     });
 })();

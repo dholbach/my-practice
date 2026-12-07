@@ -277,8 +277,10 @@
     <script src="{% static 'js/ui_actions.js' %}"></script>
     <script src="{% static 'js/partial_post.js' %}"></script>
 
-    <!-- MPHttp.postJson: JSON POST with the CSRF token, for page scripts -->
+    <!-- MPHttp: POSTs with the CSRF token and readJson, for page scripts -->
     <script src="{% static 'js/post_json.js' %}"></script>
+    <!-- MPToast: short messages in the corner instead of alert() -->
+    <script src="{% static 'js/toast.js' %}"></script>
 
     {% block extra_js %}{% endblock %}
 </body>

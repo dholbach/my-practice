@@ -28,7 +28,7 @@ function element(dataset = {}) {
     return { dataset, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, classList: { toggle() {}, contains: () => false, remove() {} } };
 }
 
-async function load({ response = { success: true } } = {}) {
+async function load({ response = { success: true }, status = 200 } = {}) {
     const container = element({ clientId: "7", addError: "add failed", removeError: "remove failed" });
     const removeButton = element({ tagId: "3" });
     removed = false;
@@ -40,7 +40,7 @@ async function load({ response = { success: true } } = {}) {
     dropdown.querySelectorAll = () => [item];
     container.querySelectorAll = () => [removeButton];
     const requests = [];
-    const alerts = [];
+    const toasts = [];
     let reloaded = false;
     const context = {
         document: {
@@ -49,8 +49,8 @@ async function load({ response = { success: true } } = {}) {
             querySelector: () => null,
             querySelectorAll: () => [container],
         },
-        fetch: (url, init) => { requests.push({ url, init }); return Promise.resolve({ json: () => Promise.resolve(response) }); },
-        alert: (m) => alerts.push(m),
+        fetch: (url, init) => { requests.push({ url, init }); return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(response) }); },
+        MPToast: { show: (m, o) => toasts.push(`${(o || {}).kind}: ${m}`) },
         location: { reload: () => (reloaded = true) },
         console, parseInt, setTimeout, URLSearchParams,
     };
@@ -58,7 +58,7 @@ async function load({ response = { success: true } } = {}) {
     vm.runInContext(POST_JSON, context);
     vm.runInContext(SOURCE, context);
     const settle = () => new Promise((r) => setImmediate(r));
-    return { item, removeButton, requests, alerts, settle, reloaded: () => reloaded, removed: () => removed };
+    return { item, removeButton, requests, toasts, settle, reloaded: () => reloaded, removed: () => removed };
 }
 let removed = false;
 
@@ -74,7 +74,7 @@ console.log("client_tags.js");
     page = await load({ response: { success: false } });
     page.item.listeners.click();
     await page.settle();
-    check("a failed add shows the add error", page.alerts[0] === "add failed" && !page.reloaded());
+    check("a failed add shows the add error", page.toasts[0] === "error: add failed" && !page.reloaded());
 
     page = await load();
     page.removeButton.listeners.click();
@@ -85,6 +85,11 @@ console.log("client_tags.js");
     page = await load({ response: { success: false } });
     page.removeButton.listeners.click();
     await page.settle();
-    check("a failed remove shows the remove error", page.alerts[0] === "remove failed");
+    check("a failed remove shows the remove error", page.toasts[0] === "error: remove failed");
+
+    page = await load({ response: { success: false, error: "Tag already assigned" }, status: 400 });
+    page.item.listeners.click();
+    await page.settle();
+    check("a refusal with a message shows the server's message", page.toasts[0] === "error: Tag already assigned" && !page.reloaded());
     process.exit(failures ? 1 : 0);
 })();

@@ -4,7 +4,8 @@
  * Translated strings, URLs and the per-event skip URL come from data-* attributes
  * on this file's own <script> tag and on the skip buttons (see
  * calendar_approval_queue.html), so the strings stay inside the template surface
- * the i18n coverage guardrail scans. Requests go through MPHttp.postJson (post_json.js).
+ * the i18n coverage guardrail scans. Requests go through MPHttp.postJson (post_json.js);
+ * messages are toasts (MPToast, toast.js).
  */
 
 (function () {
@@ -26,16 +27,17 @@
             this.disabled = true;
             this.textContent = text.skipping;
             try {
-                const res = await MPHttp.postJson(text.skipDuplicatesUrl);
-                const data = await res.json();
+                const data = await MPHttp.readJson(await MPHttp.postJson(text.skipDuplicatesUrl));
                 if (data.success) {
                     location.reload();
                 } else {
-                    alert(text.skipError);
+                    MPToast.show(data.error || text.skipError, { kind: "error" });
                     restore();
                 }
             } catch (e) {
-                alert(text.networkError);
+                MPToast.show(e.serverMessage || (e.status ? text.skipError : text.networkError), {
+                    kind: "error",
+                });
                 restore();
             }
         });
@@ -60,13 +62,16 @@
                 const row = document.querySelector(`tr[data-event-id="${this.dataset.eventId}"]`);
                 try {
                     const res = await MPHttp.postJson(this.dataset.skipUrl);
-                    if (res.ok) {
-                        row.style.opacity = "0.35";
-                        row.style.transition = "opacity 0.3s";
-                        setTimeout(() => row.remove(), 350);
+                    if (!res.ok) {
+                        // Refused (gone already, another practice's): say so, keep the row
+                        MPToast.show(text.skipEventError, { kind: "error" });
+                        return;
                     }
+                    row.style.opacity = "0.35";
+                    row.style.transition = "opacity 0.3s";
+                    setTimeout(() => row.remove(), 350);
                 } catch (e) {
-                    alert(text.skipEventError);
+                    MPToast.show(text.skipEventError, { kind: "error" });
                 }
             });
         });
@@ -75,24 +80,12 @@
     // The summary in the error texts comes from the calendar: use textContent only.
     function showImportToast(data) {
         const importedLabel = data.created === 1 ? text.eventImported : text.eventsImported;
-        const toast = document.createElement("div");
-        toast.className = "alert-box success";
-        toast.style.cssText = "position:fixed;top:20px;right:20px;z-index:1000;min-width:260px;";
-        const heading = document.createElement("strong");
-        heading.textContent = `✅ ${data.created} ${importedLabel}`;
-        toast.appendChild(heading);
-        if (data.skipped) {
-            const skipped = document.createElement("small");
-            skipped.textContent = `${data.skipped} ${text.skipped}`;
-            toast.append(document.createElement("br"), skipped);
-        }
-        data.errors.forEach((message) => {
-            const line = document.createElement("small");
-            line.textContent = message;
-            toast.append(document.createElement("br"), line);
+        const lines = data.skipped ? [`${data.skipped} ${text.skipped}`] : [];
+        MPToast.show(`✅ ${data.created} ${importedLabel}`, {
+            kind: data.errors.length ? "warning" : "success",
+            lines: lines.concat(data.errors),
+            duration: data.errors.length ? 10000 : 4000,
         });
-        document.body.appendChild(toast);
-        setTimeout(() => toast.remove(), data.errors.length ? 10000 : 4000);
     }
 
     function wireImportGroup() {
@@ -108,7 +101,7 @@
                     `.event-checkbox-group-${groupNum}:checked`
                 );
                 if (checked.length === 0) {
-                    alert(text.selectOne);
+                    MPToast.show(text.selectOne, { kind: "warning" });
                     return;
                 }
 
@@ -128,10 +121,11 @@
                 this.textContent = text.importing;
 
                 try {
-                    const res = await MPHttp.postJson(text.importUrl, body);
-                    const data = await res.json();
+                    const data = await MPHttp.readJson(await MPHttp.postJson(text.importUrl, body));
                     if (!data.success) {
-                        alert(`${text.error}: ${data.error || text.unknownError}`);
+                        MPToast.show(`${text.error}: ${data.error || text.unknownError}`, {
+                            kind: "error",
+                        });
                         restore();
                         return;
                     }
@@ -145,7 +139,10 @@
                     showImportToast(data);
                     if (data.errors.length) restore();
                 } catch (e) {
-                    alert(text.importNetworkError);
+                    const message = e.serverMessage
+                        ? `${text.error}: ${e.serverMessage}`
+                        : text.importNetworkError;
+                    MPToast.show(message, { kind: "error" });
                     restore();
                 }
             });

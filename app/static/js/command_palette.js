@@ -213,7 +213,7 @@
         refresh(true);
 
         fetch(SEARCH_URL + '?q=' + encodeURIComponent(query))
-            .then(function (response) { return response.json(); })
+            .then(MPHttp.readJson)
             .then(function (data) {
                 if (requestId !== latestRequestId) return;
                 searchState = 'done';
@@ -249,7 +249,7 @@
         const command = captureCommand;
         capturing = true;
         MPHttp.postForm(captureItem.dataset.url, { code: command.code, text: command.text })
-            .then(function (response) { return response.json(); })
+            .then(MPHttp.readJson)
             .then(function (data) {
                 capturing = false;
                 if (data.success) {
@@ -266,7 +266,8 @@
             .catch(function (err) {
                 console.error('Command palette capture error:', err);
                 capturing = false;
-                captureItem.textContent = captureItem.dataset.failed;
+                // A refusal with a reason (unknown code) shows the reason
+                captureItem.textContent = err.serverMessage || captureItem.dataset.failed;
             });
     }
 

@@ -74,11 +74,9 @@
         if (!clientId || invoiceNumberField.value) return;
         try {
             const response = await fetch(addButton.dataset.nextNumberUrl + "?client=" + clientId);
-            if (response.ok) {
-                const data = await response.json();
-                if (data.suggested_number && !invoiceNumberField.value) {
-                    invoiceNumberField.value = data.suggested_number;
-                }
+            const data = await MPHttp.readJson(response);
+            if (data.suggested_number && !invoiceNumberField.value) {
+                invoiceNumberField.value = data.suggested_number;
             }
         } catch (error) {
             console.log("Could not fetch next invoice number:", error);

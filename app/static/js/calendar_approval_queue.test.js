@@ -84,10 +84,10 @@ class FakeNode {
 
 /**
  * Build the page. `queries` maps an exact selector to a node or a node list.
- * Returns the handles plus the recorded alerts, fetch calls and timers.
+ * Returns the handles plus the recorded toasts, fetch calls and timers.
  */
 function setupPage({ queries = {}, ids = {}, fetchImpl, i18n = I18N } = {}) {
-    const alerts = [];
+    const toasts = [];
     const fetchCalls = [];
     const timers = [];
     const body = new FakeNode("body");
@@ -111,7 +111,7 @@ function setupPage({ queries = {}, ids = {}, fetchImpl, i18n = I18N } = {}) {
     };
     const sandbox = {
         document,
-        alert: (message) => alerts.push(message),
+        MPToast: { show: (message, options = {}) => toasts.push({ message, ...options }) },
         fetch: async (url, options) => {
             fetchCalls.push({ url, options });
             return fetchImpl(url, options);
@@ -127,7 +127,7 @@ function setupPage({ queries = {}, ids = {}, fetchImpl, i18n = I18N } = {}) {
     vm.runInContext(POST_JSON, sandbox);
     sandbox.MPHttp = sandbox.MPHttp || (sandbox.window && sandbox.window.MPHttp);
     vm.runInContext(SOURCE, sandbox);
-    return { alerts, fetchCalls, timers, body, sandbox };
+    return { toasts, fetchCalls, timers, body, sandbox };
 }
 
 function jsonResponse(data, ok = true) {
@@ -205,12 +205,10 @@ function groupPage({ invoiceValue = "", response, ids = {}, remaining = 0 }) {
         await page.button.click();
         check("only imported rows are removed", page.row11.removed && !page.row12.removed);
         check("a non-empty group stays", !page.group.removed);
-        const toast = page.body.children[0];
-        check("toast singular label for one event", toast.children[0].textContent === "✅ 1 event imported");
-        const texts = toast.children.map((c) => c.textContent);
-        check("toast shows the skipped count", texts.includes("1 skipped"));
-        check("server error text goes in as textContent", texts.includes("<b>Boom</b>") && toast.innerHTML === undefined);
-        check("toast with errors lingers 10 s", page.timers[0].ms === 10000);
+        const toast = page.toasts[0];
+        check("toast singular label for one event", toast.message === "✅ 1 event imported");
+        check("toast shows the skipped count, then the errors", toast.lines[0] === "1 skipped" && toast.lines[1] === "<b>Boom</b>");
+        check("errors make it a warning that lingers 10 s", toast.kind === "warning" && toast.duration === 10000);
         check("button recovers when some events failed", !page.button.disabled && page.button.textContent === "📥 Import");
     }
     {
@@ -218,8 +216,8 @@ function groupPage({ invoiceValue = "", response, ids = {}, remaining = 0 }) {
             response: jsonResponse({ success: true, imported_ids: [11, 12], created: 2, skipped: 0, errors: [] }),
         });
         await page.button.click();
-        check("plural label", page.body.children[0].children[0].textContent === "✅ 2 events imported");
-        check("clean toast lasts 4 s", page.timers[0].ms === 4000);
+        check("plural label", page.toasts[0].message === "✅ 2 events imported");
+        check("a clean import is a success for 4 s", page.toasts[0].kind === "success" && page.toasts[0].duration === 4000);
         check("button stays disabled after a clean import", page.button.disabled);
         check("an emptied group is removed", page.group.removed);
     }
@@ -229,12 +227,12 @@ function groupPage({ invoiceValue = "", response, ids = {}, remaining = 0 }) {
         const page = groupPage({ response: jsonResponse({}) });
         page.sandbox.document.querySelectorAll = () => [];
         await page.button.click();
-        check("nothing selected alerts and sends nothing", page.alerts[0] === I18N.selectOne && page.fetchCalls.length === 0);
+        check("nothing selected warns and sends nothing", page.toasts[0].message === I18N.selectOne && page.fetchCalls.length === 0);
     }
     {
         const page = groupPage({ response: jsonResponse({ success: false, error: "No client" }) });
         await page.button.click();
-        check("server error alerts with its message", page.alerts[0] === "Error: No client");
+        check("server error shows its message", page.toasts[0].message === "Error: No client" && page.toasts[0].kind === "error");
         check("button recovers after a server error", !page.button.disabled && page.button.textContent === "📥 Import");
     }
     {
@@ -243,7 +241,12 @@ function groupPage({ invoiceValue = "", response, ids = {}, remaining = 0 }) {
             throw new Error("offline");
         };
         await page.button.click();
-        check("network error alerts and restores the button", page.alerts[0] === I18N.importNetworkError && !page.button.disabled);
+        check("network error is shown and restores the button", page.toasts[0].message === I18N.importNetworkError && !page.button.disabled);
+    }
+    {
+        const page = groupPage({ response: jsonResponse({ success: false, error: "Not your practice" }, false) });
+        await page.button.click();
+        check("a refusal with an error status shows the server's message", page.toasts[0].message === "Error: Not your practice" && !page.button.disabled);
     }
 
     // --- skip one event --------------------------------------------------------
@@ -261,6 +264,17 @@ function groupPage({ invoiceValue = "", response, ids = {}, remaining = 0 }) {
         page.timers[0].fn();
         check("row removed after the fade", row.removed);
     }
+    {
+        const button = new FakeNode("button");
+        button.dataset = { eventId: "6", skipUrl: "/calendar/events/6/skip/" };
+        const row = new FakeNode("tr");
+        const page = setupPage({
+            queries: { ".skip-event-btn": [button], 'tr[data-event-id="6"]': row },
+            fetchImpl: async () => ({ ok: false, status: 404 }),
+        });
+        await button.click();
+        check("a refused skip says so and keeps the row", page.toasts[0].message === I18N.skipEventError && row.style.opacity === undefined && page.timers.length === 0);
+    }
 
     // --- skip all duplicates ---------------------------------------------------
     {
@@ -272,7 +286,7 @@ function groupPage({ invoiceValue = "", response, ids = {}, remaining = 0 }) {
         });
         await button.click();
         check("skip-duplicates posts to the configured URL", page.fetchCalls[0].url === I18N.skipDuplicatesUrl);
-        check("failure alerts and restores the label", page.alerts[0] === I18N.skipError && button.textContent === "🚫 Skip all duplicates" && !button.disabled);
+        check("failure is shown and restores the label", page.toasts[0].message === I18N.skipError && button.textContent === "🚫 Skip all duplicates" && !button.disabled);
     }
     {
         const button = new FakeNode("button");

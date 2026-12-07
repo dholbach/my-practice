@@ -76,6 +76,33 @@ vm.runInContext(SOURCE, sandbox);
     await sandbox.MPHttp.postForm("/api/partial/", { a: "1" }, { headers: { "X-Partial": "1" } });
     check("extra headers are added next to the token", calls[3].options.headers["X-Partial"] === "1" && calls[3].options.headers["X-CSRFToken"] === "tok123");
 
+    const readJson = sandbox.MPHttp.readJson;
+    const reply = (ok, status, body) => ({
+        ok,
+        status,
+        json: async () => {
+            if (body instanceof Error) throw body;
+            return body;
+        },
+    });
+    const rejection = (promise) => promise.then(() => null, (error) => error);
+
+    const data = await readJson(reply(true, 200, { success: true, id: 4 }));
+    check("readJson resolves with the body of a 2xx", data.id === 4);
+
+    let error = await rejection(readJson(reply(false, 400, { success: false, error: "Not allowed" })));
+    check("an error status rejects with the server's message", error.serverMessage === "Not allowed" && error.message === "Not allowed" && error.status === 400);
+    check("the rejection keeps the body", error.data.success === false);
+
+    error = await rejection(readJson(reply(false, 500, new SyntaxError("Unexpected token <"))));
+    check("an error page that isn't JSON rejects without a server message", error.status === 500 && error.serverMessage === null && error.message === "HTTP 500");
+
+    error = await rejection(readJson(reply(true, 200, new SyntaxError("Unexpected token <"))));
+    check("a 2xx that isn't JSON (a login page) rejects too", error.status === 200 && error.serverMessage === null);
+
+    error = await rejection(readJson(reply(false, 404, { detail: "missing" })));
+    check("an error body without the app's error key has no server message", error.serverMessage === null && error.message === "HTTP 404");
+
     if (failures > 0) {
         console.log(`\n${failures} check(s) failed`);
         process.exit(1);

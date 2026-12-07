@@ -4,8 +4,8 @@
  *
  * The upload URL and the texts come from data-* attributes on #client-documents
  * (see client_detail_documents.html). Uploads and deletes go out through
- * MPHttp.postForm (post_json.js), which adds the CSRF token.
- * Date, type and description are pre-filled from a filename such as
+ * MPHttp.postForm (post_json.js), which adds the CSRF token; failures show an
+ * error toast (MPToast, toast.js). Date, type and description are pre-filled from a filename such as
  * "2026-01-09-behandlungsvertrag.pdf".
  */
 
@@ -79,14 +79,16 @@
         if (!confirm(text.deleteConfirm)) return;
         const docId = btn.dataset.docId;
         MPHttp.postForm("/documents/" + docId + "/delete/")
-            .then((r) => r.json())
+            .then(MPHttp.readJson)
             .then(function (data) {
-                if (data.success) {
-                    const li = document.getElementById("doc-" + docId);
-                    if (li) li.remove();
+                if (!data.success) {
+                    MPToast.show(data.error || text.deleteFailed, { kind: "error" });
+                    return;
                 }
+                const li = document.getElementById("doc-" + docId);
+                if (li) li.remove();
             })
-            .catch(() => alert(text.deleteFailed));
+            .catch((error) => MPToast.show(error.serverMessage || text.deleteFailed, { kind: "error" }));
     }
 
     /* Append the freshly uploaded file to the visible list, mirroring the
@@ -162,10 +164,10 @@
         progress.classList.add("visible");
 
         MPHttp.postForm(text.uploadUrl, formData)
-            .then((r) => r.json())
+            .then(MPHttp.readJson)
             .then(function (data) {
                 if (data.error) {
-                    alert(data.error);
+                    MPToast.show(data.error, { kind: "error" });
                     return;
                 }
                 if (data.onboarding_step_completed) {
@@ -175,7 +177,7 @@
                 appendDocRow(data);
                 cancelBtn.click();
             })
-            .catch(() => alert(text.uploadFailed))
+            .catch((error) => MPToast.show(error.serverMessage || text.uploadFailed, { kind: "error" }))
             .finally(function () {
                 uploadBtn.disabled = false;
                 progress.classList.remove("visible");

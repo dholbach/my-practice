@@ -69,7 +69,7 @@ function component({ fetchImpl, dataset = {} } = {}) {
         check("cancel closes it and clears the error", instance.editing === false && instance.error === "");
     }
     {
-        const { instance, calls, sandbox } = component({ fetchImpl: () => Promise.resolve({ json: () => Promise.resolve({ saved: true }) }) });
+        const { instance, calls, sandbox } = component({ fetchImpl: () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ saved: true }) }) });
         await instance.save();
         const body = calls[0].options.body;
         check("save posts to the element's URL", calls[0].url === "/tax/settlement/" && calls[0].options.method === "POST");
@@ -79,14 +79,24 @@ function component({ fetchImpl, dataset = {} } = {}) {
         check("saving is over afterwards", instance.saving === false);
     }
     {
-        const { instance } = component({ fetchImpl: () => Promise.resolve({ json: () => Promise.resolve({ saved: false, error: "Amount invalid" }) }) });
+        const { instance } = component({ fetchImpl: () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ saved: false, error: "Amount invalid" }) }) });
         await instance.save();
         check("the server's error message is shown", instance.error === "Amount invalid");
     }
     {
-        const { instance } = component({ fetchImpl: () => Promise.resolve({ json: () => Promise.resolve({ saved: false }) }) });
+        const { instance } = component({ fetchImpl: () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ saved: false }) }) });
         await instance.save();
         check("without one the generic message is shown", instance.error === "Save failed.");
+    }
+    {
+        const { instance } = component({ fetchImpl: () => Promise.resolve({ ok: false, status: 400, json: () => Promise.resolve({ saved: false, error: "Amount invalid" }) }) });
+        await instance.save();
+        check("a 400 with a reason shows the reason", instance.error === "Amount invalid" && instance.saving === false);
+    }
+    {
+        const { instance } = component({ fetchImpl: () => Promise.resolve({ ok: false, status: 502, json: () => Promise.reject(new SyntaxError("<html>")) }) });
+        await instance.save();
+        check("an error page shows the generic save error, not the network one", instance.error === "Save failed.");
     }
     {
         const { instance } = component({ fetchImpl: () => Promise.reject(new Error("offline")) });
@@ -94,7 +104,7 @@ function component({ fetchImpl, dataset = {} } = {}) {
         check("a network failure shows the network error and ends saving", instance.error === "Network error." && instance.saving === false);
     }
     {
-        const { instance, calls } = component({ fetchImpl: () => Promise.resolve({ json: () => Promise.resolve({ saved: true }) }) });
+        const { instance, calls } = component({ fetchImpl: () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ saved: true }) }) });
         await instance.clear();
         const body = calls[0].options.body;
         check("clear empties both fields and saves", instance.amount === "" && body.get("settlement_amount") === "" && body.get("settlement_date") === "");

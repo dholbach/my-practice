@@ -64,6 +64,14 @@ function load({ withStrip = true } = {}) {
                 return Promise.resolve(["AB-1"]);
             },
             render: (strip, options) => renders.push(options),
+            // Same shape as code_suggestions.js, on this sandbox's fake timers.
+            debounce: (fn, ms) => {
+                let timer = null;
+                return (...args) => {
+                    sandbox.clearTimeout(timer);
+                    timer = sandbox.setTimeout(() => fn(...args), ms);
+                };
+            },
         },
     };
     vm.createContext(sandbox);

@@ -13,6 +13,13 @@ const vm = require("vm");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "invoice_items.js"), "utf8");
 
+// The real MPHttp.readJson, from post_json.js, which base.html loads on every page.
+const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
+const httpContext = { document: { body: { dataset: {} } }, JSON, URLSearchParams };
+vm.createContext(httpContext);
+vm.runInContext(POST_JSON, httpContext);
+const MPHttp = httpContext.MPHttp;
+
 let failures = 0;
 function check(name, condition) {
     if (condition) {
@@ -57,7 +64,7 @@ function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = ""
         querySelector: (sel) => (sel === 'input[name="invoice_date"]' ? invoiceDateField : sel === 'select[name="status"]' ? statusField : null),
         querySelectorAll: (sel) => (sel === 'input[name*="session_date"]' ? sessionDates : []),
     };
-    vm.runInNewContext(SOURCE, { document, fetch: () => Promise.resolve({ ok: false }), console, Event: class { constructor(type) { this.type = type; } }, Date: DateImpl, Array, RegExp, parseInt, JSON });
+    vm.runInNewContext(SOURCE, { document, fetch: () => Promise.resolve({ ok: false, status: 404, json: async () => ({}) }), MPHttp, console, Event: class { constructor(type) { this.type = type; } }, Date: DateImpl, Array, RegExp, parseInt, JSON });
     return { change: (target) => docListeners.change({ target }), service, row, invoiceDateField, sessionDates, statusField, clientSelect, addButton };
 }
 

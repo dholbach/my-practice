@@ -87,7 +87,7 @@ function makeRow(id, { ready = true, client = "3", service = "9" } = {}) {
 }
 
 async function setupPage({ rows, fetchImpl }) {
-    const alerts = [];
+    const toasts = [];
     const fetchCalls = [];
     const ids = {};
     ids["calendar-import-js"] = Object.assign(new FakeNode(), { dataset: { ...I18N } });
@@ -129,7 +129,10 @@ async function setupPage({ rows, fetchImpl }) {
     };
     const sandbox = {
         document,
-        alert: (message) => alerts.push(message),
+        MPToast: {
+            show: (message, options = {}) => toasts.push({ message, ...options }),
+            showAfterReload: (message, options = {}) => toasts.push({ message, afterReload: true, ...options }),
+        },
         fetch: async (url, options) => {
             fetchCalls.push({ url, options });
             return fetchImpl(url, options);
@@ -146,10 +149,10 @@ async function setupPage({ rows, fetchImpl }) {
     sandbox.MPHttp = sandbox.MPHttp || (sandbox.window && sandbox.window.MPHttp);
     vm.runInContext(SOURCE, sandbox);
     document._ready();
-    return { alerts, fetchCalls, ids, rows, duplicateRow, sandbox };
+    return { toasts, fetchCalls, ids, rows, duplicateRow, sandbox };
 }
 
-const json = (data) => ({ json: async () => data });
+const json = (data) => ({ ok: true, status: 200, json: async () => data });
 
 (async () => {
     console.log("calendar_import.js");
@@ -220,10 +223,11 @@ const json = (data) => ({ json: async () => data });
         check("import posts to the configured URL with the CSRF token", page.fetchCalls[0].url === I18N.importUrl && page.fetchCalls[0].options.headers["X-CSRFToken"] === "tok123");
         check("only rows with client and service are sent", sent.events.length === 1 && sent.events[0].id === "1");
         check("ids are integers and the action is import", sent.events[0].client_id === 3 && sent.events[0].service_type_id === 9 && sent.events[0].action === "import");
-        const summary = page.alerts[0];
-        check("summary has counts", summary.includes("1 events imported") && summary.includes("2 skipped"));
-        check("summary numbers the errors", summary.includes("2 errors") && summary.includes("1. Bad event") && summary.includes("2. Worse event"));
-        check("created events reload the page", page.sandbox.reloaded === true);
+        const summary = page.toasts[0];
+        check("summary has counts", summary.lines.includes("1 events imported") && summary.lines.includes("2 skipped"));
+        check("summary numbers the errors", summary.lines.includes("❌ 2 errors:") && summary.lines.includes("1. Bad event") && summary.lines.includes("2. Worse event"));
+        check("errors make the summary a warning", summary.kind === "warning");
+        check("created events reload the page, the summary shown after it", page.sandbox.reloaded === true && summary.afterReload === true);
         const button = page.ids["js-import-top"];
         check("button is restored afterwards", !button.disabled && button.textContent === "✅ Import selected");
     }
@@ -231,26 +235,32 @@ const json = (data) => ({ json: async () => data });
         const rows = [makeRow(1)];
         const page = await setupPage({ rows, fetchImpl: async () => json({ success: true, created: 0, skipped: 1, errors: [] }) });
         await page.ids["js-import-top"].fire("click");
-        check("nothing created: no reload", page.sandbox.reloaded !== true);
+        check("nothing created: no reload, the summary shown now", page.sandbox.reloaded !== true && page.toasts[0].afterReload !== true);
     }
     {
         const rows = [makeRow(1, { client: "" })];
         const page = await setupPage({ rows, fetchImpl: async () => json({}) });
         await page.ids["js-import-top"].fire("click");
-        check("missing client alerts and sends nothing", page.alerts[0] === I18N.selectClientAndService && page.fetchCalls.length === 0);
+        check("missing client toasts and sends nothing", page.toasts[0].message === I18N.selectClientAndService && page.fetchCalls.length === 0);
         check("button is usable again", !page.ids["js-import-top"].disabled);
     }
     {
         const rows = [makeRow(1, { ready: false })];
         const page = await setupPage({ rows, fetchImpl: async () => json({}) });
         await page.ids["js-import-top"].fire("click");
-        check("empty selection alerts", page.alerts[0] === I18N.selectOne && page.fetchCalls.length === 0);
+        check("empty selection toasts", page.toasts[0].message === I18N.selectOne && page.fetchCalls.length === 0);
     }
     {
         const rows = [makeRow(1)];
         const page = await setupPage({ rows, fetchImpl: async () => json({ success: false, error: "No access" }) });
         await page.ids["js-import-top"].fire("click");
-        check("server error is shown", page.alerts[0] === "❌ Error: No access");
+        check("server error is shown", page.toasts[0].message === "❌ Error: No access" && page.toasts[0].kind === "error");
+    }
+    {
+        const rows = [makeRow(1)];
+        const page = await setupPage({ rows, fetchImpl: async () => ({ ok: false, status: 403, json: async () => ({ success: false, error: "Not your practice" }) }) });
+        await page.ids["js-import-top"].fire("click");
+        check("a refusal with an error status shows the server's message", page.toasts[0].message === "❌ Error: Not your practice");
     }
     {
         const rows = [makeRow(1)];
@@ -261,7 +271,7 @@ const json = (data) => ({ json: async () => data });
             },
         });
         await page.ids["js-import-top"].fire("click");
-        check("network error is shown and the button recovers", page.alerts[0] === "❌ Error during import: offline" && !page.ids["js-import-top"].disabled);
+        check("network error is shown and the button recovers", page.toasts[0].message === "❌ Error during import: offline" && !page.ids["js-import-top"].disabled);
     }
 
     if (failures > 0) {

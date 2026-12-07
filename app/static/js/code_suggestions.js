@@ -6,7 +6,9 @@
  *   });
  *
  * render() takes options.onPick (makes the chips clickable) and options.pickTitle
- * (their tooltip). Chips are built with DOM calls and textContent: the codes are
+ * (their tooltip). load() resolves to no codes when the server can't answer: the
+ * suggestions are a hint, never worth an error. debounce(fn, ms) returns a
+ * function that runs fn once typing has paused for ms. Chips are built with DOM calls and textContent: the codes are
  * derived from a user-entered name. A page that uses this loads it before its own
  * script; the page's strings and URL come from data-* attributes on its tag.
  */
@@ -15,11 +17,12 @@
 
     function load(url, name) {
         return fetch(url + "?name=" + encodeURIComponent(name))
-            .then(function (response) {
-                return response.json();
-            })
+            .then(MPHttp.readJson)
             .then(function (data) {
                 return data.suggestions || [];
+            })
+            .catch(function () {
+                return [];
             });
     }
 
@@ -45,5 +48,16 @@
         });
     }
 
-    root.MPCodeSuggestions = { load, render };
+    function debounce(fn, ms) {
+        let timer = null;
+        return function () {
+            const args = arguments;
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                fn.apply(null, args);
+            }, ms);
+        };
+    }
+
+    root.MPCodeSuggestions = { load, render, debounce };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -3,9 +3,9 @@
  * Run with: node invoice_detail.test.js
  *
  * Browser IIFE wired on load: a throwaway DOM stub and fetch with the real source
- * loaded via `vm` (plain `node <file>`, see dev.py cmd_test_js). Pinned: the
- * form-encoded request, the badge / paid-date / toast updates, that server text
- * only goes in as textContent, and the failure paths.
+ * loaded via `vm` (plain `node <file>`, see dev.py cmd_test_js), MPToast recorded.
+ * Pinned: the form-encoded request, the badge / paid-date / toast updates, and the
+ * failure paths, a refused change showing the server's reason.
  */
 
 const fs = require("fs");
@@ -59,7 +59,7 @@ function load({ response, throws = false }) {
     };
     const body = new FakeNode();
     body.dataset = { csrfToken: "tok123" };
-    const alerts = [];
+    const toasts = [];
     const calls = [];
     const timers = [];
     const sandbox = {
@@ -69,7 +69,7 @@ function load({ response, throws = false }) {
             if (throws) throw new Error("offline");
             return response;
         },
-        alert: (message) => alerts.push(message),
+        MPToast: { show: (message, options) => toasts.push({ message, kind: (options || {}).kind || "success" }) },
         setTimeout: (fn, ms) => timers.push({ fn, ms }),
         console: { error: () => {} },
         URLSearchParams,
@@ -77,7 +77,7 @@ function load({ response, throws = false }) {
     vm.createContext(sandbox);
     vm.runInContext(POST_JSON, sandbox);
     vm.runInContext(SOURCE, sandbox);
-    return { select, ids, body, alerts, calls, timers };
+    return { select, ids, body, toasts, calls, timers };
 }
 
 const ok = (data) => ({ ok: true, json: async () => data });
@@ -92,10 +92,7 @@ const ok = (data) => ({ ok: true, json: async () => data });
         check("the badge gets the new class and text", page.ids["status-badge"].className === "status-badge paid" && page.ids["status-badge"].textContent === "Paid <b>");
         check("the dropdown resets", page.select.value === "");
         check("the paid date is shown", page.ids["paid-date-value"].textContent === "15.11.2026");
-        const toast = page.body.children[0];
-        check("a toast names the new status, as text", toast.className === "alert-box success" && toast.children[0].textContent === "Status changed to: Paid <b>");
-        page.timers[0].fn();
-        check("the toast goes after 3 s", page.timers[0].ms === 3000 && toast.removed);
+        check("a toast names the new status", page.toasts.length === 1 && page.toasts[0].kind === "success" && page.toasts[0].message === "Status changed to: Paid <b>");
     }
     {
         const page = load({ response: ok({ status: "sent", display: "Sent", paid_date: null }) });
@@ -110,14 +107,20 @@ const ok = (data) => ({ ok: true, json: async () => data });
         check("the empty option does nothing", page.calls.length === 0);
     }
     {
-        const page = load({ response: { ok: false } });
+        const page = load({ response: { ok: false, status: 400, json: async () => ({ success: false, error: "An invoice cannot go from Paid to Draft." }) } });
         await page.select._listeners.change.call(page.select);
-        check("a refused change leaves the page as it was", page.body.children.length === 0 && page.alerts.length === 0);
+        check("a refused change shows the server's reason and leaves the badge", page.toasts[0].kind === "error" && page.toasts[0].message === "An invoice cannot go from Paid to Draft." && page.ids["status-badge"].className === "");
+        check("a refused change resets the dropdown", page.select.value === "");
+    }
+    {
+        const page = load({ response: { ok: false, status: 502, json: async () => { throw new SyntaxError("not JSON"); } } });
+        await page.select._listeners.change.call(page.select);
+        check("an error page that isn't JSON shows the generic error", page.toasts[0].kind === "error" && page.toasts[0].message === "Error changing status");
     }
     {
         const page = load({ throws: true });
         await page.select._listeners.change.call(page.select);
-        check("a network failure alerts", page.alerts[0] === "Error changing status");
+        check("a network failure shows the generic error", page.toasts[0].kind === "error" && page.toasts[0].message === "Error changing status");
     }
 
     if (failures > 0) {
