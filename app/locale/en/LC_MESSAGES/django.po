@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 08:37+0100\n"
+"POT-Creation-Date: 2026-12-07 09:22+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -106,7 +106,7 @@ msgstr ""
 #: my_practice/admin/calendar.py:28 my_practice/admin/client_alias.py:37
 #: my_practice/admin/clinical.py:79 my_practice/models/calendar.py:127
 #: my_practice/models/case_sheet.py:127 my_practice/models/case_sheet.py:192
-#: my_practice/models/client.py:181 my_practice/models/client.py:253
+#: my_practice/models/client.py:170 my_practice/models/client.py:242
 #: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
 #: my_practice/models/clinical.py:233 my_practice/models/clinical.py:271
 #: my_practice/models/invoice.py:144 my_practice/models/session.py:56
@@ -175,7 +175,7 @@ msgstr ""
 msgid "Organization"
 msgstr ""
 
-#: my_practice/admin/client.py:89 my_practice/models/client.py:173
+#: my_practice/admin/client.py:89 my_practice/models/client.py:162
 msgid "Tags for organizing and categorizing clients"
 msgstr ""
 
@@ -191,7 +191,7 @@ msgstr ""
 
 #: my_practice/admin/client.py:113 my_practice/admin/inquiry.py:32
 #: my_practice/admin/operational.py:31 my_practice/models/calendar.py:63
-#: my_practice/models/case_sheet.py:119 my_practice/models/client.py:151
+#: my_practice/models/case_sheet.py:119 my_practice/models/client.py:140
 #: my_practice/models/practice.py:56
 #: templates/my_practice/analytics_tab_clients.html:82
 #: templates/my_practice/client_detail.html:11
@@ -222,7 +222,7 @@ msgid "On-site"
 msgstr ""
 
 #: my_practice/admin/client.py:125 my_practice/admin/clinical.py:35
-#: my_practice/models/client.py:172 templates/includes/command_palette.html:71
+#: my_practice/models/client.py:161 templates/includes/command_palette.html:71
 #: templates/my_practice/client_detail_tab_overview.html:60
 #: templates/my_practice/client_list_cards.html:25
 #: templates/my_practice/tag_list.html:7
@@ -340,7 +340,7 @@ msgid "General"
 msgstr ""
 
 #: my_practice/admin/financial.py:102 my_practice/forms.py:172
-#: my_practice/forms.py:199 my_practice/models/client.py:275
+#: my_practice/forms.py:199 my_practice/models/client.py:264
 #: my_practice/models/financial.py:151 my_practice/models/gebueh.py:29
 #: my_practice/models/inquiry.py:270 my_practice/models/invoice.py:500
 #: my_practice/models/tag.py:84
@@ -718,7 +718,7 @@ msgstr ""
 msgid "Cost carrier"
 msgstr ""
 
-#: my_practice/forms.py:128 my_practice/models/client.py:140
+#: my_practice/forms.py:128 my_practice/models/client.py:129
 msgid "Preferred language"
 msgstr ""
 
@@ -738,7 +738,7 @@ msgstr ""
 msgid "GebüH-Abrechnung"
 msgstr ""
 
-#: my_practice/forms.py:133 my_practice/models/client.py:159
+#: my_practice/forms.py:133 my_practice/models/client.py:148
 msgid "No diagnosis on invoice"
 msgstr ""
 
@@ -1282,7 +1282,7 @@ msgstr ""
 msgid "Time"
 msgstr ""
 
-#: my_practice/models/calendar.py:135 my_practice/models/service.py:64
+#: my_practice/models/calendar.py:135 my_practice/models/service.py:65
 #: templates/my_practice/calendar_approval_queue.html:96
 msgid "Service type"
 msgstr ""
@@ -1447,40 +1447,36 @@ msgstr ""
 msgid "Rate for 90-minute session"
 msgstr ""
 
-#: my_practice/models/client.py:133
-msgid "Cancellation fee"
-msgstr ""
-
-#: my_practice/models/client.py:145
+#: my_practice/models/client.py:134
 msgid "Email salutation"
 msgstr ""
 
-#: my_practice/models/client.py:147
+#: my_practice/models/client.py:136
 #, python-brace-format
 msgid "Custom salutation for emails (e.g., 'Dear John', 'Liebe Maria'). If empty, will use 'Dear {name}' (EN) or 'Liebe:r {name}' (DE)."
 msgstr ""
 
-#: my_practice/models/client.py:154
+#: my_practice/models/client.py:143
 msgid "GebüH-Rechnung"
 msgstr ""
 
-#: my_practice/models/client.py:155
+#: my_practice/models/client.py:144
 msgid "GebüH-Ziffern und Diagnose auf der Rechnung ausweisen (PKV / Beihilfe)"
 msgstr ""
 
-#: my_practice/models/client.py:160
+#: my_practice/models/client.py:149
 msgid "Omit the diagnosis line from GebüH invoices for this client"
 msgstr ""
 
-#: my_practice/models/client.py:164
+#: my_practice/models/client.py:153
 msgid "Online client"
 msgstr ""
 
-#: my_practice/models/client.py:165
+#: my_practice/models/client.py:154
 msgid "Check if this client primarily has online sessions"
 msgstr ""
 
-#: my_practice/models/client.py:182 templates/base.html:133
+#: my_practice/models/client.py:171 templates/base.html:133
 #: templates/includes/command_palette.html:95
 #: templates/my_practice/analytics.html:87
 #: templates/my_practice/analytics_tab_capacity.html:91
@@ -1488,58 +1484,58 @@ msgstr ""
 msgid "Clients"
 msgstr ""
 
-#: my_practice/models/client.py:241
+#: my_practice/models/client.py:230
 msgid "Intro meeting (notes)"
 msgstr ""
 
-#: my_practice/models/client.py:242
+#: my_practice/models/client.py:231
 msgid "Intake form"
 msgstr ""
 
-#: my_practice/models/client.py:243
+#: my_practice/models/client.py:232
 msgid "Anamnesis questionnaire"
 msgstr ""
 
-#: my_practice/models/client.py:244
+#: my_practice/models/client.py:233
 msgid "Treatment contract"
 msgstr ""
 
-#: my_practice/models/client.py:245 my_practice/models/inquiry.py:33
+#: my_practice/models/client.py:234 my_practice/models/inquiry.py:33
 msgid "Referral"
 msgstr ""
 
-#: my_practice/models/client.py:246 my_practice/models/financial.py:32
+#: my_practice/models/client.py:235 my_practice/models/financial.py:32
 #: my_practice/models/financial.py:133 my_practice/models/inquiry.py:37
 #: my_practice/models/todo.py:91 my_practice/views/inquiry_views.py:138
 #: templates/my_practice/bank_expense_review.html:24
 msgid "Other"
 msgstr ""
 
-#: my_practice/models/client.py:259
+#: my_practice/models/client.py:248
 msgid "Document type"
 msgstr ""
 
-#: my_practice/models/client.py:267 my_practice/models/financial.py:210
+#: my_practice/models/client.py:256 my_practice/models/financial.py:210
 msgid "File"
 msgstr ""
 
-#: my_practice/models/client.py:268
+#: my_practice/models/client.py:257
 msgid "PDF, JPG, PNG, DOC or DOCX"
 msgstr ""
 
-#: my_practice/models/client.py:279
+#: my_practice/models/client.py:268
 msgid "Document date"
 msgstr ""
 
-#: my_practice/models/client.py:280
+#: my_practice/models/client.py:269
 msgid "Date of the document (e.g. signing date)"
 msgstr ""
 
-#: my_practice/models/client.py:285
+#: my_practice/models/client.py:274
 msgid "Client document"
 msgstr ""
 
-#: my_practice/models/client.py:286
+#: my_practice/models/client.py:275
 msgid "Client documents"
 msgstr ""
 
@@ -2876,15 +2872,15 @@ msgstr ""
 msgid "Default duration (minutes)"
 msgstr ""
 
-#: my_practice/models/service.py:53
+#: my_practice/models/service.py:54
 msgid "Group session"
 msgstr ""
 
-#: my_practice/models/service.py:55
+#: my_practice/models/service.py:56
 msgid "Only suggested for sessions with more than one participant; a session with one person never gets this type."
 msgstr ""
 
-#: my_practice/models/service.py:65
+#: my_practice/models/service.py:66
 msgid "Service types"
 msgstr ""
 
