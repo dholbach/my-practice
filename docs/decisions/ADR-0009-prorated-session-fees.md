@@ -41,3 +41,8 @@ stays editable, and nothing already invoiced is repriced.
   standard session is 50 minutes enters that fee as the "60" fee, and a
   25-minute session then suggests 25/60 of it rather than half. Rates that
   follow a practice's own session lengths are a separate, larger change.
+- The calendar import suggests service types by the same rule
+  (`service_type_for_minutes`, since #841), so an imported event and a session
+  of the same length get the same type. Its one addition is a two-minute slack
+  around free types, so an intro call that runs short or long is still
+  recognised and skipped, never suggested as the nearest charged type.

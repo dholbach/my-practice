@@ -25,7 +25,7 @@ so you know what you're taking on.
 
 | Item | Location | Notes |
 |------|----------|-------|
-| Calendar duration → service code mapping | `app/my_practice/utils/google_calendar.py` → `DURATION_TO_SERVICE_CODE` | Maps event lengths to service type codes seeded by `seed_sample_data`. If your service types differ, update this dict or configure service types via the admin. |
+| Calendar duration → service type | Admin → Service types → *Default duration* | Imported events get the service type whose duration matches, else the nearest charged one, the same rule billing uses ([ADR-0009](../decisions/ADR-0009-prorated-session-fees.md)). Set each type's duration to the length you book it for; the free first consultation is matched within two minutes. |
 | Public holidays | `app/my_practice/utils/holidays.py` → `berlin_holiday_names()` | Capacity utilisation is calculated against Berlin/Brandenburg public holidays. Other states or countries will need the holiday set replaced. |
 
 ---

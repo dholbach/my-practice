@@ -1,8 +1,10 @@
 """Tests for billing_helpers: session-to-InvoiceItem creation utilities."""
 
+import importlib
 from datetime import date
 from decimal import Decimal
 
+from django.apps import apps
 from django.test import TestCase
 
 from ..models import (
@@ -95,6 +97,13 @@ class BuildServiceTypeMapTests(TestCase):
         m = build_service_type_map(self.practice)
         # "therapy_60" > "aaa_therapy_60" alphabetically → it wins.
         self.assertEqual(m[60].code, "therapy_60")
+
+    def test_own_type_beats_a_global_one_of_the_same_length(self):
+        ServiceType.objects.create(
+            code="zzz_global_60", name="Global 60", default_duration=60, practice=None
+        )
+        m = build_service_type_map(self.practice)
+        self.assertEqual(m[60], self.st60)
 
     def test_includes_global_service_types(self):
         global_st = ServiceType.objects.create(
@@ -350,3 +359,30 @@ class CreateInvoiceItemForSessionTests(TestCase):
         session = _make_session(self.client, duration=60)
         item = create_invoice_item_for_session(self.invoice, session, self.service_type_map)
         self.assertEqual(item.total, item.rate)
+
+
+class ServiceTypeDurationMigrationTests(TestCase):
+    """0026 gives types whose code names a length that length, if still at the default."""
+
+    def test_only_rows_left_at_the_model_default_change(self):
+        migration = importlib.import_module(
+            "my_practice.migrations.0026_service_type_durations_from_codes"
+        )
+        practice = create_test_practice(name="Migration Practice", slug="st-durations")
+        untouched = ServiceType.objects.create(
+            code="checkin_15", name="Check-in", default_duration=25, practice=practice
+        )
+        free = ServiceType.objects.create(
+            code="initial_consultation", name="Intro", default_duration=60, practice=practice
+        )
+        plain = ServiceType.objects.create(
+            code="therapy_60", name="Session", default_duration=60, practice=practice
+        )
+
+        migration.set_lengths(apps, None)
+
+        for st in (untouched, free, plain):
+            st.refresh_from_db()
+        self.assertEqual(untouched.default_duration, 25)
+        self.assertEqual(free.default_duration, 20)
+        self.assertEqual(plain.default_duration, 60)

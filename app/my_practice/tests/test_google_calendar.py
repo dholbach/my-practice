@@ -177,12 +177,14 @@ class CalendarEventParserTest(TestCase):
             code="checkin_15",
             name="Check-in",
             name_de="Check-in Termin",
+            default_duration=15,
             practice=self.practice,
         )
         ServiceType.objects.create(
             code="initial_consultation",
             name="Initial Consultation",
             name_de="Vorgespräch",
+            default_duration=20,
             practice=self.practice,
         )
         ServiceType.objects.create(
@@ -195,12 +197,14 @@ class CalendarEventParserTest(TestCase):
             code="therapy_90",
             name="Extended Session",
             name_de="Verlängerte Sitzung",
+            default_duration=90,
             practice=self.practice,
         )
         ServiceType.objects.create(
             code="therapy_cancelled",
             name="Cancellation",
             name_de="Ausgefallener Termin",
+            default_duration=0,
             practice=self.practice,
         )
 
@@ -464,27 +468,28 @@ class CalendarEventParserTest(TestCase):
         self.assertEqual(service_type.code, "initial_consultation")
         self.assertEqual(description, "Vorgespräch")
 
-    def test_map_duration_to_service_type_warns_on_unknown_code(self):
-        """An unseeded code must be logged, not silently degrade to no suggestion.
-
-        A code with no ServiceType row also disables every rule keyed on that code
-        (free-consult rate, auto-skip), which is invisible without the warning.
-        """
-        with (
-            patch.dict(
-                "my_practice.utils.google_calendar.DURATION_TO_SERVICE_CODE",
-                {(18, 22): "does_not_exist"},
-                clear=True,
-            ),
-            self.assertLogs("my_practice.utils.google_calendar", level="WARNING") as logs,
-        ):
-            service_type, description = CalendarEventParser.map_duration_to_service_type(
-                20, practice=self.practice
+    def test_a_free_type_tolerates_a_short_or_long_intro_call(self):
+        for minutes in (18, 19, 21, 22):
+            service_type, _ = CalendarEventParser.map_duration_to_service_type(
+                minutes, practice=self.practice
             )
+            self.assertEqual(service_type.code, "initial_consultation", minutes)
 
-        self.assertIsNone(service_type)
-        self.assertIsNone(description)
-        self.assertIn("does_not_exist", logs.output[0])
+    def test_off_length_events_get_the_nearest_charged_type(self):
+        """The billing rule (ADR-0009): nearest charged type, ties to the shorter."""
+        for minutes, code in ((30, "checkin_15"), (45, "therapy_60"), (75, "therapy_60")):
+            service_type, _ = CalendarEventParser.map_duration_to_service_type(
+                minutes, practice=self.practice
+            )
+            self.assertEqual(service_type.code, code, minutes)
+
+    def test_a_changed_duration_changes_the_suggestion(self):
+        """The suggestion follows the practice's own durations, as billing does."""
+        ServiceType.objects.filter(code="checkin_15").update(default_duration=25)
+        service_type, _ = CalendarEventParser.map_duration_to_service_type(
+            25, practice=self.practice
+        )
+        self.assertEqual(service_type.code, "checkin_15")
 
     def test_map_duration_to_service_type_standard_session(self):
         """Test mapping 60-minute events to Sitzung."""
@@ -505,7 +510,8 @@ class CalendarEventParserTest(TestCase):
         self.assertEqual(description, "Verlängerte Sitzung")
 
     def test_map_duration_to_service_type_no_match(self):
-        """Test duration that doesn't match any mapping."""
+        """Without a charged type there is nothing to suggest."""
+        ServiceType.objects.exclude(code="initial_consultation").delete()
         service_type, description = CalendarEventParser.map_duration_to_service_type(
             45, practice=self.practice
         )
