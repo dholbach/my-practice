@@ -26,7 +26,7 @@ from ..models import (
     Session,
     allow_issued_invoice_writes,
 )
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_practice, create_test_user, link_user_to_practice
 
 
 class AnalyticsDashboardViewTest(TestCase):
@@ -312,6 +312,7 @@ class AnalyticsFilterTest(TestCase):
         self.practice = create_test_practice(name="Test Practice", slug="views_analytics-2")
 
         self.user = User.objects.create_user(username="testuser", password="testpass123")
+        link_user_to_practice(self.user, self.practice)
         self.client_instance = TestClient()
         self.client_instance.login(username="testuser", password="testpass123")
 
@@ -368,6 +369,7 @@ class PracticeAnalysisRedirectTest(TestCase):
 
     def setUp(self):
         self.user = User.objects.create_user(username="redirectuser", password="testpass123")
+        link_user_to_practice(self.user, create_test_practice(slug="analysis-redirect"))
         self.client_instance = TestClient()
         self.client_instance.login(username="redirectuser", password="testpass123")
 

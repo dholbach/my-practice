@@ -40,7 +40,7 @@ from django.utils.translation import gettext as _
 from django.views import View
 
 from ..models import TwoFactorDevice
-from ..typed_request import AuthenticatedRequest
+from ..typed_request import SignedInRequest
 from ..utils.login_throttle import clear_failures, failure_count, record_failure
 from ..utils.two_factor import (
     end_other_sessions,
@@ -175,9 +175,7 @@ class TwoFactorSettingsView(View):
 
     template_name = "registration/two_factor_settings.html"
 
-    def _context(
-        self, request: AuthenticatedRequest, device: TwoFactorDevice | None, **extra
-    ) -> dict:
+    def _context(self, request: SignedInRequest, device: TwoFactorDevice | None, **extra) -> dict:
         context = {"device": device, "require_two_factor": settings.REQUIRE_TWO_FACTOR, **extra}
         if device is not None and not device.is_confirmed:
             uri = provisioning_uri(device.secret, request.user.get_username(), "My Practice")
@@ -189,13 +187,13 @@ class TwoFactorSettingsView(View):
             context["recovery_left"] = device.recovery_codes.filter(used_at__isnull=True).count()
         return context
 
-    def get(self, request: AuthenticatedRequest) -> HttpResponse:
+    def get(self, request: SignedInRequest) -> HttpResponse:
         device = TwoFactorDevice.objects.filter(user=request.user).first()
         if device is None:
             device = TwoFactorDevice.objects.create(user=request.user, secret=generate_secret())
         return render(request, self.template_name, self._context(request, device))
 
-    def post(self, request: AuthenticatedRequest) -> HttpResponse:
+    def post(self, request: SignedInRequest) -> HttpResponse:
         device = TwoFactorDevice.objects.filter(user=request.user).first()
         if device is None:
             return redirect("two_factor_settings")

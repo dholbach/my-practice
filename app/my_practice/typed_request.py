@@ -26,7 +26,19 @@ class PracticeRequest(HttpRequest):
     current_practice: "Practice | None"
 
 
-class AuthenticatedRequest(PracticeRequest):
-    """A request to a view behind ``LoginRequiredMiddleware`` (the default for every view)."""
+class SignedInRequest(PracticeRequest):
+    """A signed-in user on a page that needs no practice (practice management, the
+    account pages: ``PracticeScopeMiddleware.NO_PRACTICE_URL_NAMES``), so
+    ``current_practice`` may still be ``None``."""
 
     user: User
+
+
+class AuthenticatedRequest(SignedInRequest):
+    """A request to a view behind ``LoginRequiredMiddleware`` (the default for every view).
+
+    ``PracticeScopeMiddleware`` sends a user without an active practice to create
+    or reactivate one before any such view runs, so ``current_practice`` is set.
+    """
+
+    current_practice: "Practice"

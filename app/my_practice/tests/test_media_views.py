@@ -84,11 +84,13 @@ class ServeMediaTests(BaseTestCase):
 
         self.assertEqual(self.client.get(self._url(DOC_PATH)).status_code, 404)
 
-    def test_user_without_practice_gets_404(self):
+    def test_user_without_practice_is_sent_to_create_one(self):
         loner = User.objects.create_user(username="loner", password="lonerpass123")
         self.client.force_login(loner)
 
-        self.assertEqual(self.client.get(self._url(DOC_PATH)).status_code, 404)
+        response = self.client.get(self._url(DOC_PATH))
+
+        self.assertRedirects(response, reverse("practice_create"), fetch_redirect_response=False)
 
     def test_file_no_row_references_is_not_served(self):
         # Exactly the files a /media/ alias would leak: orphans, leftovers, guesses.

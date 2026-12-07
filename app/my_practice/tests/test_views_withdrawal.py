@@ -11,7 +11,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from ..models import CompanyWithdrawal, UserPractice
-from .test_helpers import create_test_practice, select_practice
+from .test_helpers import create_test_practice, link_user_to_practice, select_practice
 
 
 class WithdrawalListViewTest(TestCase):
@@ -285,6 +285,7 @@ class WithdrawalCategoryTest(TestCase):
         self.practice = create_test_practice(name="Test Practice", slug="views_withdrawal-5")
 
         self.user = User.objects.create_user(username="testuser", password="12345")
+        link_user_to_practice(self.user, self.practice)
         self.client_instance = TestClient()
         self.client_instance.login(username="testuser", password="12345")
 

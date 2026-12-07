@@ -18,6 +18,7 @@ from .test_helpers import (
     create_test_invoice,
     create_test_practice,
     create_test_user,
+    link_user_to_practice,
     login_to_practice,
 )
 
@@ -33,6 +34,7 @@ class InvoiceListViewSimpleTest(TestCase):
 
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="views_invoice_simple-1")
+        link_user_to_practice(self.user, self.practice)
 
         self.service_type = ServiceType.objects.create(
             code="individual",
