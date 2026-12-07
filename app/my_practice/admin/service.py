@@ -11,7 +11,7 @@ from .badges import label
 
 @admin.register(ServiceType)
 class ServiceTypeAdmin(admin.ModelAdmin):
-    list_display = ["code", "name", "practice_scope", "default_duration"]
+    list_display = ["code", "name", "practice_scope", "default_duration", "is_group"]
     list_filter = ["practice"]
     search_fields = ["code", "name"]
 
@@ -20,7 +20,7 @@ class ServiceTypeAdmin(admin.ModelAdmin):
             gettext_lazy("Service Type"),
             {"fields": ("code", "name", "name_de", "name_en", "practice")},
         ),
-        (gettext_lazy("Settings"), {"fields": ("default_duration",)}),
+        (gettext_lazy("Settings"), {"fields": ("default_duration", "is_group")}),
     )
 
     @admin.display(description=gettext_lazy("Scope"))

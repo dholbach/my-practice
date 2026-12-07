@@ -145,11 +145,12 @@ class InvoiceListView(PracticeScopedListView):
             .select_related("client")
         )
         service_type_map = build_service_type_map(practice)
+        group_type_map = build_service_type_map(practice, group=True)
         amount = Decimal("0")
         client_ids = set()
         for session in unbilled:
             client_ids.add(session.client_id)
-            amount += session_fee(session.client, session, service_type_map)
+            amount += session_fee(session.client, session, service_type_map, group_type_map)
         return {"client_count": len(client_ids), "amount": amount}
 
 

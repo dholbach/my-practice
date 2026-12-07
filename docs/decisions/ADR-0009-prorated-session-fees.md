@@ -34,9 +34,17 @@ stays editable, and nothing already invoiced is repriced.
 
 - The invoice list banner and both billing overviews share `session_fee`, so
   they agree.
-- Service types carry no group flag, so a long individual session whose nearest
-  charged type is a group type (say 115 minutes next to a 120-min group) scales
-  the group price.
+- Service types carry a group flag (`is_group`, since 2026-12-07). A session with
+  one person never gets a group type, and a group session prefers one of its
+  length. Before, a 2-hour individual session landed on the 2-hour group type.
+- The flat 90-min fee covers the 90-minute type and group types of 90 minutes
+  or more. Every other individual type is the 60-min fee scaled by its length,
+  so an individual 2-hour type costs two 60-minute sessions (owner's decision,
+  2026-12-07). A practice that wants that suggestion adds a 120-minute type
+  without the group flag; without one, a 2-hour session scales the 90-min fee.
+- The invoice form prices its rows by the same rule: each service type option
+  carries its length, price basis and group flag (`ServiceTypeSelect`), so
+  `invoice_items.js` no longer guesses from the label.
 - The two fee fields are named after 60 and 90 minutes. A practice whose
   standard session is 50 minutes enters that fee as the "60" fee, and a
   25-minute session then suggests 25/60 of it rather than half. Rates that

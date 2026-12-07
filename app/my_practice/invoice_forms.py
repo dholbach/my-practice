@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy
 
 from .forms import DateFormField, StyledFormMixin
 from .models import Client, Invoice, InvoiceItem
+from .utils.billing_helpers import price_basis
 
 
 class InvoiceForm(StyledFormMixin, forms.ModelForm):
@@ -92,6 +93,25 @@ class InvoiceForm(StyledFormMixin, forms.ModelForm):
             return None
 
 
+class ServiceTypeSelect(forms.Select):
+    """A service type select whose options carry each type's length, price basis
+    and group flag, so invoice_items.js prices a row by the server's rule
+    (billing_helpers.price_basis) instead of guessing from the label."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        service_type = getattr(value, "instance", None)
+        if service_type is not None:
+            option["attrs"].update(
+                {
+                    "data-duration": service_type.default_duration,
+                    "data-price-basis": price_basis(service_type),
+                    "data-group": "true" if service_type.is_group else "false",
+                }
+            )
+        return option
+
+
 class InvoiceItemForm(StyledFormMixin, forms.ModelForm):
     """
     Invoice item form for inline formset with default duration.
@@ -125,7 +145,7 @@ class InvoiceItemForm(StyledFormMixin, forms.ModelForm):
             "description",
         ]
         widgets = {
-            "service_type": forms.Select(attrs={"data-item-service": "true"}),
+            "service_type": ServiceTypeSelect(attrs={"data-item-service": "true"}),
             "rate": forms.NumberInput(
                 attrs={
                     "step": "0.01",

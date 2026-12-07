@@ -15,11 +15,14 @@ from ..models import (
     allow_issued_invoice_writes,
 )
 from ..utils.billing_helpers import (
+    bill_sessions_on_invoice,
     build_service_type_map,
     create_invoice_item_for_session,
     is_session_already_billed,
+    price_basis,
     resolve_session_rate,
     service_type_for_minutes,
+    session_fee,
 )
 from .test_helpers import create_test_client, create_test_invoice, create_test_practice
 
@@ -159,7 +162,11 @@ class ProratedSessionRateTests(TestCase):
         self.practice = create_test_practice(name="Prorate Practice", slug="prorate-test")
         self.st60, self.st90, self.st_free, self.st15 = _make_service_types(self.practice)
         self.st120 = ServiceType.objects.create(
-            code="group_120", name="120-Min Group", default_duration=120, practice=self.practice
+            code="group_120",
+            name="120-Min Group",
+            default_duration=120,
+            practice=self.practice,
+            is_group=True,
         )
         self.client = _make_client(self.practice)
 
@@ -386,3 +393,103 @@ class ServiceTypeDurationMigrationTests(TestCase):
         self.assertEqual(untouched.default_duration, 25)
         self.assertEqual(free.default_duration, 20)
         self.assertEqual(plain.default_duration, 60)
+
+
+class GroupServiceTypeTests(TestCase):
+    """A session with one person never gets a group type; an individual 2-hour
+    session is priced as two 60-minute sessions."""
+
+    def setUp(self):
+        self.practice = create_test_practice(name="Group Practice", slug="group-types")
+        self.st60, self.st90, self.st_free, self.st15 = _make_service_types(self.practice)
+        self.group_120 = ServiceType.objects.create(
+            code="group_120",
+            name="120-Min Group",
+            default_duration=120,
+            practice=self.practice,
+            is_group=True,
+        )
+        self.client = create_test_client(
+            self.practice,
+            "GR",
+            hourly_rate_60=Decimal("90.00"),
+            hourly_rate_90=Decimal("130.00"),
+        )
+
+    def add_individual_120(self):
+        return ServiceType.objects.create(
+            code="therapy_120", name="120-Min Therapy", default_duration=120, practice=self.practice
+        )
+
+    def maps(self):
+        return (
+            build_service_type_map(self.practice),
+            build_service_type_map(self.practice, group=True),
+        )
+
+    def test_one_person_never_gets_a_group_type(self):
+        individual, _ = self.maps()
+        self.assertNotIn(self.group_120, individual.values())
+        self.assertEqual(service_type_for_minutes(individual, 120), self.st90)
+
+    def test_an_individual_2_hour_session_is_two_60_minute_sessions(self):
+        self.add_individual_120()
+        session = _make_session(self.client, duration=120)
+        self.assertEqual(session_fee(self.client, session, *self.maps()), Decimal("180.00"))
+
+    def test_a_group_session_gets_the_group_type_and_keeps_its_price(self):
+        therapy_120 = self.add_individual_120()
+        individual, group = self.maps()
+        self.assertEqual(individual[120], therapy_120)
+        self.assertEqual(group[120], self.group_120)
+        session = _make_session(self.client, duration=120)
+        session.group_size = 7
+        self.assertEqual(session_fee(self.client, session, individual, group), Decimal("130.00"))
+
+    def test_billing_picks_the_type_by_group_size(self):
+        therapy_120 = self.add_individual_120()
+        alone = _make_session(self.client, duration=120)
+        in_a_group = Session.objects.create(
+            client=self.client, session_date=date(2026, 1, 5), duration=120, group_size=7
+        )
+        invoice = _make_invoice(self.client)
+
+        self.assertEqual(bill_sessions_on_invoice(invoice, [alone, in_a_group], self.practice), 2)
+
+        items = {item.session_id: item for item in InvoiceItem.objects.filter(invoice=invoice)}
+        self.assertEqual(items[alone.pk].service_type, therapy_120)
+        self.assertEqual(items[alone.pk].rate, Decimal("180.00"))
+        self.assertEqual(items[in_a_group.pk].service_type, self.group_120)
+
+    def test_price_basis(self):
+        therapy_120 = self.add_individual_120()
+        for service_type, basis in (
+            (self.st_free, "free"),
+            (self.st15, "rate_60"),
+            (self.st60, "rate_60"),
+            (self.st90, "rate_90"),
+            (therapy_120, "rate_60"),
+            (self.group_120, "rate_90"),
+        ):
+            self.assertEqual(price_basis(service_type), basis, service_type.code)
+
+
+class ServiceTypeIsGroupMigrationTests(TestCase):
+    """0027 marks the existing group types by their code."""
+
+    def test_group_codes_are_marked(self):
+        migration = importlib.import_module("my_practice.migrations.0027_service_type_is_group")
+        practice = create_test_practice(name="Group Migration", slug="st-is-group")
+        group = ServiceType.objects.create(
+            code="group_120", name="Group", default_duration=120, practice=practice
+        )
+        individual = ServiceType.objects.create(
+            code="therapy_60", name="Session", default_duration=60, practice=practice
+        )
+
+        migration.mark_group_types(apps, None)
+
+        group.refresh_from_db()
+        individual.refresh_from_db()
+        self.assertTrue(group.is_group)
+        self.assertFalse(individual.is_group)
