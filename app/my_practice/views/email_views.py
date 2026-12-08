@@ -167,10 +167,6 @@ class BaseClientEmailView(View):
     def get(self, request: AuthenticatedRequest, pk: int, **kwargs) -> HttpResponse:
         client, practice = self._get_client_and_practice(request, pk)
 
-        if not practice:
-            messages.error(request, _("Practice settings not configured."))
-            return self._redirect_to_detail(pk)
-
         if not client.email:
             messages.error(
                 request,
@@ -190,10 +186,6 @@ class BaseClientEmailView(View):
 
     def post(self, request: AuthenticatedRequest, pk: int, **kwargs) -> HttpResponse:
         client, practice = self._get_client_and_practice(request, pk)
-
-        if not practice:
-            messages.error(request, _("Practice settings not configured."))
-            return self._redirect_to_detail(pk)
 
         # The same pre-flight as get(): an unknown questionnaire code must redirect, not raise
         # when the form's context asks for its filename.

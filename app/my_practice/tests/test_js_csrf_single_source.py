@@ -36,7 +36,7 @@ TOKEN_ACCESS = re.compile(
 
 def _scripts():
     for path in sorted(JS_DIR.glob("*.js")):
-        if path.name.endswith(".test.js") or path.name.endswith(".test.extended.js"):
+        if path.name.endswith(".test.js"):
             continue
         if path.name.startswith(("chart.umd", "alpine-csp")):  # vendored libraries
             continue

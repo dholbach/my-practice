@@ -17,7 +17,6 @@ from ..models import (
     SupervisionItem,
 )
 from ..models.case_sheet import ClinicalFact
-from ..models.clinical import MoodTag
 from ..models.session import Session
 from .calculations import held_sessions
 from .case_review import review_invitation
@@ -77,7 +76,7 @@ class ClientDetailContextBuilder:
 
     def _build_stats(self) -> dict:
         revenue_stats = RevenueCalculator.get_client_revenue(self.client)
-        total_hours, session_count, avg_duration = self._session_stats()
+        total_hours, session_count = self._session_stats()
         first_session_date, last_session_date, is_recently_active = self._activity_dates()
         activity_period = self._format_activity_period(
             first_session_date, last_session_date, is_recently_active
@@ -87,14 +86,9 @@ class ClientDetailContextBuilder:
         return {
             "stats": {
                 "total_revenue": revenue_stats["total"],
-                "paid_count": revenue_stats["count"],
                 "total_hours": total_hours,
                 "session_count": session_count,
-                "avg_duration": avg_duration,
-                "last_invoice_date": self._last_invoice_date(),
-                "first_session_date": first_session_date,
                 "last_session_date": last_session_date,
-                "is_recently_active": is_recently_active,
                 "activity_period": activity_period,
                 "open_amount": self._open_amount(),
             },
@@ -117,13 +111,10 @@ class ClientDetailContextBuilder:
             )
         )
 
-    def _session_stats(self) -> tuple[float, int, int]:
-        """Hours, number and average length (minutes) of the sessions held."""
+    def _session_stats(self) -> tuple[float, int]:
+        """Hours and number of the sessions held."""
         minutes = [duration for _day, duration in self._held_sessions]
-        total_minutes = sum(minutes)
-        session_count = len(minutes)
-        avg_duration = round(total_minutes / session_count) if session_count else 0
-        return total_minutes / 60, session_count, avg_duration
+        return sum(minutes) / 60, len(minutes)
 
     def _digest_context(self) -> dict | None:
         """The "anything for the case sheet?" card for ``?digest=<session pk>``, if it names a session.
@@ -140,10 +131,6 @@ class ClientDetailContextBuilder:
             for fact in ClinicalFact.objects.filter(client=self.client, source_session=session)
         ]
         return {"session": session, "added": added}
-
-    def _last_invoice_date(self) -> date | None:
-        finalized = [inv for inv in self.invoices if inv.status != Invoice.Status.DRAFT]
-        return finalized[0].invoice_date if finalized else None
 
     def _activity_dates(self) -> tuple[date | None, date | None, bool]:
         """First and last session held, and whether the client is recently active."""
@@ -235,7 +222,6 @@ class ClientDetailContextBuilder:
     # ── Clinical ──────────────────────────────────────────────────────────────
 
     def _build_clinical_context(self) -> dict:
-        from ..models import SessionLog
 
         case_sheet = build_case_sheet(self.client)
         supervision_items = list(self.client.supervision_items.order_by("-created_at"))
@@ -263,8 +249,6 @@ class ClientDetailContextBuilder:
             "open_supervision_count": sum(
                 1 for item in supervision_items if item.status == SupervisionItem.Status.OFFEN
             ),
-            "session_type_choices": SessionLog.SessionType.choices,
-            "mood_tag_choices": MoodTag.choices,
             "for_next_time": build_for_next_time(self.client),
             "digest": self._digest_context(),
             "review_invitation": review_invitation(self.client),

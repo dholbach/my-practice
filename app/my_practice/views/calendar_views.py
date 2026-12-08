@@ -98,7 +98,7 @@ def calendar_oauth2callback(request: AuthenticatedRequest) -> HttpResponse:
 
     try:
         flow.fetch_token(code=request.GET.get("code"))
-        practice = getattr(request, "current_practice", None)
+        practice = request.current_practice
         GoogleCalendarOAuth.save_token(flow.credentials, practice=practice)
 
         messages.success(request, _("✅ Google Calendar connected successfully!"))
@@ -138,7 +138,7 @@ def _calendar_picker(request: AuthenticatedRequest, service) -> HttpResponse:
 
 def calendar_import(request: AuthenticatedRequest) -> HttpResponse:
     """Show calendar import interface — list events from Google Calendar and allow import."""
-    practice = getattr(request, "current_practice", None)
+    practice = request.current_practice
     try:
         service = GoogleCalendarOAuth.get_service(practice=practice)
     except CalendarUnreachable:
@@ -246,7 +246,7 @@ def calendar_import_events(request: AuthenticatedRequest) -> JsonResponse:
             parsed_events = processor.rehydrate_from_cache(cached_data, event_ids)
 
         if not parsed_events:
-            practice = getattr(request, "current_practice", None)
+            practice = request.current_practice
             try:
                 service = GoogleCalendarOAuth.get_service(practice=practice)
             except CalendarUnreachable:
@@ -300,11 +300,7 @@ def calendar_approval_queue(request: AuthenticatedRequest) -> HttpResponse:
     """
     from itertools import groupby
 
-    practice = getattr(request, "current_practice", None)
-    if not practice:
-        messages.error(request, _("No active practice found."))
-        return redirect("dashboard")
-
+    practice = request.current_practice
     # Subquery: does an InvoiceItem already exist for this client/date/duration?
     duplicate_subquery = InvoiceItem.objects.filter(
         invoice__client=OuterRef("matched_client"),
@@ -398,7 +394,7 @@ def calendar_queue_import(request: AuthenticatedRequest) -> JsonResponse:
         if not event_ids:
             return json_error(_("No events selected."))
 
-        practice = getattr(request, "current_practice", None)
+        practice = request.current_practice
         events = PendingCalendarEvent.objects.filter(
             pk__in=event_ids,
             practice=practice,
@@ -465,7 +461,7 @@ def calendar_queue_skip_duplicates(request: AuthenticatedRequest) -> JsonRespons
 
     A match is: same client, same date, duration within ±5 min.
     """
-    practice = getattr(request, "current_practice", None)
+    practice = request.current_practice
 
     duplicate_subquery = InvoiceItem.objects.filter(
         invoice__client=OuterRef("matched_client"),
@@ -492,7 +488,7 @@ def calendar_queue_skip_duplicates(request: AuthenticatedRequest) -> JsonRespons
 @require_POST
 def calendar_queue_skip(request: AuthenticatedRequest, pk: int) -> JsonResponse:
     """Mark a single pending calendar event as skipped (P-013)."""
-    practice = getattr(request, "current_practice", None)
+    practice = request.current_practice
     try:
         event = PendingCalendarEvent.objects.get(
             pk=pk,
@@ -628,7 +624,7 @@ def calendar_event_quick_action(request: AuthenticatedRequest, pk: int) -> HttpR
     """
     from django.shortcuts import redirect
 
-    practice = getattr(request, "current_practice", None)
+    practice = request.current_practice
     action = request.POST.get("action")
 
     event = _fetch_pending_event(pk, practice)

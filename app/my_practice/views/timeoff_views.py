@@ -91,10 +91,6 @@ class SendTimeOffNoticeView(View):
         time_offs = self._get_time_offs(request)
         practice = request.current_practice
 
-        if not practice:
-            messages.error(request, _("Practice settings not configured."))
-            return redirect("timeoff_list")
-
         subject_de, body_de, subject_en, body_en = get_timeoff_notice_default_content(
             time_offs, practice
         )
@@ -125,10 +121,6 @@ class SendTimeOffNoticeView(View):
     def post(self, request: AuthenticatedRequest) -> HttpResponse:
         time_offs = self._get_time_offs(request)
         practice = request.current_practice
-
-        if not practice:
-            messages.error(request, _("Practice settings not configured."))
-            return redirect("timeoff_list")
 
         form = TimeOffNoticeForm(request.POST, practice=practice)
         if not form.is_valid():

@@ -2,48 +2,6 @@
 Practice-related utility functions for multi-practice support.
 """
 
-from functools import wraps
-
-from django.contrib import messages
-from django.shortcuts import redirect
-from django.utils.translation import gettext as _
-
-
-def get_current_practice(request):
-    """
-    Get current practice from request.
-
-    Args:
-        request: HttpRequest with current_practice attribute (set by middleware)
-
-    Returns:
-        Practice instance or None
-    """
-    return getattr(request, "current_practice", None)
-
-
-def require_practice(view_func):
-    """
-    Decorator to ensure a practice is selected before accessing view.
-
-    Redirects to practice selection page if no practice is set.
-
-    Usage:
-        @require_practice
-        def my_view(request):
-            practice = request.current_practice
-            ...
-    """
-
-    @wraps(view_func)
-    def wrapper(request, *args, **kwargs):
-        if not hasattr(request, "current_practice") or not request.current_practice:
-            messages.error(request, _("Please select a practice."))
-            return redirect("practice_select")
-        return view_func(request, *args, **kwargs)
-
-    return wrapper
-
 
 def switch_practice(request, practice_slug):
     """

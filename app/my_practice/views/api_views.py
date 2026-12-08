@@ -25,7 +25,6 @@ from ..utils.pdf_generation import (
     prepare_practice_images,
     render_invoice_pdf_bytes,
 )
-from ..utils.practice_helpers import require_practice
 from ..utils.questionnaire_content import QuestionnaireNotFoundError
 from ..utils.view_helpers import get_scoped_client, is_partial_request, json_error, safe_next
 
@@ -89,7 +88,6 @@ def intake_form_pdf(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     return response
 
 
-@require_practice
 def questionnaire_pdf(request: AuthenticatedRequest, code: str) -> HttpResponse:
     """Generate a blank, fillable clinical questionnaire PDF.
 

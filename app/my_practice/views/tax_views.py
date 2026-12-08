@@ -58,9 +58,6 @@ def save_tax_year_note(request: AuthenticatedRequest) -> JsonResponse:
     Returns JSON {saved: true, updated_at: "..."}.
     """
     practice = request.current_practice
-    if not practice:
-        return json_error(_("No practice selected"))
-
     try:
         year = int(request.POST.get("year", 0))
     except TypeError, ValueError:
@@ -116,9 +113,9 @@ def tax_workday_audit(request: AuthenticatedRequest) -> HttpResponse:
     )
     practice = request.current_practice
 
-    audit = WorkdayAuditCalculator(practice, year).calculate() if practice else None
+    audit = WorkdayAuditCalculator(practice, year).calculate()
 
-    available_years = available_data_years(practice) if practice else []
+    available_years = available_data_years(practice)
 
     return render(
         request,
@@ -172,9 +169,7 @@ def _build_quarter_data(year: int, practice, today, current_quarter: int, q: int
 
 def _tax_note_context(practice, year: int, total_tax_paid: Decimal) -> dict:
     """Settlement amount/date from TaxYearNote, plus the resulting net tax position."""
-    tax_note = (
-        TaxYearNote.objects.filter(practice=practice, year=year).first() if practice else None
-    )
+    tax_note = TaxYearNote.objects.filter(practice=practice, year=year).first()
     settlement_amount = tax_note.settlement_amount if tax_note else None
     settlement_date = tax_note.settlement_date if tax_note else None
     net_tax_position = total_tax_paid + settlement_amount if settlement_amount is not None else None

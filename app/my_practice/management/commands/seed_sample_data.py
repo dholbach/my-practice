@@ -294,7 +294,6 @@ class Command(BaseCommand):
         rng: random.Random,
     ) -> tuple[list[Client], dict[int, tuple]]:
         today = timezone.localdate()
-        two_years_ago = today - timedelta(days=730)
         rate_presets = [
             (Decimal("90.00"), Decimal("130.00")),  # standard (80%)
             (Decimal("80.00"), Decimal("115.00")),  # reduced (10%)
@@ -309,7 +308,6 @@ class Command(BaseCommand):
             # Intake date: random within the 2-year window, at least 3 months back
             intake_days_back = rng.randint(90, 730)
             intake_date = today - timedelta(days=intake_days_back)
-            intake_date = max(intake_date, two_years_ago)
 
             # Rate preset
             rate_60, rate_90 = rng.choices(rate_presets, weights=[80, 10, 10])[0]
@@ -818,7 +816,7 @@ class Command(BaseCommand):
             MarketingPeriod.objects.create(
                 practice=practice,
                 start_date=today - timedelta(days=start_days_ago),
-                end_date=None if end_days_ago is None else today - timedelta(days=end_days_ago),
+                end_date=today - timedelta(days=end_days_ago),
                 description=description,
             )
         self.stdout.write(f"  ✓ Created {len(INQUIRIES)} inquiries and a marketing campaign")

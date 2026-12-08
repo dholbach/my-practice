@@ -68,19 +68,23 @@ class ClientDetailStatsTest(BuilderTestBase):
         client = Client.objects.get(pk=self.client_a.pk)
         return ClientDetailContextBuilder(client, self.make_request()).build()["stats"]
 
-    def test_session_count_and_average_duration(self):
+    def activity_dates(self):
+        """First and last session held, and whether the client is recently active."""
+        client = Client.objects.get(pk=self.client_a.pk)
+        return ClientDetailContextBuilder(client, self.make_request())._activity_dates()
+
+    def test_session_count_and_hours(self):
         self.add_session_item(day=2, duration=60)
         self.add_session_item(day=9, duration=90)
 
         stats = self.build_stats()
 
         self.assertEqual(stats["session_count"], 2)
-        self.assertEqual(stats["avg_duration"], 75)
         self.assertEqual(stats["total_hours"], 2.5)
 
     def test_free_form_items_are_excluded_from_session_stats(self):
         """Regression: they have no session and no duration, so counting them
-        inflated session_count and dragged avg_duration toward zero — the card
+        inflated session_count and dragged the average length toward zero — the card
         read "2 sessions, Ø 30 min" beside a total_hours of 1.0."""
         self.add_session_item(day=2, duration=60)
         self.add_free_form_item()
@@ -88,7 +92,6 @@ class ClientDetailStatsTest(BuilderTestBase):
         stats = self.build_stats()
 
         self.assertEqual(stats["session_count"], 1)
-        self.assertEqual(stats["avg_duration"], 60)
         self.assertEqual(stats["total_hours"], 1.0)
 
     def test_session_count_agrees_with_total_hours_for_uniform_sessions(self):
@@ -102,22 +105,20 @@ class ClientDetailStatsTest(BuilderTestBase):
         self.assertEqual(stats["session_count"], 3)
         self.assertEqual(stats["total_hours"], 3.0)
 
-    def test_cancelled_sessions_excluded_from_count_and_average(self):
+    def test_cancelled_sessions_excluded_from_count(self):
         self.add_session_item(day=2, duration=60)
         self.add_session_item(day=9, duration=120, cancelled=True)
 
         stats = self.build_stats()
 
         self.assertEqual(stats["session_count"], 1)
-        self.assertEqual(stats["avg_duration"], 60)
 
-    def test_avg_duration_is_zero_rather_than_dividing_by_zero(self):
+    def test_free_form_items_alone_count_no_session(self):
         self.add_free_form_item()
 
         stats = self.build_stats()
 
         self.assertEqual(stats["session_count"], 0)
-        self.assertEqual(stats["avg_duration"], 0)
 
     def test_first_and_last_session_dates_span_all_items(self):
         self.add_session_item(day=16)
@@ -126,10 +127,10 @@ class ClientDetailStatsTest(BuilderTestBase):
 
         stats = self.build_stats()
 
-        self.assertEqual(stats["first_session_date"], date(YEAR, 3, 2))
+        self.assertEqual(self.activity_dates()[0], date(YEAR, 3, 2))
         self.assertEqual(stats["last_session_date"], date(YEAR, 3, 16))
 
-    def test_hours_count_and_average_include_uninvoiced_sessions(self):
+    def test_hours_and_count_include_uninvoiced_sessions(self):
         """The card said "billed hours": a client with sessions after the last billing run
         looked as if they had worked less than they had."""
         self.add_session_item(day=2, duration=60)
@@ -139,7 +140,6 @@ class ClientDetailStatsTest(BuilderTestBase):
 
         self.assertEqual(stats["session_count"], 2)
         self.assertEqual(stats["total_hours"], 2.5)
-        self.assertEqual(stats["avg_duration"], 75)
 
     def test_future_sessions_are_not_counted_in_hours(self):
         self.add_session_item(day=2, duration=60)
@@ -164,9 +164,7 @@ class ClientDetailStatsTest(BuilderTestBase):
 
         stats = self.build_stats()
 
-        self.assertEqual(
-            (stats["session_count"], stats["total_hours"], stats["avg_duration"]), (0, 0, 0)
-        )
+        self.assertEqual((stats["session_count"], stats["total_hours"]), (0, 0))
 
     def test_the_monthly_chart_stays_invoice_based(self):
         """It sits in the billing view and is about what was billed."""
@@ -188,7 +186,7 @@ class ClientDetailStatsTest(BuilderTestBase):
         stats = self.build_stats()
 
         self.assertEqual(stats["last_session_date"], date(YEAR, 3, 20))
-        self.assertEqual(stats["first_session_date"], date(YEAR, 3, 2))
+        self.assertEqual(self.activity_dates()[0], date(YEAR, 3, 2))
 
     def test_future_sessions_are_not_the_last_session(self):
         self.add_session_item(day=2)
@@ -215,16 +213,15 @@ class ClientDetailStatsTest(BuilderTestBase):
 
         stats = self.build_stats()
 
-        self.assertIsNone(stats["first_session_date"])
+        self.assertEqual(self.activity_dates(), (None, None, False))
         self.assertIsNone(stats["last_session_date"])
-        self.assertFalse(stats["is_recently_active"])
 
     def test_a_recent_uninvoiced_session_makes_the_client_recently_active(self):
         self.add_session_item(day=2)  # billed in March: long ago
         recent = timezone.localdate() - timedelta(days=10)
         Session.objects.create(client=self.client_a, session_date=recent, duration=60)
 
-        self.assertTrue(self.build_stats()["is_recently_active"])
+        self.assertTrue(self.activity_dates()[2])
 
     def test_open_amount_sums_only_sent_invoices(self):
         self.invoice.status = "sent"
@@ -236,19 +233,10 @@ class ClientDetailStatsTest(BuilderTestBase):
 
         self.assertEqual(stats["open_amount"], Decimal("100.00"))
 
-    def test_last_invoice_date_ignores_drafts_and_takes_the_newest(self):
-        self.make_invoice(status="sent", invoice_date=date(YEAR, 1, 5))
-        self.make_invoice(status="draft")  # draft dates are forced to today
-
-        stats = self.build_stats()
-
-        # Invoice.Meta.ordering is -invoice_date, so the newest finalized wins.
-        self.assertEqual(stats["last_invoice_date"], date(YEAR, 3, 10))
-
     def test_no_sessions_yields_none_dates_and_no_activity_period(self):
         stats = self.build_stats()
 
-        self.assertIsNone(stats["first_session_date"])
+        self.assertIsNone(self.activity_dates()[0])
         self.assertIsNone(stats["last_session_date"])
         self.assertIsNone(stats["activity_period"])
 

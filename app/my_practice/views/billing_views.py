@@ -7,7 +7,6 @@ from decimal import Decimal
 from typing import Any
 
 from dateutil.relativedelta import relativedelta
-from django.contrib import messages
 from django.db.models import Exists, OuterRef, Q, Sum
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -263,11 +262,7 @@ def monthly_billing_redirect(request):
 
 def billing_open_overview(request):
     """Cross-month view of all unresolved billing items (warning, draft, sent)."""
-    practice = getattr(request, "current_practice", None)
-    if not practice:
-        messages.error(request, _("No active practice found."))
-        return redirect("dashboard")
-
+    practice = request.current_practice
     # Find which months have open invoices (draft or sent)
     open_invoice_months = set(
         Invoice.objects.filter(practice=practice)
@@ -376,11 +371,7 @@ def monthly_billing_overview(request, month):
     if billing_month_start is None:
         return redirect("monthly_billing")
 
-    practice = getattr(request, "current_practice", None)
-    if not practice:
-        messages.error(request, _("No active practice found."))
-        return redirect("dashboard")
-
+    practice = request.current_practice
     today = timezone.localdate()
     year, month_num = billing_month_start.year, billing_month_start.month
     (

@@ -702,7 +702,7 @@ _SURNAMES = [
 # inquiries cluster: the campaign brings a burst of them.
 MARKETING_ADS_START_DAYS_AGO = 276
 MARKETING_ADS_END_DAYS_AGO = 155
-MARKETING_PERIODS: tuple[tuple[int, int | None, str], ...] = (
+MARKETING_PERIODS: tuple[tuple[int, int, str], ...] = (
     (MARKETING_ADS_START_DAYS_AGO, MARKETING_ADS_END_DAYS_AGO, "Ad campaign 5 €/day"),
 )
 
