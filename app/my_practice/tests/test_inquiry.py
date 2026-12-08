@@ -2,11 +2,12 @@
 Tests for ClientInquiry model and views (P-031).
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from my_practice.models import (
     Client,
@@ -19,7 +20,7 @@ from my_practice.models import (
 )
 from my_practice.utils.inquiry_analytics import monthly_chart, open_inquiry_ageing
 
-from .test_helpers import select_practice
+from .test_helpers import create_test_practice, create_test_user, select_practice
 
 
 def _make_user_and_practice(username="testuser"):
@@ -147,6 +148,35 @@ class InquiryListViewTestCase(TestCase):
         names = [i.full_name for i in resp.context["inquiries"]]
         self.assertIn("Empfehlung Person", names)
         self.assertNotIn("Ads Person", names)
+
+
+class InquiryListStaleTestCase(TestCase):
+    """The list folds an inquiry away by its latest milestone, not by when it was saved."""
+
+    def setUp(self):
+        self.practice = create_test_practice(slug="inquiry-stale")
+        self.client.force_login(create_test_user(self.practice, username="staleuser"))
+
+    def groups(self):
+        return self.client.get(reverse("inquiry_list")).context["inquiry_groups"]
+
+    def test_an_old_inquiry_just_edited_stays_folded(self):
+        old = _make_inquiry(self.practice, inquiry_date=timezone.localdate() - timedelta(days=60))
+
+        group = self.groups()[0]
+
+        self.assertEqual((group["fresh"], group["stale"]), ([], [old]))
+
+    def test_a_recent_milestone_keeps_it_in_view(self):
+        inquiry = _make_inquiry(
+            self.practice,
+            inquiry_date=timezone.localdate() - timedelta(days=60),
+            contacted_date=timezone.localdate() - timedelta(days=30),
+        )
+
+        group = self.groups()[0]
+
+        self.assertEqual((group["fresh"], group["stale"]), ([inquiry], []))
 
 
 class InquiryCRUDViewTestCase(TestCase):

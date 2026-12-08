@@ -239,7 +239,7 @@
         <div x-data="{ open: false }" class="inquiry-stale-section">
             <button x-on:click="open = !open" class="inquiry-stale-toggle">
                 <span x-text="open ? '▲' : '▼'">▼</span>
-                {% blocktrans with n=group.stale|length %}{{ n }} older (inactive > 30 days){% endblocktrans %}
+                {% blocktrans with n=group.stale|length days=stale_after_days %}{{ n }} older (inactive > {{ days }} days){% endblocktrans %}
             </button>
             <div class="table-container table-container--wide" x-show="open" x-cloak>
                 <table class="inquiry-table">

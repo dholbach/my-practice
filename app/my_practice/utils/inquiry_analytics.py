@@ -19,10 +19,6 @@ _SOURCE_LABELS = dict(ClientInquiry._meta.get_field("source").choices)
 # Months shown in the monthly inquiry chart, ending with the current month.
 _CHART_MONTHS = 12
 
-# An open inquiry with no new step for this long counts as stale — the same
-# threshold the grouped list below uses to fold rows away.
-_STALE_DAYS = 30
-
 
 def _month_offset(first_month: date, day: date) -> float:
     """Position of `day` on a month axis starting at `first_month`, in bar slots.
@@ -95,7 +91,7 @@ def open_inquiry_ageing(base_qs, today: date) -> list[dict]:
                 "days": days,
                 "step": step_labels[step_field],
                 "step_date": step_date,
-                "stale": days > _STALE_DAYS,
+                "stale": inquiry.is_stale(today),
             }
         )
     rows.sort(key=lambda row: row["days"], reverse=True)

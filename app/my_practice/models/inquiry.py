@@ -221,6 +221,13 @@ class ClientInquiry(TimestampedModel):
             and self.anonymised_at is None
         )
 
+    # Days without a new milestone after which an inquiry counts as stale.
+    STALE_AFTER_DAYS = 30
+
+    def is_stale(self, today: date) -> bool:
+        """Whether the latest milestone lies more than STALE_AFTER_DAYS back."""
+        return (today - self.last_step()[0]).days > self.STALE_AFTER_DAYS
+
     def last_step(self) -> tuple[date, str]:
         """Newest milestone reached, as (date, field name).
 
