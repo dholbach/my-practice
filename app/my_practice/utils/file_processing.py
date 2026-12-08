@@ -146,10 +146,11 @@ def _run_ghostscript(src: str, dst: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def _compress_pdf_bytes(data: bytes) -> bytes:
+def _compress_pdf_bytes(data: bytes, source: str = "upload") -> bytes:
     """
     Compress PDF bytes via Ghostscript. Returns compressed bytes, or the
     original bytes if gs is unavailable, fails, or makes the file larger.
+    *source* names the document in log messages.
 
     Page rotation needs no help from us — see the page-rotation note at the
     top of this module before adding any.
@@ -164,16 +165,16 @@ def _compress_pdf_bytes(data: bytes) -> bytes:
     try:
         result = _run_ghostscript(tmp_in, tmp_out)
         if result.returncode != 0:
-            logger.warning("gs failed (upload): %s", result.stderr.strip())
+            logger.warning("gs failed on %s: %s", source, result.stderr.strip())
             return data
 
         compressed = Path(tmp_out).read_bytes()
         return compressed if len(compressed) < len(data) else data
     except FileNotFoundError:
-        logger.warning("ghostscript not found; storing PDF uncompressed")
+        logger.warning("ghostscript not found; leaving %s uncompressed", source)
         return data
     except Exception:
-        logger.exception("PDF compression failed for upload")
+        logger.exception("PDF compression failed for %s", source)
         return data
     finally:
         workdir.cleanup()
@@ -335,41 +336,16 @@ def compress_image_inplace(path: str, force: bool = False) -> int:
 def compress_pdf_inplace(path: str) -> int:
     """
     Compress a PDF file in-place using Ghostscript.
-    Writes to a temp file in the same directory (ensures atomic rename works).
     Returns bytes saved (0 if skipped, gs unavailable, or no improvement).
     Page rotation is preserved by Ghostscript itself — see the page-rotation
     note at the top of this module before adding any code to "fix" it.
     """
-    original_size = os.path.getsize(path)
-    if original_size <= PDF_SKIP_BYTES:
+    if os.path.getsize(path) <= PDF_SKIP_BYTES:
         return 0
 
-    parent = Path(path).parent
-    tmp_path: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(suffix=".pdf", dir=parent, delete=False) as tmp:
-            tmp_path = tmp.name
-
-        result = _run_ghostscript(path, tmp_path)
-        if result.returncode != 0:
-            logger.warning("gs failed on %s: %s", path, result.stderr.strip())
-            return 0
-
-        compressed_size = os.path.getsize(tmp_path)
-        saved = original_size - compressed_size
-        if saved > 0:
-            # The temp file was created 0600; keep the original's mode.
-            shutil.copymode(path, tmp_path)
-            os.replace(tmp_path, path)
-            tmp_path = None  # replaced — don't delete
-        return max(saved, 0)
-
-    except FileNotFoundError:
-        logger.warning("ghostscript not found; skipping %s", path)
-        return 0
-    except Exception:
-        logger.exception("PDF compression failed for %s", path)
-        return 0
-    finally:
-        if tmp_path and os.path.exists(tmp_path):
-            os.unlink(tmp_path)
+    original = Path(path).read_bytes()
+    compressed = _compress_pdf_bytes(original, source=path)
+    saved = len(original) - len(compressed)
+    if saved > 0:
+        replace_file_atomically(path, lambda f: f.write(compressed))
+    return saved

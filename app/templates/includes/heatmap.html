@@ -63,7 +63,7 @@
                     {% for month in heatmap_data %}
                     {% with client_hours=month.clients|dict_get:client.code|default:0 %}
                     <div class="heatmap-cell data-cell {% if client_hours > 0 %}has-activity{% if client_hours >= 4 %} high-activity{% elif client_hours >= 2 %} medium-activity{% else %} low-activity{% endif %}{% endif %}"
-                         title="{{ client.code }}: {{ client_hours }}h in {{ month.month }}">
+                         title="{{ client.code }}: {{ client_hours }} {% trans "hrs" %}, {{ month.month }}">
                         {% if client_hours > 0 %}
                         <span class="hours-label">{{ client_hours|format_hours }}</span>
                         {% else %}
@@ -72,7 +72,7 @@
                     </div>
                     {% endwith %}
                     {% endfor %}
-                    <div class="heatmap-cell total-cell" title="Total: {{ client.total }}h">
+                    <div class="heatmap-cell total-cell" title="{% trans "Total" %}: {{ client.total }} {% trans "hrs" %}">
                         <strong>{{ client.total|format_hours }}</strong>
                     </div>
                 </div>
@@ -80,7 +80,7 @@
                 <div class="heatmap-row heatmap-footer">
                     <div class="heatmap-cell header-cell total-cell">Σ</div>
                     {% for month in heatmap_data %}
-                    <div class="heatmap-cell total-cell" title="Total: {{ month.total }}h">
+                    <div class="heatmap-cell total-cell" title="{% trans "Total" %}: {{ month.total }} {% trans "hrs" %}">
                         <strong>{{ month.total|format_hours }}</strong>
                     </div>
                     {% endfor %}

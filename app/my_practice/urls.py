@@ -216,8 +216,6 @@ urlpatterns = [
         name="expense_merge",
     ),
     path("analytics/", views.analytics_dashboard, name="analytics"),
-    # P-004: practice_analysis redirect to analytics capacity tab
-    path("practice-analysis/", views.practice_analysis_redirect, name="practice_analysis"),
     path("reports/revenue/", views.revenue_report, name="revenue_report"),
     path("reports/tax-summary/", views.tax_year_summary, name="tax_year_summary"),
     path("reports/tax-summary/note/", views.save_tax_year_note, name="save_tax_year_note"),

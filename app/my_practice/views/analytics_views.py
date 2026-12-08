@@ -6,8 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.http import HttpResponse
-from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.shortcuts import render
 from django.utils import timezone
 
 from ..typed_request import AuthenticatedRequest
@@ -15,20 +14,6 @@ from ..utils import AnalyticsDashboardBuilder, RevenueCalculator
 from ..utils.heatmap_utils import heatmap_page_context
 from ..utils.practice_analysis import PracticeAnalyzer, calculate_quarter_trends
 from ..utils.view_helpers import get_year_from_request
-
-
-def practice_analysis_redirect(request: AuthenticatedRequest) -> HttpResponse:
-    """Redirect from old practice_analysis URL to unified analytics with capacity tab.
-
-    P-004: practice_analysis was merged into analytics_dashboard.
-    This provides backwards compatibility for bookmarks/links.
-    """
-    # Preserve query parameters and redirect to capacity tab
-    query_string = request.META.get("QUERY_STRING", "")
-    redirect_url = f"{reverse('analytics')}?tab=capacity"
-    if query_string:
-        redirect_url += f"&{query_string}"
-    return redirect(redirect_url)
 
 
 def analytics_dashboard(request: AuthenticatedRequest) -> HttpResponse:

@@ -364,26 +364,6 @@ class CapacityTargetSubtitleTest(TestCase):
         self.assertIn("Noch keine Wochenzielstunden festgelegt.", self._capacity_tab("de"))
 
 
-class PracticeAnalysisRedirectTest(TestCase):
-    """Test the practice_analysis -> analytics?tab=capacity backwards-compat redirect."""
-
-    def setUp(self):
-        self.user = User.objects.create_user(username="redirectuser", password="testpass123")
-        link_user_to_practice(self.user, create_test_practice(slug="analysis-redirect"))
-        self.client_instance = TestClient()
-        self.client_instance.login(username="redirectuser", password="testpass123")
-
-    def test_redirects_to_capacity_tab(self):
-        response = self.client_instance.get(reverse("practice_analysis"))
-        self.assertRedirects(response, "/analytics/?tab=capacity", fetch_redirect_response=False)
-
-    def test_preserves_query_string(self):
-        response = self.client_instance.get(reverse("practice_analysis") + "?year=2025")
-        self.assertRedirects(
-            response, "/analytics/?tab=capacity&year=2025", fetch_redirect_response=False
-        )
-
-
 class AnalyticsClientsTabHeatmapTest(TestCase):
     """Test the ?tab=clients branch of analytics_dashboard (heatmap data)."""
 
