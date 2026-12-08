@@ -7,6 +7,7 @@ from .bank_import import BankStatementImporter, build_counterparty_key
 from .billing_helpers import (
     bill_sessions_on_invoice,
     build_service_type_map,
+    build_service_type_maps,
     create_invoice_item_for_session,
     is_session_already_billed,
     resolve_session_rate,
@@ -65,6 +66,7 @@ __all__ = [
     "get_next_invoice_number",
     "bill_sessions_on_invoice",
     "build_service_type_map",
+    "build_service_type_maps",
     "create_invoice_item_for_session",
     "is_session_already_billed",
     "resolve_session_rate",

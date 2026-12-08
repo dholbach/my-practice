@@ -618,21 +618,7 @@ class Command(BaseCommand):
                 elif mode != "probatorik" and idx % 4 == 0:
                     nummern.append(GEBUEH_ZIFFER_EXPLORATION)
 
-                remaining = Leistungserfassung.compute_vereinbarter_betrag(session)
-                agreed = remaining
-                for nummer in nummern:
-                    if remaining <= 0:
-                        break
-                    ziffer = ziffern[nummer]
-                    betrag = min(ziffer.satz_max, remaining)
-                    _, made = Leistungserfassung.objects.get_or_create(
-                        session=session,
-                        ziffer=ziffer,
-                        defaults={"betrag": betrag, "vereinbarter_betrag": agreed},
-                    )
-                    if made:
-                        remaining -= betrag
-                        count += 1
+                count += Leistungserfassung.record(session, [ziffern[n] for n in nummern])
 
         self.stdout.write(f"  ✓ Created {count} GebüH service entries")
 

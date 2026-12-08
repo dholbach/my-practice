@@ -25,7 +25,7 @@ from ..typed_request import AuthenticatedRequest
 from ..utils import RevenueCalculator, get_next_invoice_number
 from ..utils.billing_helpers import (
     bill_sessions_on_invoice,
-    build_service_type_map,
+    build_service_type_maps,
     session_fee,
 )
 from ..utils.calendar_preflight import CalendarPreflightChecker
@@ -144,13 +144,12 @@ class InvoiceListView(PracticeScopedListView):
             .unbilled()
             .select_related("client")
         )
-        service_type_map = build_service_type_map(practice)
-        group_type_map = build_service_type_map(practice, group=True)
+        maps = build_service_type_maps(practice)
         amount = Decimal("0")
         client_ids = set()
         for session in unbilled:
             client_ids.add(session.client_id)
-            amount += session_fee(session.client, session, service_type_map, group_type_map)
+            amount += session_fee(session.client, session, maps)
         return {"client_count": len(client_ids), "amount": amount}
 
 

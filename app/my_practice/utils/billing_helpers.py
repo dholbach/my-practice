@@ -12,6 +12,7 @@ Keeping this logic in one place means bugs fixed here fix all four.
 """
 
 from decimal import Decimal
+from typing import NamedTuple
 
 from django.db.models import F, Q
 
@@ -132,31 +133,25 @@ def resolve_session_rate(
     )
 
 
-def _map_for(
-    session,
-    service_type_map: dict[int, ServiceType],
-    group_type_map: dict[int, ServiceType] | None,
-) -> dict[int, ServiceType]:
-    """The map a session's type is chosen from: the group map for a group session."""
-    if session.group_size > 1 and group_type_map is not None:
-        return group_type_map
-    return service_type_map
+class ServiceTypeMaps(NamedTuple):
+    """A practice's service types by length, for individual and for group sessions."""
+
+    individual: dict[int, ServiceType]
+    group: dict[int, ServiceType]
+
+    def for_session(self, session) -> dict[int, ServiceType]:
+        return self.group if session.group_size > 1 else self.individual
 
 
-def session_fee(
-    client,
-    session,
-    service_type_map: dict[int, ServiceType],
-    group_type_map: dict[int, ServiceType] | None = None,
-) -> Decimal:
-    """Suggested fee for an existing session, from its own length and group size.
-
-    Pass ``group_type_map`` (``build_service_type_map(practice, group=True)``)
-    whenever the sessions may include group sessions, so those get group types.
-    """
-    service_type = service_type_for_minutes(
-        _map_for(session, service_type_map, group_type_map), session.duration
+def build_service_type_maps(practice: PracticeScope) -> ServiceTypeMaps:
+    return ServiceTypeMaps(
+        build_service_type_map(practice), build_service_type_map(practice, group=True)
     )
+
+
+def session_fee(client, session, maps: ServiceTypeMaps) -> Decimal:
+    """Suggested fee for an existing session, from its own length and group size."""
+    service_type = service_type_for_minutes(maps.for_session(session), session.duration)
     if service_type is None:
         return Decimal("0")
     return resolve_session_rate(
@@ -175,10 +170,7 @@ def is_session_already_billed(session) -> bool:
 
 
 def create_invoice_item_for_session(
-    invoice,
-    session,
-    service_type_map: dict[int, ServiceType],
-    fallback_service_type: ServiceType | None = None,
+    invoice, session, service_type_map: dict[int, ServiceType]
 ) -> InvoiceItem | None:
     """
     Create an InvoiceItem for a session on a draft invoice.
@@ -193,7 +185,7 @@ def create_invoice_item_for_session(
     if is_session_already_billed(session):
         return None
 
-    service_type = service_type_map.get(session.duration, fallback_service_type)
+    service_type = service_type_for_minutes(service_type_map, session.duration)
     if service_type is None:
         return None
 
@@ -217,15 +209,9 @@ def bill_sessions_on_invoice(invoice, sessions, practice) -> int:
     Sessions that are already billed or have no resolvable service type are
     skipped. Does NOT call Invoice.recalculate_and_save — the caller does that.
     """
-    maps = (build_service_type_map(practice), build_service_type_map(practice, group=True))
+    maps = build_service_type_maps(practice)
     added = 0
     for session in sessions:
-        service_type_map = _map_for(session, *maps)
-        if create_invoice_item_for_session(
-            invoice,
-            session,
-            service_type_map,
-            service_type_for_minutes(service_type_map, session.duration),
-        ):
+        if create_invoice_item_for_session(invoice, session, maps.for_session(session)):
             added += 1
     return added

@@ -17,6 +17,7 @@ from ..models import (
 from ..utils.billing_helpers import (
     bill_sessions_on_invoice,
     build_service_type_map,
+    build_service_type_maps,
     create_invoice_item_for_session,
     is_session_already_billed,
     price_basis,
@@ -203,7 +204,7 @@ class ProratedSessionRateTests(TestCase):
     def test_existing_session_item_uses_its_own_length(self):
         session = _make_session(self.client, duration=45)
         item = create_invoice_item_for_session(
-            _make_invoice(self.client), session, build_service_type_map(self.practice), self.st60
+            _make_invoice(self.client), session, build_service_type_map(self.practice)
         )
         self.assertEqual(item.rate, Decimal("75.00"))
 
@@ -332,18 +333,14 @@ class CreateInvoiceItemForSessionTests(TestCase):
         item = create_invoice_item_for_session(self.invoice, session, self.service_type_map)
         self.assertIsNotNone(item)
 
-    def test_returns_none_when_no_service_type(self):
+    def test_a_length_without_a_type_takes_the_nearest_charged_one(self):
         session = _make_session(self.client, duration=75)
         item = create_invoice_item_for_session(self.invoice, session, self.service_type_map)
-        self.assertIsNone(item)
-
-    def test_uses_fallback_service_type(self):
-        session = _make_session(self.client, duration=75)
-        item = create_invoice_item_for_session(
-            self.invoice, session, self.service_type_map, fallback_service_type=self.st60
-        )
-        self.assertIsNotNone(item)
         self.assertEqual(item.service_type, self.st60)
+
+    def test_without_any_type_nothing_is_billed(self):
+        session = _make_session(self.client, duration=75)
+        self.assertIsNone(create_invoice_item_for_session(self.invoice, session, {}))
 
     def test_initial_consultation_creates_zero_rate_item(self):
         session = _make_session(self.client, duration=20)
@@ -422,10 +419,7 @@ class GroupServiceTypeTests(TestCase):
         )
 
     def maps(self):
-        return (
-            build_service_type_map(self.practice),
-            build_service_type_map(self.practice, group=True),
-        )
+        return build_service_type_maps(self.practice)
 
     def test_one_person_never_gets_a_group_type(self):
         individual, _ = self.maps()
@@ -435,16 +429,17 @@ class GroupServiceTypeTests(TestCase):
     def test_an_individual_2_hour_session_is_two_60_minute_sessions(self):
         self.add_individual_120()
         session = _make_session(self.client, duration=120)
-        self.assertEqual(session_fee(self.client, session, *self.maps()), Decimal("180.00"))
+        self.assertEqual(session_fee(self.client, session, self.maps()), Decimal("180.00"))
 
     def test_a_group_session_gets_the_group_type_and_keeps_its_price(self):
         therapy_120 = self.add_individual_120()
-        individual, group = self.maps()
+        maps = self.maps()
+        individual, group = maps
         self.assertEqual(individual[120], therapy_120)
         self.assertEqual(group[120], self.group_120)
         session = _make_session(self.client, duration=120)
         session.group_size = 7
-        self.assertEqual(session_fee(self.client, session, individual, group), Decimal("130.00"))
+        self.assertEqual(session_fee(self.client, session, maps), Decimal("130.00"))
 
     def test_billing_picks_the_type_by_group_size(self):
         therapy_120 = self.add_individual_120()
