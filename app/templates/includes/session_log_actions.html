@@ -1,0 +1,16 @@
+{# Actions of a session that has a log #}
+{# Usage: {% include 'includes/session_log_actions.html' with client=client session=session log=log %} #}
+{% load i18n %}
+{% trans "🧾 To invoice" as lbl_to_invoice %}
+{% trans "🚷 Non-billable" as lbl_non_billable %}
+{% trans "✅ Billable" as lbl_billable %}
+{% trans "🚫 No-show" as lbl_noshow %}
+{% trans "Delete session log?" as confirm_delete_log %}
+<a href="{% url 'session_log_edit' client.pk log.pk %}" class="btn btn-secondary btn-sm">✏️ {% trans "Edit" %}</a>
+<a href="{% url 'client_detail' client.pk %}?digest={{ session.pk }}#digest-card" class="btn btn-secondary btn-sm" title="{% trans 'Add a line to the case sheet from this session' %}">📋 {% trans "Case sheet" %}</a>
+{% if client.needs_gebueh_invoice %}
+{% include 'includes/gebueh_button.html' with client=client session=session %}
+{% endif %}
+{% include 'includes/session_invoice_actions.html' with client=client session=session lbl_to_invoice=lbl_to_invoice lbl_non_billable=lbl_non_billable lbl_billable=lbl_billable %}
+{% include 'includes/session_noshow_action.html' with client=client log=log lbl_noshow=lbl_noshow %}
+{% include 'includes/session_log_delete_button.html' with client=client log=log confirm_delete_log=confirm_delete_log %}

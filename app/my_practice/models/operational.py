@@ -26,7 +26,6 @@ class OperationalChecklistCompletion(models.Model):
         QUARTERLY = "quarterly"
         ANNUAL = "annual"
 
-    # Wording matches utils/dashboard_widgets.py's CHECKLIST_CADENCES — keep in sync.
     CHECKLIST_TYPES = [
         (ChecklistType.WEEKLY, _("Weekly backup")),
         (ChecklistType.MONTHLY, _("Monthly restore test")),
@@ -118,6 +117,12 @@ class ChecklistItemPause(TimestampedModel):
         verbose_name=_("Paused until"),
         help_text=_("Empty = indefinite. Date = pause expires automatically."),
     )
+
+    @classmethod
+    def active_for(cls, checklist_type: str) -> dict[str, "ChecklistItemPause"]:
+        """The pauses in force for one checklist type, by item id."""
+        pauses = cls.objects.filter(checklist_type=checklist_type)
+        return {pause.item_id: pause for pause in pauses if pause.is_active}
 
     class Meta:
         constraints = [

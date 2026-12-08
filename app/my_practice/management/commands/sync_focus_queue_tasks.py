@@ -229,7 +229,7 @@ class Command(BaseCommand):
         cadences at once (same aggregation the widget already does), rather
         than one row per cadence.
         """
-        pending = ChecklistWidgetBuilder().build_context()["pending_checklists"]
+        pending = ChecklistWidgetBuilder().pending_checklists()
 
         existing = (
             PracticeTodo.objects.filter(

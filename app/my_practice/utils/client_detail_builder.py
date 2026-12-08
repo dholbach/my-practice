@@ -31,6 +31,9 @@ from .questionnaire_content import list_available_questionnaires
 from .revenue_helpers import RevenueCalculator
 from .tag_helpers import sort_tags_by_category
 
+# GebüH diagnostic entries after which the probationary phase looks complete.
+PROBATION_DIAGNOSTIC_ENTRIES = 5
+
 
 def _fmt_month(d: date) -> str:
     return f"{MONTH_ABBREVIATIONS[d.month - 1]} {d.strftime('%y')}"
@@ -254,7 +257,8 @@ class ClientDetailContextBuilder:
             "review_invitation": review_invitation(self.client),
             "documents": self.client.documents.order_by("-document_date", "-created_at"),
             "doc_type_choices": ClientDocument.DOC_TYPE_CHOICES,
-            "gebueh_diagnostic_count": self._gebueh_diagnostic_count(),
+            "probation_looks_complete": self._gebueh_diagnostic_count()
+            >= PROBATION_DIAGNOSTIC_ENTRIES,
             "available_questionnaires": list_available_questionnaires(),
         }
 
@@ -310,6 +314,11 @@ class ClientDetailContextBuilder:
             .order_by("-session_date")
         )
         for session in sessions:
+            log = getattr(session, "log", None)
+            # What gets the two-column row; mood tags and type alone stay on one line.
+            session.has_log_text = _has_note(session) or bool(
+                log and (log.summary or log.interventions)
+            )
             # Billed as Session.objects.billed() means it, read from the prefetch. A
             # cancelled invoice's items still keep the session from being edited or
             # deleted (its PDF is rebuilt from the session).

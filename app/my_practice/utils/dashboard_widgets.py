@@ -8,7 +8,6 @@ from decimal import Decimal
 
 from django.db.models import Max, QuerySet
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
 
 from ..models import (
     ChecklistItemPause,
@@ -68,72 +67,40 @@ class InvoiceActionsWidgetBuilder:
 
 
 class ChecklistWidgetBuilder:
-    """
-    Builds context for the Operational Checklist Widget (P-012).
+    """Finds the operational checklists (P-012) still open for their current period."""
 
-    Shows pending checklists for the current period of each type.
-    Priority order: monthly > weekly > quarterly > annual.
+    # Display priority
+    CADENCE_ORDER = ["monthly", "weekly", "quarterly", "annual"]
 
-    Usage:
-        builder = ChecklistWidgetBuilder()
-        context = builder.build_context()
-    """
+    def pending_checklists(self) -> list[dict]:
+        """One dict (type, label, period_start) per open checklist.
 
-    # Ordered by display priority
-    CHECKLIST_CADENCES = [
-        ("monthly", _("Monthly restore test")),
-        ("weekly", _("Weekly backup")),
-        ("quarterly", _("MicroSD offsite backup (card A/B alternating, every 2 weeks)")),
-        ("annual", _("Annual security review")),
-    ]
-
-    def build_context(self) -> dict:
+        A checklist is open when it is not completed for the period and at least
+        one of its items is not paused.
         """
-        Build context for checklist widget.
-
-        A checklist is pending only if it has at least one non-paused item.
-        Checklists with all items actively paused are not shown.
-
-        Returns:
-            dict with:
-                - pending_checklists: list of dicts with type, label, period_start
-                - pending_count: int
-                - show_widget: bool (True if any pending)
-        """
+        labels = dict(OperationalChecklistCompletion.CHECKLIST_TYPES)
         pending = []
-        for ct, label in self.CHECKLIST_CADENCES:
-            period_start = checklist_period_start(ct)
-            completed = OperationalChecklistCompletion.objects.filter(
-                checklist_type=ct,
+        for checklist_type in self.CADENCE_ORDER:
+            period_start = checklist_period_start(checklist_type)
+            if OperationalChecklistCompletion.objects.filter(
+                checklist_type=checklist_type,
                 year_month=period_start,
                 completed_at__isnull=False,
-            ).exists()
-            if completed:
+            ).exists():
                 continue
 
-            # Check if every item for this type is actively paused
-            all_item_ids = {item["id"] for item in CHECKLIST_ITEMS.get(ct, [])}
-            actively_paused_ids = {
-                p.item_id
-                for p in ChecklistItemPause.objects.filter(checklist_type=ct)
-                if p.is_active
-            }
-            if all_item_ids and all_item_ids <= actively_paused_ids:
-                continue  # All items paused — nothing actionable
+            item_ids = {item["id"] for item in CHECKLIST_ITEMS.get(checklist_type, [])}
+            if item_ids and item_ids <= ChecklistItemPause.active_for(checklist_type).keys():
+                continue
 
             pending.append(
                 {
-                    "type": ct,
-                    "label": label,
+                    "type": checklist_type,
+                    "label": labels[checklist_type],
                     "period_start": period_start,
                 }
             )
-
-        return {
-            "pending_checklists": pending,
-            "pending_count": len(pending),
-            "show_widget": len(pending) > 0,
-        }
+        return pending
 
 
 class CapacityMonitoringWidgetBuilder:

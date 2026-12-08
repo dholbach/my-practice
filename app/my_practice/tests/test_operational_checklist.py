@@ -333,9 +333,8 @@ class ChecklistPauseViewTests(TestCase):
 class ChecklistWidgetBuilderTests(TestCase):
     def test_all_types_pending_with_no_data(self):
         """With no completions, all 4 checklist types should be pending."""
-        ctx = ChecklistWidgetBuilder().build_context()
-        self.assertEqual(ctx["pending_count"], 4)
-        self.assertTrue(ctx["show_widget"])
+        pending = ChecklistWidgetBuilder().pending_checklists()
+        self.assertEqual(len(pending), 4)
 
     def test_completed_checklist_not_pending(self):
         checklist = OperationalChecklistCompletion.objects.create(
@@ -343,8 +342,8 @@ class ChecklistWidgetBuilderTests(TestCase):
             year_month=_period_start("monthly"),
         )
         checklist.mark_complete()
-        ctx = ChecklistWidgetBuilder().build_context()
-        types_pending = [c["type"] for c in ctx["pending_checklists"]]
+        pending = ChecklistWidgetBuilder().pending_checklists()
+        types_pending = [c["type"] for c in pending]
         self.assertNotIn("monthly", types_pending)
 
     def test_fully_paused_checklist_not_pending(self):
@@ -358,8 +357,8 @@ class ChecklistWidgetBuilderTests(TestCase):
                 reason="All paused",
                 paused_until=None,
             )
-        ctx = ChecklistWidgetBuilder().build_context()
-        types_pending = [c["type"] for c in ctx["pending_checklists"]]
+        pending = ChecklistWidgetBuilder().pending_checklists()
+        types_pending = [c["type"] for c in pending]
         self.assertNotIn("monthly", types_pending)
 
     def test_partially_paused_still_pending(self):
@@ -370,8 +369,8 @@ class ChecklistWidgetBuilderTests(TestCase):
             reason="Partial pause",
             paused_until=None,
         )
-        ctx = ChecklistWidgetBuilder().build_context()
-        types_pending = [c["type"] for c in ctx["pending_checklists"]]
+        pending = ChecklistWidgetBuilder().pending_checklists()
+        types_pending = [c["type"] for c in pending]
         self.assertIn("monthly", types_pending)
 
     def test_expired_pauses_do_not_suppress(self):
@@ -385,18 +384,17 @@ class ChecklistWidgetBuilderTests(TestCase):
                 reason="Expired",
                 paused_until=date.today() - timedelta(days=1),  # expired
             )
-        ctx = ChecklistWidgetBuilder().build_context()
-        types_pending = [c["type"] for c in ctx["pending_checklists"]]
+        pending = ChecklistWidgetBuilder().pending_checklists()
+        types_pending = [c["type"] for c in pending]
         self.assertIn("monthly", types_pending)
 
     def test_no_pending_show_widget_false(self):
-        """If all checklists are completed, show_widget is False."""
+        """If all checklists are completed, nothing is pending."""
         for ct, _ in OperationalChecklistCompletion.CHECKLIST_TYPES:
             checklist = OperationalChecklistCompletion.objects.create(
                 checklist_type=ct,
                 year_month=_period_start(ct),
             )
             checklist.mark_complete()
-        ctx = ChecklistWidgetBuilder().build_context()
-        self.assertFalse(ctx["show_widget"])
-        self.assertEqual(ctx["pending_count"], 0)
+        pending = ChecklistWidgetBuilder().pending_checklists()
+        self.assertEqual(pending, [])
