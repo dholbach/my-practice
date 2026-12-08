@@ -127,3 +127,11 @@ updates:
       ignore:
         - dependency-name: "postgres"
           update-types: ["version-update:semver-major"]
+
+    # The hook commits in .pre-commit-config.yaml (frozen SHAs, version in a comment).
+    - package-ecosystem: "pre-commit"
+      directory: "/"
+      schedule:
+        interval: "weekly"
+      cooldown:
+        default-days: 3
