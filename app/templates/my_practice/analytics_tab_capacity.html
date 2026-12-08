@@ -60,15 +60,15 @@
 
         <div class="analysis-header">
             <div class="metric-card">
-                <div class="metric-value">{{ practice_analysis.capacity.available_hours|floatformat:0 }}h</div>
+                <div class="metric-value">{{ practice_analysis.capacity.available_hours|floatformat:0 }}&nbsp;{% trans "hrs" %}</div>
                 <div class="metric-label">{% trans "Available Hours" %}</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value">{{ practice_analysis.capacity.booked_hours|floatformat:1 }}h</div>
+                <div class="metric-value">{{ practice_analysis.capacity.booked_hours|floatformat:1 }}&nbsp;{% trans "hrs" %}</div>
                 <div class="metric-label">{% trans "Booked Hours" %}</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value">{{ practice_analysis.capacity.remaining_hours|floatformat:0 }}h</div>
+                <div class="metric-value">{{ practice_analysis.capacity.remaining_hours|floatformat:0 }}&nbsp;{% trans "hrs" %}</div>
                 <div class="metric-label">{% trans "Free Capacity" %}</div>
             </div>
             <div class="metric-card">
@@ -98,7 +98,7 @@
                         <td>{{ q.label }}</td>
                         <td class="text-center fw-600">{{ q.capacity_percentage }}%</td>
                         <td class="text-center">{{ q.active_clients }}</td>
-                        <td class="text-center">{{ q.total_sessions|floatformat:0 }}h</td>
+                        <td class="text-center">{{ q.total_sessions|floatformat:0 }}&nbsp;{% trans "hrs" %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -229,7 +229,7 @@
                 <span class="month-label">{{ m.month_name }}</span>
                 <div class="bar-track"><div class="seasonality-bar" style="width: {{ m.avg_capacity_pct }}%;"></div></div>
                 <span class="seasonality-hours">{{ m.avg_capacity_pct }}%</span>
-                <span class="seasonality-detail">Ø {{ m.avg_booked_hours }}h / {{ m.avg_capacity_hours }}h</span>
+                <span class="seasonality-detail">Ø {{ m.avg_booked_hours }}&nbsp;{% trans "hrs" %} / {{ m.avg_capacity_hours }}&nbsp;{% trans "hrs" %}</span>
                 <span class="seasonality-years">({{ m.years_count }}×)</span>
             </li>
             {% endfor %}

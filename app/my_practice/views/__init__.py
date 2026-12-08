@@ -5,7 +5,6 @@ Views package - all views are imported here for compatibility with URLs.
 # Analytics views
 from .analytics_views import (
     analytics_dashboard,
-    practice_analysis_redirect,
     revenue_report,
 )
 
@@ -318,7 +317,6 @@ __all__ = [
     # Analytics views
     "analytics_dashboard",
     "revenue_report",
-    "practice_analysis_redirect",
     # Tax views
     "tax_year_summary",
     "tax_quarter_overview",

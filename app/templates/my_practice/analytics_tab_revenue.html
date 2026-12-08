@@ -94,7 +94,7 @@
                 <span class="year-badge year-{{ month.year }}">{{ month.year }}</span>
                 <span class="busiest-months__month-name">{{ month.month }}</span>
                 <div class="bar-track"><div class="month-bar year-{{ month.year }}" style="width: {% widthratio month.revenue max_month.revenue 100 %}%;"></div></div>
-                <span class="month-hours">{{ month.session_hours }}h</span>
+                <span class="month-hours">{{ month.session_hours }}&nbsp;{% trans "hrs" %}</span>
                 <span class="month-revenue">{{ month.revenue|currency }}</span>
             </li>
             {% empty %}

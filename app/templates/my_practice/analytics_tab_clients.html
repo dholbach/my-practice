@@ -28,7 +28,7 @@
                             </a>
                         </td>
                         <td class="text-link">{{ client_data.invoice_count }}</td>
-                        <td class="text-link">{{ client_data.session_hours }}h</td>
+                        <td class="text-link">{{ client_data.session_hours }}&nbsp;{% trans "hrs" %}</td>
                         <td class="revenue-amount text-right fw-700">{{ client_data.total_revenue|currency }}</td>
                     </tr>
                     {% endfor %}
