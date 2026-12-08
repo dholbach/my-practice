@@ -3,7 +3,7 @@
 **Status**: TODO (re-planned December 2026)
 **Priority**: Medium
 **Estimated effort**: 3 sessions, one PR per step below
-**Created**: March 2026 · **Revised**: 2026-12-04
+**Created**: March 2026 · **Revised**: 2026-12-04 (re-plan, AVV v2.3 reviewed)
 
 ---
 
@@ -27,7 +27,7 @@ code.
 
 | Question | Decision | Why |
 |---|---|---|
-| Provider | seven.io (German company, servers in Germany, AVV signed in the dashboard) | Still the best fit; LOX24, GatewayAPI, websms, Infobip and CM.com offer nothing better for this use, and Twilio handles GDPR through its US company |
+| Provider | seven.io (seven communications GmbH & Co. KG, Kiel; processing in the EU/EEA; AVV v2.3 accepted in the dashboard) | Still the best fit; LOX24, GatewayAPI, websms, Infobip and CM.com offer nothing better for this use, and Twilio handles GDPR through its US company |
 | Legal basis | Consent: Art. 6(1)(a) and Art. 9(2)(a) GDPR | The German data protection authorities' (DSK) position paper on appointment handling says reminders need the patient's informed consent, and the practice must be able to prove it. A number that gets messages from a therapist reveals a therapy relationship, which is health data. Performance of contract (old Option A) is dropped |
 | Where consent lives | A separate one-page form, not the treatment contract | Consent must be freely given: saying no must not affect treatment. It may be handed out together with the contract |
 | Sender | The practice mobile number, verified in the seven.io dashboard by a phone call | Replies reach the practice mobile. Clients see the number under whatever name they saved it, so they decide how visible the therapy is on their lock screen. A named sender would allow at most 11 characters, no replies, would not reach US/Canadian numbers, and would put the therapist's name on the lock screen |
@@ -45,8 +45,30 @@ code.
 - Germany requires no registration for sender names; not relevant once the sender is a number.
 - US and Canadian numbers: carriers there reject named senders and filter foreign numbers.
   Test before relying on it; fall back to email for those clients.
-- seven.io's address is given as Hamburg in the March plan and as Berlin in
-  [DATA_REGISTER.md](../../operations/DATA_REGISTER.md). **Check it on the AVV** and fix both.
+- seven.io's legal entity, per the AVV (v2.3, October 2026): **seven communications GmbH & Co. KG,
+  Willestraße 4–6, 24103 Kiel** (Amtsgericht Kiel, HRA 11707 KI). The March plan said Hamburg and
+  [DATA_REGISTER.md](../../operations/DATA_REGISTER.md) said "seven.io GmbH, Berlin"; both corrected.
+
+---
+
+## What the AVV says (v2.3, October 2026)
+
+Read against this plan; the parts that matter for a solo practice:
+
+| Topic | AVV | Consequence here |
+|---|---|---|
+| Acceptance | Concluded by clicking through at registration, no signature (§ 13); written form on request | Keep the PDF with the acceptance date in the practice records as proof (Art. 5(2) GDPR) |
+| Location | Processing "in principle" in the EU/EEA (§ 6, Annex D.1; the cover page says "exclusively"), third-country sub-processors possible under Chapter V safeguards (D.2), "mostly in certified European data centres" (Annex C.2.1); not "Germany" | Consent text says "EU/EEA", as the AVV does, not "servers in Germany"; tighten it only if the sub-processor list shows more |
+| Retention | Logbook (traffic and status data, all channels) deleted after 90 days by default, configurable in account settings (§ 9, Annex A.5); legal retention duties (telecoms, tax) take precedence | Set the shortest period in the dashboard. Gap: Annex A.3 lists message contents as processed data, but A.5 gives retention periods only for the logbook (traffic and status data), contacts and lookups, none for message texts. Ask seven in text form how long texts are kept and whether the logbook setting covers them |
+| Logged fields | Timestamp, delivery status, carrier, cost, foreign IDs, labels (Annex A.3) | Never send `foreign_id` or `label` with a client code or anything identifying; the provider message id is stored locally in `SmsLog` instead |
+| Sub-processors | Listed only at seven.io/de/subunternehmer/; changes announced there with 30 days' notice, silence counts as approval (§ 5.2) | Subscribe to the e-mail notification there; object if a change adds a non-EU processor for plain SMS |
+| Confidentiality | Staff are bound to confidentiality, expressly including professional secrecy under § 203 StGB and telecoms secrecy under § 3 TDDDG where relevant (§ 3) | Matters for a professional bound by § 203 StGB: disclosure to a service provider is allowed only if it is bound to secrecy. Keep this clause in mind if a later AVV version drops it |
+| TOMs | ISO/IEC 27001-certified ISMS (Annex C.1); seven may change TOMs without consent as long as the level is kept (§ 4) | Nothing to do; ISO 27001 in DATA_REGISTER.md is confirmed |
+| Non-EEA numbers | Number and text go to the carrier in the recipient's country under Art. 49(1)(b) GDPR; lawfulness is the practice's responsibility (Annex D.3) | Mentioned in the consent text ("In transit"). Open: the AVV relies on Art. 49(1)(b) (contract), while these messages rest on consent; Art. 49(1)(a) would need the client to be told that the recipient country may not protect the data as the EU does. Decide whether to add that sentence for non-EEA numbers |
+| OTT channels | RCS (Google) and WhatsApp Business (Meta) run through platform operators with possible third-country transfers (Annex D.4) | Use the SMS endpoint only; no RCS/WhatsApp, no fallback to them |
+| Lookups, address book | HLR/MNP/CNAM lookups and seven's address book are separate processing (Annex A.1–A.3) | Not used: the code check replaces lookups, numbers stay in the app |
+| End of contract | Delete or return at the practice's choice; confirmation in text form on request (§ 9) | Choose deletion and ask for the confirmation; noted in DATA_REGISTER.md |
+| Breaches | Notified "without undue delay" with the Art. 33(3) details (§ 8) | seven is one more processor whose notice can start the 72-hour clock |
 
 ---
 
@@ -80,21 +102,25 @@ can go out with the contract email or be printed. Placeholders in `[brackets]` a
 > *Absender* ist die Praxis-Mobilnummer [Praxisnummer]. Antworten kommen direkt bei mir an. Auf
 > Ihrem Sperrbildschirm erscheint die Nummer bzw. der Name, unter dem Sie sie gespeichert haben.
 >
-> *Wer die Daten sieht.* Die SMS werden über seven.io [Firmenname und Adresse – *zu prüfen*]
-> verschickt, einen deutschen SMS-Dienstleister mit Servern in Deutschland. Mit ihm besteht ein
-> Vertrag zur Auftragsverarbeitung; er darf die Daten nur für den Versand nutzen. seven.io sieht:
+> *Wer die Daten sieht.* Die SMS werden über seven.io (seven communications GmbH & Co. KG,
+> Willestraße 4–6, 24103 Kiel) verschickt, einen deutschen SMS-Dienstleister, der die Daten in der
+> EU bzw. im Europäischen Wirtschaftsraum verarbeitet. Mit ihm besteht ein Vertrag zur
+> Auftragsverarbeitung; er darf die Daten nur für den Versand nutzen. seven.io sieht:
 > - Ihre Mobilnummer,
 > - den Text der Nachricht und den Zeitpunkt des Versands,
 > - ob die SMS zugestellt wurde.
 >
 > seven.io kennt mich als Kunden und könnte daraus ableiten, dass Sie mit meiner Praxis in Kontakt
-> stehen. seven.io speichert diese Angaben [Dauer – *zu prüfen*].
+> stehen. seven.io speichert diese Angaben höchstens [X – *Einstellung im Konto*] Tage; gesetzliche
+> Aufbewahrungspflichten von seven.io, etwa für die Abrechnung, können eine längere Speicherung
+> verlangen.
 >
 > *Was nicht weitergegeben wird:* Ihr Name, Ihre Adresse, Ihre E-Mail-Adresse, Ihre Klientennummer,
 > Diagnosen oder Inhalte unserer Sitzungen.
 >
 > *Unterwegs.* SMS sind nicht Ende-zu-Ende verschlüsselt. Ihr Mobilfunkanbieter und die beteiligten
-> Netze sehen Absender, Empfänger und Text, wie bei jeder SMS.
+> Netze sehen Absender, Empfänger und Text, wie bei jeder SMS; bei einer Nummer außerhalb der EU
+> auch der Mobilfunkanbieter im jeweiligen Land.
 >
 > *Bei mir* speichere ich Ihre Mobilnummer, das Datum Ihrer Einwilligung und, für jede SMS, Art,
 > Zeitpunkt und Zustellstatus. Nach einem Widerruf wird die Nummer nicht mehr verwendet; die
@@ -128,21 +154,24 @@ can go out with the contract email or be printed. Placeholders in `[brackets]` a
 > *The sender* is the practice mobile number [practice number]. Replies reach me directly. Your lock
 > screen shows the number, or the name you saved it under.
 >
-> *Who sees the data.* The SMS are sent through seven.io [legal name and address – *to confirm*], a
-> German SMS provider with servers in Germany. A data processing agreement is in place; it may use
+> *Who sees the data.* The SMS are sent through seven.io (seven communications GmbH & Co. KG,
+> Willestraße 4–6, 24103 Kiel, Germany), a German SMS provider that processes the data within the
+> EU/EEA. A data processing agreement is in place; it may use
 > the data only to deliver the messages. seven.io sees:
 > - your mobile number,
 > - the text of the message and when it was sent,
 > - whether it was delivered.
 >
 > seven.io knows me as its customer and could infer from that that you are in contact with my
-> practice. It keeps this information for [period – *to confirm*].
+> practice. It keeps this information for at most [X – *account setting*] days; seven.io's own legal
+> retention duties, for example for billing, may require it to keep it longer.
 >
 > *What is not shared:* your name, address, email address, client number, diagnoses or anything
 > said in our sessions.
 >
 > *In transit.* SMS are not end-to-end encrypted. Your mobile operator and the networks involved see
-> sender, recipient and text, as with any SMS.
+> sender, recipient and text, as with any SMS; for a number outside the EU, so does the mobile
+> operator in that country.
 >
 > *On my side* I store your mobile number, the date of your consent and, for each SMS, its kind, when
 > it was sent and whether it was delivered. After you withdraw consent the number is no longer used;
@@ -153,9 +182,11 @@ can go out with the contract email or be printed. Placeholders in `[brackets]` a
 >
 > *Without SMS* you will keep getting cancellations by email or phone, as before.
 
-Open points before printing: seven.io's legal name and address, how long seven.io keeps message
-logs (ask, or find it in the AVV), how long the app keeps `SmsLog` rows, and whether the message
-texts above still fit one segment once real weekday and time formats are in.
+Open points before printing: the logbook period actually set in the seven.io account (`[X]`),
+how long seven keeps message texts (not stated in the AVV), the extra sentence for non-EEA numbers,
+whether the sub-processor list confirms EU-only processing for plain SMS, how long the app keeps
+`SmsLog` rows, and whether the message texts above still fit one segment once real weekday and
+time formats are in.
 
 ---
 
@@ -196,6 +227,8 @@ Data entered while it was on (mobile numbers, consent dates, `SmsLog`) stays in 
 is not shown; switching the key back on brings it back. A test renders the client page, client
 form, Focus Queue and command palette without a key and asserts no SMS markup or URL appears, and
 one with a key asserts it does, so a new SMS element that skips the check fails.
+- Plain SMS endpoint only (no RCS/WhatsApp channel, no lookups, no seven address book). The request
+  carries recipient, sender, text and `delay`, nothing else: no `foreign_id`, no `label`.
 - Network timeout, a daily cap, errors per M-PAT-01, the key never logged. Tests mock the HTTP call;
   the first real send goes to the practice's own number.
 - Message texts are fixed templates per `client.language` (bilingual content builders, like the
@@ -225,8 +258,11 @@ one with a key asserts it does, so a new SMS element that skips the check fails.
 
 ## Steps
 
-1. **Paperwork** (no code): seven.io account, sign the AVV, verify the practice mobile as sender,
-   confirm address and log retention, fill the open points in the consent text.
+1. **Paperwork** (no code): seven.io account; accept the AVV and file the PDF (v2.3) with the
+   acceptance date in the practice records; verify the practice mobile as sender; set the shortest
+   logbook period and ask seven whether the logbook keeps message texts; check the sub-processor
+   list and subscribe to its change notifications; leave RCS/WhatsApp off; fill the open points in
+   the consent text.
 2. **PR: consent and number check**: the `Client` fields, the consent form PDF (DE/EN), the code
    check in the client page, privacy notices (DE/EN), `DPIA.md`, `DATA_REGISTER.md` (consent date
    instead of a boolean, address, sender).
@@ -248,9 +284,11 @@ Each PR updates FEATURES.md; the last one marks P-023 done.
 - [ ] Segment counter: 160 GSM-7, 70 with an emoji
 - [ ] DE/EN texts; a non-German number (e.g. +44) works end to end
 - [ ] API key not exposed in logs or templates
+- [ ] Outgoing request contains no `foreign_id`, `label` or other client data (mocked HTTP call)
 
 ## Sources
 
 - seven.io: [prices](https://www.seven.io/en/prices/), [SMS endpoint incl. delete](https://docs.seven.io/en/rest-api/endpoints/sms#delete-sms), [verify sender number](https://help.seven.io/en/account/verify-sender-number), [replies](https://help.seven.io/en/inbound/receive-replies-and-forward-them)
+- seven communications GmbH & Co. KG, Auftragsverarbeitungsvertrag v2.3 (October 2026); [sub-processors](https://www.seven.io/de/subunternehmer/)
 - DSK, [Positionspapier Terminverwaltungsunternehmen](https://datenschutzkonferenz-online.de/media/dskb/DSK-Beschluss_Positionspapier_Terminverwaltungsunternehmen.pdf)
 - Bundesärztekammer, [Tätigkeitsbericht 2025](https://www.bundesaerztekammer.de/fileadmin/user_upload/BAEK/Ueber_uns/Taetigkeitsbericht/ePaper/2025/56/)

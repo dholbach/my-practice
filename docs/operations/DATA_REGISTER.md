@@ -2,7 +2,7 @@
 
 **Scope**: Data that leaves the local system or reaches a third-party processor.
 Internal-only processing (database, backups, PDF rendering) is covered in [DPIA-template.md](DPIA-template.md).
-**Last updated**: May 2026
+**Last updated**: December 2026
 
 ---
 
@@ -87,8 +87,12 @@ associated with the same sender (i.e. belong to clients of the same practice). T
 not receive names, client codes, diagnoses, or any other identifying data beyond the
 number itself.
 
-**seven.io background**: seven.io GmbH, Rosenthaler Str. 34–35, 10178 Berlin, Germany.
-German company, GDPR-compliant, ISO 27001 certified. EU data residency.
+**seven.io background**: seven communications GmbH & Co. KG, Willestraße 4–6, 24103 Kiel,
+Germany (AG Kiel, HRA 11707 KI). ISO/IEC 27001-certified ISMS; processing in the EU/EEA
+(AVV v2.3, October 2026). Logbook retention 90 days by default; set it shorter in the account.
+Plain SMS only: no RCS/WhatsApp channels, lookups or seven address book; no client codes in
+`foreign_id`/`label`. Sub-processor changes are announced at seven.io/de/subunternehmer/
+(subscribe to them). At contract end: choose deletion and request confirmation in text form.
 
 **Client-facing description**:
 > "If you opt in, we may send you appointment reminders or short operational notices
@@ -96,8 +100,10 @@ German company, GDPR-compliant, ISO 27001 certified. EU data residency.
 > a German SMS provider, solely for delivery of these messages. No name or clinical
 > information is included in any SMS. You can withdraw consent at any time."
 
-**Consent mechanism**: Explicit opt-in field on client record (`sms_consent` boolean).
-No SMS is sent without `sms_consent = True`. Consent and consent date are logged.
+**Consent mechanism**: A separate signed consent form (not part of the treatment contract),
+recorded on the client as `sms_consent_at` and `sms_consent_version`; the number is checked by a
+code SMS in session (`sms_number_verified_at`). No SMS is sent without consent and a verified
+number, and changing the number clears the verification (P-023).
 
 **Legal basis**: Art. 6(1)(a) GDPR — freely given, specific, informed consent.
 **DPA with seven.io**: AVV must be signed before activating the API key (see [P-023](../projects/todo/P-023_SMS_REMINDERS.md)).
