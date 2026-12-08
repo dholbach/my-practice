@@ -108,11 +108,13 @@ class VersionConsistencyTests(SimpleTestCase):
             r'^VERSION = "([^"]+)"',
             "the VERSION assignment",
         )
-        image_version = self._read(
-            "docker-compose.prod.yml",
+        # Every service running the app image, not just the first one in the file.
+        image_versions = re.findall(
             r"^\s*image:\s*ghcr\.io/dholbach/my-practice:(\S+)",
-            "the app image tag",
+            (REPO_ROOT / "docker-compose.prod.yml").read_text(),
+            re.MULTILINE,
         )
+        self.assertTrue(image_versions, "no app image tag in docker-compose.prod.yml")
 
         self.assertEqual(
             VERSION,
@@ -122,8 +124,8 @@ class VersionConsistencyTests(SimpleTestCase):
             "docs/operations/RELEASE.md.",
         )
         self.assertEqual(
-            VERSION,
-            image_version,
+            {VERSION},
+            set(image_versions),
             "app/my_practice/version.py and docker-compose.prod.yml disagree about "
             "the version. The release checklist bumps all three together — see "
             "docs/operations/RELEASE.md.",

@@ -6,6 +6,7 @@ Covers: create_invoice_items_from_events, get_or_create_invoice_for_month, bill_
 from datetime import date as date_cls
 from datetime import datetime
 from decimal import Decimal
+from unittest import mock
 from unittest.mock import Mock
 
 from django.test import TestCase
@@ -379,6 +380,16 @@ class BillSessionTest(TestCase):
         self.assertFalse(success)
         self.assertIn("abgerechnet", msg)
         self.assertEqual(InvoiceItem.objects.count(), 1)  # still only one
+
+    def test_unexpected_error_is_logged_not_shown(self):
+        with (
+            mock.patch.object(InvoiceItem.objects, "create", side_effect=RuntimeError("secret42")),
+            self.assertLogs("my_practice.utils.calendar_import_helpers", "ERROR"),
+        ):
+            success, msg = bill_session(self.session, self.practice)
+
+        self.assertFalse(success)
+        self.assertNotIn("secret42", str(msg))
 
     def test_session_on_a_cancelled_invoice_can_be_billed_again(self):
         bill_session(self.session, self.practice)

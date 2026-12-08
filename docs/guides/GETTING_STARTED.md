@@ -6,7 +6,7 @@ Two paths depending on how you want to run the app:
 |---|---|---|
 | **Best for** | Self-hosters who want stable releases | Developers, contributors, or anyone who wants to run from main |
 | **Requirements** | Docker + Compose plugin | Docker + Compose plugin + Git + Python 3 |
-| **Upgrades** | `docker compose pull` | `git pull` + `./dev.py restart --force` |
+| **Upgrades** | `./prod.py update` | `git pull` + `./dev.py restart --force` |
 
 ---
 
@@ -37,50 +37,13 @@ Open the address `setup` prints when it finishes (**http://localhost:8000** for 
 
 ---
 
-### Manual setup (step by step)
+### If `setup` stops partway
 
-If you prefer to do it yourself, or `prod.py setup` hit an error partway through:
+Fix what it reported and run `./prod.py setup` again: it keeps the values already in `.env` and fills in what is missing.
 
-#### 1 — Create your `.env`
+Starting the stack with plain `docker compose` does not work on a new install. The app connects to the database as a role without superuser rights, which `prod.py` creates (with its password, `POSTGRES_APP_PASSWORD`).
 
-```bash
-# DJANGO_SECRET_KEY
-python3 -c "import secrets; print('DJANGO_SECRET_KEY=' + secrets.token_urlsafe(50))" >> .env
-
-# POSTGRES_PASSWORD
-python3 -c "import secrets; print('POSTGRES_PASSWORD=' + secrets.token_urlsafe(32))" >> .env
-
-# FERNET_KEY — generates inside the Docker image (no extra host deps needed)
-echo "FERNET_KEY=$(docker run --rm ghcr.io/dholbach/my-practice:latest \
-  python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')" >> .env
-```
-
-> `FERNET_KEY` encrypts clinical records, client and inquiry notes at rest (Art. 9 GDPR data). Keep a copy somewhere safe — losing it means losing access to that encrypted content.
-
-#### 2 — Pull and start
-
-```bash
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d --remove-orphans
-```
-
-Migrations run automatically on first start. Wait a few seconds for Django to come up.
-
-#### 3 — Create a login
-
-```bash
-docker compose -f docker-compose.prod.yml exec -it django python manage.py createsuperuser
-```
-
-#### 4 — Set up your practice
-
-```bash
-docker compose -f docker-compose.prod.yml exec -it django python manage.py setup_practice
-```
-
-#### 5 — Open the app
-
-Go to **http://localhost:8000** and log in.
+> `FERNET_KEY` in `.env` encrypts clinical records, client and inquiry notes at rest (Art. 9 GDPR data). Keep a copy somewhere safe — losing it means losing access to that encrypted content.
 
 ### Day-to-day commands
 

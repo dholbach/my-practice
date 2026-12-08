@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 09:40+0100\n"
+"POT-Creation-Date: 2026-12-08 10:08+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -418,6 +418,7 @@ msgid "Amounts are calculated automatically from invoice items"
 msgstr ""
 
 #: my_practice/admin/invoice.py:241 my_practice/models/invoice.py:472
+#: templates/includes/heatmap.html:75 templates/includes/heatmap.html:83
 #: templates/my_practice/bank_review.html:72
 #: templates/my_practice/invoice_detail.html:89
 #: templates/my_practice/invoice_list.html:21
@@ -3249,72 +3250,71 @@ msgstr ""
 msgid "Auto-ignored: invoice %(number)s already paid"
 msgstr "Auto-ignored: invoice %(number)s already paid"
 
-#: my_practice/utils/calendar_import_helpers.py:31
+#: my_practice/utils/calendar_import_helpers.py:50
 #, python-format
 msgid "Client ID %(id)s not found for event %(summary)s"
 msgstr "Client ID %(id)s not found for event %(summary)s"
 
-#: my_practice/utils/calendar_import_helpers.py:40
+#: my_practice/utils/calendar_import_helpers.py:58
 #, python-format
 msgid "No client for event: %(summary)s"
 msgstr "No client for event: %(summary)s"
 
-#: my_practice/utils/calendar_import_helpers.py:53
+#: my_practice/utils/calendar_import_helpers.py:70
 #, python-format
 msgid "Service type ID %(id)s not found"
 msgstr "Service type ID %(id)s not found"
 
-#: my_practice/utils/calendar_import_helpers.py:61
+#: my_practice/utils/calendar_import_helpers.py:79
 #, python-format
 msgid "No default service type found for event: %(summary)s"
 msgstr "No default service type found for event: %(summary)s"
 
-#: my_practice/utils/calendar_import_helpers.py:89
+#: my_practice/utils/calendar_import_helpers.py:109
 #, python-format
 msgid "Invoice ID %(id)s not found for client %(code)s"
 msgstr ""
 
-#: my_practice/utils/calendar_import_helpers.py:113
+#: my_practice/utils/calendar_import_helpers.py:133
 #, python-format
 msgid "Client %(code)s has no hourly rate — set it in client settings"
 msgstr "Client %(code)s has no hourly rate — set it in client settings"
 
-#: my_practice/utils/calendar_import_helpers.py:259
+#: my_practice/utils/calendar_import_helpers.py:235
 #, python-format
 msgid "No date for event: %(summary)s"
 msgstr "No date for event: %(summary)s"
 
-#: my_practice/utils/calendar_import_helpers.py:270
+#: my_practice/utils/calendar_import_helpers.py:246
 #, python-format
 msgid "Duplicate: %(summary)s on %(date)s"
 msgstr "Duplicate: %(summary)s on %(date)s"
 
-#: my_practice/utils/calendar_import_helpers.py:312
+#: my_practice/utils/calendar_import_helpers.py:280
 #, python-format
 msgid "Error creating %(summary)s. Details are in the server log."
 msgstr "Error creating %(summary)s. Details are in the server log."
 
-#: my_practice/utils/calendar_import_helpers.py:377
-#: my_practice/views/calendar_views.py:537
+#: my_practice/utils/calendar_import_helpers.py:404
+#: my_practice/views/calendar_views.py:538
 msgid "No matching service type found."
 msgstr "No matching service type found."
 
-#: my_practice/utils/calendar_import_helpers.py:381
-#: my_practice/views/calendar_views.py:542
+#: my_practice/utils/calendar_import_helpers.py:408
+#: my_practice/views/calendar_views.py:543
 #, python-format
 msgid "No hourly rate set for %(code)s."
 msgstr "No hourly rate set for %(code)s."
 
-#: my_practice/utils/calendar_import_helpers.py:385
+#: my_practice/utils/calendar_import_helpers.py:412
 msgid "Session is already billed."
 msgstr "Session is already billed."
 
-#: my_practice/utils/calendar_import_helpers.py:404
-#, python-format
-msgid "Error: %(error)s"
-msgstr "Error: %(error)s"
+#: my_practice/utils/calendar_import_helpers.py:432
+msgid "The session could not be billed."
+msgstr "The session could not be billed."
 
-#: my_practice/utils/calendar_import_helpers.py:406
+#: my_practice/utils/calendar_import_helpers.py:434
 #, python-format
 msgid "Session on %(date)s was billed."
 msgstr "Session on %(date)s was billed."
@@ -3467,7 +3467,7 @@ msgstr ""
 msgid "Update emergency access plan (P-010) if needed"
 msgstr ""
 
-#: my_practice/utils/client_detail_builder.py:178
+#: my_practice/utils/client_detail_builder.py:183
 #, python-format
 msgid "since %(start)s"
 msgstr ""
@@ -3491,26 +3491,26 @@ msgstr ""
 msgid "Capacity"
 msgstr ""
 
-#: my_practice/utils/file_processing.py:190 my_practice/validators.py:48
+#: my_practice/utils/file_processing.py:191 my_practice/validators.py:48
 #, python-format
 msgid "Image file '%(name)s' could not be processed."
 msgstr ""
 
-#: my_practice/utils/file_processing.py:203
+#: my_practice/utils/file_processing.py:204
 #, python-format
 msgid "PDF file '%(name)s' could not be processed."
 msgstr ""
 
-#: my_practice/utils/file_processing.py:239
+#: my_practice/utils/file_processing.py:240
 #, python-format
 msgid "File type '%(ext)s' is not allowed."
 msgstr ""
 
-#: my_practice/utils/file_processing.py:239
+#: my_practice/utils/file_processing.py:240
 msgid "unknown"
 msgstr ""
 
-#: my_practice/utils/file_processing.py:243
+#: my_practice/utils/file_processing.py:244
 #, python-format
 msgid "File '%(name)s' is too large (max %(max_mb)s MB)."
 msgstr ""
@@ -3893,103 +3893,103 @@ msgstr ""
 
 #: my_practice/views/billing_views.py:268
 #: my_practice/views/billing_views.py:381
-#: my_practice/views/calendar_views.py:304
+#: my_practice/views/calendar_views.py:305
 #: my_practice/views/invoice_views.py:511
 msgid "No active practice found."
 msgstr "No active practice found."
 
-#: my_practice/views/calendar_views.py:50
+#: my_practice/views/calendar_views.py:51
 msgid "Google Calendar could not be reached. Check the network connection and try again; the calendar connection itself was not changed."
 msgstr ""
 
-#: my_practice/views/calendar_views.py:89
+#: my_practice/views/calendar_views.py:90
 msgid "OAuth state mismatch. Please try again."
 msgstr "OAuth state mismatch. Please try again."
 
-#: my_practice/views/calendar_views.py:103
+#: my_practice/views/calendar_views.py:104
 msgid "✅ Google Calendar connected successfully!"
 msgstr "✅ Google Calendar connected successfully!"
 
-#: my_practice/views/calendar_views.py:108
+#: my_practice/views/calendar_views.py:109
 msgid "Authorization error. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/calendar_views.py:124
+#: my_practice/views/calendar_views.py:125
 msgid "Calendar selected."
 msgstr ""
 
 #
-#: my_practice/views/calendar_views.py:133
+#: my_practice/views/calendar_views.py:134
 msgid "Error loading calendars. Details are in the server log."
 msgstr "Error loading calendars. Details are in the server log."
 
-#: my_practice/views/calendar_views.py:147
+#: my_practice/views/calendar_views.py:148
 msgid "Please connect your Google Calendar first."
 msgstr "Please connect your Google Calendar first."
 
 #
-#: my_practice/views/calendar_views.py:199
+#: my_practice/views/calendar_views.py:200
 msgid "Error loading calendar events. Details are in the server log."
 msgstr "Error loading calendar events. Details are in the server log."
 
-#: my_practice/views/calendar_views.py:236
+#: my_practice/views/calendar_views.py:237
 msgid "No events selected"
 msgstr "No events selected"
 
-#: my_practice/views/calendar_views.py:254
+#: my_practice/views/calendar_views.py:255
 msgid "Google Calendar not connected"
 msgstr "Google Calendar not connected"
 
-#: my_practice/views/calendar_views.py:258
+#: my_practice/views/calendar_views.py:259
 msgid "No calendar selected"
 msgstr ""
 
-#: my_practice/views/calendar_views.py:266
-#: my_practice/views/calendar_views.py:284
-#: my_practice/views/calendar_views.py:456
+#: my_practice/views/calendar_views.py:267
+#: my_practice/views/calendar_views.py:285
+#: my_practice/views/calendar_views.py:457
 msgid "Import failed due to an unexpected error. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/calendar_views.py:280
-#: my_practice/views/calendar_views.py:452
+#: my_practice/views/calendar_views.py:281
+#: my_practice/views/calendar_views.py:453
 msgid "Invalid JSON"
 msgstr "Invalid JSON"
 
-#: my_practice/views/calendar_views.py:398
+#: my_practice/views/calendar_views.py:399
 msgid "No events selected."
 msgstr "No events selected."
 
-#: my_practice/views/calendar_views.py:504
-#: my_practice/views/calendar_views.py:635
+#: my_practice/views/calendar_views.py:505
+#: my_practice/views/calendar_views.py:636
 msgid "Event not found."
 msgstr "Event not found."
 
-#: my_practice/views/calendar_views.py:522
+#: my_practice/views/calendar_views.py:523
 #, python-format
 msgid "Event on %(date)s skipped."
 msgstr "Event on %(date)s skipped."
 
-#: my_practice/views/calendar_views.py:650
+#: my_practice/views/calendar_views.py:651
 msgid "Unknown action."
 msgstr "Unknown action."
 
-#: my_practice/views/calendar_views.py:654
+#: my_practice/views/calendar_views.py:655
 msgid "No client assigned to this event."
 msgstr "No client assigned to this event."
 
-#: my_practice/views/calendar_views.py:662
+#: my_practice/views/calendar_views.py:663
 #, python-format
 msgid "Session on %(date)s is already billed."
 msgstr "Session on %(date)s is already billed."
 
-#: my_practice/views/calendar_views.py:674
+#: my_practice/views/calendar_views.py:675
 #, python-format
 msgid "Event on %(date)s added to invoice %(number)s."
 msgstr "Event on %(date)s added to invoice %(number)s."
 
 #
 #
-#: my_practice/views/calendar_views.py:682
+#: my_practice/views/calendar_views.py:683
 msgid "Import error. Details are in the server log."
 msgstr "Import error. Details are in the server log."
 
@@ -4839,8 +4839,17 @@ msgid "Capacity below 80%% of monthly target"
 msgstr ""
 
 #: templates/includes/capacity_monitoring_widget_content.html:18
+#: templates/includes/heatmap.html:66 templates/includes/heatmap.html:75
+#: templates/includes/heatmap.html:83
+#: templates/my_practice/analytics_tab_capacity.html:63
+#: templates/my_practice/analytics_tab_capacity.html:67
+#: templates/my_practice/analytics_tab_capacity.html:71
+#: templates/my_practice/analytics_tab_capacity.html:101
+#: templates/my_practice/analytics_tab_capacity.html:232
+#: templates/my_practice/analytics_tab_clients.html:31
 #: templates/my_practice/analytics_tab_clients.html:89
 #: templates/my_practice/analytics_tab_clients.html:90
+#: templates/my_practice/analytics_tab_revenue.html:97
 #: templates/my_practice/client_detail.html:16
 #: templates/my_practice/client_detail_tab_overview.html:17
 msgid "hrs"

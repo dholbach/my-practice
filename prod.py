@@ -355,6 +355,9 @@ def cmd_setup(args):
     _require_no_foreign_containers()
 
     _ensure_compose_file()
+    blocked = _require_postgres_migration_done("./prod.py", args)
+    if blocked is not None:
+        return blocked
 
     # 2. Pull image (needed before we can generate the Fernet key inside it)
     step("Pulling image")

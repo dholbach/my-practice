@@ -110,6 +110,7 @@ console.log("invoice_items.js");
         [1, "120", "200.00", "120 minutes is the individual 2-hour type, not 120/90 of the 90-min fee"],
         [0, "100", "155.56", "100 minutes prorates from the 90-min fee"],
         [0, "110", "183.33", "110 minutes prorates from the 2-hour type"],
+        [0, "20", "0.00", "20 minutes is the free intro call"],
     ]) {
         const page = load();
         page.service.selectedIndex = index;
@@ -190,6 +191,31 @@ console.log("invoice_items.js");
     check("add item labels it with the next number", strong.textContent === "Item 3");
     check("edit: the clone has no delete label and is appended", clone.removedLabel && container.appended === clone);
     check("add item bumps TOTAL_FORMS", totalForms.value === 3);
+})();
+
+(function () {
+    // add-item on a priced form: the 60-minute individual type, found by its data
+    // rather than a "60" in its label, sets the new row's duration and rate
+    const options = [type("Block of 60 (group)", 60, "rate_60", "true"), type("90-Min session", 90, "rate_90"), type("Einzelstunde", 60, "rate_60")];
+    const service = select(options, 0);
+    const rate = field("rate");
+    const duration = field("items-1-duration");
+    const clone = { classList: classList(), innerHTML: "" };
+    clone.querySelectorAll = () => [duration];
+    clone.querySelector = (sel) => ({ strong: {}, "[data-item-service]": service, 'select[name*="service_type"]': service, "[data-item-rate]": rate, 'input[name*="duration"]': duration })[sel] || null;
+    service.closest = () => clone;
+    const container = { querySelector: () => ({ cloneNode: () => clone }), appendChild() {} };
+    const page = load({ mode: "edit" });
+    const addDocument = {
+        addEventListener() {},
+        getElementById: (id) => ({ "add-item": page.addButton, id_client: page.clientSelect, "client-rates-data": { textContent: JSON.stringify(RATES) }, "items-container": container })[id] || null,
+        querySelector: (sel) => (sel === "#id_items-TOTAL_FORMS" ? { value: "1" } : null),
+        querySelectorAll: () => [],
+    };
+    vm.runInNewContext(SOURCE, { document: addDocument, console, Event: class {}, Date, Array, RegExp, parseInt, JSON });
+    page.addButton.listeners.click();
+    check("add item picks the 60-minute individual type", service.selectedIndex === 2);
+    check("add item prices the row by that type", duration.value === "60" && rate.value === "100.00");
 })();
 
 process.exit(failures ? 1 : 0);

@@ -6,12 +6,15 @@ This document is for self-hosters moving from one version to the next. For first
 
 Uses the pre-built image from GHCR — no build toolchain needed on the host.
 
+Both files carry the version, so fetch the new ones first (replace `vX.Y.Z` with the [release](https://github.com/dholbach/my-practice/releases) you want), then update:
+
 ```bash
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
+curl -O https://raw.githubusercontent.com/dholbach/my-practice/vX.Y.Z/prod.py
+curl -O https://raw.githubusercontent.com/dholbach/my-practice/vX.Y.Z/docker-compose.prod.yml
+./prod.py update
 ```
 
-Migrations run automatically on startup. That's it in the normal case.
+`update` backs up the database, pulls the image and restarts. Migrations run automatically on startup. That's it in the normal case. A plain `docker compose pull` does not upgrade: the compose file pins the image version.
 
 ### Common management commands
 
@@ -40,9 +43,9 @@ That's it in the normal case. If a release has additional steps — config chang
 
 ## Breaking changes by version
 
-### v0.2.0 → next
+### Before v0.18.0 → v0.18.0 or later
 
-No breaking changes documented yet.
+PostgreSQL moved from 17 to 18, which needs a new data volume. `./prod.py setup`, `start` and `update` refuse to run while your data is only in the old one, and print the backup and restore steps.
 
 ### v0.1.0 → v0.2.0
 

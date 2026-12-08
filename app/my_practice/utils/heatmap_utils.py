@@ -45,10 +45,14 @@ def get_heatmap_data(
     )
 
     # Single query covering the full range; partition by month in Python
-    qs = InvoiceItem.objects.filter(
-        session__session_date__range=(range_start_date, range_end_date_full),
-        invoice__client__isnull=False,
-    ).select_related("invoice__client", "session", "service_type")
+    qs = (
+        InvoiceItem.objects.on_live_invoices()
+        .filter(
+            session__session_date__range=(range_start_date, range_end_date_full),
+            invoice__client__isnull=False,
+        )
+        .select_related("invoice__client", "session", "service_type")
+    )
 
     qs = scope_to_practice(qs, practice, "invoice__practice")
 

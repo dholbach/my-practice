@@ -59,7 +59,12 @@ class ClientDetailContextBuilder:
         # from that cache instead of issuing one query per invoice.
         self.invoices = client.invoices.all()
         # Built once; shared by _build_stats and _build_billing_context.
-        self.all_items = [item for invoice in self.invoices for item in invoice.items.all()]
+        self.all_items = [
+            item
+            for invoice in self.invoices
+            if invoice.status != Invoice.Status.CANCELLED
+            for item in invoice.items.all()
+        ]
 
     def build(self) -> dict:
         context = {"client": self.client, "invoices": self.invoices}
@@ -320,6 +325,14 @@ class ClientDetailContextBuilder:
             )
             .order_by("-session_date")
         )
+        for session in sessions:
+            # Billed as Session.objects.billed() means it, read from the prefetch. A
+            # cancelled invoice's items still keep the session from being edited or
+            # deleted (its PDF is rebuilt from the session).
+            session.is_billed = any(
+                item.invoice.status != Invoice.Status.CANCELLED
+                for item in session.invoice_items.all()
+            )
         notes = ClientNote.objects.filter(client=self.client).order_by("-note_date", "-created_at")
         return sorted(
             chain(

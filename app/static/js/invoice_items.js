@@ -122,7 +122,8 @@
         if (rates) setRate(row.querySelector("[data-item-rate]"), typeFee(type, rates));
     }
 
-    // Editing the duration re-suggests a fee by the billing rule (ADR-0009): the
+    // Editing the duration re-suggests a fee by the billing rule (ADR-0009): an
+    // individual type of exactly that length wins, free or not, else the
     // nearest charged individual type among the options (ties to the shorter),
     // its price scaled by minutes. A length the selected type itself has keeps
     // its fee, and cancellations and group types keep theirs. The rate stays
@@ -136,11 +137,18 @@
         const minutes = parseInt(durationField.value, 10);
         if (!selected || !(minutes > 0)) return;
         if (selected.duration === 0 || selected.group || selected.duration === minutes) return;
+        const individual = Array.from(select.options)
+            .filter((option) => option.dataset && option.dataset.duration !== undefined)
+            .map(typeOf)
+            .filter((type) => type.duration > 0 && !type.group);
+        const exact = individual.filter((type) => type.duration === minutes);
+        if (exact.length && exact.every((type) => type.basis === "free")) {
+            setRate(row.querySelector("[data-item-rate]"), 0);
+            return;
+        }
         let base = null;
-        Array.from(select.options).forEach(function (option) {
-            const type = typeOf(option);
-            if (!option.dataset || option.dataset.duration === undefined) return;
-            if (type.basis === "free" || type.duration <= 0 || type.group) return;
+        individual.forEach(function (type) {
+            if (type.basis === "free") return;
             const distance = Math.abs(type.duration - minutes);
             const best = base && Math.abs(base.duration - minutes);
             if (!base || distance < best || (distance === best && type.duration < base.duration)) base = type;
@@ -173,16 +181,6 @@
             if (field.name.includes("duration")) field.value = "60";
         });
 
-        // Default to the 60 minute service type; its change event fills duration and rate
-        const serviceTypeSelect = newItem.querySelector('select[name*="service_type"]');
-        if (serviceTypeSelect) {
-            const therapy60 = Array.from(serviceTypeSelect.options).find((opt) => opt.text.includes("60"));
-            if (therapy60) {
-                serviceTypeSelect.value = therapy60.value;
-                serviceTypeSelect.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-        }
-
         newItem.querySelector("strong").textContent = addButton.dataset.itemLabel + " " + (formNum + 1);
 
         // A new row has nothing to delete yet
@@ -194,10 +192,22 @@
         container.appendChild(newItem);
         totalForms.value = formNum + 1;
 
-        const rates = ratesForClient();
-        const rateField = newItem.querySelector("[data-item-rate]");
-        if (rates && newItem.querySelector("[data-item-service]") && rateField) {
-            rateField.value = rates.rate_60;
+        // Default to the 60-minute individual type, which sets duration and rate;
+        // a practice without one keeps the client's 60-min fee
+        const serviceSelect = newItem.querySelector("[data-item-service]");
+        if (serviceSelect) {
+            const index = Array.from(serviceSelect.options).findIndex(function (option) {
+                if (!option.dataset || option.dataset.duration === undefined) return false;
+                const type = typeOf(option);
+                return type.duration === 60 && type.basis === "rate_60" && !type.group;
+            });
+            if (index >= 0) {
+                serviceSelect.selectedIndex = index;
+                applyServiceType(serviceSelect);
+            } else {
+                const rates = ratesForClient();
+                if (rates) setRate(newItem.querySelector("[data-item-rate]"), parseFloat(rates.rate_60));
+            }
         }
 
         if (!isEdit) updateInvoiceDateToLatest();

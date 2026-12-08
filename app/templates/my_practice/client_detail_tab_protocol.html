@@ -110,7 +110,7 @@
             <div class="cn-session-left">
                 <span class="cn-session-date cn-searchable">{{ session.session_date|date:"d.m.Y" }}</span>
                 <span class="cn-session-duration">{{ session.duration }} {% trans "min" %}</span>
-                {% if not session.invoice_items.all %}{% if session.billable %}<span class="cn-session-unbilled">{% trans "Unbilled" %}</span>{% else %}<span class="cn-session-not-billable">{% trans "Non-billable" %}</span>{% endif %}{% endif %}
+                {% if not session.is_billed %}{% if session.billable %}<span class="cn-session-unbilled">{% trans "Unbilled" %}</span>{% else %}<span class="cn-session-not-billable">{% trans "Non-billable" %}</span>{% endif %}{% endif %}
                 {% if log.session_type %}<span class="cn-session-type">{{ log.get_session_type_display }}</span>{% endif %}
                 {% if log.interventions %}<span class="cn-session-interventions cn-searchable">{{ log.interventions }}</span>{% endif %}
                 {% if session.gebueh_leistungen.all %}<div class="cn-gebueh-ziffern">{% for le in session.gebueh_leistungen.all %}<span class="cn-gebueh-chip">{{ le.ziffer.nummer }}</span>{% endfor %}</div>{% endif %}
@@ -154,7 +154,7 @@
         <div class="cn-session-meta">
             <span class="cn-session-date cn-searchable">{{ session.session_date|date:"d.m.Y" }}</span>
             <span class="cn-session-duration">{{ session.duration }} {% trans "min" %}</span>
-            {% if not session.invoice_items.all %}{% if session.billable %}<span class="cn-session-unbilled">{% trans "Unbilled" %}</span>{% else %}<span class="cn-session-not-billable">{% trans "Non-billable" %}</span>{% endif %}{% endif %}
+            {% if not session.is_billed %}{% if session.billable %}<span class="cn-session-unbilled">{% trans "Unbilled" %}</span>{% else %}<span class="cn-session-not-billable">{% trans "Non-billable" %}</span>{% endif %}{% endif %}
             {% if session.pk in recent_sessions_needing_log %}<span class="cn-session-missing-log">📝 {% trans "Log missing" %}</span>{% endif %}
             {% if log %}<span class="cn-session-type">{{ log.get_session_type_display }}</span>{% for tag in log.mood_tags %}<span class="cn-tag cn-tag-{{ tag }}">{{ tag|mood_tag_label }}</span>{% endfor %}{% endif %}
             {% if session.gebueh_leistungen.all %}<div class="cn-gebueh-ziffern inline-flex">{% for le in session.gebueh_leistungen.all %}<span class="cn-gebueh-chip">{{ le.ziffer.nummer }}</span>{% endfor %}</div>{% endif %}
