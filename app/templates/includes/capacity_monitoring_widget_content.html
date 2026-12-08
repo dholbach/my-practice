@@ -2,9 +2,14 @@
 {% load payment_tags %}
 <div class="capacity-monitoring-widget">
 
-    {% if show_warning %}
+    {% if warn_hours %}
     <div class="widget-alert warning">
-        ⚠️ {% trans "Capacity below 80% of monthly target" %}
+        ⚠️ {% trans "Held and booked hours are below 80% of this month's target" %}
+    </div>
+    {% endif %}
+    {% if warn_revenue %}
+    <div class="widget-alert warning">
+        ⚠️ {% trans "Last month's revenue was below 80% of the target" %}
     </div>
     {% endif %}
 
@@ -13,7 +18,7 @@
         {% for m in months %}
         <div class="capacity-month {% if forloop.last %}capacity-month--current{% endif %}">
             <div class="capacity-month__label">{{ m.label }}</div>
-            {% if target_hours %}
+            {% if base_target_hours %}
             <div class="capacity-month__stat">
                 <span class="stat-label">{% trans "hrs" %}</span>
                 <span class="stat-value">{{ m.hours }}</span>
@@ -27,7 +32,7 @@
                 <span class="stat-label">{% trans "Revenue" %}</span>
                 <span class="stat-value">{{ m.revenue|currency_rounded }}</span>
                 {% if forloop.last and revenue_pct is not None %}
-                <span class="stat-pct {% if warn_revenue %}stat-pct--warn{% endif %}">{{ revenue_pct }} %</span>
+                <span class="stat-pct">{{ revenue_pct }} %</span>
                 {% endif %}
             </div>
             {% endif %}
@@ -37,8 +42,9 @@
 
     <!-- Targets reference -->
     <div class="capacity-targets">
-        {% if target_hours %}
-        <span class="capacity-target">{% trans "Target hrs:" %} <strong>{{ target_hours }}</strong></span>
+        {% if base_target_hours %}
+        <span class="capacity-target">{% trans "Target hrs:" %} <strong>{{ target_hours }}</strong>
+            {% if target_hours != base_target_hours %}{% blocktrans with base=base_target_hours %}({{ base }} less holidays and time off){% endblocktrans %}{% endif %}</span>
         {% endif %}
         {% if target_revenue %}
         <span class="capacity-target">{% trans "Target revenue:" %} <strong>{{ target_revenue|currency_rounded }}</strong></span>
@@ -48,7 +54,7 @@
     <!-- Progress bars (current month only) -->
     {% if target_hours and hours_pct is not None %}
     <div class="capacity-progress">
-        <div class="progress-label">{% blocktrans with current=current_hours target=target_hours %}Hours this month: {{ current }} / {{ target }}{% endblocktrans %}</div>
+        <div class="progress-label capacity-split">{% blocktrans with held=held_hours booked=booked_hours target=target_hours %}Hours this month: {{ held }} held + {{ booked }} booked of {{ target }}{% endblocktrans %}</div>
         <div class="progress-bar-track">
             <div class="progress-bar-fill {% if warn_hours %}progress-bar-fill--warn{% endif %}"
                  style="width: {{ hours_bar_pct }}%"></div>
@@ -59,7 +65,7 @@
     <div class="capacity-progress">
         <div class="progress-label">{% blocktrans with current=current_revenue|currency_rounded target=target_revenue|currency_rounded %}Revenue this month: {{ current }} / {{ target }}{% endblocktrans %}</div>
         <div class="progress-bar-track">
-            <div class="progress-bar-fill {% if warn_revenue %}progress-bar-fill--warn{% endif %}"
+            <div class="progress-bar-fill"
                  style="width: {{ revenue_bar_pct }}%"></div>
         </div>
     </div>

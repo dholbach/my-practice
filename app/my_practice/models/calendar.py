@@ -46,6 +46,12 @@ class GoogleCalendarToken(TimestampedModel):
     )
 
     # Metadata
+    upcoming_bookings = models.JSONField(
+        default=list,
+        db_default=[],
+        blank=True,
+        help_text=_("This month's remaining bookings, from the last calendar fetch"),
+    )
     expires_at = models.DateTimeField(null=True, blank=True, help_text=_("Token expiration time"))
     is_active = models.BooleanField(
         default=True, help_text=_("Whether this token is currently active")

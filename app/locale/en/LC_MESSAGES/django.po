@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 10:31+0100\n"
+"POT-Creation-Date: 2026-12-08 11:34+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -44,7 +44,7 @@ msgstr ""
 
 #: my_practice/admin/bank_statement.py:77 my_practice/admin/client.py:110
 #: my_practice/admin/timeoff.py:43 my_practice/admin/todo.py:50
-#: my_practice/models/calendar.py:141 my_practice/models/case_sheet.py:156
+#: my_practice/models/calendar.py:146 my_practice/models/case_sheet.py:156
 #: my_practice/models/clinical.py:188 my_practice/models/inquiry.py:131
 #: my_practice/models/invoice.py:157
 #: templates/includes/calendar_preflight_widget.html:28
@@ -108,7 +108,7 @@ msgid "Invoice"
 msgstr ""
 
 #: my_practice/admin/calendar.py:28 my_practice/admin/client_alias.py:37
-#: my_practice/admin/clinical.py:79 my_practice/models/calendar.py:127
+#: my_practice/admin/clinical.py:79 my_practice/models/calendar.py:132
 #: my_practice/models/case_sheet.py:127 my_practice/models/case_sheet.py:192
 #: my_practice/models/client.py:170 my_practice/models/client.py:242
 #: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
@@ -194,7 +194,7 @@ msgid "Timestamps"
 msgstr ""
 
 #: my_practice/admin/client.py:113 my_practice/admin/inquiry.py:32
-#: my_practice/admin/operational.py:31 my_practice/models/calendar.py:63
+#: my_practice/admin/operational.py:31 my_practice/models/calendar.py:68
 #: my_practice/models/case_sheet.py:119 my_practice/models/client.py:140
 #: my_practice/models/practice.py:56
 #: templates/my_practice/analytics_tab_clients.html:82
@@ -205,7 +205,7 @@ msgstr ""
 msgid "Active"
 msgstr "Active"
 
-#: my_practice/admin/client.py:114 my_practice/models/calendar.py:63
+#: my_practice/admin/client.py:114 my_practice/models/calendar.py:68
 #: templates/my_practice/client_detail.html:11
 #: templates/my_practice/client_list_cards.html:41
 #: templates/my_practice/client_list_cards.html:75
@@ -256,7 +256,7 @@ msgid "Notes"
 msgstr ""
 
 #: my_practice/admin/clinical.py:23 my_practice/admin/invoice.py:307
-#: my_practice/models/calendar.py:149 my_practice/models/clinical.py:90
+#: my_practice/models/calendar.py:154 my_practice/models/clinical.py:90
 #: my_practice/models/gebueh.py:89 my_practice/models/invoice.py:492
 #: my_practice/models/session.py:97
 msgid "Session"
@@ -756,7 +756,7 @@ msgid "Fee 90 min (€)"
 msgstr ""
 
 #: my_practice/forms.py:155 my_practice/forms.py:179
-#: my_practice/models/calendar.py:118 my_practice/models/clinical.py:237
+#: my_practice/models/calendar.py:123 my_practice/models/clinical.py:237
 #: my_practice/models/financial.py:56 my_practice/models/financial.py:144
 #: templates/my_practice/bank_import.html:84
 #: templates/my_practice/bank_review.html:187
@@ -1003,7 +1003,7 @@ msgstr ""
 msgid "Session date"
 msgstr ""
 
-#: my_practice/invoice_forms.py:135 my_practice/models/calendar.py:120
+#: my_practice/invoice_forms.py:135 my_practice/models/calendar.py:125
 #: my_practice/models/session.py:67
 #: templates/my_practice/session_log_form.html:41
 msgid "Duration (minutes)"
@@ -1067,7 +1067,7 @@ msgid "Auto-Created Correction (Fehlbuchung)"
 msgstr ""
 
 #: my_practice/models/bank_statement.py:54 my_practice/models/calendar.py:26
-#: my_practice/models/calendar.py:109 my_practice/models/client.py:54
+#: my_practice/models/calendar.py:114 my_practice/models/client.py:54
 #: my_practice/models/expense_category_rule.py:26
 #: my_practice/models/financial.py:53 my_practice/models/financial.py:141
 #: my_practice/models/financial.py:237 my_practice/models/inquiry.py:117
@@ -1219,48 +1219,52 @@ msgstr ""
 msgid "Google Calendar selected for session import"
 msgstr ""
 
-#: my_practice/models/calendar.py:49
+#: my_practice/models/calendar.py:52
+msgid "This month's remaining bookings, from the last calendar fetch"
+msgstr ""
+
+#: my_practice/models/calendar.py:54
 msgid "Token expiration time"
 msgstr ""
 
-#: my_practice/models/calendar.py:51
+#: my_practice/models/calendar.py:56
 msgid "Whether this token is currently active"
 msgstr ""
 
-#: my_practice/models/calendar.py:59
+#: my_practice/models/calendar.py:64
 msgid "Google Calendar Token"
 msgstr ""
 
-#: my_practice/models/calendar.py:60
+#: my_practice/models/calendar.py:65
 msgid "Google Calendar Tokens"
 msgstr ""
 
-#: my_practice/models/calendar.py:65
+#: my_practice/models/calendar.py:70
 msgid "No expiry"
 msgstr ""
 
-#: my_practice/models/calendar.py:67
+#: my_practice/models/calendar.py:72
 msgid "Calendar Token"
 msgstr ""
 
-#: my_practice/models/calendar.py:67
+#: my_practice/models/calendar.py:72
 msgid "expires"
 msgstr ""
 
-#: my_practice/models/calendar.py:99
+#: my_practice/models/calendar.py:104
 #: templates/my_practice/client_detail_tab_billing.html:38
 msgid "Pending"
 msgstr ""
 
-#: my_practice/models/calendar.py:100
+#: my_practice/models/calendar.py:105
 msgid "Imported"
 msgstr ""
 
-#: my_practice/models/calendar.py:101
+#: my_practice/models/calendar.py:106
 msgid "Skipped"
 msgstr ""
 
-#: my_practice/models/calendar.py:102 my_practice/models/invoice.py:107
+#: my_practice/models/calendar.py:107 my_practice/models/invoice.py:107
 #: my_practice/models/session.py:71
 #: templates/includes/calendar_preflight_widget.html:45
 #: templates/my_practice/analytics.html:33
@@ -1271,15 +1275,15 @@ msgstr ""
 msgid "Cancelled"
 msgstr ""
 
-#: my_practice/models/calendar.py:115
+#: my_practice/models/calendar.py:120
 msgid "Google Event ID"
 msgstr ""
 
-#: my_practice/models/calendar.py:117
+#: my_practice/models/calendar.py:122
 msgid "Summary"
 msgstr ""
 
-#: my_practice/models/calendar.py:119 my_practice/models/session.py:62
+#: my_practice/models/calendar.py:124 my_practice/models/session.py:62
 #: templates/my_practice/calendar_approval_queue.html:93
 #: templates/my_practice/calendar_import.html:94
 #: templates/my_practice/client_detail_tab_billing.html:30
@@ -1287,32 +1291,32 @@ msgstr ""
 msgid "Time"
 msgstr ""
 
-#: my_practice/models/calendar.py:135 my_practice/models/service.py:65
+#: my_practice/models/calendar.py:140 my_practice/models/service.py:65
 #: templates/my_practice/calendar_approval_queue.html:96
 msgid "Service type"
 msgstr ""
 
-#: my_practice/models/calendar.py:151
+#: my_practice/models/calendar.py:156
 msgid "Fetched on"
 msgstr ""
 
-#: my_practice/models/calendar.py:155
+#: my_practice/models/calendar.py:160
 msgid "Missing since"
 msgstr ""
 
-#: my_practice/models/calendar.py:156
+#: my_practice/models/calendar.py:161
 msgid "First fetch where the event was no longer found in the calendar"
 msgstr ""
 
-#: my_practice/models/calendar.py:161
+#: my_practice/models/calendar.py:166
 msgid "Pending calendar event"
 msgstr ""
 
-#: my_practice/models/calendar.py:162
+#: my_practice/models/calendar.py:167
 msgid "Pending calendar events"
 msgstr ""
 
-#: my_practice/models/calendar.py:196 my_practice/models/invoice.py:262
+#: my_practice/models/calendar.py:201 my_practice/models/invoice.py:262
 msgid "Client does not belong to the selected practice"
 msgstr ""
 
@@ -2365,22 +2369,22 @@ msgid "This practice doesn't allow free-form invoice items."
 msgstr ""
 
 #: my_practice/models/operational.py:31
-#: my_practice/utils/dashboard_widgets.py:85
+#: my_practice/utils/dashboard_widgets.py:88
 msgid "Weekly backup"
 msgstr ""
 
 #: my_practice/models/operational.py:32
-#: my_practice/utils/dashboard_widgets.py:84
+#: my_practice/utils/dashboard_widgets.py:87
 msgid "Monthly restore test"
 msgstr ""
 
 #: my_practice/models/operational.py:35
-#: my_practice/utils/dashboard_widgets.py:86
+#: my_practice/utils/dashboard_widgets.py:89
 msgid "MicroSD offsite backup (card A/B alternating, every 2 weeks)"
 msgstr ""
 
 #: my_practice/models/operational.py:37
-#: my_practice/utils/dashboard_widgets.py:87
+#: my_practice/utils/dashboard_widgets.py:90
 msgid "Annual security review"
 msgstr ""
 
@@ -4815,10 +4819,15 @@ msgstr[1] "%(counter)s calendar appointments not on the invoice:"
 
 #: templates/includes/capacity_monitoring_widget_content.html:7
 #, python-format
-msgid "Capacity below 80%% of monthly target"
+msgid "Held and booked hours are below 80%% of this month's target"
 msgstr ""
 
-#: templates/includes/capacity_monitoring_widget_content.html:18
+#: templates/includes/capacity_monitoring_widget_content.html:12
+#, python-format
+msgid "Last month's revenue was below 80%% of the target"
+msgstr ""
+
+#: templates/includes/capacity_monitoring_widget_content.html:23
 #: templates/includes/heatmap.html:66 templates/includes/heatmap.html:75
 #: templates/includes/heatmap.html:83
 #: templates/my_practice/analytics_tab_capacity.html:63
@@ -4835,27 +4844,32 @@ msgstr ""
 msgid "hrs"
 msgstr ""
 
-#: templates/includes/capacity_monitoring_widget_content.html:27
+#: templates/includes/capacity_monitoring_widget_content.html:32
 #: templates/my_practice/analytics.html:22
 #: templates/my_practice/analytics.html:84
 #: templates/my_practice/tax_quarter_overview.html:80
 msgid "Revenue"
 msgstr ""
 
-#: templates/includes/capacity_monitoring_widget_content.html:41
+#: templates/includes/capacity_monitoring_widget_content.html:46
 msgid "Target hrs:"
 msgstr ""
 
-#: templates/includes/capacity_monitoring_widget_content.html:44
+#: templates/includes/capacity_monitoring_widget_content.html:47
+#, python-format
+msgid "(%(base)s less holidays and time off)"
+msgstr ""
+
+#: templates/includes/capacity_monitoring_widget_content.html:50
 msgid "Target revenue:"
 msgstr "Target revenue:"
 
-#: templates/includes/capacity_monitoring_widget_content.html:51
+#: templates/includes/capacity_monitoring_widget_content.html:57
 #, python-format
-msgid "Hours this month: %(current)s / %(target)s"
+msgid "Hours this month: %(held)s held + %(booked)s booked of %(target)s"
 msgstr ""
 
-#: templates/includes/capacity_monitoring_widget_content.html:60
+#: templates/includes/capacity_monitoring_widget_content.html:66
 #, python-format
 msgid "Revenue this month: %(current)s / %(target)s"
 msgstr ""
@@ -9702,66 +9716,3 @@ msgstr ""
 #: templates/registration/two_factor_settings.html:86
 msgid "Turn on two-factor sign-in"
 msgstr ""
-
-#~ msgid "Profile"
-#~ msgstr "Profile"
-
-#~ msgid "Intake & Anamnesis"
-#~ msgstr "Intake & Anamnesis"
-
-#~ msgid "Clinical initial assessment…"
-#~ msgstr "Clinical initial assessment…"
-
-#~ msgid "Topics, dynamics, challenges…"
-#~ msgstr "Topics, dynamics, challenges…"
-
-#~ msgid "Save profile"
-#~ msgstr "Save profile"
-
-#~ msgid "Protocol"
-#~ msgstr "Protocol"
-
-#, python-format
-#~ msgid "%(count)s transaction successfully grouped into withdrawal: %(amount)s €"
-#~ msgid_plural "%(count)s transactions successfully grouped into withdrawal: %(amount)s €"
-#~ msgstr[0] "%(count)s transaction successfully grouped into withdrawal: %(amount)s €"
-#~ msgstr[1] "%(count)s transactions successfully grouped into withdrawal: %(amount)s €"
-
-#, python-format
-#~ msgid "Import error: %(error)s"
-#~ msgstr "Import error: %(error)s"
-
-#, python-format
-#~ msgid "Error while sending: %(error)s"
-#~ msgstr "Error while sending: %(error)s"
-
-#, python-format
-#~ msgid "Error creating attachment: %(error)s"
-#~ msgstr "Error creating attachment: %(error)s"
-
-#, python-format
-#~ msgid "Error creating the PDF: %(error)s"
-#~ msgstr "Error creating the PDF: %(error)s"
-
-#, python-format
-#~ msgid "Authorization error: %(error)s"
-#~ msgstr "Authorization error: %(error)s"
-
-#~ msgid "Transactions"
-#~ msgstr "Transactions"
-
-#~ msgid "Error sending the email: %(error)s"
-#~ msgstr "Error sending the email: %(error)s"
-
-#, python-format
-#~ msgid "Send %(title)s"
-#~ msgstr "Send %(title)s"
-
-#~ msgid "No supervision topics for this client yet."
-#~ msgstr "No supervision topics for this client yet."
-
-#~ msgid "Delete supervision note?"
-#~ msgstr "Delete supervision note?"
-
-#~ msgid "Calendar 'Praxis' not found"
-#~ msgstr "Calendar 'Praxis' not found"
