@@ -280,7 +280,7 @@ class SessionAnalyzer:
         """
 
         # Get all non-cancelled invoice items
-        base_qs = InvoiceItem.objects.filter(session__cancelled=False)
+        base_qs = InvoiceItem.objects.on_live_invoices().filter(session__cancelled=False)
         base_qs = scope_to_practice(base_qs, practice, "invoice__practice")
         total_items = base_qs.count()
 
@@ -348,9 +348,11 @@ class SessionAnalyzer:
         month_sessions = defaultdict(float)
 
         # Get from InvoiceItems - group by month first
-        items_qs = InvoiceItem.objects.filter(
-            session__session_date__year__gte=start_year
-        ).select_related("invoice", "session", "service_type")
+        items_qs = (
+            InvoiceItem.objects.on_live_invoices()
+            .filter(session__session_date__year__gte=start_year)
+            .select_related("invoice", "session", "service_type")
+        )
         items_qs = scope_to_practice(items_qs, practice, "invoice__practice")
         invoice_items = items_qs
 

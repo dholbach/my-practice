@@ -124,7 +124,7 @@ chronological record; this document only tracks current state.
 - ✅ Service type classification
 - ✅ Cancellation tracking (`Session.cancelled` field — source of truth for capacity analytics)
 - ✅ Group session support (`Session.group_size` — therapist-hour normalisation)
-- ✅ Short sessions (e.g. 15-min Check-In) billed pro-rata from the 60-min rate (`hourly_rate_60 * duration/60`) instead of the full hourly rate; 90-min+ sessions keep their own negotiated flat rate
+- ✅ Short sessions (e.g. 15-min Check-In) billed pro-rata from the 60-min rate (`hourly_rate_60 * duration/60`) instead of the full hourly rate; the 90-min type and group types of 90 minutes or more keep their own negotiated flat rate
 - ✅ Billable toggle (`Session.billable`) — excludes intro calls or non-billable sessions from all billing calculations; toggle button in protocol tab
 - ✅ Interactive heatmap visualization
 - ✅ Delete unbilled session from client detail (blocked if already invoiced)

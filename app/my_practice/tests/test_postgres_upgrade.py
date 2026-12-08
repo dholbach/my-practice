@@ -85,6 +85,23 @@ class MigrationGuardTests(SimpleTestCase):
     def test_new_volume_means_it_was_done(self):
         self.assertIsNone(self._guard({"postgres_data", "postgres18_data"})[0])
 
+    def test_setup_is_blocked_before_it_pulls_or_starts(self):
+        with (
+            mock.patch.object(self.prod, "_check_docker"),
+            mock.patch.object(self.prod, "_require_no_foreign_containers"),
+            mock.patch.object(self.prod, "_ensure_compose_file"),
+            mock.patch.object(
+                self.prod, "_compose_volume_exists", side_effect={"postgres_data"}.__contains__
+            ),
+            mock.patch.object(self.prod.subprocess, "run", side_effect=AssertionError("ran")),
+            mock.patch.object(self.prod, "_start_stack", side_effect=AssertionError("started")),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            result = self.prod.cmd_setup(["--yes"])
+
+        self.assertEqual(result.returncode, 1)
+
     def test_first_install_is_not_blocked(self):
         self.assertIsNone(self._guard(set())[0])
 

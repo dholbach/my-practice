@@ -427,8 +427,9 @@ def bill_session(session: "Session", practice) -> tuple[bool, str]:
                 session=session,
             )
             sync_no_next_session_tag(client)
-    except Exception as e:
-        return False, _("Error: %(error)s") % {"error": e}
+    except Exception:
+        logger.exception("Billing session %s failed", session.pk)
+        return False, _("The session could not be billed.")
 
     return True, _("Session on %(date)s was billed.") % {
         "date": session.session_date.strftime("%d.%m.%Y")
