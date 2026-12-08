@@ -173,7 +173,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256=5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba  # v8.21.2
-          rev="$(awk '/gitleaks\/gitleaks/ {found=1} found && /rev:/ {print $2; exit}' \
+          rev="$(awk '/gitleaks\/gitleaks/ {found=1} found && /rev:/ {print $NF; exit}' \
             .pre-commit-config.yaml)"
           version="${rev#v}"
           echo "gitleaks ${version} (from .pre-commit-config.yaml)"
