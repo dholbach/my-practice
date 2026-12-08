@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 10:22+0100\n"
+"POT-Creation-Date: 2026-12-08 10:31+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -346,7 +346,7 @@ msgstr "Allgemein"
 #: my_practice/admin/financial.py:102 my_practice/forms.py:172
 #: my_practice/forms.py:199 my_practice/models/client.py:264
 #: my_practice/models/financial.py:151 my_practice/models/gebueh.py:29
-#: my_practice/models/inquiry.py:270 my_practice/models/invoice.py:500
+#: my_practice/models/inquiry.py:277 my_practice/models/invoice.py:500
 #: my_practice/models/tag.py:84
 #: templates/my_practice/expense_confirm_delete.html:11
 #: templates/my_practice/expense_list.html:79
@@ -956,13 +956,13 @@ msgstr "Stundensatz (€)"
 msgid "Code \"%(code)s\" is already taken."
 msgstr "Kürzel \"%(code)s\" ist bereits vergeben."
 
-#: my_practice/inquiry_forms.py:117 my_practice/models/inquiry.py:261
+#: my_practice/inquiry_forms.py:117 my_practice/models/inquiry.py:268
 #: templates/my_practice/analytics.html:56
 #: templates/my_practice/marketing_period_confirm_delete.html:10
 msgid "From"
 msgstr "Von"
 
-#: my_practice/inquiry_forms.py:118 my_practice/models/inquiry.py:265
+#: my_practice/inquiry_forms.py:118 my_practice/models/inquiry.py:272
 #: templates/my_practice/analytics.html:62
 #: templates/my_practice/marketing_period_confirm_delete.html:12
 msgid "To"
@@ -1071,7 +1071,7 @@ msgstr "Automatisch erstellte Korrektur (Fehlbuchung)"
 #: my_practice/models/expense_category_rule.py:26
 #: my_practice/models/financial.py:53 my_practice/models/financial.py:141
 #: my_practice/models/financial.py:237 my_practice/models/inquiry.py:117
-#: my_practice/models/inquiry.py:259 my_practice/models/invoice.py:130
+#: my_practice/models/inquiry.py:266 my_practice/models/invoice.py:130
 #: my_practice/models/practice.py:386 my_practice/models/practice.py:426
 #: my_practice/models/service.py:22 my_practice/models/todo.py:106
 #: templates/base.html:89 templates/my_practice/tax_workday_audit.html:75
@@ -1376,13 +1376,13 @@ msgstr "Überprüfung der Fallübersicht"
 msgid "Case reviews"
 msgstr "Überprüfungen der Fallübersicht"
 
-#: my_practice/models/client.py:43 my_practice/utils/inquiry_analytics.py:188
+#: my_practice/models/client.py:43 my_practice/utils/inquiry_analytics.py:184
 #: templates/my_practice/send_cancellation_email.html:8
 #: templates/my_practice/time_off_notice_form.html:55
 msgid "German"
 msgstr "Deutsch"
 
-#: my_practice/models/client.py:44 my_practice/utils/inquiry_analytics.py:188
+#: my_practice/models/client.py:44 my_practice/utils/inquiry_analytics.py:184
 #: templates/my_practice/send_cancellation_email.html:8
 #: templates/my_practice/time_off_notice_form.html:74
 msgid "English"
@@ -1511,7 +1511,7 @@ msgstr "Überweisung"
 
 #: my_practice/models/client.py:235 my_practice/models/financial.py:32
 #: my_practice/models/financial.py:133 my_practice/models/inquiry.py:37
-#: my_practice/models/todo.py:91 my_practice/views/inquiry_views.py:138
+#: my_practice/models/todo.py:91 my_practice/views/inquiry_views.py:137
 #: templates/my_practice/bank_expense_review.html:24
 msgid "Other"
 msgstr "Sonstiges"
@@ -2089,23 +2089,23 @@ msgstr "Therapeutenliste"
 msgid "Network / colleagues"
 msgstr "Netzwerk / Kolleg:innen"
 
-#: my_practice/models/inquiry.py:57 my_practice/utils/inquiry_analytics.py:122
-#: my_practice/views/inquiry_views.py:122
+#: my_practice/models/inquiry.py:57 my_practice/utils/inquiry_analytics.py:118
+#: my_practice/views/inquiry_views.py:121
 msgid "New"
 msgstr "Neu"
 
-#: my_practice/models/inquiry.py:58 my_practice/utils/inquiry_analytics.py:123
-#: my_practice/views/inquiry_views.py:123
+#: my_practice/models/inquiry.py:58 my_practice/utils/inquiry_analytics.py:119
+#: my_practice/views/inquiry_views.py:122
 msgid "Contacted"
 msgstr "Kontaktiert"
 
-#: my_practice/models/inquiry.py:59 my_practice/utils/inquiry_analytics.py:85
-#: my_practice/utils/inquiry_analytics.py:124
-#: my_practice/views/inquiry_views.py:124
+#: my_practice/models/inquiry.py:59 my_practice/utils/inquiry_analytics.py:81
+#: my_practice/utils/inquiry_analytics.py:120
+#: my_practice/views/inquiry_views.py:123
 msgid "Intro meeting"
 msgstr "Vorgespräch"
 
-#: my_practice/models/inquiry.py:60 my_practice/utils/inquiry_analytics.py:125
+#: my_practice/models/inquiry.py:60 my_practice/utils/inquiry_analytics.py:121
 msgid "Waitlist"
 msgstr "Warteliste"
 
@@ -2113,8 +2113,8 @@ msgstr "Warteliste"
 msgid "Intake in progress"
 msgstr "Aufnahme läuft"
 
-#: my_practice/models/inquiry.py:62 my_practice/utils/inquiry_analytics.py:127
-#: my_practice/views/inquiry_views.py:126
+#: my_practice/models/inquiry.py:62 my_practice/utils/inquiry_analytics.py:123
+#: my_practice/views/inquiry_views.py:125
 msgid "Onboarded"
 msgstr "Aufgenommen"
 
@@ -2214,23 +2214,23 @@ msgstr "Anfrage"
 msgid "Inquiries"
 msgstr "Anfragen"
 
-#: my_practice/models/inquiry.py:266
+#: my_practice/models/inquiry.py:273
 msgid "Leave empty if still active"
 msgstr "Leer lassen wenn noch aktiv"
 
-#: my_practice/models/inquiry.py:271
+#: my_practice/models/inquiry.py:278
 msgid "e.g. \"Google Ads €5/day\" or \"It's Complicated Premium\""
 msgstr "z.B. \"Google Ads 5 €/Tag\" oder \"It's Complicated Premium\""
 
-#: my_practice/models/inquiry.py:278
+#: my_practice/models/inquiry.py:285
 msgid "Marketing period"
 msgstr "Marketing-Zeitraum"
 
-#: my_practice/models/inquiry.py:279
+#: my_practice/models/inquiry.py:286
 msgid "Marketing periods"
 msgstr "Marketing-Zeiträume"
 
-#: my_practice/models/inquiry.py:282
+#: my_practice/models/inquiry.py:289
 #: templates/my_practice/marketing_period_confirm_delete.html:11
 msgid "ongoing"
 msgstr "laufend"
@@ -3515,36 +3515,36 @@ msgstr "unbekannt"
 msgid "File '%(name)s' is too large (max %(max_mb)s MB)."
 msgstr "Datei '%(name)s' ist zu groß (max. %(max_mb)s MB)."
 
-#: my_practice/utils/inquiry_analytics.py:83
+#: my_practice/utils/inquiry_analytics.py:79
 msgid "Received"
 msgstr "Eingegangen"
 
-#: my_practice/utils/inquiry_analytics.py:84
+#: my_practice/utils/inquiry_analytics.py:80
 msgid "Responded"
 msgstr "Rückmeldung"
 
-#: my_practice/utils/inquiry_analytics.py:86
+#: my_practice/utils/inquiry_analytics.py:82
 msgid "Decision"
 msgstr "Entscheidung"
 
-#: my_practice/utils/inquiry_analytics.py:126
+#: my_practice/utils/inquiry_analytics.py:122
 #: templates/my_practice/client_detail_tab_billing.html:162
 msgid "Intake"
 msgstr "Aufnahme"
 
-#: my_practice/utils/inquiry_analytics.py:166
+#: my_practice/utils/inquiry_analytics.py:162
 msgid "Received → response"
 msgstr "Eingang → Rückmeldung"
 
-#: my_practice/utils/inquiry_analytics.py:167
+#: my_practice/utils/inquiry_analytics.py:163
 msgid "Response → intro meeting"
 msgstr "Rückmeldung → Vorgespräch"
 
-#: my_practice/utils/inquiry_analytics.py:168
+#: my_practice/utils/inquiry_analytics.py:164
 msgid "Intro meeting → decision"
 msgstr "Vorgespräch → Entscheidung"
 
-#: my_practice/utils/inquiry_analytics.py:169
+#: my_practice/utils/inquiry_analytics.py:165
 msgid "Decision → onboarded"
 msgstr "Entscheidung → Aufgenommen"
 
@@ -4234,11 +4234,11 @@ msgstr "Ausgabe zusammengeführt: %(txns)s Buchung(en) und %(receipts)s Beleg(e)
 msgid "Link with transaction from %(date)s removed."
 msgstr "Verknüpfung mit Transaktion vom %(date)s aufgehoben."
 
-#: my_practice/views/inquiry_views.py:125
+#: my_practice/views/inquiry_views.py:124
 msgid "Waitlist / intake"
 msgstr "Warteliste / Aufnahme"
 
-#: my_practice/views/inquiry_views.py:127
+#: my_practice/views/inquiry_views.py:126
 msgid "Closed"
 msgstr "Geschlossen"
 
@@ -7943,8 +7943,8 @@ msgstr "Aufnehmen"
 
 #: templates/my_practice/inquiry_list.html:242
 #, python-format
-msgid "%(n)s older (inactive > 30 days)"
-msgstr "%(n)s ältere (>30 Tage inaktiv)"
+msgid "%(n)s older (inactive > %(days)s days)"
+msgstr "%(n)s ältere (>%(days)s Tage inaktiv)"
 
 #: templates/my_practice/inquiry_list.html:291
 msgid "No inquiries found."

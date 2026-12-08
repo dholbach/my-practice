@@ -1,6 +1,5 @@
 """Views for client inquiry / lead tracking (P-031)."""
 
-from datetime import timedelta
 from itertools import groupby
 
 from django.contrib import messages
@@ -117,7 +116,7 @@ class InquiryListView(PracticeScopedListView):
 
         # Group inquiries by pipeline stage for the section-header layout.
         # Items are already ordered by status_priority then -created_at.
-        thirty_days_ago = timezone.localdate() - timedelta(days=30)
+        today = timezone.localdate()
         _group_labels = {
             0: _("New"),
             1: _("Contacted"),
@@ -131,8 +130,8 @@ class InquiryListView(PracticeScopedListView):
             list(context["inquiries"]), key=lambda x: x.status_priority
         ):
             items = list(group_iter)
-            fresh = [i for i in items if i.updated_at.date() >= thirty_days_ago]
-            stale = [i for i in items if i.updated_at.date() < thirty_days_ago]
+            fresh = [i for i in items if not i.is_stale(today)]
+            stale = [i for i in items if i.is_stale(today)]
             inquiry_groups.append(
                 {
                     "label": _group_labels.get(priority, _("Other")),
@@ -144,6 +143,7 @@ class InquiryListView(PracticeScopedListView):
                 }
             )
         context["inquiry_groups"] = inquiry_groups
+        context["stale_after_days"] = ClientInquiry.STALE_AFTER_DAYS
         return context
 
 
