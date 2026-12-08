@@ -750,6 +750,15 @@ def _app_db_user():
     return _setting("POSTGRES_APP_USER", "my_practice_app")
 
 
+def _db_user():
+    """The superuser the Postgres image creates."""
+    return _setting("POSTGRES_USER", "my_practice")
+
+
+def _db_name():
+    return _setting("POSTGRES_DB", "my_practice")
+
+
 def _quote_ident(name):
     return '"' + name.replace('"', '""') + '"'
 
@@ -829,12 +838,11 @@ def _psql_admin(compose_cmd, admin_user, db, sql):
 
 def _ensure_app_db_role(compose_cmd):
     """Create or repair the application's database role through the running database."""
-    env = _read_env()
-    password = re.sub(r"\s+#.*$", "", env.get("POSTGRES_APP_PASSWORD", "")).strip()
+    password = _setting("POSTGRES_APP_PASSWORD")
     if not password or PLACEHOLDER_MARKER in password:
         raise BackupError("POSTGRES_APP_PASSWORD is missing from .env (./prod.py setup adds it)")
-    admin_user = _setting("POSTGRES_USER", "my_practice")
-    db = _setting("POSTGRES_DB", "my_practice")
+    admin_user = _db_user()
+    db = _db_name()
     server, inside = _app_role_sql(admin_user, db, _app_db_user(), password)
     _psql_admin(compose_cmd, admin_user, "postgres", server)
     _psql_admin(compose_cmd, admin_user, db, inside)
@@ -1175,8 +1183,8 @@ def run_backup(compose_cmd, backup_dir, passphrase_file=None):
     os.makedirs(backup_dir, mode=0o700, exist_ok=True)
     os.chmod(backup_dir, 0o700)
     stamp = time.strftime("%Y%m%d_%H%M%S")
-    user = _setting("POSTGRES_USER", "my_practice")
-    db = _setting("POSTGRES_DB", "my_practice")
+    user = _db_user()
+    db = _db_name()
     temps, finals = [], []
 
     def temp(prefix):
@@ -1371,7 +1379,7 @@ def _restore_database(compose_cmd, plain_db, user=None):
             "-U",
             user or _app_db_user(),
             "-d",
-            _setting("POSTGRES_DB", "my_practice"),
+            _db_name(),
             "--quiet",
             "--single-transaction",
             "-v",
@@ -1484,6 +1492,13 @@ def print_help():
     print("Commands:")
     for name, (_, desc) in COMMANDS.items():
         print(f"  {name:<10} {desc}")
+    print()
+    print("Flags:")
+    print("  --yes               setup, update: don't ask before pulling on a metered connection")
+    print("  --skip-backup       update: don't back up first")
+    print(
+        "  --migrate-postgres  setup, start, update: start an empty PostgreSQL 18 to restore into"
+    )
     print()
     print("Examples:")
     print("  ./prod.py setup                         # first-time setup (recommended)")

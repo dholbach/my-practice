@@ -30,6 +30,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-08 — Review 10 cleanup (#857)**: one GebüH fee allocation and one pair of service type maps, a shared session action bar and billing badge, checklist logic and thresholds in one place, atomic demo seeding, `./prod.py --help` lists its flags.
 - **2026-12-08 — v0.21.0**: group service types, the review 10 bugs (cancelled invoices, invoice form, `./prod.py setup`), the GebüH agreed fee follows billing, and the inquiry list folds by the latest milestone. Left from review 10 (#857): duplication and test cleanup.
 - **2026-12-08 — Review 10 bugs (#857)**: a session on a cancelled invoice shows as unbilled on the protocol tab again, and its items no longer count in the heatmap, analytics or the client chart; the invoice form prices a free-length edit at nothing and a new row by the 60-minute type; `./prod.py setup` has the PostgreSQL upgrade guard; the install and upgrade guides go through `prod.py`.
 
