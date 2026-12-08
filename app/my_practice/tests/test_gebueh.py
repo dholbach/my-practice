@@ -71,6 +71,21 @@ class LeistungserfassungModelTest(TestCase):
         result = Leistungserfassung.compute_vereinbarter_betrag(self.session)
         self.assertEqual(result, Decimal("67.50"))
 
+    def test_compute_vereinbarter_betrag_90_minutes_is_the_negotiated_fee(self):
+        # The same fee the invoice charges, not 1.5 x the 60-min fee.
+        ServiceType.objects.get_or_create(
+            code="therapy_90",
+            defaults={"name_de": "90 Min", "name_en": "90 min", "default_duration": 90},
+        )
+        self.session.client.hourly_rate_90 = Decimal("130.00")
+        self.session.client.save()
+        self.session.duration = 90
+        self.session.save()
+
+        result = Leistungserfassung.compute_vereinbarter_betrag(self.session)
+
+        self.assertEqual(result, Decimal("130.00"))
+
     def test_str(self):
         le = Leistungserfassung.objects.create(
             session=self.session,
