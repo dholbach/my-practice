@@ -1,9 +1,12 @@
 /**
- * Tests for the pure helpers in charts.js (the Chart.js wiring itself needs a
- * browser; it is checked by rendering the analytics page).
+ * Tests for charts.js: the pure helpers, and a smoke test that builds each chart
+ * against a stand-in for Chart.js (looks are checked by rendering the page).
  * Run with: node charts.test.js
  */
 
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
 const { parseMonth, firstNonZero, ema, monthTick, yearStarts, formatNumber } = require("./charts.js");
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -72,6 +75,60 @@ test("formatNumber follows the language and drops trailing zeros", () => {
     eq(formatNumber(32435, 0, "en"), "32,435", "en grouping");
     eq(formatNumber(2.5, 1, "de"), "2,5", "de decimal");
     eq(formatNumber(3, 1, "de"), "3", "no trailing zero");
+});
+
+/** charts.js as a page loads it, with a Chart that only keeps its config. */
+function loadForBrowser() {
+    const listeners = {};
+    const built = [];
+    class Chart {
+        constructor(canvas, config) {
+            built.push(config);
+        }
+    }
+    Chart.defaults = { plugins: { tooltip: {} }, font: {} };
+    const canvas = { replaceWith(node) { this.replacement = node; } };
+    const sandbox = {
+        Chart,
+        getComputedStyle: () => ({ getPropertyValue: (name) => (name === "--color-chart-1" ? "#112233" : ""), fontFamily: "serif" }),
+        document: {
+            documentElement: { lang: "de" },
+            body: {},
+            addEventListener: (type, fn) => (listeners[type] = fn),
+            getElementById: () => canvas,
+            createElement: () => ({}),
+        },
+        addEventListener() {},
+        Intl,
+    };
+    sandbox.window = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "charts.js"), "utf8"), sandbox);
+    return { MPChart: sandbox.MPChart, listeners, built, canvas };
+}
+
+test("init builds on page load, and line and bar charts resolve their colours", () => {
+    const page = loadForBrowser();
+    const opts = { labels: ["01/25", "02/25", "03/25"], series: [{ label: "Hours", data: [1, 2, 3], fill: true }], suffix: " h" };
+    page.MPChart.init("chart", (canvas) => {
+        page.MPChart.line(canvas, Object.assign({ trend: "Trend" }, opts));
+        page.MPChart.bar(canvas, opts);
+    });
+    page.listeners.DOMContentLoaded();
+
+    const [line, bar] = page.built;
+    eq([line.type, bar.type], ["line", "bar"], "types");
+    eq(line.data.datasets.map((d) => d.label), ["Hours", "Trend"], "the trend is a second series");
+    eq(line.data.datasets[0].borderColor(), "#112233", "colour from the token");
+    eq(line.data.datasets[0].backgroundColor(), "rgba(17, 34, 51, 0.15)", "faded fill");
+    eq(line.options.scales.y.ticks.callback(2), "2 h", "axis suffix");
+    eq(line.options.plugins.tooltip.callbacks.label({ parsed: { y: 2 }, dataset: { label: "Hours" } }), "Hours: 2 h", "tooltip");
+});
+
+test("empty replaces the canvas with a note", () => {
+    const page = loadForBrowser();
+    page.MPChart.empty(page.canvas, "No data");
+    eq(page.canvas.replacement, { className: "chart-empty", textContent: "No data" }, "note");
 });
 
 if (failures) {

@@ -10,6 +10,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "code_suggestions.js"), "utf8");
 
@@ -20,15 +21,6 @@ vm.createContext(httpContext);
 vm.runInContext(POST_JSON, httpContext);
 const MPHttp = httpContext.MPHttp;
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 class FakeNode {
     constructor() {
@@ -109,9 +101,5 @@ const { load, render, debounce } = sandbox.MPCodeSuggestions;
     chip._listeners.click();
     check("clicking a chip hands its code to onPick", picked === "CD-3");
 
-    if (failures > 0) {
-        console.log(`\n${failures} check(s) failed`);
-        process.exit(1);
-    }
-    console.log("\nAll checks passed");
+    done();
 })();

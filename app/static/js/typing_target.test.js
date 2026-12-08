@@ -7,18 +7,10 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "typing_target.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 const window_ = {};
 vm.runInNewContext(SOURCE, { window: window_ });
@@ -34,4 +26,4 @@ check("a button or the body is not typing", !isTyping(el("BUTTON")) && !isTyping
 check("a contenteditable element is typing", isTyping(el("DIV", { isContentEditable: true })) && isTyping(el("DIV", { contentEditable: "true" })));
 check("an element inside a contenteditable parent is typing", isTyping(el("SPAN", { parentElement: el("DIV", { isContentEditable: true }) })));
 check("no target is not typing", !isTyping(null) && !isTyping({}));
-process.exit(failures ? 1 : 0);
+done();

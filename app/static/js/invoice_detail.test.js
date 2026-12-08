@@ -11,19 +11,11 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "invoice_detail.js"), "utf8");
 const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 class FakeNode {
     constructor() {
@@ -123,9 +115,5 @@ const ok = (data) => ({ ok: true, json: async () => data });
         check("a network failure shows the generic error", page.toasts[0].kind === "error" && page.toasts[0].message === "Error changing status");
     }
 
-    if (failures > 0) {
-        console.log(`\n${failures} check(s) failed`);
-        process.exit(1);
-    }
-    console.log("\nAll checks passed");
+    done();
 })();

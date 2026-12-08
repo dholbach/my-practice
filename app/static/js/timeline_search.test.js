@@ -11,18 +11,10 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "timeline_search.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 function classList() {
     const names = new Set();
@@ -132,8 +124,4 @@ console.log("timeline_search.js");
     check("an input whose list is missing is left alone", Object.keys(page.input.listeners).length === 0);
 }
 
-if (failures > 0) {
-    console.log(`\n${failures} check(s) failed`);
-    process.exit(1);
-}
-console.log("\nAll checks passed");
+done();

@@ -916,6 +916,8 @@ test("clicking the capture row saves it too, and reopening resets it", async () 
 
 // ---------------------------------------------------------------------------
 
+// Failed until the end is reached: a promise that never settles would exit 0.
+process.exitCode = 1;
 (async () => {
     for (const { name, fn } of tests) {
         const before = failures;
@@ -932,5 +934,6 @@ test("clicking the capture row saves it too, and reopening resets it", async () 
         console.error(`\n${failures} assertion(s) failed`);
         process.exit(1);
     }
+    process.exitCode = 0;
     console.log("\nAll command_palette.js tests passed");
 })();

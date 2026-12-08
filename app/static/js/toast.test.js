@@ -9,18 +9,10 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "toast.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 class FakeNode {
     constructor(tagName) {
@@ -124,8 +116,4 @@ console.log("toast.js");
     check("an unreadable stored toast is dropped", page.body.children.length === 0 && !page.store.has("mp-toast-after-reload"));
 }
 
-if (failures > 0) {
-    console.log(`\n${failures} check(s) failed`);
-    process.exit(1);
-}
-console.log("\nAll checks passed");
+done();

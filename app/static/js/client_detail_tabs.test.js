@@ -12,18 +12,10 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "client_detail_tabs.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 function classList() {
     const names = new Set();
@@ -169,11 +161,7 @@ console.log("client_detail_tabs.js");
     page.listeners["draftguard:dirty"]({ target: inProtocol, detail: { dirty: false } });
     check("saving clears the mark", !page.buttons.clinical.classList.has("page-tab-btn--dirty") && page.buttons.clinical.title === "");
     page.listeners["draftguard:dirty"]({ target: { closest: () => null }, detail: { dirty: true } });
-    check("a form outside any section is ignored", true);
+    check("a form outside any section is ignored", Object.values(page.buttons).every((b) => !b.classList.has("page-tab-btn--dirty")));
 }
 
-if (failures > 0) {
-    console.log(`\n${failures} check(s) failed`);
-    process.exit(1);
-}
-console.log("\nAll checks passed");
+done();

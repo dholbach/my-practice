@@ -11,19 +11,11 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "tax_year_summary.js"), "utf8");
 const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 const DATA = { saveUrl: "/tax/note/", year: "2025", saving: "Saving…", savedPrefix: "Saved: ", saveError: "Error saving.", networkError: "Network error." };
 
@@ -84,9 +76,5 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
         check("a network failure shows the network error and re-enables the button", nodes["tax-note-status"].textContent === "Network error." && !nodes["tax-note-save-btn"].disabled);
     }
 
-    if (failures > 0) {
-        console.log(`\n${failures} check(s) failed`);
-        process.exit(1);
-    }
-    console.log("\nAll checks passed");
+    done();
 })();

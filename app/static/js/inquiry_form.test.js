@@ -10,18 +10,10 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "inquiry_form.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 class FakeNode {
     constructor(value = "") {
@@ -121,9 +113,5 @@ function load({ withStrip = true } = {}) {
         check("without a suggestion strip only the status dates are wired", !ids.id_full_name._listeners.input && !!ids.id_status._listeners.change);
     }
 
-    if (failures > 0) {
-        console.log(`\n${failures} check(s) failed`);
-        process.exit(1);
-    }
-    console.log("\nAll checks passed");
+    done();
 })();

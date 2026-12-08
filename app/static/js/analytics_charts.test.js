@@ -10,18 +10,10 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "analytics_charts.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 const LABELS = {
     noData: "No data", revenue: "Revenue", expenses: "Expenses", withdrawals: "Withdrawals",
@@ -113,4 +105,4 @@ console.log("analytics_charts.js");
     check("no years show the no-data message", none.calls[0].kind === "empty");
 })();
 
-process.exit(failures ? 1 : 0);
+done();

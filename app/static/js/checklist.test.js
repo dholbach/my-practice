@@ -9,19 +9,11 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "checklist.js"), "utf8");
 const REQUIRED = '.checklist-checkbox[data-required="true"]';
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 function box(checked = false) {
     const label = { toggled: null, classList: { toggle: (name, on) => (label.toggled = [name, on]) } };
@@ -77,8 +69,4 @@ console.log("checklist.js");
     check("with every item paused the button is unlocked and the hint says so", button.disabled === false && hint.textContent === "All items paused");
 }
 
-if (failures > 0) {
-    console.log(`\n${failures} check(s) failed`);
-    process.exit(1);
-}
-console.log("\nAll checks passed");
+done();

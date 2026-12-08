@@ -9,18 +9,10 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 const calls = [];
 const response = { ok: true };
@@ -103,9 +95,5 @@ vm.runInContext(SOURCE, sandbox);
     error = await rejection(readJson(reply(false, 404, { detail: "missing" })));
     check("an error body without the app's error key has no server message", error.serverMessage === null && error.message === "HTTP 404");
 
-    if (failures > 0) {
-        console.log(`\n${failures} check(s) failed`);
-        process.exit(1);
-    }
-    console.log("\nAll checks passed");
+    done();
 })();
