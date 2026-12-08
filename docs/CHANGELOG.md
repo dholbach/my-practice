@@ -2,6 +2,30 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-08 — v0.21.0 minor release
+
+Group service types, fixes for cancelled invoices and the invoice form, and the follow-ups from refactoring reviews 9 (#841) and 10 (#857).
+
+**Upgrading:** download the new `prod.py` **and** `docker-compose.prod.yml` (`./prod.py update` prints the commands), then run `./prod.py update`. It backs up first. Three migrations (0026–0028) run on the first start. 0028 drops the unused `Client.cancellation_fee` column, so going back to v0.20.0 means restoring that backup, not just the old image.
+
+- **Feature — group service types**: service types carry a group flag. An individual 2-hour session is priced as two 60-minute sessions, once the practice has a 120-minute type without the flag (ADR-0009, migration 0027).
+- **Feature — calendar suggestions follow billing**: the import suggests service types by the practice's own durations, so changing a type's length changes both (migration 0026). An all-day event gets no suggestion.
+- **Feature — no active practice**: a signed-in user without one is sent to create or activate one instead of meeting errors on single pages.
+- **Changed — GebüH agreed fee (#860)**: it is now the fee the invoice charges, so a 90-minute session records the 90-minute fee, not 1.5 × the 60-minute one. Entries already recorded keep their amounts.
+- **Changed — `/practice-analysis/`**: the old bookmark redirect is gone; use Analytics → Capacity.
+- **Fix — cancelled invoices (#859)**: their sessions show as unbilled on the protocol tab and no longer count in the heatmap, session analytics or the client chart, so some past figures drop.
+- **Fix — invoice form (#859)**: a duration edit matching a free type suggests 0, and "add item" takes duration and rate from the 60-minute type.
+- **Fix — self-hosting (#859)**: `./prod.py setup` refuses to start an empty PostgreSQL 18 beside old data, like `start` and `update`; the install and upgrade guides go through `prod.py`.
+- **Fix — inquiries**: the list folds old rows by the latest milestone, not by when the record was last saved.
+- **Fix — PDFs**: the treatment contract, intake form and questionnaires embed the intended font.
+- **Fix — bank review**: the running total for several selected invoices is back.
+- **Fix — focus queue**: snoozing or "Today" stays on the current page.
+- **Fix — `seed_sample_data --clear`** deletes only the demo practice's data.
+- **Fix — messages**: actions that failed silently now say so, and browser alerts are replaced by in-page notices. A failed "bill session" no longer shows internal error text.
+- **Refactor**: reviews 9 and 10 (one cancel path in the calendar fetch, one paid-invoice query, dead code removed, remaining hour units translated).
+- **Deps**: Django 6.1.4, cryptography 51.0.1, google-api-python-client 2.203.0, google-auth 2.63.3, gitleaks 8.30.1; pre-commit hooks pinned to commits.
+- **Docs**: P-023 (SMS reminders) re-planned and checked against the provider's data processing agreement; nothing built yet.
+
 ## 2026-12-04 — v0.20.0 minor release
 
 Fee suggestions for unusual session lengths, one table for invoice status changes, and the follow-ups from refactoring review 8 (#796). Two migrations (0024, 0025) run on the first start. `./prod.py update` as usual; no new `prod.py` or compose file to download.

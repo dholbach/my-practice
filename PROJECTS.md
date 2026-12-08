@@ -30,7 +30,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-08 — GebüH agreed fee**: it is now the fee the invoice charges for the session (ADR-0009), so a 90-minute session records the 90-min fee instead of 1.5 × the 60-min fee. Entries already recorded keep their amounts.
+- **2026-12-08 — v0.21.0**: group service types, the review 10 bugs (cancelled invoices, invoice form, `./prod.py setup`), the GebüH agreed fee follows billing, and the inquiry list folds by the latest milestone. Left from review 10 (#857): duplication and test cleanup.
 - **2026-12-08 — Review 10 bugs (#857)**: a session on a cancelled invoice shows as unbilled on the protocol tab again, and its items no longer count in the heatmap, analytics or the client chart; the invoice form prices a free-length edit at nothing and a new row by the 60-minute type; `./prod.py setup` has the PostgreSQL upgrade guard; the install and upgrade guides go through `prod.py`.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
