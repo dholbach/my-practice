@@ -8,7 +8,7 @@ to a new Google event id, which supersede_moved_events() re-binds first.
 """
 
 import logging
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -22,6 +22,7 @@ from ...models import (
     Session,
 )
 from ...utils.billing_helpers import is_session_already_billed
+from ...utils.date_helpers import DateRangeHelper
 from ...utils.google_calendar import (
     CalendarEventParser,
     CalendarUnreachable,
@@ -209,6 +210,7 @@ class Command(BaseCommand):
 
         if not dry_run:
             self.sync_no_next_session_tags(affected_clients)
+            self.store_upcoming_bookings(service, calendar_id, practice)
         if counts["failed"]:
             # The other events are stored; failing the run keeps it visible.
             raise RuntimeError(f"{counts['failed']} calendar event(s) could not be stored")
@@ -268,6 +270,37 @@ class Command(BaseCommand):
                 self.stdout.write(
                     self.style.SUCCESS(f"  🏷  -no-next-session: {client.client_code}")
                 )
+
+    def store_upcoming_bookings(self, service, calendar_id, practice) -> None:
+        """Remember the rest of this month's bookings for the capacity widget.
+
+        They lie beyond the fetch window, so they get no Session and no queue
+        row yet. Only event id, date and length are kept.
+        """
+        month_end = DateRangeHelper.get_month_range(timezone.localdate())[1]
+        end = timezone.make_aware(datetime.combine(month_end, time.max))
+        parsed = CalendarEventParser.parse_events(
+            fetch_all_events(service, calendar_id, timezone.now(), end),
+            practice_clients(practice),
+            practice=practice,
+        )
+        bookings = [
+            {
+                "id": event["id"],
+                "date": event["start"].date().isoformat(),
+                "minutes": event["duration_minutes"],
+            }
+            for event in parsed
+            if event["id"]
+            and event["start"]
+            and event["duration_minutes"]
+            and event["matched_client"]
+            and not event["is_cancelled"]
+            and self._organised_on_this_calendar(event)
+        ]
+        GoogleCalendarToken.objects.filter(practice=practice, is_active=True).update(
+            upcoming_bookings=bookings
+        )
 
     def determine_fetch_window(self, practice, forced_days, future_days):
         now = timezone.now()

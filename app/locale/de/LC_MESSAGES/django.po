@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 10:31+0100\n"
+"POT-Creation-Date: 2026-12-08 11:34+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -44,7 +44,7 @@ msgstr "Zuordnung"
 
 #: my_practice/admin/bank_statement.py:77 my_practice/admin/client.py:110
 #: my_practice/admin/timeoff.py:43 my_practice/admin/todo.py:50
-#: my_practice/models/calendar.py:141 my_practice/models/case_sheet.py:156
+#: my_practice/models/calendar.py:146 my_practice/models/case_sheet.py:156
 #: my_practice/models/clinical.py:188 my_practice/models/inquiry.py:131
 #: my_practice/models/invoice.py:157
 #: templates/includes/calendar_preflight_widget.html:28
@@ -108,7 +108,7 @@ msgid "Invoice"
 msgstr "Rechnung"
 
 #: my_practice/admin/calendar.py:28 my_practice/admin/client_alias.py:37
-#: my_practice/admin/clinical.py:79 my_practice/models/calendar.py:127
+#: my_practice/admin/clinical.py:79 my_practice/models/calendar.py:132
 #: my_practice/models/case_sheet.py:127 my_practice/models/case_sheet.py:192
 #: my_practice/models/client.py:170 my_practice/models/client.py:242
 #: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
@@ -194,7 +194,7 @@ msgid "Timestamps"
 msgstr "Zeitstempel"
 
 #: my_practice/admin/client.py:113 my_practice/admin/inquiry.py:32
-#: my_practice/admin/operational.py:31 my_practice/models/calendar.py:63
+#: my_practice/admin/operational.py:31 my_practice/models/calendar.py:68
 #: my_practice/models/case_sheet.py:119 my_practice/models/client.py:140
 #: my_practice/models/practice.py:56
 #: templates/my_practice/analytics_tab_clients.html:82
@@ -205,7 +205,7 @@ msgstr "Zeitstempel"
 msgid "Active"
 msgstr "Aktiv"
 
-#: my_practice/admin/client.py:114 my_practice/models/calendar.py:63
+#: my_practice/admin/client.py:114 my_practice/models/calendar.py:68
 #: templates/my_practice/client_detail.html:11
 #: templates/my_practice/client_list_cards.html:41
 #: templates/my_practice/client_list_cards.html:75
@@ -256,7 +256,7 @@ msgid "Notes"
 msgstr "Notizen"
 
 #: my_practice/admin/clinical.py:23 my_practice/admin/invoice.py:307
-#: my_practice/models/calendar.py:149 my_practice/models/clinical.py:90
+#: my_practice/models/calendar.py:154 my_practice/models/clinical.py:90
 #: my_practice/models/gebueh.py:89 my_practice/models/invoice.py:492
 #: my_practice/models/session.py:97
 msgid "Session"
@@ -756,7 +756,7 @@ msgid "Fee 90 min (€)"
 msgstr "Honorar 90 Min (€)"
 
 #: my_practice/forms.py:155 my_practice/forms.py:179
-#: my_practice/models/calendar.py:118 my_practice/models/clinical.py:237
+#: my_practice/models/calendar.py:123 my_practice/models/clinical.py:237
 #: my_practice/models/financial.py:56 my_practice/models/financial.py:144
 #: templates/my_practice/bank_import.html:84
 #: templates/my_practice/bank_review.html:187
@@ -1003,7 +1003,7 @@ msgstr "Interne Notizen"
 msgid "Session date"
 msgstr "Sitzungsdatum"
 
-#: my_practice/invoice_forms.py:135 my_practice/models/calendar.py:120
+#: my_practice/invoice_forms.py:135 my_practice/models/calendar.py:125
 #: my_practice/models/session.py:67
 #: templates/my_practice/session_log_form.html:41
 msgid "Duration (minutes)"
@@ -1067,7 +1067,7 @@ msgid "Auto-Created Correction (Fehlbuchung)"
 msgstr "Automatisch erstellte Korrektur (Fehlbuchung)"
 
 #: my_practice/models/bank_statement.py:54 my_practice/models/calendar.py:26
-#: my_practice/models/calendar.py:109 my_practice/models/client.py:54
+#: my_practice/models/calendar.py:114 my_practice/models/client.py:54
 #: my_practice/models/expense_category_rule.py:26
 #: my_practice/models/financial.py:53 my_practice/models/financial.py:141
 #: my_practice/models/financial.py:237 my_practice/models/inquiry.py:117
@@ -1219,48 +1219,52 @@ msgstr "Kalender"
 msgid "Google Calendar selected for session import"
 msgstr "Für den Sitzungsimport ausgewählter Google Kalender"
 
-#: my_practice/models/calendar.py:49
+#: my_practice/models/calendar.py:52
+msgid "This month's remaining bookings, from the last calendar fetch"
+msgstr "Verbleibende Buchungen dieses Monats, aus dem letzten Kalenderabruf"
+
+#: my_practice/models/calendar.py:54
 msgid "Token expiration time"
 msgstr "Ablaufzeit des Tokens"
 
-#: my_practice/models/calendar.py:51
+#: my_practice/models/calendar.py:56
 msgid "Whether this token is currently active"
 msgstr "Ob dieses Token derzeit aktiv ist"
 
-#: my_practice/models/calendar.py:59
+#: my_practice/models/calendar.py:64
 msgid "Google Calendar Token"
 msgstr "Google Kalender Token"
 
-#: my_practice/models/calendar.py:60
+#: my_practice/models/calendar.py:65
 msgid "Google Calendar Tokens"
 msgstr "Google Kalender Tokens"
 
-#: my_practice/models/calendar.py:65
+#: my_practice/models/calendar.py:70
 msgid "No expiry"
 msgstr "Kein Ablauf"
 
-#: my_practice/models/calendar.py:67
+#: my_practice/models/calendar.py:72
 msgid "Calendar Token"
 msgstr "Kalender Token"
 
-#: my_practice/models/calendar.py:67
+#: my_practice/models/calendar.py:72
 msgid "expires"
 msgstr "läuft ab"
 
-#: my_practice/models/calendar.py:99
+#: my_practice/models/calendar.py:104
 #: templates/my_practice/client_detail_tab_billing.html:38
 msgid "Pending"
 msgstr "Ausstehend"
 
-#: my_practice/models/calendar.py:100
+#: my_practice/models/calendar.py:105
 msgid "Imported"
 msgstr "Importiert"
 
-#: my_practice/models/calendar.py:101
+#: my_practice/models/calendar.py:106
 msgid "Skipped"
 msgstr "Übersprungen"
 
-#: my_practice/models/calendar.py:102 my_practice/models/invoice.py:107
+#: my_practice/models/calendar.py:107 my_practice/models/invoice.py:107
 #: my_practice/models/session.py:71
 #: templates/includes/calendar_preflight_widget.html:45
 #: templates/my_practice/analytics.html:33
@@ -1271,15 +1275,15 @@ msgstr "Übersprungen"
 msgid "Cancelled"
 msgstr "Storniert"
 
-#: my_practice/models/calendar.py:115
+#: my_practice/models/calendar.py:120
 msgid "Google Event ID"
 msgstr "Google Event ID"
 
-#: my_practice/models/calendar.py:117
+#: my_practice/models/calendar.py:122
 msgid "Summary"
 msgstr "Zusammenfassung"
 
-#: my_practice/models/calendar.py:119 my_practice/models/session.py:62
+#: my_practice/models/calendar.py:124 my_practice/models/session.py:62
 #: templates/my_practice/calendar_approval_queue.html:93
 #: templates/my_practice/calendar_import.html:94
 #: templates/my_practice/client_detail_tab_billing.html:30
@@ -1287,32 +1291,32 @@ msgstr "Zusammenfassung"
 msgid "Time"
 msgstr "Zeit"
 
-#: my_practice/models/calendar.py:135 my_practice/models/service.py:65
+#: my_practice/models/calendar.py:140 my_practice/models/service.py:65
 #: templates/my_practice/calendar_approval_queue.html:96
 msgid "Service type"
 msgstr "Leistungsart"
 
-#: my_practice/models/calendar.py:151
+#: my_practice/models/calendar.py:156
 msgid "Fetched on"
 msgstr "Abgerufen am"
 
-#: my_practice/models/calendar.py:155
+#: my_practice/models/calendar.py:160
 msgid "Missing since"
 msgstr "Fehlt seit"
 
-#: my_practice/models/calendar.py:156
+#: my_practice/models/calendar.py:161
 msgid "First fetch where the event was no longer found in the calendar"
 msgstr "Erster Fetch, bei dem der Termin nicht mehr im Kalender gefunden wurde"
 
-#: my_practice/models/calendar.py:161
+#: my_practice/models/calendar.py:166
 msgid "Pending calendar event"
 msgstr "Ausstehender Kalender-Termin"
 
-#: my_practice/models/calendar.py:162
+#: my_practice/models/calendar.py:167
 msgid "Pending calendar events"
 msgstr "Ausstehende Kalender-Termine"
 
-#: my_practice/models/calendar.py:196 my_practice/models/invoice.py:262
+#: my_practice/models/calendar.py:201 my_practice/models/invoice.py:262
 msgid "Client does not belong to the selected practice"
 msgstr "Klient:in gehört nicht zur ausgewählten Praxis"
 
@@ -2365,22 +2369,22 @@ msgid "This practice doesn't allow free-form invoice items."
 msgstr "Diese Praxis erlaubt keine Freitext-Rechnungspositionen."
 
 #: my_practice/models/operational.py:31
-#: my_practice/utils/dashboard_widgets.py:85
+#: my_practice/utils/dashboard_widgets.py:88
 msgid "Weekly backup"
 msgstr "Wöchentliche Sicherung"
 
 #: my_practice/models/operational.py:32
-#: my_practice/utils/dashboard_widgets.py:84
+#: my_practice/utils/dashboard_widgets.py:87
 msgid "Monthly restore test"
 msgstr "Monatlicher Restore-Test"
 
 #: my_practice/models/operational.py:35
-#: my_practice/utils/dashboard_widgets.py:86
+#: my_practice/utils/dashboard_widgets.py:89
 msgid "MicroSD offsite backup (card A/B alternating, every 2 weeks)"
 msgstr "MicroSD-Offsite-Backup (Karte A/B im Wechsel, alle 2 Wochen)"
 
 #: my_practice/models/operational.py:37
-#: my_practice/utils/dashboard_widgets.py:87
+#: my_practice/utils/dashboard_widgets.py:90
 msgid "Annual security review"
 msgstr "Jährliche Sicherheitsüberprüfung"
 
@@ -4821,10 +4825,15 @@ msgstr[1] "%(counter)s Kalender-Termine nicht auf der Rechnung:"
 
 #: templates/includes/capacity_monitoring_widget_content.html:7
 #, python-format
-msgid "Capacity below 80%% of monthly target"
-msgstr "Kapazität unter 80 %% des Monatsziels"
+msgid "Held and booked hours are below 80%% of this month's target"
+msgstr "Gehaltene und gebuchte Stunden liegen unter 80 %% des Monatsziels"
 
-#: templates/includes/capacity_monitoring_widget_content.html:18
+#: templates/includes/capacity_monitoring_widget_content.html:12
+#, python-format
+msgid "Last month's revenue was below 80%% of the target"
+msgstr "Der Umsatz im letzten Monat lag unter 80 %% des Ziels"
+
+#: templates/includes/capacity_monitoring_widget_content.html:23
 #: templates/includes/heatmap.html:66 templates/includes/heatmap.html:75
 #: templates/includes/heatmap.html:83
 #: templates/my_practice/analytics_tab_capacity.html:63
@@ -4841,27 +4850,32 @@ msgstr "Kapazität unter 80 %% des Monatsziels"
 msgid "hrs"
 msgstr "Std"
 
-#: templates/includes/capacity_monitoring_widget_content.html:27
+#: templates/includes/capacity_monitoring_widget_content.html:32
 #: templates/my_practice/analytics.html:22
 #: templates/my_practice/analytics.html:84
 #: templates/my_practice/tax_quarter_overview.html:80
 msgid "Revenue"
 msgstr "Umsatz"
 
-#: templates/includes/capacity_monitoring_widget_content.html:41
+#: templates/includes/capacity_monitoring_widget_content.html:46
 msgid "Target hrs:"
 msgstr "Ziel Std:"
 
-#: templates/includes/capacity_monitoring_widget_content.html:44
+#: templates/includes/capacity_monitoring_widget_content.html:47
+#, python-format
+msgid "(%(base)s less holidays and time off)"
+msgstr "(%(base)s abzüglich Feiertage und Abwesenheiten)"
+
+#: templates/includes/capacity_monitoring_widget_content.html:50
 msgid "Target revenue:"
 msgstr "Ziel Umsatz:"
 
-#: templates/includes/capacity_monitoring_widget_content.html:51
+#: templates/includes/capacity_monitoring_widget_content.html:57
 #, python-format
-msgid "Hours this month: %(current)s / %(target)s"
-msgstr "Stunden diesen Monat: %(current)s / %(target)s"
+msgid "Hours this month: %(held)s held + %(booked)s booked of %(target)s"
+msgstr "Stunden diesen Monat: %(held)s gehalten + %(booked)s gebucht von %(target)s"
 
-#: templates/includes/capacity_monitoring_widget_content.html:60
+#: templates/includes/capacity_monitoring_widget_content.html:66
 #, python-format
 msgid "Revenue this month: %(current)s / %(target)s"
 msgstr "Umsatz diesen Monat: %(current)s / %(target)s"
@@ -9710,491 +9724,3 @@ msgstr "Geben Sie den 6-stelligen Code aus der App ein"
 #: templates/registration/two_factor_settings.html:86
 msgid "Turn on two-factor sign-in"
 msgstr "Zwei-Faktor-Anmeldung einschalten"
-
-#~ msgid "Cancellation fee"
-#~ msgstr "Ausfall-Gebühr"
-
-#, python-format
-#~ msgid "Item %(n)s: %(errors)s"
-#~ msgstr "Position %(n)s: %(errors)s"
-
-#, python-format
-#~ msgid "Formset errors: %(errors)s"
-#~ msgstr "Fehler im Formset: %(errors)s"
-
-#~ msgid "Clinical Fields (Fernet-encrypted)"
-#~ msgstr "Klinische Felder (Fernet-verschlüsselt)"
-
-#~ msgid "Working Diagnosis"
-#~ msgstr "Arbeitsdiagnose"
-
-#~ msgid "Intake & anamnesis"
-#~ msgstr "Aufnahme & Anamnese"
-
-#~ msgid "Initial session + clinical assessment (encrypted)"
-#~ msgstr "Erstgespräch + klinische Bewertung (verschlüsselt)"
-
-#~ msgid "Themes, dynamics, challenges, future work (encrypted)"
-#~ msgstr "Themen, Dynamik, Herausforderungen, Zukünftige Arbeit (verschlüsselt)"
-
-#~ msgid "Clinical working diagnosis (encrypted)"
-#~ msgstr "Klinische Arbeitsdiagnose (verschlüsselt)"
-
-#~ msgid "Client profile"
-#~ msgstr "Klientenprofil"
-
-#~ msgid "Client profiles"
-#~ msgstr "Klientenprofile"
-
-#~ msgid "Profile"
-#~ msgstr "Profil"
-
-#~ msgid "Previous notes (read-only)"
-#~ msgstr "Frühere Notizen (nur lesbar)"
-
-#~ msgid "The text these notes held was split into the case sheet above. This copy stays until you have checked that nothing is missing."
-#~ msgstr "Der Text dieser Notizen wurde in die Fallübersicht oben aufgeteilt. Diese Kopie bleibt, bis du geprüft hast, dass nichts fehlt."
-
-#~ msgid "Intake & Anamnesis"
-#~ msgstr "Aufnahme & Anamnese"
-
-#~ msgid "Client profile saved."
-#~ msgstr "Klientenprofil gespeichert."
-
-#~ msgid "Clinical initial assessment…"
-#~ msgstr "Klinische Erstbewertung…"
-
-#~ msgid "Topics, dynamics, challenges…"
-#~ msgstr "Themen, Dynamik, Herausforderungen…"
-
-#~ msgid "Save profile"
-#~ msgstr "Profil speichern"
-
-#~ msgid "Protocol"
-#~ msgstr "Protokoll"
-
-#~ msgid "full protocol →"
-#~ msgstr "ganzes Protokoll →"
-
-#~ msgid "No sessions with log yet."
-#~ msgstr "Noch keine Sitzungen mit Protokoll."
-
-#~ msgid "Bank Import - Assign Withdrawals"
-#~ msgstr "Bank Import - Entnahmen zuordnen"
-
-#, python-format
-#~ msgid "%(count)s transaction successfully grouped into withdrawal: %(amount)s €"
-#~ msgid_plural "%(count)s transactions successfully grouped into withdrawal: %(amount)s €"
-#~ msgstr[0] "%(count)s Transaktion erfolgreich zu Entnahme zusammengefasst: %(amount)s €"
-#~ msgstr[1] "%(count)s Transaktionen erfolgreich zu Entnahme zusammengefasst: %(amount)s €"
-
-#~ msgid "Group into withdrawal"
-#~ msgstr "Zu Entnahme zusammenfassen"
-
-#~ msgid "All withdrawals matched"
-#~ msgstr "Alle Entnahmen zugeordnet"
-
-#~ msgid "There are no pending automatically detected withdrawals."
-#~ msgstr "Es gibt keine ausstehenden automatisch erkannten Entnahmen."
-
-#~ msgid "Withdrawal list"
-#~ msgstr "Entnahmen-Liste"
-
-#, python-format
-#~ msgid "Import error: %(error)s"
-#~ msgstr "Fehler beim Import: %(error)s"
-
-#, python-format
-#~ msgid "Error while sending: %(error)s"
-#~ msgstr "Fehler beim Senden: %(error)s"
-
-#, python-format
-#~ msgid "Error creating attachment: %(error)s"
-#~ msgstr "Fehler beim Erstellen des Anhangs: %(error)s"
-
-#, python-format
-#~ msgid "Error creating the PDF: %(error)s"
-#~ msgstr "Fehler beim Erstellen der PDF: %(error)s"
-
-#, python-format
-#~ msgid "Authorization error: %(error)s"
-#~ msgstr "Fehler bei der Autorisierung: %(error)s"
-
-#, python-format
-#~ msgid "Error loading calendars: %(error)s"
-#~ msgstr "Fehler beim Laden der Kalender: %(error)s"
-
-#, python-format
-#~ msgid "Error loading calendar events: %(error)s"
-#~ msgstr "Fehler beim Laden der Kalender-Einträge: %(error)s"
-
-#, python-format
-#~ msgid "Error loading events: %(error)s"
-#~ msgstr "Fehler beim Laden der Events: %(error)s"
-
-#~ msgid "Flag for current tax year"
-#~ msgstr "Für aktuelles Steuerjahr markieren"
-
-#, python-format
-#~ msgid "%(count)s withdrawal found for tax year %(year)s."
-#~ msgid_plural "%(count)s withdrawals found for tax year %(year)s."
-#~ msgstr[0] "%(count)s Entnahme für Steuerjahr %(year)s gefunden."
-#~ msgstr[1] "%(count)s Entnahmen für Steuerjahr %(year)s gefunden."
-
-#~ msgid "Transactions"
-#~ msgstr "Transaktionen"
-
-#~ msgid "Select the transactions to group into a single expense"
-#~ msgstr "Wähle die Transaktionen, die zu einer Ausgabe zusammengefasst werden sollen"
-
-#~ msgid "Optional: description for the grouped expense"
-#~ msgstr "Optional: Beschreibung für die zusammengefasste Ausgabe"
-
-#~ msgid "Skip all duplicates"
-#~ msgstr "Alle Duplikate überspringen"
-
-#~ msgid "All data for this client will be permanently deleted."
-#~ msgstr "Alle Daten zu diesem Klienten werden dauerhaft gelöscht."
-
-#~ msgid "Future payments from this name will be recognised automatically."
-#~ msgstr "Zukünftige Zahlungen von diesem Namen werden automatisch erkannt."
-
-#~ msgid "No data in selected period"
-#~ msgstr "Keine Daten im ausgewählten Zeitraum"
-
-#~ msgid "No valid data available"
-#~ msgstr "Keine gültigen Daten verfügbar"
-
-#~ msgid "Cancellation Rate (last 24 months)"
-#~ msgstr "Ausfallquote (letzte 24 Monate)"
-
-#~ msgid "Uploaded documents"
-#~ msgstr "Hochgeladene Dokumente"
-
-#, python-format
-#~ msgid "Error sending the email: %(error)s"
-#~ msgstr "Fehler beim Senden der E-Mail: %(error)s"
-
-#, python-format
-#~ msgid "Send %(title)s"
-#~ msgstr "%(title)s senden"
-
-#~ msgid "No supervision topics for this client yet."
-#~ msgstr "Noch keine Supervisionsthemen für diese Klient:in."
-
-#~ msgid "Please select a year to display the report."
-#~ msgstr "Bitte wählen Sie ein Jahr aus, um den Report anzuzeigen."
-
-#~ msgid "Practice Analysis"
-#~ msgstr "Praxisanalyse"
-
-#~ msgid "for keyboard shortcuts"
-#~ msgstr "für Tastaturkürzel"
-
-#~ msgid "for search"
-#~ msgstr "für Suche"
-
-#~ msgid "Shortcut"
-#~ msgstr "Tastenkürzel"
-
-#~ msgid "Finances"
-#~ msgstr "Finanzen"
-
-#~ msgid "Supervision note saved."
-#~ msgstr "Supervisionsnotiz gespeichert."
-
-#~ msgid "Delete supervision note?"
-#~ msgstr "Supervisionsnotiz löschen?"
-
-#~ msgid "Calendar 'Praxis' not found"
-#~ msgstr "Kalender 'Praxis' nicht gefunden"
-
-#~ msgid "Details in profile tab →"
-#~ msgstr "Details im Profil-Tab →"
-
-#~ msgid "First"
-#~ msgstr "Erste"
-
-#~ msgid "Previous"
-#~ msgstr "Zurück"
-
-#~ msgid "Next"
-#~ msgstr "Weiter"
-
-#~ msgid "Last"
-#~ msgstr "Letzte"
-
-#, python-format
-#~ msgid "%(count)s appointment waiting for approval"
-#~ msgid_plural "%(count)s appointments waiting for approval"
-#~ msgstr[0] "%(count)s Termin wartet auf Genehmigung"
-#~ msgstr[1] "%(count)s Termine warten auf Genehmigung"
-
-#~ msgid "Approve"
-#~ msgstr "Genehmigen"
-
-#~ msgid "Google Calendar connected"
-#~ msgstr "Google Calendar verbunden"
-
-#~ msgid "Ready to import new sessions"
-#~ msgstr "Bereit zum Importieren neuer Sitzungen"
-
-#~ msgid "Import sessions"
-#~ msgstr "Sitzungen importieren"
-
-#~ msgid "Last 30 days from \"Praxis\" calendar"
-#~ msgstr "Letzte 30 Tage aus dem Kalender \"Praxis\""
-
-#~ msgid "Token expired"
-#~ msgstr "Token abgelaufen"
-
-#~ msgid "Please reconnect to Google Calendar"
-#~ msgstr "Bitte verbinde dich erneut mit Google Calendar"
-
-#~ msgid "Reconnect"
-#~ msgstr "Erneut verbinden"
-
-#~ msgid "Not connected"
-#~ msgstr "Nicht verbunden"
-
-#~ msgid "Connect Google Calendar to import sessions"
-#~ msgstr "Verbinde Google Calendar um Sessions zu importieren"
-
-#, python-format
-#~ msgid "Q%(quarter)s revenue:"
-#~ msgstr "Q%(quarter)s Umsatz:"
-
-#, python-format
-#~ msgid "No tax prepayment recorded for Q%(quarter)s yet"
-#~ msgstr "Noch keine Steuervorauszahlung für Q%(quarter)s erfasst"
-
-#~ msgid "Record"
-#~ msgstr "Erfassen"
-
-#~ msgid "Show quarter overview"
-#~ msgstr "Quartalsübersicht anzeigen"
-
-#, python-format
-#~ msgid "Tax prepayment recorded for Q%(quarter)s"
-#~ msgstr "Steuervorauszahlung für Q%(quarter)s erfasst"
-
-#~ msgid "Mark as a focus task for the current week"
-#~ msgstr "Als Fokus-Aufgabe für die aktuelle Woche markieren"
-
-#~ msgid "Focus task"
-#~ msgstr "Fokus-Aufgabe"
-
-#~ msgid "Focus"
-#~ msgstr "Fokus"
-
-#~ msgid "Focus tasks"
-#~ msgstr "Fokus-Aufgaben"
-
-#~ msgid "Remove focus"
-#~ msgstr "Fokus entfernen"
-
-#~ msgid "No sessions for 60+ days"
-#~ msgstr "Keine Sitzungen seit 60+ Tagen"
-
-#, python-format
-#~ msgid "+%(more)s more"
-#~ msgstr "+%(more)s weitere"
-
-#~ msgid "View all clients"
-#~ msgstr "Alle Klienten ansehen"
-
-#~ msgid "No clients currently need special attention"
-#~ msgstr "Keine Klienten benötigen aktuell besondere Aufmerksamkeit"
-
-#~ msgid "View invoice"
-#~ msgstr "Rechnung anzeigen"
-
-#, python-format
-#~ msgid "⚠️ Overdue since %(date)s"
-#~ msgstr "⚠️ Überfällig seit %(date)s"
-
-#, python-format
-#~ msgid "%(count)s task"
-#~ msgid_plural "%(count)s tasks"
-#~ msgstr[0] "%(count)s Aufgabe"
-#~ msgstr[1] "%(count)s Aufgaben"
-
-#, python-format
-#~ msgid "%(count)s without a time"
-#~ msgid_plural "%(count)s without a time"
-#~ msgstr[0] "%(count)s ohne Uhrzeit"
-#~ msgstr[1] "%(count)s ohne Uhrzeit"
-
-#~ msgid "Overdue"
-#~ msgstr "Überfällig"
-
-#~ msgid "Soon"
-#~ msgstr "Bald"
-
-#~ msgid "No sessions or tasks for today!"
-#~ msgstr "Keine Sessions oder Aufgaben für heute!"
-
-#~ msgid "📅 Today"
-#~ msgstr "📅 Heute"
-
-#~ msgid "Follow-up"
-#~ msgstr "Follow-up"
-
-#~ msgid "Completion"
-#~ msgstr "Abschluss"
-
-#, python-format
-#~ msgid "no session for %(days)s d"
-#~ msgstr "seit %(days)s Tagen keine Sitzung"
-
-#, python-format
-#~ msgid "last %(date)s"
-#~ msgstr "zuletzt am %(date)s"
-
-#~ msgctxt "action category"
-#~ msgid "Invoice"
-#~ msgstr "Rechnung"
-
-#, python-format
-#~ msgid "%(n)s overdue · %(total)s"
-#~ msgstr "%(n)s überfällig · %(total)s"
-
-#, python-format
-#~ msgid "%(codes)s · >%(days)s d"
-#~ msgstr "%(codes)s · >%(days)s Tage"
-
-#~ msgid "Chase"
-#~ msgstr "Mahnen"
-
-#~ msgid "invoice ready"
-#~ msgid_plural "invoices ready"
-#~ msgstr[0] "Rechnung versandbereit"
-#~ msgstr[1] "Rechnungen versandbereit"
-
-#, python-format
-#~ msgid "%(n)s %(label)s to send"
-#~ msgstr "%(n)s %(label)s zum Senden"
-
-#~ msgctxt "action label"
-#~ msgid "Complete"
-#~ msgstr "Fertigstellen"
-
-#~ msgid "No bank statements imported yet"
-#~ msgstr "Noch keine Kontoauszüge importiert"
-
-#, python-format
-#~ msgid "Last import %(days)s days ago"
-#~ msgstr "Letzter Import vor %(days)s Tagen"
-
-#, python-format
-#~ msgid "Last bank import %(days)s days ago"
-#~ msgstr "Letzter Kontoauszug-Import vor %(days)s Tagen"
-
-#~ msgctxt "action category"
-#~ msgid "Operations"
-#~ msgstr "Betrieb"
-
-#~ msgid "checklist due"
-#~ msgid_plural "checklists due"
-#~ msgstr[0] "Checkliste fällig"
-#~ msgstr[1] "Checklisten fällig"
-
-#, python-format
-#~ msgid "%(n)s %(label)s"
-#~ msgstr "%(n)s %(label)s"
-
-#~ msgctxt "action category"
-#~ msgid "Tax"
-#~ msgstr "Steuer"
-
-#, python-format
-#~ msgid "Q%(q)s %(year)s · prepayment missing"
-#~ msgstr "Q%(q)s %(year)s · Vorauszahlung fehlt"
-
-#, python-format
-#~ msgid "Revenue: %(amount)s"
-#~ msgstr "Umsatz: %(amount)s"
-
-#~ msgid "Completed"
-#~ msgstr "Erledigt"
-
-#~ msgid "Category:"
-#~ msgstr "Kategorie:"
-
-#~ msgid "Priority:"
-#~ msgstr "Priorität:"
-
-#~ msgid "Reset filters"
-#~ msgstr "Filter zurücksetzen"
-
-#~ msgid "Mark as not completed"
-#~ msgstr "Als unerledigt markieren"
-
-#~ msgid "Mark as focus"
-#~ msgstr "Als Fokus markieren"
-
-#~ msgid "No tasks"
-#~ msgstr "Keine Aufgaben"
-
-#~ msgid "No tasks completed yet."
-#~ msgstr "Noch keine Aufgaben erledigt."
-
-#~ msgid "No active tasks."
-#~ msgstr "Keine aktiven Aufgaben."
-
-#~ msgid "No tasks created yet."
-#~ msgstr "Noch keine Aufgaben erstellt."
-
-#~ msgid "Create first task"
-#~ msgstr "Erste Aufgabe erstellen"
-
-#~ msgid "Needs Action"
-#~ msgstr "Braucht Aktion"
-
-#~ msgid "by urgency"
-#~ msgstr "nach Dringlichkeit"
-
-#~ msgid "Nothing needs your attention right now."
-#~ msgstr "Aktuell gibt es nichts zu tun."
-
-#~ msgid "Tasks & Planning"
-#~ msgstr "Aufgaben & Planung"
-
-#, python-format
-#~ msgid "Row %(row)s: %(message)s"
-#~ msgstr "Zeile %(row)s: %(message)s"
-
-#, python-format
-#~ msgid "%(count)s newly imported"
-#~ msgstr "%(count)s neu importiert"
-
-#, python-format
-#~ msgid "%(count)s updated"
-#~ msgstr "%(count)s aktualisiert"
-
-#, python-format
-#~ msgid "%(count)s skipped"
-#~ msgstr "%(count)s übersprungen"
-
-#~ msgid "No data imported"
-#~ msgstr "Keine Daten importiert"
-
-#, python-format
-#~ msgid "✓ %(summary)s!"
-#~ msgstr "✓ %(summary)s!"
-
-#, python-format
-#~ msgid "Import complete: %(summary)s. %(count)s errors occurred."
-#~ msgstr "Import abgeschlossen: %(summary)s. %(count)s Fehler aufgetreten."
-
-#~ msgid "Short title"
-#~ msgstr "Kurzbezeichnung"
-
-#~ msgid "Ziffer"
-#~ msgstr "Ziffer"
-
-#~ msgid "Download PDF and hand it out, then mark as done"
-#~ msgstr "PDF herunterladen und aushändigen, dann als erledigt markieren"
-
-#~ msgid "Monthly Revenue (last 12 months)"
-#~ msgstr "Monatlicher Umsatz (letzte 12 Monate)"
