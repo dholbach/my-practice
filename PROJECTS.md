@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-08 — GebüH agreed fee**: it is now the fee the invoice charges for the session (ADR-0009), so a 90-minute session records the 90-min fee instead of 1.5 × the 60-min fee. Entries already recorded keep their amounts.
 - **2026-12-08 — Review 10 bugs (#857)**: a session on a cancelled invoice shows as unbilled on the protocol tab again, and its items no longer count in the heatmap, analytics or the client chart; the invoice form prices a free-length edit at nothing and a new row by the 60-minute type; `./prod.py setup` has the PostgreSQL upgrade guard; the install and upgrade guides go through `prod.py`.
-- **2026-12-08 — Review 9 leftovers**: PDF compression in place reuses the upload compressor and the atomic file replace; the remaining bare `h` hour units in analytics and the heatmap tooltips are translated; the old `/practice-analysis/` bookmark redirect is gone.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

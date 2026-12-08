@@ -78,8 +78,8 @@ class Leistungserfassung(TimestampedModel):
     betrag and vereinbarter_betrag are stored at entry time so they survive
     future changes to the rate table or the client's hourly rate.
 
-    vereinbarter_betrag = client.hourly_rate_60 × (session.duration / 60),
-    computed and frozen when the entry is created.
+    vereinbarter_betrag is the fee the invoice would charge for the session
+    (ADR-0009), computed and frozen when the entry is created.
     """
 
     session = models.ForeignKey(
@@ -117,8 +117,24 @@ class Leistungserfassung(TimestampedModel):
 
     @classmethod
     def compute_vereinbarter_betrag(cls, session: Session) -> Decimal:
-        """Derive the agreed fee from the client's hourly rate and session duration."""
+        """The agreed fee: what billing suggests for this session (ADR-0009).
+
+        So a 90-minute session records the client's 90-min fee. A practice with no
+        service type to price from falls back to the 60-min fee by length.
+        """
+        # Imported here: utils.billing_helpers imports the models package.
+        from ..utils.billing_helpers import (
+            build_service_type_map,
+            service_type_for_minutes,
+            session_fee,
+        )
+
         client = session.client
-        rate = client.hourly_rate_60 or Decimal("0")
-        duration_hours = Decimal(str(session.duration)) / Decimal("60")
-        return (rate * duration_hours).quantize(Decimal("0.01"))
+        group = session.group_size > 1
+        type_map = build_service_type_map(client.practice, group=group)
+        if service_type_for_minutes(type_map, session.duration) is not None:
+            fee = session_fee(client, session, type_map, type_map if group else None)
+        else:
+            rate = client.hourly_rate_60 or Decimal("0")
+            fee = rate * Decimal(session.duration) / Decimal("60")
+        return fee.quantize(Decimal("0.01"))
