@@ -18,6 +18,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "calendar_approval_queue.js"), "utf8");
 const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
@@ -39,15 +40,6 @@ const I18N = {
     eventsImported: "events imported",
 };
 
-let failures = 0;
-function check(name, condition, detail) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}${detail ? ` — ${detail}` : ""}`);
-    }
-}
 
 class FakeNode {
     constructor(tagName = "div") {
@@ -319,9 +311,5 @@ function groupPage({ invoiceValue = "", response, ids = {}, remaining = 0 }) {
         check("loads cleanly without a skip-duplicates button", page.fetchCalls.length === 0);
     }
 
-    if (failures > 0) {
-        console.log(`\n${failures} check(s) failed`);
-        process.exit(1);
-    }
-    console.log("\nAll checks passed");
+    done();
 })();

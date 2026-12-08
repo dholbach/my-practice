@@ -10,18 +10,10 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "time_off_notice_form.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 function checkbox(checked) {
     const node = { checked, _listeners: {} };
@@ -70,11 +62,7 @@ console.log("time_off_notice_form.js");
     const { boxes } = load({ withSelectAll: false });
     boxes[0].checked = false;
     boxes[0].change();
-    check("works without a select-all checkbox", true);
+    check("works without a select-all checkbox", boxes[0].checked === false && boxes[1].checked === true);
 }
 
-if (failures > 0) {
-    console.log(`\n${failures} check(s) failed`);
-    process.exit(1);
-}
-console.log("\nAll checks passed");
+done();

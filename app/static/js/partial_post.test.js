@@ -103,6 +103,8 @@ function assertEqual(actual, expected, label) {
     if (actual !== expected) throw new Error(`${label}: expected ${expected}, got ${actual}`);
 }
 
+// Failed until the end is reached: a promise that never settles would exit 0.
+process.exitCode = 1;
 (async () => {
     await test("a click posts with CSRF, the partial header and the vals", async () => {
         const { fire, requests, byId, settle } = await load();
@@ -191,5 +193,6 @@ function assertEqual(actual, expected, label) {
         console.log(`\n${failures} test(s) failed`);
         process.exit(1);
     }
+    process.exitCode = 0;
     console.log("\nAll partial_post tests passed");
 })();

@@ -10,6 +10,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "invoice_items.js"), "utf8");
 
@@ -20,15 +21,6 @@ vm.createContext(httpContext);
 vm.runInContext(POST_JSON, httpContext);
 const MPHttp = httpContext.MPHttp;
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 const RATES = { 1: { code: "XX-1", rate_60: 100, rate_90: 140 } };
 
@@ -218,4 +210,4 @@ console.log("invoice_items.js");
     check("add item prices the row by that type", duration.value === "60" && rate.value === "100.00");
 })();
 
-process.exit(failures ? 1 : 0);
+done();

@@ -227,7 +227,7 @@ test("does nothing when the page has no dropzone", () => {
     document_.getElementById = () => null;
     vm.runInNewContext(SOURCE, { document: document_, console, DataTransfer: class {} });
     document_.dispatchEvent(new FakeEvent("DOMContentLoaded"));
-    assertTrue(true, "no dropzone must not throw");
+    assertTrue(registry.size === 0, "no dropzone: nothing is built");
 });
 
 test("moves the existing receipts list into its placeholder", () => {

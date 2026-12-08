@@ -10,19 +10,11 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "client_documents.js"), "utf8");
 const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 function node(extra = {}) {
     const classes = new Set();
@@ -131,5 +123,5 @@ console.log("client_documents.js");
     page = load({ confirmAnswer: false });
     page.deleteButton.click();
     check("declining the confirmation sends nothing", page.requests.length === 0);
-    process.exit(failures ? 1 : 0);
+    done();
 })();

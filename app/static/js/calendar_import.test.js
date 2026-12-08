@@ -18,6 +18,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const { FakeClassList } = require("./test_dom.js");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "calendar_import.js"), "utf8");
 const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
@@ -38,15 +39,6 @@ const I18N = {
     importError: "Error during import",
 };
 
-let failures = 0;
-function check(name, condition, detail) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}${detail ? ` — ${detail}` : ""}`);
-    }
-}
 
 class FakeNode {
     constructor() {
@@ -274,9 +266,5 @@ const json = (data) => ({ ok: true, status: 200, json: async () => data });
         check("network error is shown and the button recovers", page.toasts[0].message === "❌ Error during import: offline" && !page.ids["js-import-top"].disabled);
     }
 
-    if (failures > 0) {
-        console.log(`\n${failures} check(s) failed`);
-        process.exit(1);
-    }
-    console.log("\nAll checks passed");
+    done();
 })();

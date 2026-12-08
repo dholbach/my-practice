@@ -10,19 +10,11 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { check, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "client_tags.js"), "utf8");
 const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
 
-let failures = 0;
-function check(name, condition) {
-    if (condition) {
-        console.log(`  ok   ${name}`);
-    } else {
-        failures += 1;
-        console.log(`  FAIL ${name}`);
-    }
-}
 
 function element(dataset = {}) {
     return { dataset, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, classList: { toggle() {}, contains: () => false, remove() {} } };
@@ -91,5 +83,5 @@ console.log("client_tags.js");
     page.item.listeners.click();
     await page.settle();
     check("a refusal with a message shows the server's message", page.toasts[0] === "error: Tag already assigned" && !page.reloaded());
-    process.exit(failures ? 1 : 0);
+    done();
 })();
