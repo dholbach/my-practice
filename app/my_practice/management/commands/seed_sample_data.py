@@ -86,7 +86,9 @@ SEED_NAMES: frozenset[str] = frozenset(c[1] for c in CHARACTERS)
 SEED_TAG_NAMES: frozenset[str] = frozenset(
     ["Individual therapy", "Long-term client", "Short-term intervention", "Group therapy"]
 )
-# Realistic vacation + training blocks for a solo practice over 2025–2026.
+# Realistic vacation + training blocks for a solo practice over 2025–2027.
+# Add a year when the demo runs out of upcoming ones; never edit old rows, --clear
+# has to keep matching them.
 # --clear deletes exactly these rows: TimeOff is shared across practices and
 # carries no practice, so matching on the title alone would also delete a real
 # "Summer holiday".
@@ -111,6 +113,10 @@ SEED_TIMEOFF_ENTRIES: tuple[tuple[date, date, str, str], ...] = (
         "Supervision intensive day",
     ),
     (date(2026, 7, 27), date(2026, 8, 7), TimeOff.Type.VACATION, "Summer holiday"),
+    (date(2026, 12, 21), date(2027, 1, 1), TimeOff.Type.VACATION, "Christmas holiday"),
+    # 2027
+    (date(2027, 3, 22), date(2027, 3, 25), TimeOff.Type.VACATION, "Easter break"),
+    (date(2027, 8, 2), date(2027, 8, 13), TimeOff.Type.VACATION, "Summer holiday"),
 )
 
 
@@ -165,23 +171,27 @@ class Command(BaseCommand):
 
         self.stdout.write("🌱 Seeding demo data...")
 
-        practice = self._get_or_create_practice()
-        self._assign_superusers(practice)
-        service_60, service_90, cancel_fee = self._get_or_create_service_types()
-        tags = self._create_tags()
-        clients, char_map = self._create_clients(practice, tags, rng)
-        sessions_by_client = self._create_sessions(clients, char_map, rng)
-        self._create_capacity_periods(practice, sessions_by_client)
-        self._create_notes(clients, char_map, sessions_by_client, rng)
-        self._create_session_logs(clients, char_map, sessions_by_client, rng)
-        self._create_case_sheets(clients, char_map, rng)
-        self._create_gebueh_leistungen(clients, char_map, sessions_by_client)
-        self._create_invoices(practice, sessions_by_client, service_60, service_90, cancel_fee, rng)
-        self._create_pending_events(practice, clients, char_map, service_60, rng)
-        self._create_inquiries(practice, rng)
-        self._create_todos(practice)
-        self._create_expenses(practice)
-        self._create_time_off()
+        # All or nothing: a half-seeded practice would count as "already exists".
+        with transaction.atomic():
+            practice = self._get_or_create_practice()
+            self._assign_superusers(practice)
+            service_60, service_90, cancel_fee = self._get_or_create_service_types()
+            tags = self._create_tags()
+            clients, char_map = self._create_clients(practice, tags, rng)
+            sessions_by_client = self._create_sessions(clients, char_map, rng)
+            self._create_capacity_periods(practice, sessions_by_client)
+            self._create_notes(clients, char_map, sessions_by_client, rng)
+            self._create_session_logs(clients, char_map, sessions_by_client, rng)
+            self._create_case_sheets(clients, char_map, rng)
+            self._create_gebueh_leistungen(clients, char_map, sessions_by_client)
+            self._create_invoices(
+                practice, sessions_by_client, service_60, service_90, cancel_fee, rng
+            )
+            self._create_pending_events(practice, clients, char_map, service_60, rng)
+            self._create_inquiries(practice, rng)
+            self._create_todos(practice)
+            self._create_expenses(practice)
+            self._create_time_off()
 
         total_sessions = sum(len(s) for s in sessions_by_client.values())
         total_invoices = Invoice.objects.filter(practice=practice).count()
@@ -618,21 +628,7 @@ class Command(BaseCommand):
                 elif mode != "probatorik" and idx % 4 == 0:
                     nummern.append(GEBUEH_ZIFFER_EXPLORATION)
 
-                remaining = Leistungserfassung.compute_vereinbarter_betrag(session)
-                agreed = remaining
-                for nummer in nummern:
-                    if remaining <= 0:
-                        break
-                    ziffer = ziffern[nummer]
-                    betrag = min(ziffer.satz_max, remaining)
-                    _, made = Leistungserfassung.objects.get_or_create(
-                        session=session,
-                        ziffer=ziffer,
-                        defaults={"betrag": betrag, "vereinbarter_betrag": agreed},
-                    )
-                    if made:
-                        remaining -= betrag
-                        count += 1
+                count += Leistungserfassung.record(session, [ziffern[n] for n in nummern])
 
         self.stdout.write(f"  ✓ Created {count} GebüH service entries")
 
@@ -825,7 +821,7 @@ class Command(BaseCommand):
 
     def _create_todos(self, practice: Practice) -> None:
         todo_specs = [
-            ("File 2024 tax return", "financial", "high"),
+            ("File last year's tax return", "financial", "high"),
             ("Book supervision for next month", "admin", "medium"),
             ("Update the practice handbook", "admin", "low"),
             ("Research trauma therapy training", "learning", "medium"),
@@ -883,7 +879,6 @@ class Command(BaseCommand):
         )
 
     def _create_time_off(self) -> None:
-        # Realistic vacation + training blocks for a solo practice over 2025–2026.
         # Dates are fixed so re-runs stay idempotent via get_or_create on (start_date, end_date, type).
         created = 0
         for start, end, kind, title in SEED_TIMEOFF_ENTRIES:

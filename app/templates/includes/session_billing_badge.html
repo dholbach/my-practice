@@ -1,0 +1,3 @@
+{# Marks a session that is not on a live invoice #}
+{% load i18n %}
+{% if not session.is_billed %}{% if session.billable %}<span class="cn-session-unbilled">{% trans "Unbilled" %}</span>{% else %}<span class="cn-session-not-billable">{% trans "Non-billable" %}</span>{% endif %}{% endif %}

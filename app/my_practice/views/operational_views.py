@@ -40,12 +40,7 @@ class OperationalChecklistView(TemplateView):
             year_month=period_start,
         )
 
-        # Load active pauses and annotate each item
-        active_pauses = {
-            p.item_id: p
-            for p in ChecklistItemPause.objects.filter(checklist_type=checklist_type)
-            if p.is_active
-        }
+        active_pauses = ChecklistItemPause.active_for(checklist_type)
         annotated_items = [
             {**item, "pause": active_pauses.get(item["id"])}
             for item in CHECKLIST_ITEMS.get(checklist_type, [])

@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 
 from ..models import Client, Invoice, InvoiceItem, PendingCalendarEvent, Session, scope_to_practice
 from ..type_aliases import StrOrPromise
-from ..utils.billing_helpers import build_service_type_map, session_fee
+from ..utils.billing_helpers import build_service_type_maps, session_fee
 
 
 def _parse_billing_month(month: str) -> date | None:
@@ -97,11 +97,10 @@ def _build_billing_summary(rows: list[dict]) -> dict:
 
 def _estimate_unbilled_fees(rows: list[dict], practice) -> Decimal:
     """Price the rows' unbilled sessions the way invoice creation would."""
-    service_type_map = build_service_type_map(practice)
-    group_type_map = build_service_type_map(practice, group=True)
+    maps = build_service_type_maps(practice)
     return sum(
         (
-            session_fee(row["client"], session, service_type_map, group_type_map)
+            session_fee(row["client"], session, maps)
             for row in rows
             for session in row["unbilled_sessions"]
         ),

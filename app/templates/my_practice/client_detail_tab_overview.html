@@ -62,8 +62,8 @@
     </div>
 
     {% if client.needs_gebueh_invoice and not case_summary.working_diagnosis %}
-    <div class="callout {% if gebueh_diagnostic_count >= 5 %}callout-warning{% else %}callout-primary{% endif %}">
-        {% if gebueh_diagnostic_count >= 5 %}
+    <div class="callout {% if probation_looks_complete %}callout-warning{% else %}callout-primary{% endif %}">
+        {% if probation_looks_complete %}
         ⚠️ {% trans "Diagnosis not yet set — the probationary phase appears to be complete. Please update the diagnosis." %}
         {% else %}
         {% blocktrans %}Diagnosis not yet set — invoices currently show "Probationary phase". Please update once the probationary phase is complete.{% endblocktrans %}

@@ -253,8 +253,8 @@ def _verify(stack, plain_media, user, db):
 
 def run(db_file, media_file, offline):
     """Restore into the throwaway stack and verify it; the stack never outlives this."""
-    user = prod._setting("POSTGRES_USER", "my_practice")
-    db = prod._setting("POSTGRES_DB", "my_practice")
+    user = prod._db_user()
+    db = prod._db_name()
     # XDG_RUNTIME_DIR is in memory and private to this user.
     with tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR")) as workdir:
         print("── decrypting and verifying the archives ──")

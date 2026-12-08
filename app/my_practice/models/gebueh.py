@@ -116,6 +116,24 @@ class Leistungserfassung(TimestampedModel):
         return f"{self.session} – Ziffer {self.ziffer.nummer}"
 
     @classmethod
+    def record(cls, session: Session, ziffern: list["GebuhZiffer"]) -> int:
+        """Add an entry per code, sharing out the session's agreed fee; return how many.
+
+        Ziffer.satz_max is only the fee schedule's ceiling for a code: never bill
+        more than what the session costs. Each code draws from what is left of
+        the agreed fee, in the order given, so the total never exceeds it.
+        """
+        agreed = cls.compute_vereinbarter_betrag(session)
+        remaining = agreed
+        for ziffer in ziffern:
+            betrag = min(ziffer.satz_max, remaining)
+            remaining -= betrag
+            cls.objects.create(
+                session=session, ziffer=ziffer, betrag=betrag, vereinbarter_betrag=agreed
+            )
+        return len(ziffern)
+
+    @classmethod
     def compute_vereinbarter_betrag(cls, session: Session) -> Decimal:
         """The agreed fee: what billing suggests for this session (ADR-0009).
 
@@ -124,16 +142,15 @@ class Leistungserfassung(TimestampedModel):
         """
         # Imported here: utils.billing_helpers imports the models package.
         from ..utils.billing_helpers import (
-            build_service_type_map,
+            build_service_type_maps,
             service_type_for_minutes,
             session_fee,
         )
 
         client = session.client
-        group = session.group_size > 1
-        type_map = build_service_type_map(client.practice, group=group)
-        if service_type_for_minutes(type_map, session.duration) is not None:
-            fee = session_fee(client, session, type_map, type_map if group else None)
+        maps = build_service_type_maps(client.practice)
+        if service_type_for_minutes(maps.for_session(session), session.duration) is not None:
+            fee = session_fee(client, session, maps)
         else:
             rate = client.hourly_rate_60 or Decimal("0")
             fee = rate * Decimal(session.duration) / Decimal("60")

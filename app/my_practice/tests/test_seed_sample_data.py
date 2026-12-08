@@ -45,6 +45,14 @@ class SeedSampleDataCommandTests(TestCase):
         self.assertIn("Seeded:", out.getvalue())
         client_count = Client.objects.filter(practice__slug="demo").count()
 
+        # create() skips choice validation, so a renamed status or category would
+        # seed silently.
+        for row in [
+            *ClientInquiry.objects.filter(practice=practice),
+            *PracticeTodo.objects.filter(practice=practice),
+        ]:
+            row.clean_fields()
+
         # Re-running without --clear must detect existing demo data and no-op.
         rerun_out = StringIO()
         call_command("seed_sample_data", "--yes", stdout=rerun_out)
