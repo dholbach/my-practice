@@ -468,7 +468,7 @@ def add_sessions_to_invoice(request, pk):
     if request.method != "POST":
         return redirect("invoice_detail", pk=pk)
 
-    practice = getattr(request, "current_practice", None)
+    practice = request.current_practice
     invoice = get_object_or_404(Invoice, pk=pk, practice=practice, status=Invoice.Status.DRAFT)
 
     session_ids = request.POST.getlist("session_ids")
@@ -506,11 +506,7 @@ def create_invoice_with_sessions(request):
     if request.method != "POST":
         return redirect("invoice_list")
 
-    practice = getattr(request, "current_practice", None)
-    if not practice:
-        messages.error(request, _("No active practice found."))
-        return redirect("dashboard")
-
+    practice = request.current_practice
     client_id = request.POST.get("client_id")
     client = get_object_or_404(Client, pk=client_id, practice=practice)
 

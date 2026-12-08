@@ -1,19 +1,17 @@
 """
 Widget builders for dashboard - P-003 Phase 4 + P-012
-Additional widgets: Session Import, Invoice Actions, Checklist
+Invoice actions, checklist and capacity monitoring
 """
 
 from datetime import date
 from decimal import Decimal
 
 from django.db.models import Max, QuerySet
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from ..models import (
     ChecklistItemPause,
-    GoogleCalendarToken,
     Invoice,
     OperationalChecklistCompletion,
     Session,
@@ -22,72 +20,9 @@ from .checklist_items import CHECKLIST_ITEMS
 from .date_helpers import DateRangeHelper, checklist_period_start
 
 
-class SessionImportWidgetBuilder:
-    """
-    Builds context for Session Import Widget.
-
-    Shows:
-    - Google Calendar connection status
-    - Badge with new events count (if available)
-    - Quick import link
-
-    Usage:
-        builder = SessionImportWidgetBuilder(practice)
-        context = builder.build_context()
-    """
-
-    def __init__(self, practice):
-        self.practice = practice
-
-    def build_context(self) -> dict:
-        """
-        Build context for session import widget.
-
-        Returns:
-            dict with:
-                - has_calendar_token: Boolean
-                - token_expired: Boolean
-                - estimated_events_count: Approximate count (last 30 days)
-                - import_url: URL to import page
-                - is_connected: Overall connection status
-        """
-        # Check for active calendar token
-        token = (
-            GoogleCalendarToken.objects.filter(practice=self.practice, is_active=True)
-            .order_by("-created_at")
-            .first()
-        )
-
-        has_token = token is not None
-        token_expired = token.is_expired if token else False
-        is_connected = has_token and not token_expired
-
-        # Estimate events count (would require API call, so we'll show generic message)
-        # In production, could cache this value or make async API call
-        estimated_events_count = None  # Could be populated with cached value
-
-        return {
-            "has_calendar_token": has_token,
-            "token_expired": token_expired,
-            "is_connected": is_connected,
-            "estimated_events_count": estimated_events_count,
-            "import_url": reverse("calendar_import"),
-        }
-
-
 class InvoiceActionsWidgetBuilder:
     """
-    Builds context for Invoice Actions Widget.
-
-    Shows:
-    - Unpaid invoices (sent but not paid)
-    - Overdue invoices
-    - Draft invoices ready to send
-    - Quick action buttons
-
-    Usage:
-        builder = InvoiceActionsWidgetBuilder(practice)
-        context = builder.build_context()
+    Finds the invoices that need action: drafts to send and overdue ones.
     """
 
     def __init__(self, practice):
@@ -130,40 +65,6 @@ class InvoiceActionsWidgetBuilder:
             for inv in (self._get_unpaid_invoices() if unpaid is None else unpaid)
             if Invoice.days_overdue(inv.invoice_date, today) > self.practice.overdue_after_days
         ]
-
-    def build_context(self) -> dict:
-        """
-        Build context for invoice actions widget.
-
-        Returns:
-            dict with:
-                - unpaid_invoices: list (limited to 5)
-                - unpaid_count: int
-                - unpaid_total: Decimal
-                - overdue_invoices: list (limited to 5)
-                - overdue_count: int
-                - draft_invoices: list (limited to 5)
-                - draft_count: int
-        """
-        # Evaluate each queryset once; overdue is a subset of unpaid, so it is
-        # derived in Python instead of hitting the DB again
-        unpaid = list(self._get_unpaid_invoices())
-        overdue = self.get_overdue_invoices(unpaid=unpaid)
-        drafts = list(self.get_draft_invoices())
-
-        unpaid_total = sum(inv.calculate_total() for inv in unpaid)
-        overdue_total = sum(inv.calculate_total() for inv in overdue)
-
-        return {
-            "unpaid_invoices": unpaid[:5],
-            "unpaid_count": len(unpaid),
-            "unpaid_total": unpaid_total,
-            "overdue_invoices": overdue[:5],
-            "overdue_count": len(overdue),
-            "overdue_total": overdue_total,
-            "draft_invoices": drafts[:5],
-            "draft_count": len(drafts),
-        }
 
 
 class ChecklistWidgetBuilder:
@@ -232,46 +133,6 @@ class ChecklistWidgetBuilder:
             "pending_checklists": pending,
             "pending_count": len(pending),
             "show_widget": len(pending) > 0,
-        }
-
-
-class PendingCalendarWidgetBuilder:
-    """
-    Builds context for the Pending Calendar Events Widget (P-013).
-
-    Shows the count of calendar events waiting for approval and a link
-    to the approval queue. Only shown when matchable pending events exist.
-
-    Usage:
-        builder = PendingCalendarWidgetBuilder(practice)
-        context = builder.build_context()
-    """
-
-    def __init__(self, practice):
-        self.practice = practice
-
-    def build_context(self) -> dict:
-        """
-        Build context for pending calendar events widget.
-
-        Returns:
-            dict with:
-                - pending_count: int
-                - show_widget: bool
-                - approval_url: URL to the approval queue
-        """
-        from ..models import PendingCalendarEvent
-
-        pending_count = PendingCalendarEvent.objects.filter(
-            practice=self.practice,
-            status=PendingCalendarEvent.Status.PENDING,
-            matched_client__isnull=False,
-        ).count()
-
-        return {
-            "pending_count": pending_count,
-            "show_widget": pending_count > 0,
-            "approval_url": reverse("calendar_approval_queue"),
         }
 
 

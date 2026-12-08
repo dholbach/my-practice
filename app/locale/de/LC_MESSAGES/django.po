@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 10:08+0100\n"
+"POT-Creation-Date: 2026-12-08 10:22+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -358,11 +358,11 @@ msgstr "Allgemein"
 msgid "Description"
 msgstr "Beschreibung"
 
-#: my_practice/admin/invoice.py:99 my_practice/views/api_views.py:183
+#: my_practice/admin/invoice.py:99 my_practice/views/api_views.py:181
 msgid "An issued invoice cannot be set back to draft. Cancel it and create a corrected copy instead."
 msgstr "Eine ausgestellte Rechnung kann nicht zurück in den Entwurf gesetzt werden. Bitte stornieren Sie sie und erstellen Sie stattdessen eine korrigierte Kopie."
 
-#: my_practice/admin/invoice.py:105 my_practice/views/api_views.py:194
+#: my_practice/admin/invoice.py:105 my_practice/views/api_views.py:192
 #, python-format
 msgid "An invoice cannot go from %(from)s to %(to)s."
 msgstr "Eine Rechnung kann nicht von „%(from)s“ auf „%(to)s“ wechseln."
@@ -2235,21 +2235,21 @@ msgstr "Marketing-Zeiträume"
 msgid "ongoing"
 msgstr "laufend"
 
-#: my_practice/models/invoice.py:104 my_practice/views/billing_views.py:250
+#: my_practice/models/invoice.py:104 my_practice/views/billing_views.py:249
 #: templates/my_practice/dashboard.html:109
 #: templates/my_practice/invoice_detail.html:41
 #: templates/my_practice/invoice_list.html:26
 msgid "Draft"
 msgstr "Entwurf"
 
-#: my_practice/models/invoice.py:105 my_practice/views/billing_views.py:252
+#: my_practice/models/invoice.py:105 my_practice/views/billing_views.py:251
 #: templates/my_practice/dashboard.html:114
 #: templates/my_practice/invoice_detail.html:42
 #: templates/my_practice/invoice_list.html:31
 msgid "Sent"
 msgstr "Versendet"
 
-#: my_practice/models/invoice.py:106 my_practice/views/billing_views.py:254
+#: my_practice/models/invoice.py:106 my_practice/views/billing_views.py:253
 #: templates/my_practice/dashboard.html:119
 #: templates/my_practice/invoice_detail.html:43
 #: templates/my_practice/invoice_list.html:36
@@ -2365,22 +2365,22 @@ msgid "This practice doesn't allow free-form invoice items."
 msgstr "Diese Praxis erlaubt keine Freitext-Rechnungspositionen."
 
 #: my_practice/models/operational.py:31
-#: my_practice/utils/dashboard_widgets.py:184
+#: my_practice/utils/dashboard_widgets.py:85
 msgid "Weekly backup"
 msgstr "Wöchentliche Sicherung"
 
 #: my_practice/models/operational.py:32
-#: my_practice/utils/dashboard_widgets.py:183
+#: my_practice/utils/dashboard_widgets.py:84
 msgid "Monthly restore test"
 msgstr "Monatlicher Restore-Test"
 
 #: my_practice/models/operational.py:35
-#: my_practice/utils/dashboard_widgets.py:185
+#: my_practice/utils/dashboard_widgets.py:86
 msgid "MicroSD offsite backup (card A/B alternating, every 2 weeks)"
 msgstr "MicroSD-Offsite-Backup (Karte A/B im Wechsel, alle 2 Wochen)"
 
 #: my_practice/models/operational.py:37
-#: my_practice/utils/dashboard_widgets.py:186
+#: my_practice/utils/dashboard_widgets.py:87
 msgid "Annual security review"
 msgstr "Jährliche Sicherheitsüberprüfung"
 
@@ -3296,12 +3296,12 @@ msgid "Error creating %(summary)s. Details are in the server log."
 msgstr "Fehler beim Erstellen von %(summary)s. Details stehen im Server-Log."
 
 #: my_practice/utils/calendar_import_helpers.py:404
-#: my_practice/views/calendar_views.py:538
+#: my_practice/views/calendar_views.py:534
 msgid "No matching service type found."
 msgstr "Kein passender Leistungstyp gefunden."
 
 #: my_practice/utils/calendar_import_helpers.py:408
-#: my_practice/views/calendar_views.py:543
+#: my_practice/views/calendar_views.py:539
 #, python-format
 msgid "No hourly rate set for %(code)s."
 msgstr "Kein Stundensatz für %(code)s hinterlegt."
@@ -3467,7 +3467,7 @@ msgstr "Backup-Logs überprüfen (keine unerklärten Fehler)"
 msgid "Update emergency access plan (P-010) if needed"
 msgstr "Notfallzugangsplan (P-010) bei Bedarf aktualisieren"
 
-#: my_practice/utils/client_detail_builder.py:183
+#: my_practice/utils/client_detail_builder.py:170
 #, python-format
 msgid "since %(start)s"
 msgstr "seit %(start)s"
@@ -3656,50 +3656,46 @@ msgid_plural "💰 Revenue opportunity: %(n)s clients with sessions but no invoi
 msgstr[0] "💰 Abrechnungspotenzial: %(n)s Klient:in mit Sitzungen aber ohne Rechnung"
 msgstr[1] "💰 Abrechnungspotenzial: %(n)s Klient:innen mit Sitzungen aber ohne Rechnung"
 
-#: my_practice/utils/practice_helpers.py:41
-msgid "Please select a practice."
-msgstr "Bitte wählen Sie eine Praxis aus."
-
 #: my_practice/validators.py:80
 #, python-format
 msgid "Unknown placeholder(s): %(unknown)s. Available: %(available)s"
 msgstr "Unbekannte(r) Platzhalter: %(unknown)s. Verfügbar: %(available)s"
 
-#: my_practice/views/api_views.py:39
+#: my_practice/views/api_views.py:38
 msgid "Client ID required"
 msgstr "Klienten-ID erforderlich"
 
-#: my_practice/views/api_views.py:46
+#: my_practice/views/api_views.py:45
 msgid "Client not found"
 msgstr "Klient nicht gefunden"
 
 #
-#: my_practice/views/api_views.py:105 my_practice/views/email_views.py:562
+#: my_practice/views/api_views.py:103 my_practice/views/email_views.py:554
 msgid "Questionnaire content file not found."
 msgstr "Inhaltsdatei für den Fragebogen nicht gefunden."
 
-#: my_practice/views/api_views.py:125
+#: my_practice/views/api_views.py:123
 msgid "Invalid year for batch download."
 msgstr "Ungültiges Jahr für Sammeldownload."
 
-#: my_practice/views/api_views.py:142
+#: my_practice/views/api_views.py:140
 #, python-format
 msgid "No invoices found for %(year)s with status '%(status)s'."
 msgstr "Keine Rechnungen für %(year)s mit Status '%(status)s' gefunden."
 
-#: my_practice/views/api_views.py:173
+#: my_practice/views/api_views.py:171
 msgid "POST required"
 msgstr "POST erforderlich"
 
-#: my_practice/views/api_views.py:179
+#: my_practice/views/api_views.py:177
 msgid "Invalid status"
 msgstr "Ungültiger Status"
 
-#: my_practice/views/api_views.py:200
+#: my_practice/views/api_views.py:198
 msgid "The status could not be changed."
 msgstr "Der Status konnte nicht geändert werden."
 
-#: my_practice/views/api_views.py:213
+#: my_practice/views/api_views.py:211
 #, python-format
 msgid "Status changed to: %(status)s"
 msgstr "Status geändert zu: %(status)s"
@@ -3875,29 +3871,22 @@ msgstr "Keine Transaktionen gefunden."
 msgid "Invalid category."
 msgstr "Ungültige Kategorie."
 
-#: my_practice/views/billing_views.py:240
+#: my_practice/views/billing_views.py:239
 msgid "Cancelled session billed"
 msgstr "Stornierte Sitzung abgerechnet"
 
-#: my_practice/views/billing_views.py:242
+#: my_practice/views/billing_views.py:241
 msgid "Appointments pending"
 msgstr "Termine ausstehend"
 
-#: my_practice/views/billing_views.py:244
+#: my_practice/views/billing_views.py:243
 msgid "Not billed"
 msgstr "Nicht abgerechnet"
 
-#: my_practice/views/billing_views.py:246
-#: my_practice/views/billing_views.py:255
+#: my_practice/views/billing_views.py:245
+#: my_practice/views/billing_views.py:254
 msgid "OK"
 msgstr "OK"
-
-#: my_practice/views/billing_views.py:268
-#: my_practice/views/billing_views.py:381
-#: my_practice/views/calendar_views.py:305
-#: my_practice/views/invoice_views.py:511
-msgid "No active practice found."
-msgstr "Keine aktive Praxis gefunden."
 
 #: my_practice/views/calendar_views.py:51
 msgid "Google Calendar could not be reached. Check the network connection and try again; the calendar connection itself was not changed."
@@ -3948,50 +3937,50 @@ msgstr "Kein Kalender ausgewählt"
 
 #: my_practice/views/calendar_views.py:267
 #: my_practice/views/calendar_views.py:285
-#: my_practice/views/calendar_views.py:457
+#: my_practice/views/calendar_views.py:453
 msgid "Import failed due to an unexpected error. Details are in the server log."
 msgstr "Import wegen eines unerwarteten Fehlers fehlgeschlagen. Details stehen im Server-Log."
 
 #: my_practice/views/calendar_views.py:281
-#: my_practice/views/calendar_views.py:453
+#: my_practice/views/calendar_views.py:449
 msgid "Invalid JSON"
 msgstr "Ungültiges JSON"
 
-#: my_practice/views/calendar_views.py:399
+#: my_practice/views/calendar_views.py:395
 msgid "No events selected."
 msgstr "Keine Termine ausgewählt."
 
-#: my_practice/views/calendar_views.py:505
-#: my_practice/views/calendar_views.py:636
+#: my_practice/views/calendar_views.py:501
+#: my_practice/views/calendar_views.py:632
 msgid "Event not found."
 msgstr "Termin nicht gefunden."
 
-#: my_practice/views/calendar_views.py:523
+#: my_practice/views/calendar_views.py:519
 #, python-format
 msgid "Event on %(date)s skipped."
 msgstr "Termin am %(date)s übersprungen."
 
-#: my_practice/views/calendar_views.py:651
+#: my_practice/views/calendar_views.py:647
 msgid "Unknown action."
 msgstr "Unbekannte Aktion."
 
-#: my_practice/views/calendar_views.py:655
+#: my_practice/views/calendar_views.py:651
 msgid "No client assigned to this event."
 msgstr "Kein Klient für diesen Termin zugeordnet."
 
-#: my_practice/views/calendar_views.py:663
+#: my_practice/views/calendar_views.py:659
 #, python-format
 msgid "Session on %(date)s is already billed."
 msgstr "Sitzung am %(date)s ist bereits abgerechnet."
 
-#: my_practice/views/calendar_views.py:675
+#: my_practice/views/calendar_views.py:671
 #, python-format
 msgid "Event on %(date)s added to invoice %(number)s."
 msgstr "Termin am %(date)s zu Rechnung %(number)s hinzugefügt."
 
 #
 #
-#: my_practice/views/calendar_views.py:683
+#: my_practice/views/calendar_views.py:679
 msgid "Import error. Details are in the server log."
 msgstr "Fehler beim Import. Details stehen im Server-Log."
 
@@ -4143,74 +4132,69 @@ msgstr "E-Mail-Versand fehlgeschlagen (Ergebnis: %(result)s)."
 msgid "Error while sending. Details are in the server log."
 msgstr "Fehler beim Senden. Details stehen im Server-Log."
 
-#: my_practice/views/email_views.py:171 my_practice/views/email_views.py:195
-#: my_practice/views/timeoff_views.py:95 my_practice/views/timeoff_views.py:130
-msgid "Practice settings not configured."
-msgstr "Praxis-Einstellungen nicht konfiguriert."
-
-#: my_practice/views/email_views.py:177
+#: my_practice/views/email_views.py:173
 #, python-format
 msgid "Client %(code)s has no email address on file."
 msgstr "Klient %(code)s hat keine E-Mail-Adresse hinterlegt."
 
 #
 #
-#: my_practice/views/email_views.py:216
+#: my_practice/views/email_views.py:208
 msgid "Error creating attachment. Details are in the server log."
 msgstr "Fehler beim Erstellen des Anhangs. Details stehen im Server-Log."
 
-#: my_practice/views/email_views.py:311
+#: my_practice/views/email_views.py:303
 #, python-format
 msgid "Invoice date was updated to %(date)s"
 msgstr "Rechnungsdatum wurde auf %(date)s aktualisiert"
 
 #
 #
-#: my_practice/views/email_views.py:320
+#: my_practice/views/email_views.py:312
 msgid "Error creating the PDF. Details are in the server log."
 msgstr "Fehler beim Erstellen der PDF. Details stehen im Server-Log."
 
-#: my_practice/views/email_views.py:340
+#: my_practice/views/email_views.py:332
 #, python-brace-format
 msgid "✅ Invoice successfully sent to {recipient}"
 msgstr "✅ Rechnung erfolgreich gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:378
+#: my_practice/views/email_views.py:370
 #, python-format
 msgid "No open invoices for %(code)s."
 msgstr "Keine offenen Rechnungen für %(code)s."
 
-#: my_practice/views/email_views.py:396
+#: my_practice/views/email_views.py:388
 #, python-brace-format
 msgid "✅ Payment reminder sent to {recipient}"
 msgstr "✅ Zahlungserinnerung gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:408
+#: my_practice/views/email_views.py:400
 #, python-brace-format
 msgid "✅ Cancellation sent to {recipient}"
 msgstr "✅ Absage gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:437
+#: my_practice/views/email_views.py:429
 #, python-format
 msgid "File not found: %(path)s. Please place the .docx file under MY_PRACTICE_DATA_DIR/documents/."
 msgstr "Datei nicht gefunden: %(path)s. Bitte die .docx-Datei unter MY_PRACTICE_DATA_DIR/documents/ ablegen."
 
-#: my_practice/views/email_views.py:460
+#: my_practice/views/email_views.py:452
 #, python-format
 msgid "File not found: %(path)s."
 msgstr "Datei nicht gefunden: %(path)s."
 
-#: my_practice/views/email_views.py:475 my_practice/views/email_views.py:589
+#: my_practice/views/email_views.py:467 my_practice/views/email_views.py:581
 #, python-brace-format
 msgid "✅ Questionnaire sent to {recipient}"
 msgstr "✅ Anamnesebogen gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:504
+#: my_practice/views/email_views.py:496
 #, python-brace-format
 msgid "✅ Treatment contract sent to {recipient}"
 msgstr "✅ Behandlungsvertrag gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:536
+#: my_practice/views/email_views.py:528
 #, python-brace-format
 msgid "✅ Intake form sent to {recipient}"
 msgstr "✅ Aufnahmebogen gesendet an {recipient}"
@@ -4348,7 +4332,7 @@ msgid "Invoice %(old)s was cancelled. %(new)s is an editable copy — correct it
 msgstr "Rechnung %(old)s wurde storniert. %(new)s ist eine bearbeitbare Kopie – korrigieren Sie sie und versenden Sie sie wie gewohnt."
 
 #: my_practice/views/invoice_views.py:476
-#: my_practice/views/invoice_views.py:526
+#: my_practice/views/invoice_views.py:522
 msgid "No sessions specified."
 msgstr "Keine Sitzungen angegeben."
 
@@ -4363,7 +4347,7 @@ msgstr[1] "%(count)s Sitzungen zu %(invoice)s hinzugefügt."
 msgid "No new sessions added (already billed?)."
 msgstr "Keine neuen Sitzungen hinzugefügt (bereits abgerechnet?)."
 
-#: my_practice/views/invoice_views.py:541
+#: my_practice/views/invoice_views.py:537
 msgid "Invoice <a href=\"{}\">{}</a> with {} session created."
 msgid_plural "Invoice <a href=\"{}\">{}</a> with {} sessions created."
 msgstr[0] "Rechnung <a href=\"{}\">{}</a> mit {} Sitzung erstellt."
@@ -4543,19 +4527,15 @@ msgstr "Tag '%(name)s' hinzugefügt"
 msgid "Tag '%(name)s' removed"
 msgstr "Tag '%(name)s' entfernt"
 
-#: my_practice/views/tax_views.py:62
-msgid "No practice selected"
-msgstr "Keine Praxis ausgewählt"
-
-#: my_practice/views/tax_views.py:67 my_practice/views/tax_views.py:70
+#: my_practice/views/tax_views.py:64 my_practice/views/tax_views.py:67
 msgid "Invalid year"
 msgstr "Ungültiges Jahr"
 
-#: my_practice/views/tax_views.py:85
+#: my_practice/views/tax_views.py:82
 msgid "Invalid amount"
 msgstr "Ungültiger Betrag."
 
-#: my_practice/views/tax_views.py:94
+#: my_practice/views/tax_views.py:91
 msgid "Invalid date"
 msgstr "Ungültiges Datum"
 
@@ -4574,12 +4554,12 @@ msgstr "„{obj.title}“ erfolgreich aktualisiert."
 msgid "'{obj.title}' deleted successfully."
 msgstr "„{obj.title}“ erfolgreich gelöscht."
 
-#: my_practice/views/timeoff_views.py:172
+#: my_practice/views/timeoff_views.py:164
 #, python-format
 msgid "Heads-up email sent to %(count)d of %(total)d clients."
 msgstr "Hinweis-E-Mail an %(count)d von %(total)d Klient:innen gesendet."
 
-#: my_practice/views/timeoff_views.py:178
+#: my_practice/views/timeoff_views.py:170
 #, python-format
 msgid "Failed to send to: %(clients)s"
 msgstr "Versand fehlgeschlagen an: %(clients)s"

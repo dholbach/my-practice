@@ -35,8 +35,6 @@ from .dashboard_widgets import (
     CapacityMonitoringWidgetBuilder,
     ChecklistWidgetBuilder,
     InvoiceActionsWidgetBuilder,
-    PendingCalendarWidgetBuilder,
-    SessionImportWidgetBuilder,
 )
 from .date_helpers import DateRangeHelper
 from .financial_list_context_builder import FinancialListContextBuilder
@@ -44,10 +42,8 @@ from .invoice_filter_helper import InvoiceFilterHelper
 from .invoice_helpers import get_next_invoice_number
 from .practice_days import CommuteResult, PracticeDayCalculator
 from .practice_helpers import (
-    get_current_practice,
     get_user_practices,
     is_practice_owner,
-    require_practice,
     switch_practice,
 )
 from .revenue_helpers import RevenueCalculator
@@ -98,13 +94,9 @@ __all__ = [
     "available_data_years",
     "FinancialListContextBuilder",
     "InvoiceFilterHelper",
-    "SessionImportWidgetBuilder",
     "InvoiceActionsWidgetBuilder",
     "ChecklistWidgetBuilder",
     "CapacityMonitoringWidgetBuilder",
-    "PendingCalendarWidgetBuilder",
-    "get_current_practice",
-    "require_practice",
     "switch_practice",
     "get_user_practices",
     "is_practice_owner",

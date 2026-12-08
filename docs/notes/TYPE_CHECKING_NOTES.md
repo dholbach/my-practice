@@ -16,7 +16,7 @@ error: "HttpRequest" has no attribute "current_practice"
 see it. Affects `views/tax_views.py`, `dashboard_views.py`, `api_views.py`,
 `invoice_views.py`.
 
-Future fix: define a custom `HttpRequest` Protocol in `config/types.py`.
+Fix: annotate the view with a request type from `my_practice/typed_request.py`.
 
 ---
 

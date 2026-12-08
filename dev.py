@@ -369,15 +369,11 @@ def cmd_test_js(args):
     # first time a suite was deleted (global-search.test.js, P-047). Both
     # sides glob now, so adding or removing a suite needs no edit here.
     js_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app", "static", "js")
-    suites = sorted(
-        os.path.basename(p)
-        for pattern in ("*.test.js", "*.test.extended.js")
-        for p in glob.glob(os.path.join(js_dir, pattern))
-    )
+    suites = sorted(os.path.basename(p) for p in glob.glob(os.path.join(js_dir, "*.test.js")))
 
     results = []
     for suite in suites:
-        stem = suite.replace(".test.extended.js", " (extended)").replace(".test.js", "")
+        stem = suite.replace(".test.js", "")
         print(f"\n--- {suite} ---")
         result = run_docker_command(["node", f"/app/static/js/{suite}"])
         results.append((f"JS {stem}", result.returncode))

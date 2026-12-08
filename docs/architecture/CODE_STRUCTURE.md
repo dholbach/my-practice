@@ -202,7 +202,7 @@ context = AnalyticsDashboardBuilder(start_date, end_date).build_context()
 
 `dashboard_views.py` is a thin dispatcher (22 lines). All data preparation lives in:
 - `DashboardContextAssembler` (`dashboard_context_builder.py`) — orchestrates widget builders
-- Six widget builders: five in `dashboard_widgets.py` (`InvoiceActionsWidgetBuilder`, `SessionImportWidgetBuilder`, `PendingCalendarWidgetBuilder`, `ChecklistWidgetBuilder`, `CapacityMonitoringWidgetBuilder`), plus `WeeklyFocusWidgetBuilder` (`weekly_focus_widget.py`) — `ClientAttentionWidgetBuilder`, `TaxQuarterWidgetBuilder`, `BankImportReminderWidgetBuilder`, `AgendaWidgetBuilder`, and `ActionQueueBuilder` were removed with the P-050 phase-4 "Needs Action" pane retirement
+- Four widget builders: three in `dashboard_widgets.py` (`InvoiceActionsWidgetBuilder`, `ChecklistWidgetBuilder`, `CapacityMonitoringWidgetBuilder`), plus `WeeklyFocusWidgetBuilder` (`weekly_focus_widget.py`) — `ClientAttentionWidgetBuilder`, `TaxQuarterWidgetBuilder`, `BankImportReminderWidgetBuilder`, `AgendaWidgetBuilder`, and `ActionQueueBuilder` were removed with the P-050 phase-4 "Needs Action" pane retirement
 
 ### Session billing helpers (`utils/billing_helpers.py`)
 
