@@ -299,6 +299,29 @@ class SendTimeOffNoticeViewTest(TestCase):
         self.assertEqual(en_call["subject"], "Practice closed")
         self.assertNotIn("{salutation}", en_call["body"])
 
+    @patch("my_practice.utils.email_utils.EmailMessage")
+    def test_post_reports_clients_not_attempted_after_repeated_failures(self, mock_email):
+        mock_email.return_value.send.return_value = 0
+
+        with self.settings(EMAIL_BULK_MAX_CONSECUTIVE_FAILURES=1):
+            response = self.client_instance.post(
+                reverse("timeoff_notify"),
+                {
+                    "ids": [self.time_off.pk],
+                    "recipients": [self.client_de.pk, self.client_en.pk],
+                    "subject_de": "Praxis geschlossen",
+                    "body_de": "{salutation},\n\nWir sind geschlossen.",
+                    "subject_en": "Practice closed",
+                    "body_en": "{salutation},\n\nWe are closed.",
+                },
+                follow=True,
+            )
+        self.assertEqual(mock_email.return_value.send.call_count, 1)
+        texts = [str(m) for m in response.context["messages"]]
+        self.assertTrue(
+            any(self.client_en.client_code in t and "Nicht gesendet" in t for t in texts), texts
+        )
+
     def test_post_invalid_recipient_rejected(self):
         """A client outside the pre-scoped queryset (inactive/no email) can't be submitted."""
         response = self.client_instance.post(

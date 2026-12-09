@@ -237,6 +237,7 @@ chronological record; this document only tracks current state.
 - ✅ Calendar integration
 - ✅ In-app create/edit/delete (`/timeoff/`) — no longer admin-only; list splits into upcoming/current vs. past (P-121)
 - ✅ Multi-period heads-up email to clients — select any combination of upcoming periods, editable bilingual (DE/EN) preview with per-client personalized salutation; recipient table (client code, language, last/next session) with a select/unselect-all toggle for quickly trimming a long list; subject/body are date-only ("24-28th July" / "Fri 24th - Tue 28th July") so clients see what's affected without needing to know what the time off is for (P-121)
+- ✅ Bulk sends (the time-off notice) reuse one mail connection, pause between messages (`EMAIL_BULK_PAUSE_SECONDS`, default 1.5s) and stop after `EMAIL_BULK_MAX_CONSECUTIVE_FAILURES` failures in a row, listing the clients not yet emailed so a partial run can be resumed
 
 ---
 

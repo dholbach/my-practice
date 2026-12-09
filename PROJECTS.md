@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-09 — Throttled bulk send**: the time-off notice sends on one connection with a pause between emails and stops after repeated failures, listing who was not emailed (Proton's limits are vague, so both knobs are settings).
 - **2026-12-08 — Capacity widget**: shows held and booked hours (the calendar fetch notes the rest of the month's bookings, migration 0029), lowers the hours target for holidays and time off, and warns on last month's revenue instead of the current month's. Also the last of review 10 (#857): one GebüH fee allocation and one pair of service type maps, a shared session action bar, atomic demo seeding, and one JS test harness that fails a suite which never finishes.
-- **2026-12-08 — v0.21.0**: group service types, the review 10 bugs (cancelled invoices, invoice form, `./prod.py setup`), the GebüH agreed fee follows billing, and the inquiry list folds by the latest milestone. Left from review 10 (#857): duplication and test cleanup.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
