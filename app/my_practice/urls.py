@@ -120,6 +120,7 @@ urlpatterns = [
         views.client_document_delete,
         name="client_document_delete",
     ),
+    path("clients/<int:pk>/delete/", views.client_delete, name="client_delete"),
     path(
         "clients/<int:pk>/gdpr-delete/",
         views.client_gdpr_delete_confirm,

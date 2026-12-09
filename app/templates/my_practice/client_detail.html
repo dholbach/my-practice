@@ -46,6 +46,12 @@
     <div class="cd-header-actions">
         <a href="{% url 'client_list' %}" class="btn btn-secondary btn-sm">{% trans "← List" %}</a>
         <a href="{% url 'client_edit' client.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-sm">{% trans "✏️ Edit" %}</a>
+        {% if can_delete %}
+        {% trans "Delete this client? It has no sessions or invoices. This cannot be undone." as delete_confirm %}
+        {% trans "🗑️ Delete" as delete_text %}
+        {% url 'client_delete' client.pk as delete_url %}
+        {% include 'includes/inline_post_button.html' with action_url=delete_url button_text=delete_text button_class='btn-danger btn-sm' confirm=delete_confirm %}
+        {% endif %}
     </div>
 </div>
 
