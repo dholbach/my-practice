@@ -19,7 +19,13 @@
         <h3>👥 {% trans "Recipients" %}</h3>
         {% if form.recipients.errors %}<div class="error">{{ form.recipients.errors }}</div>{% endif %}
         {% if form.recipients.field.queryset.exists %}
-        <div class="table-container">
+        {% if form.generic_salutation_count %}
+        <div class="alert alert-warning">
+            {% blocktrans count counter=form.generic_salutation_count %}{{ counter }} recipient has no personal salutation and would get the generic greeting (marked below).{% plural %}{{ counter }} recipients have no personal salutation and would get the generic greeting (marked below).{% endblocktrans %}
+            {% trans "Set one on the client's edit page, or untick them." %}
+        </div>
+        {% endif %}
+        <div class="table-container table-container--wide">
             <table class="data-table w-auto">
                 <thead>
                     <tr>
@@ -31,6 +37,7 @@
                         <th class="py-0.5 px-2">{% trans "Language" %}</th>
                         <th class="py-0.5 px-2">{% trans "Last session" %}</th>
                         <th class="py-0.5 px-2">{% trans "Next session" %}</th>
+                        <th class="py-0.5 px-2">{% trans "Salutation" %}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -41,6 +48,7 @@
                         <td class="py-0.5 px-2"><span class="badge badge-{{ client.language }} py-0.5 px-2">{{ client.language|upper }}</span></td>
                         <td class="py-0.5 px-2">{{ client.last_session_date|date:"Y-m-d"|default:"–" }}</td>
                         <td class="py-0.5 px-2">{{ client.next_session_date|date:"Y-m-d"|default:"–" }}</td>
+                        <td class="py-0.5 px-2">{% if client.salutation %}✓{% else %}<a href="{% url 'client_edit' client.pk %}" target="_blank" rel="noopener" class="badge badge-warning py-0.5 px-2" title="{% trans 'No personal salutation: the generic greeting is used. Click to set one.' %}">⚠️ {% trans "Generic" %}</a>{% endif %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -78,6 +86,7 @@
                  data-body-field="{{ form.body_de.id_for_label }}"
                  data-error="{% trans 'The preview could not be loaded.' %}">
                 <div class="notice-preview-heading" data-preview-heading></div>
+                <div class="notice-preview-warning" data-preview-warning hidden></div>
                 <div class="notice-preview-subject" data-preview-subject></div>
                 <div class="notice-preview-body" data-preview-body></div>
             </div>
@@ -111,6 +120,7 @@
                  data-body-field="{{ form.body_en.id_for_label }}"
                  data-error="{% trans 'The preview could not be loaded.' %}">
                 <div class="notice-preview-heading" data-preview-heading></div>
+                <div class="notice-preview-warning" data-preview-warning hidden></div>
                 <div class="notice-preview-subject" data-preview-subject></div>
                 <div class="notice-preview-body" data-preview-body></div>
             </div>

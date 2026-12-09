@@ -111,7 +111,9 @@ def timeoff_notice_preview(request: AuthenticatedRequest) -> JsonResponse:
         # Nobody to take as an example: a made-up client keeps the layout visible.
         client = Client(full_name="Max Mustermann", language=language)
         heading = gettext("Preview (example recipient)")
+        is_example = True
     else:
+        is_example = False
         heading = gettext("Preview for %(code)s") % {"code": client.client_code}
 
     # The practitioner's own salutation text can contain the mark; it never does in
@@ -119,13 +121,29 @@ def timeoff_notice_preview(request: AuthenticatedRequest) -> JsonResponse:
     rendered = render_email_template(body_template, {"salutation": _SALUTATION_MARK})
     segments = rendered.split(_SALUTATION_MARK)
     salutation = get_salutation_for_client(client)
+    warning = (
+        gettext(
+            "This client has no personal salutation, so the generic greeting is used. "
+            "Set one on the client's edit page."
+        )
+        if not client.salutation and not is_example
+        else ""
+    )
     parts: list[dict[str, str | bool]] = []
     for index, text in enumerate(segments):
         if index:
             parts.append({"text": salutation, "sensitive": True})
         if text:
             parts.append({"text": text, "sensitive": False})
-    return JsonResponse({"success": True, "heading": heading, "subject": subject, "parts": parts})
+    return JsonResponse(
+        {
+            "success": True,
+            "heading": heading,
+            "warning": warning,
+            "subject": subject,
+            "parts": parts,
+        }
+    )
 
 
 class SendTimeOffNoticeView(View):

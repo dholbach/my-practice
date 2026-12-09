@@ -35,7 +35,7 @@ function element(extra = {}) {
 function load({ withSelectAll = true, states = [true, true, true], answer, failing = false } = {}) {
     const selectAll = withSelectAll ? checkbox(true) : null;
     const boxes = states.map((checked, i) => Object.assign(checkbox(checked), { value: String(i + 1) }));
-    const parts = { "[data-preview-heading]": element(), "[data-preview-subject]": element(), "[data-preview-body]": element() };
+    const parts = { "[data-preview-warning]": element({ hidden: true }), "[data-preview-heading]": element(), "[data-preview-subject]": element(), "[data-preview-body]": element() };
     const preview = {
         dataset: { language: "de", url: "/preview/", subjectField: "id_subject_de", bodyField: "id_body_de", error: "no preview" },
         querySelector: (selector) => parts[selector],
@@ -110,6 +110,7 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
     const body = page.parts["[data-preview-body]"].children;
     check("the salutation sits in a sensitive-data span, the rest is plain text", body[0].className === "sensitive-data" && body[0].textContent === "Anna" && body[1].text === ", hi");
 
+    check("no warning means the warning line stays hidden", page.parts["[data-preview-warning]"].hidden === true);
     page.fields.id_body_de._listeners.input();
     check("typing waits for the debounce before asking again", page.requests.length === 1 && page.timers.length === 1);
     page.timers[0]();
@@ -121,6 +122,10 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
     page.timers[page.timers.length - 1]();
     await page.settle();
     check("unticking a recipient refreshes the preview without them", page.requests[2].body.includes("recipients=1&recipients=3") && !page.requests[2].body.includes("recipients=2"));
+
+    page = load({ answer: { success: true, heading: "h", warning: "generic!", subject: "s", parts: [] } });
+    await page.settle();
+    check("a warning is shown in its own line", page.parts["[data-preview-warning]"].hidden === false && page.parts["[data-preview-warning]"].textContent === "generic!");
 
     page = load({ failing: true });
     await page.settle();

@@ -78,5 +78,8 @@ class TimeOffNoticeForm(StyledFormMixin, forms.Form):
             .order_by("client_code")
         )
         cast(forms.ModelMultipleChoiceField, self.fields["recipients"]).queryset = recipients_qs
+        # Clients with no personal salutation get the generic "Liebe:r Anna" / "Dear
+        # Anna" greeting; the template flags them so it is not a surprise at send time.
+        self.generic_salutation_count = recipients_qs.filter(salutation="").count()
         if not self.is_bound:
             self.fields["recipients"].initial = recipients_qs

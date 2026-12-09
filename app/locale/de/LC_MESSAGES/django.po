@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 10:38+0100\n"
+"POT-Creation-Date: 2026-12-09 10:55+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -1382,13 +1382,13 @@ msgstr "Überprüfungen der Fallübersicht"
 
 #: my_practice/models/client.py:43 my_practice/utils/inquiry_analytics.py:184
 #: templates/my_practice/send_cancellation_email.html:8
-#: templates/my_practice/time_off_notice_form.html:55
+#: templates/my_practice/time_off_notice_form.html:63
 msgid "German"
 msgstr "Deutsch"
 
 #: my_practice/models/client.py:44 my_practice/utils/inquiry_analytics.py:184
 #: templates/my_practice/send_cancellation_email.html:8
-#: templates/my_practice/time_off_notice_form.html:88
+#: templates/my_practice/time_off_notice_form.html:97
 msgid "English"
 msgstr "Englisch"
 
@@ -2001,7 +2001,7 @@ msgstr "Steuer-Jahresnotizen"
 #: templates/my_practice/analytics_tab_clients.html:60
 #: templates/my_practice/client_list_cards.html:106
 #: templates/my_practice/invoice_detail.html:121
-#: templates/my_practice/time_off_notice_form.html:30
+#: templates/my_practice/time_off_notice_form.html:36
 msgid "Code"
 msgstr "Code"
 
@@ -2166,7 +2166,7 @@ msgstr "Quelle"
 #: templates/my_practice/inquiry_list.html:106
 #: templates/my_practice/inquiry_list.html:203
 #: templates/my_practice/inquiry_list.html:251
-#: templates/my_practice/time_off_notice_form.html:31
+#: templates/my_practice/time_off_notice_form.html:37
 msgid "Language"
 msgstr "Sprache"
 
@@ -4549,44 +4549,48 @@ msgstr "Ungültiger Betrag."
 msgid "Invalid date"
 msgstr "Ungültiges Datum"
 
-#: my_practice/views/timeoff_views.py:56 my_practice/views/todo_views.py:45
+#: my_practice/views/timeoff_views.py:57 my_practice/views/todo_views.py:45
 #, python-brace-format
 msgid "'{obj.title}' created successfully."
 msgstr "„{obj.title}“ erfolgreich erstellt."
 
-#: my_practice/views/timeoff_views.py:66 my_practice/views/todo_views.py:88
+#: my_practice/views/timeoff_views.py:67 my_practice/views/todo_views.py:88
 #, python-brace-format
 msgid "'{obj.title}' updated successfully."
 msgstr "„{obj.title}“ erfolgreich aktualisiert."
 
-#: my_practice/views/timeoff_views.py:77 my_practice/views/todo_views.py:98
+#: my_practice/views/timeoff_views.py:78 my_practice/views/todo_views.py:98
 #, python-brace-format
 msgid "'{obj.title}' deleted successfully."
 msgstr "„{obj.title}“ erfolgreich gelöscht."
 
-#: my_practice/views/timeoff_views.py:104
+#: my_practice/views/timeoff_views.py:105
 msgid "Unknown language."
 msgstr "Unbekannte Sprache."
 
-#: my_practice/views/timeoff_views.py:112
+#: my_practice/views/timeoff_views.py:113
 msgid "Preview (example recipient)"
 msgstr "Vorschau (Beispielempfänger:in)"
 
-#: my_practice/views/timeoff_views.py:114
+#: my_practice/views/timeoff_views.py:117
 #, python-format
 msgid "Preview for %(code)s"
 msgstr "Vorschau für %(code)s"
 
-#: my_practice/views/timeoff_views.py:141
+#: my_practice/views/timeoff_views.py:126
+msgid "This client has no personal salutation, so the generic greeting is used. Set one on the client's edit page."
+msgstr "Diese:r Klient:in hat keine persönliche Anrede, daher wird die allgemeine Anrede verwendet. Auf der Bearbeitungsseite lässt sich eine hinterlegen."
+
+#: my_practice/views/timeoff_views.py:160
 msgid "Select at least one time-off period first."
 msgstr "Bitte zuerst mindestens einen Abwesenheitszeitraum auswählen."
 
-#: my_practice/views/timeoff_views.py:222
+#: my_practice/views/timeoff_views.py:241
 #, python-format
 msgid "Heads-up email sent to %(count)d of %(total)d clients."
 msgstr "Hinweis-E-Mail an %(count)d von %(total)d Klient:innen gesendet."
 
-#: my_practice/views/timeoff_views.py:228
+#: my_practice/views/timeoff_views.py:247
 #, python-format
 msgid "Failed to send to: %(clients)s"
 msgstr "Versand fehlgeschlagen an: %(clients)s"
@@ -5533,7 +5537,7 @@ msgstr "Ja, löschen"
 #: templates/my_practice/tag_form.html:61
 #: templates/my_practice/tax_quarter_overview.html:201
 #: templates/my_practice/time_off_form.html:71
-#: templates/my_practice/time_off_notice_form.html:125
+#: templates/my_practice/time_off_notice_form.html:135
 #: templates/my_practice/todo_confirm_delete.html:35
 #: templates/my_practice/todo_form.html:83
 #: templates/my_practice/withdrawal_form.html:74
@@ -7103,7 +7107,7 @@ msgstr "Arbeitsdiagnose"
 
 #: templates/my_practice/client_detail_tab_overview.html:11
 #: templates/my_practice/client_list_cards.html:108
-#: templates/my_practice/time_off_notice_form.html:32
+#: templates/my_practice/time_off_notice_form.html:38
 msgid "Last session"
 msgstr "Letzte Sitzung"
 
@@ -9508,34 +9512,57 @@ msgstr "Keine vergangenen Abwesenheiten erfasst."
 
 #: templates/my_practice/time_off_notice_form.html:4
 #: templates/my_practice/time_off_notice_form.html:7
-#: templates/my_practice/time_off_notice_form.html:122
+#: templates/my_practice/time_off_notice_form.html:132
 msgid "Send heads-up email"
 msgstr "Hinweis-E-Mail senden"
 
-#: templates/my_practice/time_off_notice_form.html:28
+#: templates/my_practice/time_off_notice_form.html:24
+#, python-format
+msgid "%(counter)s recipient has no personal salutation and would get the generic greeting (marked below)."
+msgid_plural "%(counter)s recipients have no personal salutation and would get the generic greeting (marked below)."
+msgstr[0] "%(counter)s Empfänger:in hat keine persönliche Anrede und bekäme die allgemeine Anrede (unten markiert)."
+msgstr[1] "%(counter)s Empfänger:innen haben keine persönliche Anrede und bekämen die allgemeine Anrede (unten markiert)."
+
+#: templates/my_practice/time_off_notice_form.html:25
+msgid "Set one on the client's edit page, or untick them."
+msgstr "Hinterlege eine auf der Bearbeitungsseite der Klient:in oder wähle sie ab."
+
+#: templates/my_practice/time_off_notice_form.html:34
 msgid "Select/unselect all"
 msgstr "Alle aus-/abwählen"
 
-#: templates/my_practice/time_off_notice_form.html:33
+#: templates/my_practice/time_off_notice_form.html:39
 msgid "Next session"
 msgstr "Nächste Sitzung"
 
-#: templates/my_practice/time_off_notice_form.html:39
+#: templates/my_practice/time_off_notice_form.html:40
+msgid "Salutation"
+msgstr "Anrede"
+
+#: templates/my_practice/time_off_notice_form.html:46
 msgid "Select recipient"
 msgstr "Empfänger:in auswählen"
 
-#: templates/my_practice/time_off_notice_form.html:50
+#: templates/my_practice/time_off_notice_form.html:51
+msgid "No personal salutation: the generic greeting is used. Click to set one."
+msgstr "Keine persönliche Anrede: es wird die allgemeine Anrede verwendet. Klicken, um eine zu hinterlegen."
+
+#: templates/my_practice/time_off_notice_form.html:51
+msgid "Generic"
+msgstr "Allgemein"
+
+#: templates/my_practice/time_off_notice_form.html:58
 msgid "No active clients with an email address on file."
 msgstr "Keine aktiven Klient:innen mit hinterlegter E-Mail-Adresse."
 
-#: templates/my_practice/time_off_notice_form.html:70
-#: templates/my_practice/time_off_notice_form.html:103
+#: templates/my_practice/time_off_notice_form.html:78
+#: templates/my_practice/time_off_notice_form.html:112
 #, python-brace-format
 msgid "Leave the {salutation} token in place — it is replaced with each client's personal salutation when sending."
 msgstr "Den Platzhalter {salutation} bitte stehen lassen — er wird beim Versand durch die persönliche Anrede der jeweiligen Person ersetzt."
 
-#: templates/my_practice/time_off_notice_form.html:79
-#: templates/my_practice/time_off_notice_form.html:112
+#: templates/my_practice/time_off_notice_form.html:87
+#: templates/my_practice/time_off_notice_form.html:121
 msgid "The preview could not be loaded."
 msgstr "Die Vorschau konnte nicht geladen werden."
 

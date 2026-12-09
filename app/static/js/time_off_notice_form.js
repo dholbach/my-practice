@@ -38,6 +38,9 @@
 
     function show(box, data) {
         box.querySelector("[data-preview-heading]").textContent = data.heading;
+        const warning = box.querySelector("[data-preview-warning]");
+        warning.textContent = data.warning;
+        warning.hidden = !data.warning;
         box.querySelector("[data-preview-subject]").textContent = data.subject;
         const body = box.querySelector("[data-preview-body]");
         body.replaceChildren();
