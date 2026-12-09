@@ -23,6 +23,7 @@ from ..utils.email_utils import (
     get_timeoff_notice_default_content,
     render_email_template,
 )
+from ..utils.view_helpers import json_error
 from .crud_mixins import (
     NextRedirectMixin,
     PracticeScopedCreateView,
@@ -101,7 +102,7 @@ def timeoff_notice_preview(request: AuthenticatedRequest) -> JsonResponse:
     """Render one client's version of the heads-up email from the unsaved form text."""
     language = request.POST.get("language", "de")
     if language not in {lang.value for lang in Client.Language}:
-        return JsonResponse({"success": False, "error": gettext("Unknown language.")}, status=400)
+        return json_error(gettext("Unknown language."))
     subject = request.POST.get("subject", "")
     body_template = request.POST.get("body", "")
 
