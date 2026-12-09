@@ -5,9 +5,10 @@ from typing import cast
 
 from django import forms
 from django.contrib import messages
-from django.http import Http404, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 
@@ -82,13 +83,17 @@ class SendTimeOffNoticeView(View):
 
     def _get_time_offs(self, request: AuthenticatedRequest) -> list[TimeOff]:
         ids = request.GET.getlist("ids") or request.POST.getlist("ids")
-        time_offs = list(TimeOff.objects.filter(pk__in=ids).order_by("start_date"))
-        if not time_offs:
-            raise Http404("No time-off periods selected.")
-        return time_offs
+        return list(TimeOff.objects.filter(pk__in=ids).order_by("start_date"))
+
+    def _nothing_selected(self, request: AuthenticatedRequest) -> HttpResponse:
+        """Send the user back to the list when the button was pressed with no box ticked."""
+        messages.error(request, gettext("Select at least one time-off period first."))
+        return redirect("timeoff_list")
 
     def get(self, request: AuthenticatedRequest) -> HttpResponse:
         time_offs = self._get_time_offs(request)
+        if not time_offs:
+            return self._nothing_selected(request)
         practice = request.current_practice
 
         subject_de, body_de, subject_en, body_en = get_timeoff_notice_default_content(
@@ -120,6 +125,8 @@ class SendTimeOffNoticeView(View):
 
     def post(self, request: AuthenticatedRequest) -> HttpResponse:
         time_offs = self._get_time_offs(request)
+        if not time_offs:
+            return self._nothing_selected(request)
         practice = request.current_practice
 
         form = TimeOffNoticeForm(request.POST, practice=practice)
