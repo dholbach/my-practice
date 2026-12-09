@@ -5,12 +5,13 @@ from typing import cast
 
 from django import forms
 from django.contrib import messages
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.views import View
+from django.views.decorators.http import require_POST
 
 from ..email_forms import TimeOffNoticeForm
 from ..forms import TimeOffForm
@@ -74,6 +75,56 @@ class TimeOffDeleteView(NextRedirectMixin, PracticeScopedDeleteView):
     success_url = reverse_lazy("timeoff_list")
     context_object_name = "time_off"
     success_message = _("'{obj.title}' deleted successfully.")
+
+
+# Stands in for the salutation while rendering, so the preview can mark that part
+# (a client's name) as sensitive for privacy mode without parsing the text again.
+_SALUTATION_MARK = "\x00"
+
+
+def _preview_client(practice, language: str, selected_ids: list[str]) -> Client | None:
+    """The client whose mail the preview shows: a ticked recipient of ``language``.
+
+    Falls back to any ticked recipient, then to any active client with an email
+    address in that language; ``None`` when there is nobody to take as an example.
+    """
+    candidates = Client.objects.filter(practice=practice, active=True).exclude(email="")
+    ticked = list(candidates.filter(pk__in=[pk for pk in selected_ids if pk.isdigit()]))
+    pool = ticked or list(candidates.filter(language=language)[:20])
+    in_language = [c for c in pool if c.language == language]
+    ordered = sorted(in_language or pool, key=lambda c: c.client_code)
+    return ordered[0] if ordered else None
+
+
+@require_POST
+def timeoff_notice_preview(request: AuthenticatedRequest) -> JsonResponse:
+    """Render one client's version of the heads-up email from the unsaved form text."""
+    language = request.POST.get("language", "de")
+    if language not in {lang.value for lang in Client.Language}:
+        return JsonResponse({"success": False, "error": gettext("Unknown language.")}, status=400)
+    subject = request.POST.get("subject", "")
+    body_template = request.POST.get("body", "")
+
+    client = _preview_client(request.current_practice, language, request.POST.getlist("recipients"))
+    if client is None:
+        # Nobody to take as an example: a made-up client keeps the layout visible.
+        client = Client(full_name="Max Mustermann", language=language)
+        heading = gettext("Preview (example recipient)")
+    else:
+        heading = gettext("Preview for %(code)s") % {"code": client.client_code}
+
+    # The practitioner's own salutation text can contain the mark; it never does in
+    # practice, and a stray one would only blur a little text.
+    rendered = render_email_template(body_template, {"salutation": _SALUTATION_MARK})
+    segments = rendered.split(_SALUTATION_MARK)
+    salutation = get_salutation_for_client(client)
+    parts: list[dict[str, str | bool]] = []
+    for index, text in enumerate(segments):
+        if index:
+            parts.append({"text": salutation, "sensitive": True})
+        if text:
+            parts.append({"text": text, "sensitive": False})
+    return JsonResponse({"success": True, "heading": heading, "subject": subject, "parts": parts})
 
 
 class SendTimeOffNoticeView(View):

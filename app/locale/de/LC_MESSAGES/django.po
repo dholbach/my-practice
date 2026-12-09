@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 10:15+0100\n"
+"POT-Creation-Date: 2026-12-09 10:35+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -1388,7 +1388,7 @@ msgstr "Deutsch"
 
 #: my_practice/models/client.py:44 my_practice/utils/inquiry_analytics.py:184
 #: templates/my_practice/send_cancellation_email.html:8
-#: templates/my_practice/time_off_notice_form.html:74
+#: templates/my_practice/time_off_notice_form.html:88
 msgid "English"
 msgstr "Englisch"
 
@@ -4539,31 +4539,44 @@ msgstr "Ungültiger Betrag."
 msgid "Invalid date"
 msgstr "Ungültiges Datum"
 
-#: my_practice/views/timeoff_views.py:55 my_practice/views/todo_views.py:45
+#: my_practice/views/timeoff_views.py:56 my_practice/views/todo_views.py:45
 #, python-brace-format
 msgid "'{obj.title}' created successfully."
 msgstr "„{obj.title}“ erfolgreich erstellt."
 
-#: my_practice/views/timeoff_views.py:65 my_practice/views/todo_views.py:88
+#: my_practice/views/timeoff_views.py:66 my_practice/views/todo_views.py:88
 #, python-brace-format
 msgid "'{obj.title}' updated successfully."
 msgstr "„{obj.title}“ erfolgreich aktualisiert."
 
-#: my_practice/views/timeoff_views.py:76 my_practice/views/todo_views.py:98
+#: my_practice/views/timeoff_views.py:77 my_practice/views/todo_views.py:98
 #, python-brace-format
 msgid "'{obj.title}' deleted successfully."
 msgstr "„{obj.title}“ erfolgreich gelöscht."
 
-#: my_practice/views/timeoff_views.py:90
+#: my_practice/views/timeoff_views.py:104
+msgid "Unknown language."
+msgstr "Unbekannte Sprache."
+
+#: my_practice/views/timeoff_views.py:112
+msgid "Preview (example recipient)"
+msgstr "Vorschau (Beispielempfänger:in)"
+
+#: my_practice/views/timeoff_views.py:114
+#, python-format
+msgid "Preview for %(code)s"
+msgstr "Vorschau für %(code)s"
+
+#: my_practice/views/timeoff_views.py:141
 msgid "Select at least one time-off period first."
 msgstr "Bitte zuerst mindestens einen Abwesenheitszeitraum auswählen."
 
-#: my_practice/views/timeoff_views.py:171
+#: my_practice/views/timeoff_views.py:222
 #, python-format
 msgid "Heads-up email sent to %(count)d of %(total)d clients."
 msgstr "Hinweis-E-Mail an %(count)d von %(total)d Klient:innen gesendet."
 
-#: my_practice/views/timeoff_views.py:177
+#: my_practice/views/timeoff_views.py:228
 #, python-format
 msgid "Failed to send to: %(clients)s"
 msgstr "Versand fehlgeschlagen an: %(clients)s"
@@ -5510,7 +5523,7 @@ msgstr "Ja, löschen"
 #: templates/my_practice/tag_form.html:61
 #: templates/my_practice/tax_quarter_overview.html:201
 #: templates/my_practice/time_off_form.html:71
-#: templates/my_practice/time_off_notice_form.html:97
+#: templates/my_practice/time_off_notice_form.html:125
 #: templates/my_practice/todo_confirm_delete.html:35
 #: templates/my_practice/todo_form.html:83
 #: templates/my_practice/withdrawal_form.html:74
@@ -9477,7 +9490,7 @@ msgstr "Keine vergangenen Abwesenheiten erfasst."
 
 #: templates/my_practice/time_off_notice_form.html:4
 #: templates/my_practice/time_off_notice_form.html:7
-#: templates/my_practice/time_off_notice_form.html:94
+#: templates/my_practice/time_off_notice_form.html:122
 msgid "Send heads-up email"
 msgstr "Hinweis-E-Mail senden"
 
@@ -9497,11 +9510,16 @@ msgstr "Empfänger:in auswählen"
 msgid "No active clients with an email address on file."
 msgstr "Keine aktiven Klient:innen mit hinterlegter E-Mail-Adresse."
 
-#: templates/my_practice/time_off_notice_form.html:68
-#: templates/my_practice/time_off_notice_form.html:87
+#: templates/my_practice/time_off_notice_form.html:70
+#: templates/my_practice/time_off_notice_form.html:103
 #, python-brace-format
 msgid "Leave the {salutation} token in place — it is replaced with each client's personal salutation when sending."
 msgstr "Den Platzhalter {salutation} bitte stehen lassen — er wird beim Versand durch die persönliche Anrede der jeweiligen Person ersetzt."
+
+#: templates/my_practice/time_off_notice_form.html:79
+#: templates/my_practice/time_off_notice_form.html:112
+msgid "The preview could not be loaded."
+msgstr "Die Vorschau konnte nicht geladen werden."
 
 #: templates/my_practice/todo_confirm_delete.html:4
 #: templates/my_practice/todo_confirm_delete.html:7
