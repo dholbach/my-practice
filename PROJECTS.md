@@ -31,7 +31,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 ## 🔍 Recent Activity
 
 - **2026-12-09 — Throttled bulk send**: the time-off notice sends on one connection with a pause between emails and stops after repeated failures, listing who was not emailed (Proton's limits are vague, so both knobs are settings).
-- **2026-12-08 — Capacity widget**: shows held and booked hours (the calendar fetch notes the rest of the month's bookings, migration 0029), lowers the hours target for holidays and time off, and warns on last month's revenue instead of the current month's. Also the last of review 10 (#857): one GebüH fee allocation and one pair of service type maps, a shared session action bar, atomic demo seeding, and one JS test harness that fails a suite which never finishes.
+- **2026-12-09 — mypy at zero (#822)**: the whole app tree type-checks (95 errors to 0) and CI gates `mypy my_practice config` with no allowlist, replacing the strict-modules list. A signed-in user without a practice needed no per-view handling: the middleware already redirects, so the stale `Practice | None` annotations went instead.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

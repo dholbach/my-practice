@@ -6,7 +6,6 @@ Extracts complex filter logic from InvoiceListView.get_queryset().
 import contextlib
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from typing import cast
 
 from django.db.models import Q, QuerySet, Sum
 
@@ -84,13 +83,10 @@ class InvoiceFilterHelper:
 
         query = search_query.strip()
         qs, name_match = search_name(qs, query, field="client__full_name", rank="_name_rank")
-        return cast(
-            QuerySet,
-            qs.filter(
-                Q(invoice_number__icontains=query)
-                | Q(client__client_code__icontains=query)
-                | name_match
-            ),
+        return qs.filter(
+            Q(invoice_number__icontains=query)
+            | Q(client__client_code__icontains=query)
+            | name_match
         )
 
     def _apply_status_filter(self, qs: QuerySet, status_filter: str | None) -> QuerySet:

@@ -6,6 +6,7 @@ Refactored into cohesive classes for better organization and testability.
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
+from typing import cast
 
 from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Min, Q, Sum
 from django.db.models.functions import Coalesce, TruncMonth
@@ -359,7 +360,8 @@ class SessionAnalyzer:
         # Group items by month for proper session counting
         month_items: dict[str, list] = defaultdict(list)
         for item in invoice_items:
-            month_key = format_month_key(item.session.session_date)
+            # The queryset's session_date filter guarantees a session.
+            month_key = format_month_key(cast(Session, item.session).session_date)
             month_items[month_key].append(item)
 
         # Use centralized session counting (handles duration, quantity, and Ausfall)

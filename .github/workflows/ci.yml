@@ -286,18 +286,13 @@ jobs:
 
       # Runs after the tests so a type error never hides a test report.
       #
-      # Scoped to the modules mypy.ini already declares `disallow_untyped_defs`
-      # for — the config had that strictness ladder from the start but nothing
-      # ever ran it, so "typed" meant whatever survived review. --follow-imports
-      # =silent keeps the gate on those modules instead of failing on errors in
-      # everything they happen to import; widen app/mypy_strict_paths.txt as more of the
-      # tree is annotated.
+      # The whole app tree, with no baseline: it is at zero errors, so any new one
+      # fails here. The per-module `disallow_untyped_defs` ladder in mypy.ini still
+      # decides how strict each module is.
       - name: Type check (mypy)
         if: steps.scope.outputs.code == 'true'
         working-directory: app
-        run: |
-          # The path list lives in mypy_strict_paths.txt so `./dev.py review` checks the same set.
-          grep -v '^#' mypy_strict_paths.txt | xargs mypy --follow-imports=silent
+        run: mypy my_practice config
 
       # The suite runs with DJANGO_DEBUG=True (see the note on the job env), so
       # the whole `if not DEBUG:` block in config/settings.py — every security

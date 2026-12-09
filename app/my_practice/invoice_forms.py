@@ -84,11 +84,12 @@ class InvoiceForm(StyledFormMixin, forms.ModelForm):
 
     def _chosen_client(self, practice_clients: Any) -> Client | None:
         """The client preselected through ``initial`` or already submitted in the form data."""
-        chosen = self.initial.get("client")
+        chosen: Client | None = self.initial.get("client")
         if chosen or "client" not in self.data:
             return chosen
         try:
-            return practice_clients.get(pk=self.data.get("client") or "")
+            found: Client = practice_clients.get(pk=self.data.get("client") or "")
+            return found
         except Client.DoesNotExist, ValueError, TypeError:
             return None
 
@@ -217,6 +218,8 @@ class InvoiceItemForm(StyledFormMixin, forms.ModelForm):
     def clean(self) -> dict[str, Any]:
         """Enforce "session_date XOR description" per row."""
         cleaned_data = super().clean()
+        if cleaned_data is None:
+            cleaned_data = {}
         session_date = cleaned_data.get("session_date")
         description = cleaned_data.get("description") if self.allows_free_form_items else ""
 

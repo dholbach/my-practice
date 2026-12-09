@@ -41,12 +41,13 @@ class EncryptedFileSystemStorage(FileSystemStorage):
     def _save(self, name, content):
         content.seek(0)
         ciphertext = get_fernet().encrypt(content.read())
-        return super()._save(name, ContentFile(ciphertext))
+        # django-stubs omits the private _save/_open hooks that FileSystemStorage implements.
+        return super()._save(name, ContentFile(ciphertext))  # type: ignore[misc]
 
     def _open(self, name, mode="rb"):
         if "w" in mode or "a" in mode or "+" in mode:
             raise ValueError("EncryptedFileSystemStorage files are read-only; save a new file.")
-        with super()._open(name, "rb") as handle:
+        with super()._open(name, "rb") as handle:  # type: ignore[misc]
             data = handle.read()
         if is_encrypted(data):
             data = decrypt_bytes(data, f"media file {name}")
@@ -54,8 +55,9 @@ class EncryptedFileSystemStorage(FileSystemStorage):
 
     def read_raw(self, name: str) -> bytes:
         """The bytes on disk, without decrypting."""
-        with super()._open(name, "rb") as handle:
-            return handle.read()
+        with super()._open(name, "rb") as handle:  # type: ignore[misc]
+            raw: bytes = handle.read()
+            return raw
 
     def write_raw(self, name: str, data: bytes) -> None:
         """Atomically replace the bytes on disk of an existing file, keeping its mode."""

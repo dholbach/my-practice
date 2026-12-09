@@ -2,6 +2,8 @@
 Forms for the payments application.
 """
 
+from typing import Any
+
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
@@ -283,7 +285,7 @@ class PracticeEditForm(StyledFormMixin, forms.ModelForm):
             "commute_distance_km",
             "practice_weekdays",
         ]
-        widgets = {}
+        widgets: dict[str, Any] = {}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

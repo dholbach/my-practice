@@ -511,8 +511,8 @@ def _fetch_pending_event(pk: int, practice) -> "PendingCalendarEvent | None":
 
 
 def _skip_pending_event(
-    request: AuthenticatedRequest, event: "PendingCalendarEvent", redirect_target
-):
+    request: AuthenticatedRequest, event: "PendingCalendarEvent", redirect_target: HttpResponse
+) -> HttpResponse:
     event.skip()
     messages.success(
         request,

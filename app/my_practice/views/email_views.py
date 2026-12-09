@@ -59,7 +59,7 @@ def _load_unsent_invoice(
     return invoice, None
 
 
-def _success_html(text: str, recipient: str):
+def _success_html(text: str, recipient: str) -> str:
     """
     Build a safe HTML success-flash message with the recipient wrapped in a
     sensitive-data span. Uses format_html so `recipient` (client-controlled
@@ -156,7 +156,7 @@ class BaseClientEmailView(View):
 
     def _get_client_and_practice(
         self, request: AuthenticatedRequest, pk: int
-    ) -> tuple[Client, Practice | None]:
+    ) -> tuple[Client, Practice]:
         client = get_scoped_client(request, pk)
         practice = request.current_practice
         return client, practice
@@ -542,7 +542,8 @@ class SendQuestionnairePdfEmailView(BaseClientEmailView):
 
     @property
     def questionnaire_code(self) -> str:
-        return self.kwargs["code"]
+        code: str = self.kwargs["code"]
+        return code
 
     def extra_get_checks(
         self, request: AuthenticatedRequest, client: Client, practice: Practice, pk: int

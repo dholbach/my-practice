@@ -38,7 +38,7 @@ class InvoiceItemAdminForm(forms.ModelForm):
         ]
 
     def clean(self):
-        cleaned_data = super().clean()
+        cleaned_data = super().clean() or {}
         has_session = bool(cleaned_data.get("session"))
         has_description = bool(cleaned_data.get("description"))
         InvoiceItem.validate_exclusive_session_or_description(has_session, has_description)

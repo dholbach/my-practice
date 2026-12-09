@@ -76,7 +76,7 @@ class CalendarImportProcessor:
         if not qs.exists():
             return False
         matched = qs.first()
-        if matched:
+        if matched and matched.session:
             event["duplicate_info"] = {
                 "invoice_id": matched.invoice_id,
                 "stored_duration": matched.session.duration,

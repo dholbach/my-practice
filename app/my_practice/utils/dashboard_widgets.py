@@ -81,7 +81,7 @@ class ChecklistWidgetBuilder:
         A checklist is open when it is not completed for the period and at least
         one of its items is not paused.
         """
-        labels = dict(OperationalChecklistCompletion.CHECKLIST_TYPES)
+        labels = {str(key): label for key, label in OperationalChecklistCompletion.CHECKLIST_TYPES}
         pending = []
         for checklist_type in self.CADENCE_ORDER:
             period_start = checklist_period_start(checklist_type)
@@ -173,7 +173,10 @@ class CapacityMonitoringWidgetBuilder:
         available = DateRangeHelper.count_working_days(
             month_start, month_end, berlin_public_holidays(month_start.year)
         )
-        available -= calculate_timeoff_for_period(month_start, month_end)["total_workdays"]
+        time_off_workdays: int = calculate_timeoff_for_period(month_start, month_end)[
+            "total_workdays"
+        ]
+        available -= time_off_workdays
         return round(float(self.practice.monthly_target_hours) * max(available, 0) / weekdays, 1)
 
     def build_context(self) -> dict:

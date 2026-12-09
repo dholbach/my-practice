@@ -21,7 +21,10 @@ def overlap(time_off, start_date, end_date):
 def workdays_within(time_off, start_date, end_date, holidays) -> int:
     """Workdays (Mon-Fri, minus ``holidays``) of ``time_off`` that fall inside the period."""
     period = overlap(time_off, start_date, end_date)
-    return DateRangeHelper.count_working_days(*period, holidays) if period else 0
+    if period is None:
+        return 0
+    period_start, period_end = period
+    return DateRangeHelper.count_working_days(period_start, period_end, holidays)
 
 
 def workdays_by_type(entries: list[dict]) -> dict[str, int]:

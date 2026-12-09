@@ -182,12 +182,9 @@ class SendTimeOffNoticeView(View):
         # All recipients pre-checked by default (see form initial above) — the
         # template renders the recipient table by hand, so it needs the checked
         # set spelled out explicitly rather than relying on widget iteration.
-        checked_ids = {
-            str(pk)
-            for pk in cast(
-                forms.ModelMultipleChoiceField, form.fields["recipients"]
-            ).queryset.values_list("pk", flat=True)
-        }
+        recipients_field = cast(forms.ModelMultipleChoiceField, form.fields["recipients"])
+        assert recipients_field.queryset is not None  # set by the form's __init__
+        checked_ids = {str(pk) for pk in recipients_field.queryset.values_list("pk", flat=True)}
         return render(
             request,
             self.template_name,

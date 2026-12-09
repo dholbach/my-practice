@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import IO
 
 import pypdf
-from django.core.files.base import ContentFile
+from django.core.files.base import ContentFile, File
 from django.utils.translation import gettext as _
 from PIL import Image, ImageOps
 
@@ -76,7 +76,7 @@ def compress_image_upload(upload) -> ContentFile:
     Compress an in-memory image upload: resize + convert to JPEG.
     Returns a ContentFile with a .jpg filename.
     """
-    img = Image.open(upload, formats=PIL_IMAGE_FORMATS)
+    img: Image.Image = Image.open(upload, formats=PIL_IMAGE_FORMATS)
     img = ImageOps.exif_transpose(img)  # honour scanner EXIF orientation before stripping EXIF
     if img.mode != "RGB":
         img = img.convert("RGB")
@@ -192,7 +192,7 @@ def _process_image_upload(upload, name: str) -> ContentFile:
         ) from None
 
 
-def _process_pdf_upload(upload, name: str):
+def _process_pdf_upload(upload: File, name: str) -> File:
     try:
         upload.seek(0)
         data = upload.read()
@@ -220,7 +220,7 @@ def _process_pdf_upload(upload, name: str):
         return upload
 
 
-def process_upload(upload) -> ContentFile:
+def process_upload(upload: File) -> File:
     """
     Compress an uploaded file for storage.
     Images are resized and converted to JPEG; PDFs are compressed via Ghostscript.
@@ -261,7 +261,7 @@ def process_upload(upload) -> ContentFile:
 # ---------------------------------------------------------------------------
 
 
-def replace_file_atomically(path: str | Path, write: Callable[[IO[bytes]], None]) -> None:
+def replace_file_atomically(path: str | Path, write: Callable[[IO[bytes]], object]) -> None:
     """Write a file's new content beside it, then rename it over the original.
 
     A crash, a full disk or an encoder error part-way through leaves the
@@ -293,7 +293,7 @@ def compress_image_inplace(path: str, force: bool = False) -> int:
     original_size = os.path.getsize(path)
     ext = Path(path).suffix.lower()
 
-    img = Image.open(path, formats=PIL_IMAGE_FORMATS)
+    img: Image.Image = Image.open(path, formats=PIL_IMAGE_FORMATS)
     # Check the raw orientation tag rather than comparing objects around
     # exif_transpose(): Pillow always returns a new copy from that call (even
     # for images with no orientation tag at all), so an identity check would

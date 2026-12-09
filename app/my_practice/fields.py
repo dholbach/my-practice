@@ -22,8 +22,13 @@ Limitations:
 - Losing every key means losing access to all encrypted data. Back up the key.
 """
 
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.db import models
+
+if TYPE_CHECKING:
+    from cryptography.fernet import MultiFernet
 
 
 class EncryptionKeyError(RuntimeError):
@@ -38,7 +43,7 @@ def configured_keys() -> list[bytes]:
     return [k.strip().encode() for k in raw.split(",") if k.strip()]
 
 
-def get_fernet():
+def get_fernet() -> MultiFernet:
     """Return a MultiFernet over settings.FERNET_KEY (first key encrypts)."""
     from cryptography.fernet import Fernet, MultiFernet
 

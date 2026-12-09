@@ -2,7 +2,7 @@
 Reusable view helper functions.
 """
 
-from typing import Any, Callable
+from typing import Any, Callable, overload
 from urllib.parse import urlparse
 
 from django.http import Http404, HttpRequest, JsonResponse
@@ -13,6 +13,12 @@ from ..models import Client
 from ..typed_request import PracticeRequest
 
 
+@overload
+def get_year_from_request(request: HttpRequest, param: str, default: int) -> int: ...
+@overload
+def get_year_from_request(
+    request: HttpRequest, param: str = "year", default: None = None
+) -> int | None: ...
 def get_year_from_request(
     request: HttpRequest, param: str = "year", default: int | None = None
 ) -> int | None:
@@ -64,7 +70,8 @@ def safe_referer_path(request: HttpRequest, fallback: str) -> str:
     `https://evil.example//evil.example/x` has the path `//evil.example/x`,
     which a browser follows as a protocol-relative URL to another host.
     """
-    path = urlparse(request.META.get("HTTP_REFERER", "")).path
+    referer: str = request.META.get("HTTP_REFERER", "")
+    path = urlparse(referer).path
     if path and url_has_allowed_host_and_scheme(path, allowed_hosts={request.get_host()}):
         return path
     return fallback
@@ -101,7 +108,7 @@ def get_practice_object_or_404(
     return obj
 
 
-def is_partial_request(request) -> bool:
+def is_partial_request(request: HttpRequest) -> bool:
     """True for a request from static/js/partial_post.js, which swaps in an HTML fragment."""
     return request.headers.get("X-Partial") == "1"
 

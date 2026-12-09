@@ -180,7 +180,7 @@ def focus_queue_set_due_today(request: AuthenticatedRequest, pk: int) -> HttpRes
 def focus_queue_snooze(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Snooze a task by a preset number of days. Partial swap."""
     task = get_object_or_404(PracticeTodo.objects.for_current_practice(request), pk=pk)
-    days = SNOOZE_PRESET_DAYS.get(request.POST.get("days"), 1)
+    days = SNOOZE_PRESET_DAYS.get(request.POST.get("days", ""), 1)
     task.snoozed_until = timezone.localdate() + timedelta(days=days)
     task.save(update_fields=["snoozed_until"])
 
