@@ -64,13 +64,22 @@ def run_psql(psql_args, interactive=False):
     )
 
 
-def run_docker_command(args, interactive=False, **run_kwargs):
+# npm prints a "new major version available" box after every run, which lands in the
+# middle of `quality` and `test` output and tells the container's pinned npm nothing
+# useful. Bumping npm happens with the image, not on a nag.
+NPM_QUIET_ENV = {"NPM_CONFIG_UPDATE_NOTIFIER": "false"}
+
+
+def run_docker_command(args, interactive=False, container_env=None, **run_kwargs):
     """Run a command in the tools container (the one that can write to ./app).
 
     run_kwargs go to subprocess.run; passing `input` keeps the container's stdin
-    open (-i) so it can be piped in.
+    open (-i) so it can be piped in. container_env sets variables inside the
+    container (docker exec -e), unlike subprocess's env, which only reaches docker.
     """
     flags = ["-it"] if interactive else ["-i"] if "input" in run_kwargs else []
+    for name, value in (container_env or {}).items():
+        flags += ["-e", f"{name}={value}"]
     return subprocess.run(["docker", "exec", *flags, TOOLS_CONTAINER, *args], **run_kwargs)
 
 
@@ -718,7 +727,7 @@ def _quality_sync_checks(steps):
 
 def _quality_css(steps):
     steps.start("Tailwind CSS build")
-    code = run_docker_command(["npm", "run", "build:css"]).returncode
+    code = run_docker_command(["npm", "run", "build:css"], container_env=NPM_QUIET_ENV).returncode
     steps.record("Tailwind CSS", code, "Tailwind CSS built", "❌ Tailwind CSS build failed")
 
 
@@ -885,7 +894,9 @@ def _review_security(steps, verbose):
         ).returncode
         steps.results.append(("CVE audit (pip-audit)", code))
         print("✅ No known Python CVEs" if code == 0 else "⚠️  Python vulnerabilities found above")
-    code = run_docker_command(["npm", "audit", "--prefix", "/app"]).returncode
+    code = run_docker_command(
+        ["npm", "audit", "--prefix", "/app"], container_env=NPM_QUIET_ENV
+    ).returncode
     steps.record(
         "CVE audit (npm audit)", code, "No known JS CVEs", "⚠️  JS vulnerabilities found above"
     )
