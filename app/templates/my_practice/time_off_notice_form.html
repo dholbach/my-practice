@@ -19,6 +19,10 @@
         <h3>👥 {% trans "Recipients" %}</h3>
         {% if form.recipients.errors %}<div class="error">{{ form.recipients.errors }}</div>{% endif %}
         {% if form.recipients.field.queryset.exists %}
+        <div class="alert alert-info mb-3">
+            {% trans "Depending on your setup, we advise to send at most 20 mails at a time." %}<br>
+            {% trans "Don't reload the page until it comes back with a status report." %}
+        </div>
         {% if form.generic_salutation_count %}
         <div class="alert alert-warning">
             {% blocktrans count counter=form.generic_salutation_count %}{{ counter }} recipient has no personal salutation and would get the generic greeting (marked below).{% plural %}{{ counter }} recipients have no personal salutation and would get the generic greeting (marked below).{% endblocktrans %}
