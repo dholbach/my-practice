@@ -208,6 +208,7 @@ from .timeoff_views import (
     TimeOffDeleteView,
     TimeOffUpdateView,
     timeoff_list,
+    timeoff_notice_preview,
 )
 
 # TODO views (list page retired — see Focus Queue below, P-050)
@@ -302,6 +303,7 @@ __all__ = [
     "TimeOffUpdateView",
     "TimeOffDeleteView",
     "SendTimeOffNoticeView",
+    "timeoff_notice_preview",
     # Withdrawal views
     "withdrawal_list",
     "WithdrawalCreateView",

@@ -168,6 +168,11 @@ urlpatterns = [
         views.SendTimeOffNoticeView.as_view(),
         name="timeoff_notify",
     ),
+    path(
+        "timeoff/notify/preview/",
+        views.timeoff_notice_preview,
+        name="timeoff_notice_preview",
+    ),
     path("withdrawals/", views.withdrawal_list, name="withdrawal_list"),
     path(
         "withdrawals/new/",

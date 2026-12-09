@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 10:27+0100\n"
+"POT-Creation-Date: 2026-12-09 10:55+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -1382,13 +1382,13 @@ msgstr ""
 
 #: my_practice/models/client.py:43 my_practice/utils/inquiry_analytics.py:184
 #: templates/my_practice/send_cancellation_email.html:8
-#: templates/my_practice/time_off_notice_form.html:55
+#: templates/my_practice/time_off_notice_form.html:63
 msgid "German"
 msgstr ""
 
 #: my_practice/models/client.py:44 my_practice/utils/inquiry_analytics.py:184
 #: templates/my_practice/send_cancellation_email.html:8
-#: templates/my_practice/time_off_notice_form.html:74
+#: templates/my_practice/time_off_notice_form.html:97
 msgid "English"
 msgstr ""
 
@@ -2001,7 +2001,7 @@ msgstr ""
 #: templates/my_practice/analytics_tab_clients.html:60
 #: templates/my_practice/client_list_cards.html:106
 #: templates/my_practice/invoice_detail.html:121
-#: templates/my_practice/time_off_notice_form.html:30
+#: templates/my_practice/time_off_notice_form.html:36
 msgid "Code"
 msgstr ""
 
@@ -2166,7 +2166,7 @@ msgstr "Source"
 #: templates/my_practice/inquiry_list.html:106
 #: templates/my_practice/inquiry_list.html:203
 #: templates/my_practice/inquiry_list.html:251
-#: templates/my_practice/time_off_notice_form.html:31
+#: templates/my_practice/time_off_notice_form.html:37
 msgid "Language"
 msgstr ""
 
@@ -4543,31 +4543,48 @@ msgstr "Invalid amount"
 msgid "Invalid date"
 msgstr "Invalid date"
 
-#: my_practice/views/timeoff_views.py:55 my_practice/views/todo_views.py:45
+#: my_practice/views/timeoff_views.py:57 my_practice/views/todo_views.py:45
 #, python-brace-format
 msgid "'{obj.title}' created successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:65 my_practice/views/todo_views.py:88
+#: my_practice/views/timeoff_views.py:67 my_practice/views/todo_views.py:88
 #, python-brace-format
 msgid "'{obj.title}' updated successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:76 my_practice/views/todo_views.py:98
+#: my_practice/views/timeoff_views.py:78 my_practice/views/todo_views.py:98
 #, python-brace-format
 msgid "'{obj.title}' deleted successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:90
+#: my_practice/views/timeoff_views.py:105
+msgid "Unknown language."
+msgstr ""
+
+#: my_practice/views/timeoff_views.py:113
+msgid "Preview (example recipient)"
+msgstr ""
+
+#: my_practice/views/timeoff_views.py:117
+#, python-format
+msgid "Preview for %(code)s"
+msgstr ""
+
+#: my_practice/views/timeoff_views.py:126
+msgid "This client has no personal salutation, so the generic greeting is used. Set one on the client's edit page."
+msgstr ""
+
+#: my_practice/views/timeoff_views.py:160
 msgid "Select at least one time-off period first."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:171
+#: my_practice/views/timeoff_views.py:241
 #, python-format
 msgid "Heads-up email sent to %(count)d of %(total)d clients."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:177
+#: my_practice/views/timeoff_views.py:247
 #, python-format
 msgid "Failed to send to: %(clients)s"
 msgstr "Failed to send to: %(clients)s"
@@ -5514,7 +5531,7 @@ msgstr "Yes, delete"
 #: templates/my_practice/tag_form.html:61
 #: templates/my_practice/tax_quarter_overview.html:201
 #: templates/my_practice/time_off_form.html:71
-#: templates/my_practice/time_off_notice_form.html:97
+#: templates/my_practice/time_off_notice_form.html:135
 #: templates/my_practice/todo_confirm_delete.html:35
 #: templates/my_practice/todo_form.html:83
 #: templates/my_practice/withdrawal_form.html:74
@@ -7084,7 +7101,7 @@ msgstr "Working diagnosis"
 
 #: templates/my_practice/client_detail_tab_overview.html:11
 #: templates/my_practice/client_list_cards.html:108
-#: templates/my_practice/time_off_notice_form.html:32
+#: templates/my_practice/time_off_notice_form.html:38
 msgid "Last session"
 msgstr ""
 
@@ -9487,30 +9504,58 @@ msgstr "No past time off recorded."
 
 #: templates/my_practice/time_off_notice_form.html:4
 #: templates/my_practice/time_off_notice_form.html:7
-#: templates/my_practice/time_off_notice_form.html:94
+#: templates/my_practice/time_off_notice_form.html:132
 msgid "Send heads-up email"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:28
+#: templates/my_practice/time_off_notice_form.html:24
+#, python-format
+msgid "%(counter)s recipient has no personal salutation and would get the generic greeting (marked below)."
+msgid_plural "%(counter)s recipients have no personal salutation and would get the generic greeting (marked below)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/my_practice/time_off_notice_form.html:25
+msgid "Set one on the client's edit page, or untick them."
+msgstr ""
+
+#: templates/my_practice/time_off_notice_form.html:34
 msgid "Select/unselect all"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:33
+#: templates/my_practice/time_off_notice_form.html:39
 msgid "Next session"
 msgstr "Next session"
 
-#: templates/my_practice/time_off_notice_form.html:39
+#: templates/my_practice/time_off_notice_form.html:40
+msgid "Salutation"
+msgstr ""
+
+#: templates/my_practice/time_off_notice_form.html:46
 msgid "Select recipient"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:50
+#: templates/my_practice/time_off_notice_form.html:51
+msgid "No personal salutation: the generic greeting is used. Click to set one."
+msgstr ""
+
+#: templates/my_practice/time_off_notice_form.html:51
+msgid "Generic"
+msgstr ""
+
+#: templates/my_practice/time_off_notice_form.html:58
 msgid "No active clients with an email address on file."
 msgstr "No active clients with an email address on file."
 
-#: templates/my_practice/time_off_notice_form.html:68
-#: templates/my_practice/time_off_notice_form.html:87
+#: templates/my_practice/time_off_notice_form.html:78
+#: templates/my_practice/time_off_notice_form.html:112
 #, python-brace-format
 msgid "Leave the {salutation} token in place — it is replaced with each client's personal salutation when sending."
+msgstr ""
+
+#: templates/my_practice/time_off_notice_form.html:87
+#: templates/my_practice/time_off_notice_form.html:121
+msgid "The preview could not be loaded."
 msgstr ""
 
 #: templates/my_practice/todo_confirm_delete.html:4

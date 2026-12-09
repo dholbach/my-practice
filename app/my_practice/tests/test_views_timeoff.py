@@ -314,3 +314,97 @@ class SendTimeOffNoticeViewTest(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["form"].errors)
+
+    def _preview(self, **fields):
+        data = {
+            "language": "de",
+            "subject": "Praxis geschlossen",
+            "body": "{salutation},\n\nWir sind geschlossen.",
+        }
+        data.update(fields)
+        return self.client_instance.post(reverse("timeoff_notice_preview"), data)
+
+    def test_preview_renders_the_ticked_recipients_salutation(self):
+        client = Client.objects.get(pk=self.client_de.pk)
+        client.salutation = "Liebe Anna"
+        client.save()
+
+        payload = self._preview(recipients=[self.client_de.pk]).json()
+
+        self.assertTrue(payload["success"])
+        self.assertIn("DE", payload["heading"])
+        self.assertEqual(payload["subject"], "Praxis geschlossen")
+        self.assertEqual(
+            payload["parts"],
+            [
+                {"text": "Liebe Anna", "sensitive": True},
+                {"text": ",\n\nWir sind geschlossen.", "sensitive": False},
+            ],
+        )
+
+    def test_preview_prefers_a_ticked_recipient_of_the_language(self):
+        payload = self._preview(
+            language="en",
+            body="{salutation}, hello",
+            recipients=[self.client_de.pk, self.client_en.pk],
+        ).json()
+        self.assertIn("EN", payload["heading"])
+
+    def test_preview_without_recipients_takes_an_active_client_of_the_language(self):
+        payload = self._preview(language="en").json()
+        self.assertIn("EN", payload["heading"])
+
+    def test_preview_never_takes_inactive_or_emailless_clients(self):
+        payload = self._preview(
+            recipients=[self.client_inactive.pk, self.client_no_email.pk]
+        ).json()
+        self.assertIn("DE", payload["heading"])
+
+    def test_preview_falls_back_to_an_example_when_nobody_qualifies(self):
+        Client.objects.filter(practice=self.practice).update(active=False)
+        payload = self._preview().json()
+        self.assertTrue(payload["success"])
+        self.assertNotIn("Anna", str(payload["parts"]))
+        self.assertTrue(any(part["sensitive"] for part in payload["parts"]))
+
+    def test_preview_keeps_unknown_placeholders_instead_of_failing(self):
+        payload = self._preview(body="{Betrag} and { stray").json()
+        self.assertEqual("".join(part["text"] for part in payload["parts"]), "{Betrag} and { stray")
+
+    def test_preview_rejects_unknown_language(self):
+        self.assertEqual(self._preview(language="fr").status_code, 400)
+
+    def test_preview_is_post_only(self):
+        self.assertEqual(
+            self.client_instance.get(reverse("timeoff_notice_preview")).status_code, 405
+        )
+
+    def test_notice_form_contains_a_preview_box_per_language(self):
+        response = self.client_instance.get(reverse("timeoff_notify"), {"ids": [self.time_off.pk]})
+        self.assertContains(response, "data-notice-preview", count=2)
+
+    def test_preview_warns_when_the_client_has_no_personal_salutation(self):
+        payload = self._preview(recipients=[self.client_de.pk]).json()
+        self.assertTrue(payload["warning"])
+
+    def test_preview_has_no_warning_with_a_personal_salutation(self):
+        Client.objects.filter(pk=self.client_de.pk).update(salutation="Liebe Anna")
+        payload = self._preview(recipients=[self.client_de.pk]).json()
+        self.assertEqual(payload["warning"], "")
+
+    def test_preview_has_no_warning_for_the_made_up_example(self):
+        Client.objects.filter(practice=self.practice).update(active=False)
+        self.assertEqual(self._preview().json()["warning"], "")
+
+    def test_form_flags_recipients_with_the_generic_salutation(self):
+        Client.objects.filter(pk=self.client_en.pk).update(salutation="Dear Max")
+        response = self.client_instance.get(reverse("timeoff_notify"), {"ids": [self.time_off.pk]})
+        self.assertEqual(response.context["form"].generic_salutation_count, 1)
+        self.assertContains(response, "alert-warning")
+        self.assertContains(response, reverse("client_edit", kwargs={"pk": self.client_de.pk}))
+
+    def test_form_shows_no_salutation_warning_when_all_are_personal(self):
+        Client.objects.filter(practice=self.practice).update(salutation="Hallo")
+        response = self.client_instance.get(reverse("timeoff_notify"), {"ids": [self.time_off.pk]})
+        self.assertEqual(response.context["form"].generic_salutation_count, 0)
+        self.assertNotContains(response, "alert-warning")
