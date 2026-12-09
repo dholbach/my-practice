@@ -146,6 +146,10 @@ class ExistingInstallGetsAPasswordTests(ProdNetworkTestBase):
 
     def test_nothing_is_added_when_a_required_secret_is_missing(self):
         self.env_file.write_text("DJANGO_SECRET_KEY=a\n")
-        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+        with (
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit),
+        ):
             self.prod._require_secrets()
         self.assertNotIn("POSTGRES_APP_PASSWORD", self.prod._read_env())

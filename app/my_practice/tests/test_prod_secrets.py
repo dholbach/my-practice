@@ -42,14 +42,18 @@ class RequireSecretsTests(ProdNetworkTestBase):
             "FERNET_KEY=GENERATE_A_KEY_AND_PUT_IT_HERE  # CHANGE ME\n"
         )
         err = io.StringIO()
-        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+        with (
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(err),
+            self.assertRaises(SystemExit),
+        ):
             self.prod._require_secrets()
         for key in ("DJANGO_SECRET_KEY", "POSTGRES_PASSWORD", "FERNET_KEY"):
             self.assertIn(key, err.getvalue())
 
     def test_real_secrets_pass(self):
         self.env_file.write_text("DJANGO_SECRET_KEY=a\nPOSTGRES_PASSWORD=b\nFERNET_KEY=c\n")
-        self.prod._require_secrets()
+        self.run_quietly(self.prod._require_secrets)
 
 
 class AddMissingKeysTests(SimpleTestCase):
