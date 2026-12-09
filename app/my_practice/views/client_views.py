@@ -249,6 +249,7 @@ def client_detail(request, pk):
         pk=pk,
     )
     context = ClientDetailContextBuilder(client, request).build()
+    context["can_delete"] = client_is_empty(client)
     return render(request, "my_practice/client_detail.html", context)
 
 
@@ -349,6 +350,38 @@ def client_document_delete(request: AuthenticatedRequest, pk: int) -> JsonRespon
     doc.file.delete(save=False)
     doc.delete()
     return JsonResponse({"success": True})
+
+
+def client_is_empty(client: Client) -> bool:
+    """True if nothing billable hangs off the client: no sessions and no invoices.
+
+    Such a client (a mistaken entry, a test of the inquiry conversion) carries no
+    bookkeeping records, so it may be deleted at any time without GDPR retention.
+    """
+    return not client.sessions.exists() and not client.invoices.exists()
+
+
+@require_POST
+def client_delete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
+    """Delete a client that has no sessions and no invoices."""
+    client = get_scoped_client(request, pk)
+    if not client_is_empty(client):
+        messages.error(
+            request,
+            _("Client %(code)s has sessions or invoices and cannot be deleted.")
+            % {"code": client.client_code},
+        )
+        return redirect("client_detail", pk=client.pk)
+
+    client_code = client.client_code
+    doc_file_paths = _collect_document_file_paths(client)
+    # The Client pre_delete signal anonymises the inquiry it came from; documents,
+    # notes and aliases cascade.
+    client.delete()
+    _delete_files_from_disk(doc_file_paths)
+
+    messages.success(request, _("Client %(code)s has been deleted.") % {"code": client_code})
+    return redirect("client_list")
 
 
 def _gdpr_cutoff() -> date:

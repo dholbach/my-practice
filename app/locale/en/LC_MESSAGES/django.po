@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 10:35+0100\n"
+"POT-Creation-Date: 2026-12-09 10:38+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -4005,30 +4005,40 @@ msgstr ""
 msgid "Client {obj.full_name} saved successfully!"
 msgstr ""
 
-#: my_practice/views/client_views.py:290
+#: my_practice/views/client_views.py:291
 msgid "No file selected."
 msgstr ""
 
-#: my_practice/views/client_views.py:378
+#: my_practice/views/client_views.py:371
+#, python-format
+msgid "Client %(code)s has sessions or invoices and cannot be deleted."
+msgstr "Client %(code)s has sessions or invoices and cannot be deleted."
+
+#: my_practice/views/client_views.py:383
+#, python-format
+msgid "Client %(code)s has been deleted."
+msgstr "Client %(code)s has been deleted."
+
+#: my_practice/views/client_views.py:411
 #, python-format
 msgid "Client %(code)s does not meet the requirements for GDPR deletion (inactive + last session more than %(years)s years ago)."
 msgstr ""
 
-#: my_practice/views/client_views.py:388
+#: my_practice/views/client_views.py:421
 #, python-format
 msgid "Client %(code)s still has invoices within their %(years)s-year retention period (§ 147 AO) and cannot be deleted yet."
 msgstr ""
 
-#: my_practice/views/client_views.py:421
+#: my_practice/views/client_views.py:454
 #, python-format
 msgid "Note: The notification email to %(email)s could not be sent. Please inform the client manually."
 msgstr ""
 
-#: my_practice/views/client_views.py:479
+#: my_practice/views/client_views.py:512
 msgid "Requirements for GDPR deletion not met."
 msgstr ""
 
-#: my_practice/views/client_views.py:516
+#: my_practice/views/client_views.py:549
 #, python-format
 msgid "Client %(code)s has been deleted pursuant to GDPR Art. 17."
 msgstr ""
@@ -6826,6 +6836,14 @@ msgstr ""
 
 #: templates/my_practice/client_detail.html:48
 msgid "✏️ Edit"
+msgstr ""
+
+#: templates/my_practice/client_detail.html:50
+msgid "Delete this client? It has no sessions or invoices. This cannot be undone."
+msgstr ""
+
+#: templates/my_practice/client_detail.html:51
+msgid "🗑️ Delete"
 msgstr ""
 
 #: templates/my_practice/client_detail_documents.html:3

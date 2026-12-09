@@ -59,6 +59,7 @@ from .case_sheet_views import case_fact_add, case_fact_resolve, case_fact_update
 from .client_views import (
     ClientIntakeView,
     ClientListView,
+    client_delete,
     client_detail,
     client_document_delete,
     client_document_upload,
@@ -233,6 +234,7 @@ __all__ = [
     "client_detail",
     "client_document_upload",
     "client_document_delete",
+    "client_delete",
     "client_gdpr_delete_confirm",
     "client_gdpr_delete",
     "client_onboarding_step",
