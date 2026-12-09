@@ -56,6 +56,39 @@ class DevCommandTestBase(SimpleTestCase):
         return [int(n) for n in re.findall(r"^(\d+)\. ", output, re.M)]
 
 
+class NpmNoticeTests(DevCommandTestBase):
+    """npm's "new major version" box must not land in the middle of quality output."""
+
+    def test_container_env_becomes_docker_exec_flags(self):
+        with mock.patch.object(self.dev.subprocess, "run", return_value=_done()) as run:
+            self.dev.run_docker_command(["npm", "audit"], container_env={"A": "1"})
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("-e") + 1], "A=1")
+        self.assertLess(command.index("-e"), command.index(self.dev.TOOLS_CONTAINER))
+
+    def test_every_npm_call_silences_the_update_notice(self):
+        calls = []
+
+        def record(args, **kwargs):
+            calls.append((list(args), kwargs))
+            return _done()
+
+        with (
+            mock.patch.object(self.dev, "run_docker_command", side_effect=record),
+            mock.patch.object(self.dev, "_ruff_root_python", return_value=0),
+            mock.patch.object(self.dev, "run_django_tests", return_value=_done()),
+            mock.patch.object(self.dev, "_print_outdated_dev_packages"),
+            mock.patch.object(self.dev.subprocess, "run", return_value=_done()),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.dev.cmd_quality([])
+            self.dev.cmd_review([])
+        npm_calls = [(args, kwargs) for args, kwargs in calls if args[:1] == ["npm"]]
+        self.assertEqual(sorted(args[1] for args, _ in npm_calls), ["audit", "run"])
+        for _args, kwargs in npm_calls:
+            self.assertEqual(kwargs.get("container_env"), self.dev.NPM_QUIET_ENV)
+
+
 class QualityCommandTests(DevCommandTestBase):
     def test_steps_are_numbered_once_each_in_order(self):
         code, output = self.run_command("cmd_quality")
