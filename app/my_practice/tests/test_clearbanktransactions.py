@@ -111,6 +111,7 @@ class ClearSinceDateTest(TestCase):
                 "--since",
                 "not-a-date",
                 "--yes",
+                stdout=StringIO(),
             )
 
 
@@ -140,6 +141,7 @@ class ClearImportedOnTest(TestCase):
                 "--imported-on",
                 "32.13.2026",
                 "--yes",
+                stdout=StringIO(),
             )
 
 
@@ -286,11 +288,13 @@ class PracticeScopeTest(TestCase):
 
     def test_practice_is_required(self):
         with self.assertRaises(CommandError):
-            call_command("clearbanktransactions", "--all", "--yes")
+            call_command("clearbanktransactions", "--all", "--yes", stdout=StringIO())
 
     def test_unknown_practice_is_an_error(self):
         with self.assertRaises(CommandError):
-            call_command("clearbanktransactions", "--practice", "nope", "--all", "--yes")
+            call_command(
+                "clearbanktransactions", "--practice", "nope", "--all", "--yes", stdout=StringIO()
+            )
 
     def test_date_options_exclude_each_other(self):
         with self.assertRaises(CommandError):
