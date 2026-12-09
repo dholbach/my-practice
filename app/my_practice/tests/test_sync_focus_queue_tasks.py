@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 from decimal import Decimal
+from io import StringIO
 
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -81,7 +82,7 @@ class SyncMissingSessionLogTests(TestCase):
 
     def test_creates_task_for_session_missing_log(self):
         session = _make_session_missing_log(self.client_obj)
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.MISSING_SESSION_LOG)
         self.assertEqual(task.title, "XX-1")
@@ -89,7 +90,7 @@ class SyncMissingSessionLogTests(TestCase):
         self.assertFalse(task.is_completed)
 
     def test_no_task_when_no_session_missing_log(self):
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertFalse(
             PracticeTodo.objects.filter(
                 task_type=PracticeTodo.TaskType.MISSING_SESSION_LOG
@@ -110,7 +111,7 @@ class SyncMissingSessionLogTests(TestCase):
             task_type=PracticeTodo.TaskType.MISSING_SESSION_LOG,
             related_object=self.client_obj,
         )
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         stale.refresh_from_db()
         self.assertTrue(stale.is_completed)
@@ -118,7 +119,7 @@ class SyncMissingSessionLogTests(TestCase):
     def test_no_task_for_short_session(self):
         """Sessions at/under SESSION_LOG_MIN_DURATION (intro calls) don't need a log."""
         _make_session_missing_log(self.client_obj, duration=20)
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertFalse(
             PracticeTodo.objects.filter(
                 task_type=PracticeTodo.TaskType.MISSING_SESSION_LOG
@@ -132,11 +133,11 @@ class SyncMissingSessionLogTests(TestCase):
         from ..models import SessionLog
 
         session = _make_session_missing_log(self.client_obj)
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.MISSING_SESSION_LOG)
 
         SessionLog.objects.create(session=session, content="Notes")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         task.refresh_from_db()
         self.assertTrue(task.is_completed)
@@ -145,7 +146,7 @@ class SyncMissingSessionLogTests(TestCase):
         """Each missing session gets its own task, not one per client."""
         _make_session_missing_log(self.client_obj, days_ago=3)
         _make_session_missing_log(self.client_obj, days_ago=6)
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertEqual(
             PracticeTodo.objects.filter(
                 task_type=PracticeTodo.TaskType.MISSING_SESSION_LOG
@@ -155,8 +156,8 @@ class SyncMissingSessionLogTests(TestCase):
 
     def test_idempotent_no_duplicate_task(self):
         _make_session_missing_log(self.client_obj)
-        call_command("sync_focus_queue_tasks")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertEqual(
             PracticeTodo.objects.filter(
                 task_type=PracticeTodo.TaskType.MISSING_SESSION_LOG
@@ -168,7 +169,7 @@ class SyncMissingSessionLogTests(TestCase):
         other_practice = create_test_practice("Other Practice", title="Testtherapeutin")
         other_client = _make_client(other_practice, "YY-2")
         _make_session_missing_log(other_client)
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         self.assertFalse(
             PracticeTodo.objects.filter(
@@ -189,7 +190,7 @@ class SyncInvoiceUnpaidTests(TestCase):
 
     def test_creates_task_for_overdue_invoice(self):
         invoice = _make_invoice(self.practice, self.client_obj, "sent", 40, "INV-040")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.INVOICE_UNPAID)
         self.assertEqual(task.title, "INV-040")
@@ -197,19 +198,19 @@ class SyncInvoiceUnpaidTests(TestCase):
 
     def test_no_task_for_recently_sent_invoice(self):
         _make_invoice(self.practice, self.client_obj, "sent", 10, "INV-010")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertFalse(
             PracticeTodo.objects.filter(task_type=PracticeTodo.TaskType.INVOICE_UNPAID).exists()
         )
 
     def test_auto_closes_when_paid(self):
         invoice = _make_invoice(self.practice, self.client_obj, "sent", 40, "INV-041")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.INVOICE_UNPAID)
 
         invoice.status = "paid"
         invoice.save(update_fields=["status"])
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         task.refresh_from_db()
         self.assertTrue(task.is_completed)
@@ -222,7 +223,7 @@ class SyncInvoiceUnsentTests(TestCase):
 
     def test_creates_task_for_draft_invoice(self):
         invoice = _make_invoice(self.practice, self.client_obj, "draft", 5, "INV-DRF")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.INVOICE_UNSENT)
         self.assertEqual(task.title, "INV-DRF")
@@ -230,12 +231,12 @@ class SyncInvoiceUnsentTests(TestCase):
 
     def test_auto_closes_when_sent(self):
         invoice = _make_invoice(self.practice, self.client_obj, "draft", 5, "INV-DR2")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.INVOICE_UNSENT)
 
         invoice.status = "sent"
         invoice.save(update_fields=["status"])
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         task.refresh_from_db()
         self.assertTrue(task.is_completed)
@@ -249,7 +250,7 @@ class SyncSupervisionTests(TestCase):
 
     def test_creates_task_for_open_supervision_item(self):
         item = SupervisionItem.objects.create(client=self.client_obj, content="Question")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.SUPERVISION)
         self.assertEqual(task.title, "XX-1")
@@ -259,27 +260,27 @@ class SyncSupervisionTests(TestCase):
         SupervisionItem.objects.create(
             client=self.client_obj, content="Question", status=SupervisionItem.Status.BESPROCHEN
         )
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertFalse(
             PracticeTodo.objects.filter(task_type=PracticeTodo.TaskType.SUPERVISION).exists()
         )
 
     def test_auto_closes_when_marked_discussed(self):
         item = SupervisionItem.objects.create(client=self.client_obj, content="Question")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.SUPERVISION)
 
         item.status = SupervisionItem.Status.BESPROCHEN
         item.save(update_fields=["status"])
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         task.refresh_from_db()
         self.assertTrue(task.is_completed)
 
     def test_idempotent_no_duplicate_task(self):
         SupervisionItem.objects.create(client=self.client_obj, content="Question")
-        call_command("sync_focus_queue_tasks")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertEqual(
             PracticeTodo.objects.filter(task_type=PracticeTodo.TaskType.SUPERVISION).count(),
             1,
@@ -289,7 +290,7 @@ class SyncSupervisionTests(TestCase):
         other_practice = create_test_practice("Other Practice", title="Testtherapeutin")
         other_client = _make_client(other_practice, "YY-2")
         SupervisionItem.objects.create(client=other_client, content="Question")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         self.assertFalse(
             PracticeTodo.objects.filter(
@@ -308,13 +309,13 @@ class SyncOperationalChecklistTests(TestCase):
         self.practice = create_test_practice(title="Testtherapeutin")
 
     def test_creates_single_aggregate_task_when_pending(self):
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.OPERATIONAL_CHECKLIST)
         self.assertIn("monthly", task.title)
 
     def test_idempotent_single_task(self):
-        call_command("sync_focus_queue_tasks")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertEqual(
             PracticeTodo.objects.filter(
                 task_type=PracticeTodo.TaskType.OPERATIONAL_CHECKLIST
@@ -323,7 +324,7 @@ class SyncOperationalChecklistTests(TestCase):
         )
 
     def test_auto_closes_when_all_cadences_completed(self):
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         task = PracticeTodo.objects.get(task_type=PracticeTodo.TaskType.OPERATIONAL_CHECKLIST)
 
         for checklist_type in ("monthly", "weekly", "quarterly", "annual"):
@@ -332,7 +333,7 @@ class SyncOperationalChecklistTests(TestCase):
                 year_month=_period_start(checklist_type),
                 completed_at=timezone.now(),
             )
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         task.refresh_from_db()
         self.assertTrue(task.is_completed)
@@ -367,13 +368,13 @@ class SyncBankUnmatchedTests(TestCase):
         ).first()
 
     def test_no_task_when_nothing_unmatched(self):
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertIsNone(self._task())
 
     def test_creates_one_task_for_many_transactions(self):
         for i in range(4):
             self._transaction(reference=f"Ref {i}")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         self.assertEqual(
             PracticeTodo.objects.filter(task_type=PracticeTodo.TaskType.BANK_UNMATCHED).count(),
@@ -384,13 +385,13 @@ class SyncBankUnmatchedTests(TestCase):
     def test_title_updated_in_place_as_count_changes(self):
         first = self._transaction(reference="Ref 1")
         self._transaction(reference="Ref 2")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         task_pk = self._task().pk
         self.assertIn("2", self._task().title)
 
         first.processed = True
         first.save(update_fields=["processed"])
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         # Same row, retitled — not closed and recreated, so any snooze or
         # due-date the user set on it survives.
@@ -399,12 +400,12 @@ class SyncBankUnmatchedTests(TestCase):
 
     def test_auto_closes_when_last_transaction_resolved(self):
         transaction = self._transaction()
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertIsNotNone(self._task())
 
         transaction.processed = True
         transaction.save(update_fields=["processed"])
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
 
         self.assertIsNone(self._task())
         self.assertEqual(
@@ -417,13 +418,13 @@ class SyncBankUnmatchedTests(TestCase):
 
     def test_ignored_and_matched_transactions_do_not_count(self):
         self._transaction(reference="Ignored", match_confidence="ignored")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertIsNone(self._task())
 
     def test_idempotent(self):
         self._transaction()
-        call_command("sync_focus_queue_tasks")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertEqual(
             PracticeTodo.objects.filter(task_type=PracticeTodo.TaskType.BANK_UNMATCHED).count(),
             1,
@@ -432,7 +433,7 @@ class SyncBankUnmatchedTests(TestCase):
     def test_row_links_to_bank_import_despite_no_related_object(self):
         """Aggregate tasks have no related_object, so the link comes from task_type."""
         self._transaction()
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         task = self._task()
 
         self.assertIsNone(task.related_object)
@@ -441,5 +442,5 @@ class SyncBankUnmatchedTests(TestCase):
     def test_title_carries_no_counterparty_name(self):
         """A per-transaction title would leak a client name; the aggregate cannot."""
         self._transaction(payer_name="Anna Schmidt")
-        call_command("sync_focus_queue_tasks")
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
         self.assertNotIn("Anna", self._task().title)
