@@ -87,6 +87,9 @@
         [box.dataset.subjectField, box.dataset.bodyField].forEach((id) => {
             document.getElementById(id).addEventListener("input", () => schedule(box));
         });
-        render(box);
     });
+
+    // post_json.js (MPHttp) loads after the page scripts, so the first render has to
+    // wait for the document; handlers above only run later and can use it freely.
+    document.addEventListener("DOMContentLoaded", () => previews.forEach(render));
 })();

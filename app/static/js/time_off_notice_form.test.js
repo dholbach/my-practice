@@ -43,7 +43,9 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
     const fields = { id_subject_de: element({ value: "Closed" }), id_body_de: element({ value: "{salutation}, hi" }) };
     const requests = [];
     const timers = [];
+    let onReady = null;
     const document = {
+        addEventListener: (type, fn) => { if (type === "DOMContentLoaded") onReady = fn; },
         body: { dataset: { csrfToken: "tok" } },
         getElementById: (id) => (id === "recipients-select-all" ? selectAll : fields[id] || null),
         createElement: () => element(),
@@ -66,8 +68,10 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
         clearTimeout: () => {},
     };
     vm.createContext(sandbox);
-    vm.runInContext(POST_JSON, sandbox);
+    // The page's real order: this script first, post_json.js (MPHttp) after it, then the document is ready.
     vm.runInContext(SOURCE, sandbox);
+    vm.runInContext(POST_JSON, sandbox);
+    if (onReady) onReady();
     const settle = () => new Promise((r) => setImmediate(r));
     return { selectAll, boxes, parts, fields, requests, timers, settle };
 }
