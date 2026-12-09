@@ -245,9 +245,9 @@ class SendTimeOffNoticeViewTest(TestCase):
         self.assertEqual(len(body_lines), 2)
         self.assertTrue(all(line.startswith("- ") for line in body_lines))
 
-    def test_get_404_when_no_ids_selected(self):
+    def test_get_redirects_to_list_when_no_ids_selected(self):
         response = self.client_instance.get(reverse("timeoff_notify"))
-        self.assertEqual(response.status_code, 404)
+        self.assertRedirects(response, reverse("timeoff_list"))
 
     @patch("my_practice.utils.email_utils.EmailMessage")
     def test_post_sends_to_selected_recipients_only(self, mock_email):

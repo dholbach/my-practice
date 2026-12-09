@@ -41,7 +41,7 @@
                 <tbody>
                     {% for time_off in upcoming %}
                     <tr>
-                        <td><input type="checkbox" name="ids" value="{{ time_off.pk }}" class="form-check-input" aria-label="{% trans 'Select for heads-up email' %}"></td>
+                        <td><input type="checkbox" name="ids" value="{{ time_off.pk }}" class="form-check-input"{% if upcoming|length == 1 %} checked{% endif %} aria-label="{% trans 'Select for heads-up email' %}"></td>
                         <td class="font-bold">{{ time_off.title }}</td>
                         <td>{{ time_off.get_type_display }}</td>
                         <td>{{ time_off.start_date|date:"d.m.Y" }}</td>
