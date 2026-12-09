@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 10:55+0100\n"
+"POT-Creation-Date: 2026-12-09 13:01+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -4549,51 +4549,56 @@ msgstr "Ungültiger Betrag."
 msgid "Invalid date"
 msgstr "Ungültiges Datum"
 
-#: my_practice/views/timeoff_views.py:57 my_practice/views/todo_views.py:45
+#: my_practice/views/timeoff_views.py:58 my_practice/views/todo_views.py:45
 #, python-brace-format
 msgid "'{obj.title}' created successfully."
 msgstr "„{obj.title}“ erfolgreich erstellt."
 
-#: my_practice/views/timeoff_views.py:67 my_practice/views/todo_views.py:88
+#: my_practice/views/timeoff_views.py:68 my_practice/views/todo_views.py:88
 #, python-brace-format
 msgid "'{obj.title}' updated successfully."
 msgstr "„{obj.title}“ erfolgreich aktualisiert."
 
-#: my_practice/views/timeoff_views.py:78 my_practice/views/todo_views.py:98
+#: my_practice/views/timeoff_views.py:79 my_practice/views/todo_views.py:98
 #, python-brace-format
 msgid "'{obj.title}' deleted successfully."
 msgstr "„{obj.title}“ erfolgreich gelöscht."
 
-#: my_practice/views/timeoff_views.py:105
+#: my_practice/views/timeoff_views.py:106
 msgid "Unknown language."
 msgstr "Unbekannte Sprache."
 
-#: my_practice/views/timeoff_views.py:113
+#: my_practice/views/timeoff_views.py:114
 msgid "Preview (example recipient)"
 msgstr "Vorschau (Beispielempfänger:in)"
 
-#: my_practice/views/timeoff_views.py:117
+#: my_practice/views/timeoff_views.py:118
 #, python-format
 msgid "Preview for %(code)s"
 msgstr "Vorschau für %(code)s"
 
-#: my_practice/views/timeoff_views.py:126
+#: my_practice/views/timeoff_views.py:127
 msgid "This client has no personal salutation, so the generic greeting is used. Set one on the client's edit page."
 msgstr "Diese:r Klient:in hat keine persönliche Anrede, daher wird die allgemeine Anrede verwendet. Auf der Bearbeitungsseite lässt sich eine hinterlegen."
 
-#: my_practice/views/timeoff_views.py:160
+#: my_practice/views/timeoff_views.py:161
 msgid "Select at least one time-off period first."
 msgstr "Bitte zuerst mindestens einen Abwesenheitszeitraum auswählen."
 
-#: my_practice/views/timeoff_views.py:241
+#: my_practice/views/timeoff_views.py:234
 #, python-format
 msgid "Heads-up email sent to %(count)d of %(total)d clients."
 msgstr "Hinweis-E-Mail an %(count)d von %(total)d Klient:innen gesendet."
 
-#: my_practice/views/timeoff_views.py:247
+#: my_practice/views/timeoff_views.py:240
 #, python-format
 msgid "Failed to send to: %(clients)s"
 msgstr "Versand fehlgeschlagen an: %(clients)s"
+
+#: my_practice/views/timeoff_views.py:246
+#, python-format
+msgid "Sending stopped after repeated failures. Not sent, try again later: %(clients)s"
+msgstr "Der Versand wurde nach wiederholten Fehlern abgebrochen. Nicht gesendet, bitte später erneut versuchen: %(clients)s"
 
 #: my_practice/views/todo_views.py:115
 #, python-format

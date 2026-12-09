@@ -22,6 +22,7 @@ from ..utils.email_utils import (
     get_salutation_for_client,
     get_timeoff_notice_default_content,
     render_email_template,
+    send_individually,
 )
 from ..utils.view_helpers import json_error
 from .crud_mixins import (
@@ -213,8 +214,7 @@ class SendTimeOffNoticeView(View):
         body_de = form.cleaned_data["body_de"]
         subject_en = form.cleaned_data["subject_en"]
         body_en = form.cleaned_data["body_en"]
-        sent_count = 0
-        failed_clients: list[str] = []
+        items = []
         for client in recipients:
             if client.language == Client.Language.EN:
                 subject, body_template = subject_en, body_en
@@ -224,27 +224,26 @@ class SendTimeOffNoticeView(View):
             body = render_email_template(
                 body_template, {"salutation": get_salutation_for_client(client)}
             )
+            items.append((client.client_code, build_email(practice, client.email, subject, body)))
 
-            try:
-                result = build_email(practice, client.email, subject, body).send()
-                if result == 1:
-                    sent_count += 1
-                else:
-                    failed_clients.append(client.client_code)
-            except Exception as e:
-                logger.exception(f"Failed to send time-off notice to {client.client_code}: {e}")
-                failed_clients.append(client.client_code)
+        result = send_individually(items)
 
-        if sent_count:
+        if result.sent:
             messages.success(
                 request,
                 _("Heads-up email sent to %(count)d of %(total)d clients.")
-                % {"count": sent_count, "total": len(recipients)},
+                % {"count": len(result.sent), "total": len(recipients)},
             )
-        if failed_clients:
+        if result.failed:
             messages.error(
                 request,
-                _("Failed to send to: %(clients)s") % {"clients": ", ".join(failed_clients)},
+                _("Failed to send to: %(clients)s") % {"clients": ", ".join(result.failed)},
+            )
+        if result.not_attempted:
+            messages.warning(
+                request,
+                _("Sending stopped after repeated failures. Not sent, try again later: %(clients)s")
+                % {"clients": ", ".join(result.not_attempted)},
             )
 
         return redirect("timeoff_list")

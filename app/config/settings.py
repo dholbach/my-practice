@@ -320,6 +320,17 @@ else:
     # Development: print emails to console
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
+# Bulk sends (one email per client, e.g. the time-off notice) pause between
+# messages and give up after a few failures in a row, so a provider's sending
+# limits are not hammered. Proton's limits are not published precisely, so both
+# are tunable. Tests never wait.
+EMAIL_BULK_PAUSE_SECONDS = float(
+    os.environ.get("EMAIL_BULK_PAUSE_SECONDS", "0" if RUNNING_TESTS else "1.5")
+)
+EMAIL_BULK_MAX_CONSECUTIVE_FAILURES = int(
+    os.environ.get("EMAIL_BULK_MAX_CONSECUTIVE_FAILURES", "3")
+)
+
 # Google Calendar API configuration
 GOOGLE_CALENDAR_CLIENT_ID = os.environ.get("GOOGLE_CALENDAR_CLIENT_ID", "")
 GOOGLE_CALENDAR_CLIENT_SECRET = os.environ.get("GOOGLE_CALENDAR_CLIENT_SECRET", "")

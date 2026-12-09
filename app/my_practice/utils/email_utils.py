@@ -2,10 +2,14 @@
 Email utility functions for invoice sending.
 """
 
+import logging
+import time
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from django.core.mail import EmailMessage
+from django.conf import settings
+from django.core.mail import EmailMessage, get_connection
 
 from ..models import Client
 from ..validators import PLACEHOLDER_RE
@@ -39,6 +43,69 @@ def build_email(
     for filename, content, mimetype in attachments or []:
         msg.attach(filename, content, mimetype)
     return msg
+
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class BulkSendResult:
+    """Outcome of ``send_individually``, keyed by the labels the caller passed in."""
+
+    sent: list[str] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
+    not_attempted: list[str] = field(default_factory=list)
+
+
+def send_individually(
+    items: "list[tuple[str, EmailMessage]]",
+    *,
+    pause: float | None = None,
+    max_consecutive_failures: int | None = None,
+) -> BulkSendResult:
+    """Send each ``(label, message)`` on one shared connection, politely.
+
+    Pauses between messages and stops after ``max_consecutive_failures`` failures in a
+    row (a provider that is refusing mail will refuse the rest too). The labels of
+    messages never tried come back in ``not_attempted`` so the caller can say who
+    still needs the email. Defaults come from ``EMAIL_BULK_PAUSE_SECONDS`` and
+    ``EMAIL_BULK_MAX_CONSECUTIVE_FAILURES``.
+    """
+    if pause is None:
+        pause = settings.EMAIL_BULK_PAUSE_SECONDS
+    if max_consecutive_failures is None:
+        max_consecutive_failures = settings.EMAIL_BULK_MAX_CONSECUTIVE_FAILURES
+
+    result = BulkSendResult()
+    connection = get_connection()
+    consecutive_failures = 0
+    try:
+        for index, (label, message) in enumerate(items):
+            if consecutive_failures >= max_consecutive_failures:
+                result.not_attempted = [rest_label for rest_label, _ in items[index:]]
+                logger.warning(
+                    "Bulk send stopped after %d failures in a row; %d not attempted",
+                    consecutive_failures,
+                    len(result.not_attempted),
+                )
+                break
+            if index and pause:
+                time.sleep(pause)
+            message.connection = connection
+            try:
+                ok = message.send() == 1
+            except Exception:
+                logger.exception("Failed to send bulk email to %s", label)
+                ok = False
+            if ok:
+                result.sent.append(label)
+                consecutive_failures = 0
+            else:
+                result.failed.append(label)
+                consecutive_failures += 1
+    finally:
+        connection.close()
+    return result
 
 
 _GERMAN_MONTHS = {
