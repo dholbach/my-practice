@@ -380,3 +380,68 @@ class SuggestClientCodeTest(TestCase):
     def test_max_six_suggestions_returned(self):
         suggestions = self._get("Anna Schmidt").json()["suggestions"]
         self.assertLessEqual(len(suggestions), 6)
+
+
+class ClientDeleteViewTest(TestCase):
+    """Deleting a client without sessions or invoices."""
+
+    def setUp(self):
+        self.practice = create_test_practice(name="Test Practice", slug="views_client-delete")
+        self.user = create_test_user(self.practice, username="testuser", password="testpass123")
+        self.client_instance = TestClient()
+        self.client_instance.login(username="testuser", password="testpass123")
+        self.client_obj = Client.objects.create(
+            client_code="XX-1", full_name="Max Mustermann", practice=self.practice
+        )
+
+    def _delete(self, pk=None):
+        return self.client_instance.post(
+            reverse("client_delete", kwargs={"pk": pk or self.client_obj.pk})
+        )
+
+    def test_empty_client_is_deleted(self):
+        response = self._delete()
+        self.assertRedirects(response, reverse("client_list"))
+        self.assertFalse(Client.objects.filter(pk=self.client_obj.pk).exists())
+
+    def test_client_with_session_is_refused(self):
+        Session.objects.create(client=self.client_obj, session_date=date(2026, 1, 5), duration=60)
+        response = self._delete()
+        self.assertRedirects(response, reverse("client_detail", kwargs={"pk": self.client_obj.pk}))
+        self.assertTrue(Client.objects.filter(pk=self.client_obj.pk).exists())
+
+    def test_client_with_invoice_is_refused(self):
+        Invoice.objects.create(
+            practice=self.practice,
+            client=self.client_obj,
+            invoice_number="INV-001",
+            invoice_date=date(2026, 1, 5),
+        )
+        self._delete()
+        self.assertTrue(Client.objects.filter(pk=self.client_obj.pk).exists())
+
+    def test_get_is_not_allowed(self):
+        response = self.client_instance.get(
+            reverse("client_delete", kwargs={"pk": self.client_obj.pk})
+        )
+        self.assertEqual(response.status_code, 405)
+
+    def test_other_practices_client_is_404(self):
+        other = create_test_practice(name="Other", slug="views_client-delete-other")
+        foreign = Client.objects.create(
+            client_code="YY-2", full_name="Anna Schmidt", practice=other
+        )
+        self.assertEqual(self._delete(foreign.pk).status_code, 404)
+        self.assertTrue(Client.objects.filter(pk=foreign.pk).exists())
+
+    def test_detail_shows_delete_button_only_for_empty_client(self):
+        url = reverse("client_detail", kwargs={"pk": self.client_obj.pk})
+        self.assertContains(
+            self.client_instance.get(url),
+            reverse("client_delete", kwargs={"pk": self.client_obj.pk}),
+        )
+        Session.objects.create(client=self.client_obj, session_date=date(2026, 1, 5), duration=60)
+        self.assertNotContains(
+            self.client_instance.get(url),
+            reverse("client_delete", kwargs={"pk": self.client_obj.pk}),
+        )

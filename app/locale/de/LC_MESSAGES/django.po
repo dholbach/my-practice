@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 10:15+0100\n"
+"POT-Creation-Date: 2026-12-09 10:27+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -4007,30 +4007,40 @@ msgstr "Zu „%(row)s“ hinzugefügt."
 msgid "Client {obj.full_name} saved successfully!"
 msgstr "Klient:in {obj.full_name} erfolgreich gespeichert!"
 
-#: my_practice/views/client_views.py:290
+#: my_practice/views/client_views.py:291
 msgid "No file selected."
 msgstr "Keine Datei ausgewählt."
 
-#: my_practice/views/client_views.py:378
+#: my_practice/views/client_views.py:371
+#, python-format
+msgid "Client %(code)s has sessions or invoices and cannot be deleted."
+msgstr "Klient:in %(code)s hat Sitzungen oder Rechnungen und kann nicht gelöscht werden."
+
+#: my_practice/views/client_views.py:383
+#, python-format
+msgid "Client %(code)s has been deleted."
+msgstr "Klient:in %(code)s wurde gelöscht."
+
+#: my_practice/views/client_views.py:411
 #, python-format
 msgid "Client %(code)s does not meet the requirements for GDPR deletion (inactive + last session more than %(years)s years ago)."
 msgstr "Klient:in %(code)s erfüllt nicht die Voraussetzungen für die DSGVO-Löschung (inaktiv + letzte Sitzung vor mehr als %(years)s Jahren)."
 
-#: my_practice/views/client_views.py:388
+#: my_practice/views/client_views.py:421
 #, python-format
 msgid "Client %(code)s still has invoices within their %(years)s-year retention period (§ 147 AO) and cannot be deleted yet."
 msgstr "Klient:in %(code)s hat noch Rechnungen innerhalb der %(years)s-jährigen Aufbewahrungsfrist (§ 147 AO) und kann noch nicht gelöscht werden."
 
-#: my_practice/views/client_views.py:421
+#: my_practice/views/client_views.py:454
 #, python-format
 msgid "Note: The notification email to %(email)s could not be sent. Please inform the client manually."
 msgstr "Hinweis: Die Benachrichtigungs-E-Mail an %(email)s konnte nicht gesendet werden. Bitte informieren Sie die Klient:in manuell."
 
-#: my_practice/views/client_views.py:479
+#: my_practice/views/client_views.py:512
 msgid "Requirements for GDPR deletion not met."
 msgstr "Voraussetzungen für die DSGVO-Löschung nicht erfüllt."
 
-#: my_practice/views/client_views.py:516
+#: my_practice/views/client_views.py:549
 #, python-format
 msgid "Client %(code)s has been deleted pursuant to GDPR Art. 17."
 msgstr "Klient:in %(code)s wurde gemäß DSGVO Art. 17 gelöscht."
@@ -6820,6 +6830,14 @@ msgstr "← Liste"
 #: templates/my_practice/client_detail.html:48
 msgid "✏️ Edit"
 msgstr "✏️ Bearbeiten"
+
+#: templates/my_practice/client_detail.html:50
+msgid "Delete this client? It has no sessions or invoices. This cannot be undone."
+msgstr "Diese:n Klient:in löschen? Es gibt keine Sitzungen oder Rechnungen. Das lässt sich nicht rückgängig machen."
+
+#: templates/my_practice/client_detail.html:51
+msgid "🗑️ Delete"
+msgstr "🗑️ Löschen"
 
 #: templates/my_practice/client_detail_documents.html:3
 #: templates/my_practice/client_detail_documents.html:31

@@ -129,6 +129,7 @@ chronological record; this document only tracks current state.
 - ✅ Billable toggle (`Session.billable`) — excludes intro calls or non-billable sessions from all billing calculations; toggle button in protocol tab
 - ✅ Interactive heatmap visualization
 - ✅ Delete unbilled session from client detail (blocked if already invoiced)
+- ✅ Delete a client with no sessions and no invoices from the client detail page (mistaken entries, inquiry-conversion tests); clients with bookkeeping records still go through the GDPR deletion. The time-off notice button also pre-ticks a single upcoming period and no longer 404s with nothing ticked
 
 ---
 
