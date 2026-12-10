@@ -673,7 +673,7 @@ cd app && mypy my_practice config
 There is no baseline and no allowlist: the tree is at zero errors, so any new
 one fails the build. (It used to gate only the modules `mypy.ini` declares
 strict, with `--follow-imports=silent`; code outside them gained errors
-unnoticed until a sweep took 168 down to zero.) A view or helper that can't be
+unnoticed until a sweep took 95 down to zero.) A view or helper that can't be
 typed cleanly gets a narrow `# type: ignore[code]` with a reason, never a
 widened config.
 
