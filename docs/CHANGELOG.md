@@ -2,6 +2,20 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-10 — v0.22.0 minor release
+
+The capacity widget counts bookings, the time-off notice gets a preview and sending limits, and the whole app tree type-checks.
+
+**Upgrading:** download the new `prod.py` **and** `docker-compose.prod.yml` (`./prod.py update` prints the commands), then run `./prod.py update`. It backs up first. One migration (0029) runs on the first start; it only adds a column to the Google Calendar token, so going back to v0.21.0 is safe with the old image alone.
+
+- **Feature — capacity widget**: shows held plus booked hours (the hourly calendar fetch notes the rest of the month's bookings without creating sessions), lowers the hours target for holidays and time off, and warns on last month's revenue instead of the current month's (migration 0029).
+- **Feature — time-off notice**: a live preview beside the message fields, a flag on recipients who get the generic salutation, and advice to send in small batches without reloading the page.
+- **Feature — throttled bulk send**: the notice goes out on one mail connection with a pause between emails (`EMAIL_BULK_PAUSE_SECONDS`) and stops after repeated failures (`EMAIL_BULK_MAX_CONSECUTIVE_FAILURES`), listing who was not emailed.
+- **Feature — delete an empty client**: a client with no sessions or invoices can be deleted from its page.
+- **Fix — time-off notice**: submitting with nobody ticked redirects instead of showing a 404.
+- **Refactor**: review 10 (one GebüH fee allocation, one pair of service type maps, a shared session action bar, atomic demo seeding).
+- **Tests / CI**: mypy is at zero errors over the whole app and gates CI with no allowlist (#822); one JS test harness; quieter test output.
+
 ## 2026-12-08 — v0.21.0 minor release
 
 Group service types, fixes for cancelled invoices and the invoice form, and the follow-ups from refactoring reviews 9 (#841) and 10 (#857).

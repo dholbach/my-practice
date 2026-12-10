@@ -30,8 +30,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-09 — Throttled bulk send**: the time-off notice sends on one connection with a pause between emails and stops after repeated failures, listing who was not emailed (Proton's limits are vague, so both knobs are settings).
-- **2026-12-09 — mypy at zero (#822)**: the whole app tree type-checks (95 errors to 0) and CI gates `mypy my_practice config` with no allowlist, replacing the strict-modules list. A signed-in user without a practice needed no per-view handling: the middleware already redirects, so the stale `Practice | None` annotations went instead.
+- **2026-12-10 — Release v0.22.0**: capacity widget with bookings, time-off notice preview and throttled bulk send, delete an empty client, mypy at zero (#822).
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
