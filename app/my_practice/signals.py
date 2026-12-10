@@ -74,7 +74,7 @@ def guard_issued_invoice_content(
     if not stored.is_protected:
         return
 
-    fields = LOCKED_INVOICE_FIELDS
+    fields: tuple[str, ...] = LOCKED_INVOICE_FIELDS
     if update_fields is not None:
         # update_fields may name "client" or "client_id"; only those get written.
         written = {name.removesuffix("_id") for name in update_fields}

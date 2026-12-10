@@ -97,6 +97,7 @@ class CalendarPreflightChecker:
         return {
             pce.session_id: pce
             for pce in PendingCalendarEvent.objects.filter(session_id__in=session_ids)
+            if pce.session_id is not None
         }
 
     def _match_all_items(self, items: list, calendar_events: list, linked_pce_map: dict):

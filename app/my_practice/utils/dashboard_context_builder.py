@@ -161,7 +161,7 @@ class DashboardContextAssembler:
     def _build_multi_practice(self) -> dict:
         request = self.request
         user_practices = get_user_practices(request.user) if request.user.is_authenticated else []
-        practice_stats = []
+        practice_stats: list[dict] = []
         if len(user_practices) > 1:
             current_year = self.today.year
             practice_stats.extend(

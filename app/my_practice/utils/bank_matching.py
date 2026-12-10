@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from django.core.exceptions import ValidationError
 from django.db import transaction as db_transaction
+from django.db.models import QuerySet
 from django.utils.translation import gettext as _
 
 from ..models import BankTransaction, ClientAlias, Invoice
@@ -80,7 +81,7 @@ def create_payer_alias(
     )
 
 
-def _unmatched(practice: PracticeScope):
+def _unmatched(practice: PracticeScope) -> QuerySet[BankTransaction]:
     return scope_to_practice(BankTransaction.objects.all(), practice).filter(
         match_confidence=BankTransaction.Confidence.UNMATCHED, processed=False
     )

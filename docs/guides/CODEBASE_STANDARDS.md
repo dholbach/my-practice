@@ -664,25 +664,26 @@ Both run in the pre-commit hooks, in `./dev.py quality`, and in CI.
 
 ### Type checking (mypy)
 
-`app/mypy.ini` has had a per-module strictness ladder since it was written, but
-nothing ever ran it, so "typed" meant whatever survived review. CI now runs it
-over exactly the modules the ladder declares strict:
+CI runs mypy over the whole app tree, and `./dev.py review` runs the same command:
 
 ```
-grep -v '^#' mypy_strict_paths.txt | xargs mypy --follow-imports=silent
+cd app && mypy my_practice config
 ```
 
-The list is `app/mypy_strict_paths.txt`, one path per line. CI and `./dev.py review`
-read the same file, so a module is never strict in one and unchecked in the other.
+There is no baseline and no allowlist: the tree is at zero errors, so any new
+one fails the build. (It used to gate only the modules `mypy.ini` declares
+strict, with `--follow-imports=silent`; code outside them gained errors
+unnoticed until a sweep took 168 down to zero.) A view or helper that can't be
+typed cleanly gets a narrow `# type: ignore[code]` with a reason, never a
+widened config.
 
-`--follow-imports=silent` keeps the gate on those modules rather than failing
-on errors in everything they happen to import (133 errors across 34 files
-without it, 0 with it).
+`app/mypy.ini` keeps a per-module strictness ladder: `disallow_untyped_defs`
+for the modules listed in its overrides. Annotate a module when you next touch
+it and add it there, and start a new module strict. No dedicated sweep is
+planned.
 
-The list grows opportunistically, with no dedicated sweep planned: annotate a
-module when you next touch it and add it to `mypy_strict_paths.txt`, and start
-a new module strict. Widen `mypy.ini`'s `disallow_untyped_defs` overrides in
-the same commit, so the two never disagree about what "strict" covers.
+mypy needs the interpreter the app targets: the Django plugin imports the
+models, which use syntax older Pythons reject. Run it in the tools container.
 
 `warn_unused_ignores = True` is on, so a `# type: ignore[...]` that stops being
 necessary becomes an error rather than quiet cruft. The ones in `models/` mark
@@ -804,7 +805,7 @@ known gap, and goes in the backlog in [PROJECTS.md](../../PROJECTS.md).
   `config/settings.py` — every security header, cookie and HSTS setting — is
   otherwise never evaluated by anything.
 - `shellcheck -S warning scripts/*.sh`.
-- `mypy --follow-imports=silent` over the strict modules (§ Type checking); `./dev.py review` runs it too.
+- `mypy my_practice config` over the whole app tree (§ Type checking); `./dev.py review` runs it too.
 - `scripts/check_requirements_sync.py` and `scripts/check_shared_helpers.py`
   (§ Files that duplicate content on purpose) also run in pre-commit and
   `./dev.py quality`.

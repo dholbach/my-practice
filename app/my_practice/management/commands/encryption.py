@@ -21,6 +21,7 @@ replaced atomically.
 """
 
 import logging
+from typing import cast
 
 from cryptography.fernet import InvalidToken
 from django.apps import apps
@@ -61,15 +62,16 @@ class Command(BaseCommand):
     def _columns(self):
         qn = connection.ops.quote_name
         for model, field_name in encrypted_fields():
-            column = model._meta.get_field(field_name).column
+            column = cast(str, cast(models.Field, model._meta.get_field(field_name)).column)
+            pk_column = cast(str, model._meta.pk.column)
             table = model._meta.db_table
             with connection.cursor() as cursor:
                 cursor.execute(
-                    f"SELECT {qn(model._meta.pk.column)}, {qn(column)} FROM {qn(table)} "
+                    f"SELECT {qn(pk_column)}, {qn(column)} FROM {qn(table)} "
                     f"WHERE {qn(column)} IS NOT NULL AND {qn(column)} <> ''"
                 )
                 rows = cursor.fetchall()
-            yield f"{model.__name__}.{field_name}", table, model._meta.pk.column, column, rows
+            yield f"{model.__name__}.{field_name}", table, pk_column, column, rows
 
     def _check(self):
         failures = 0

@@ -128,7 +128,7 @@ class TwoFactorVerifyView(View):
     template_name = "registration/login_verify.html"
 
     def _pending(self, request: HttpRequest) -> dict | None:
-        pending = request.session.get(PENDING_SESSION_KEY)
+        pending: dict | None = request.session.get(PENDING_SESSION_KEY)
         if not pending or time.time() - pending["started"] > PENDING_SECONDS:
             request.session.pop(PENDING_SESSION_KEY, None)
             return None

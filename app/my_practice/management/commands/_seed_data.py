@@ -7,7 +7,7 @@ buried under ~400 lines of literals.
 """
 
 import random
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import NamedTuple
 
 from ...models.clinical import MoodTag
@@ -761,7 +761,7 @@ INQUIRIES: list[InquirySeed] = _build_inquiries()
 def inquiry_milestones(seed: InquirySeed, today):
     """The milestone dates of an inquiry, each a step after the one before."""
     received = today - timedelta(days=seed.days_ago)
-    dates = []
+    dates: list[date | None] = []
     last = received
     for step in (seed.contacted_after, seed.intro_after, seed.decision_after, seed.converted_after):
         if step is None:

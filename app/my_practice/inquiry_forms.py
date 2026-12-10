@@ -125,7 +125,7 @@ class MarketingPeriodForm(StyledFormMixin, forms.ModelForm):
         }
 
     def clean(self):
-        cleaned = super().clean()
+        cleaned = super().clean() or {}
         start = cleaned.get("start_date")
         end = cleaned.get("end_date")
         if start and end and end < start:

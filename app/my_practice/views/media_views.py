@@ -17,6 +17,7 @@ MEDIA_ROOT — is a 404, so the response does not confirm the file exists.
 
 import mimetypes
 from pathlib import Path
+from typing import cast
 
 from django.conf import settings
 from django.core.exceptions import SuspiciousFileOperation
@@ -53,7 +54,7 @@ def media_owners(name: str) -> tuple[set[int], Storage | None]:
             # The field's storage decides how the bytes on disk are read —
             # client documents are encrypted, so a plain open() would serve
             # ciphertext.
-            storage = storage or model._meta.get_field(field).storage
+            storage = storage or cast(models.FileField, model._meta.get_field(field)).storage
     return ids, storage
 
 

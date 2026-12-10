@@ -8,13 +8,14 @@ from django.db.models.functions import TruncMonth
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from ..models import CLOSED_INQUIRY_STATUSES, ClientInquiry, InquiryStatus, MarketingPeriod
+from ..models import CLOSED_INQUIRY_STATUSES, InquiryStatus, MarketingPeriod
 from ..models.base import scope_to_practice
+from ..models.inquiry import INQUIRY_SOURCE_CHOICES
 from .date_helpers import DateRangeHelper
 from .holidays import berlin_public_holidays
 
 # Source display labels keyed by value — used in analytics
-_SOURCE_LABELS = dict(ClientInquiry._meta.get_field("source").choices)
+_SOURCE_LABELS = dict(INQUIRY_SOURCE_CHOICES)
 
 # Months shown in the monthly inquiry chart, ending with the current month.
 _CHART_MONTHS = 12

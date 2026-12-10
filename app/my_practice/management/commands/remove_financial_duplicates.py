@@ -129,12 +129,13 @@ class Command(BaseCommand):
     @staticmethod
     def _find_duplicate_groups(queryset: QuerySet) -> QuerySet:
         """Group by the fields that define a duplicate, keeping only groups with >1 record."""
-        return (
+        groups: QuerySet = (
             queryset.values("practice_id", "date", "amount", "description")
             .annotate(count=Count("id"))
             .filter(count__gt=1)
             .order_by("-count")
         )
+        return groups
 
     @staticmethod
     def _choose_deletions(records: list) -> tuple[set[int], list[int]]:

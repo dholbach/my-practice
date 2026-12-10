@@ -10,6 +10,7 @@ Views for:
 from datetime import date
 
 from django.contrib import messages
+from django.http import HttpRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -48,7 +49,7 @@ def _session_log_choices(request, default_type: str) -> tuple[str | None, list[s
     return session_type, mood_tags
 
 
-def _summary(request, default: str) -> str:
+def _summary(request: HttpRequest, default: str) -> str:
     """The posted one-liner, cut to its field length (the encrypted column has no limit)."""
     max_length = SessionLog._meta.get_field("summary").max_length
     return request.POST.get("summary", default)[:max_length]

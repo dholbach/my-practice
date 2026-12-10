@@ -754,9 +754,9 @@ def cmd_quality(args):
         --only-tests: Run only tests
         --verbose: Show full output (default: minimal)
 
-    Note: vulture and mypy (strict modules) run in `./dev.py review` and in CI,
-          not here. Wider mypy run by hand if needed:
-            docker exec my-practice-tools python -m mypy my_practice
+    Note: vulture and mypy run in `./dev.py review` and in CI, not here.
+          mypy by hand:
+            docker exec my-practice-tools python -m mypy my_practice config
     """
     verbose = "--verbose" in args
     run_checks = "--only-tests" not in args
@@ -867,19 +867,10 @@ def _review_unused_symbols(steps, verbose):
 
 
 def _review_types(steps, verbose):
-    # The strict modules, the same list CI uses.
-    steps.start("Types (mypy, strict modules)")
-    paths_file = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "app", "mypy_strict_paths.txt"
-    )
-    with open(paths_file) as handle:
-        mypy_paths = [line.strip() for line in handle if line.strip() and not line.startswith("#")]
-    code = run_docker_command(
-        ["python", "-m", "mypy", "--follow-imports=silent", *mypy_paths]
-    ).returncode
-    steps.record(
-        "Types (mypy)", code, "No type errors in the strict modules", "⚠️  Type errors above"
-    )
+    # The whole app tree, the same command CI uses.
+    steps.start("Types (mypy)")
+    code = run_docker_command(["python", "-m", "mypy", "my_practice", "config"]).returncode
+    steps.record("Types (mypy)", code, "No type errors", "⚠️  Type errors above")
 
 
 def _review_security(steps, verbose):

@@ -119,7 +119,7 @@ class ClientListView(PracticeScopedListView):
         context["clients_active_ok"] = clients_active_ok
         context["clients_inactive"] = clients_inactive
 
-        clients_inactive_by_year: dict[int | str, list] = {}
+        clients_inactive_by_year: dict[int | None, list] = {}
         for client in clients_inactive:
             year = client.last_session_year if client.last_session_year else None
 
@@ -316,9 +316,9 @@ def client_document_upload(request: AuthenticatedRequest, pk: int) -> JsonRespon
 
     dt = ClientDocument.DocumentType
     onboarding_step = {
-        dt.INTAKE: "intake",
-        dt.CONTRACT: "contract",
-        dt.ANAMNESE: "questionnaire",
+        dt.INTAKE.value: "intake",
+        dt.CONTRACT.value: "contract",
+        dt.ANAMNESE.value: "questionnaire",
     }.get(doc_type)
     onboarding_step_completed = None
     if onboarding_step and client.mark_onboarding_step(

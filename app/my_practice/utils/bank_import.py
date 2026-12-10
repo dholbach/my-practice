@@ -229,7 +229,7 @@ class BankStatementImporter:
 
     def find_matching_invoice(
         self, invoice_number: str, amount: Decimal, payer_name: str
-    ) -> tuple[Invoice, str] | None:
+    ) -> tuple[Invoice, BankTransaction.Confidence] | None:
         """
         Find invoice matching the extracted number and amount exactly.
 

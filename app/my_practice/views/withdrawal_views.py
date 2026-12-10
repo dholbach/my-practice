@@ -2,7 +2,7 @@
 Handles company withdrawal tracking and reporting.
 """
 
-from django.db.models import Sum
+from django.db.models import QuerySet, Sum
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import reverse_lazy
@@ -35,7 +35,7 @@ def withdrawal_list(request: AuthenticatedRequest) -> HttpResponse:
     context, outgoing = builder.build_context()
 
     # Incoming / adjustments come from the full queryset with the same year filter
-    incoming_qs = all_qs.filter(category__in=CompanyWithdrawal.INCOMING_CATEGORIES)
+    incoming_qs: QuerySet = all_qs.filter(category__in=CompanyWithdrawal.INCOMING_CATEGORIES)
     incoming_qs = FinancialListContextBuilder.apply_year_filter(incoming_qs, year_filter)
     incoming = incoming_qs.order_by("-date")
 

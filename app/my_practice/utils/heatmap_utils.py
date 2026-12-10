@@ -3,6 +3,7 @@ Utilities for generating activity heatmap data from InvoiceItems.
 """
 
 from datetime import date
+from typing import cast
 
 from ..models import InvoiceItem, Session
 from ..models.base import PracticeScope, scope_to_practice
@@ -61,7 +62,8 @@ def get_heatmap_data(
     client_buckets: dict[str, list] = {}  # client_code -> [items] for totals
 
     for item in qs:
-        session_date = item.session.session_date
+        # The queryset's session_date filter guarantees a session.
+        session_date = cast(Session, item.session).session_date
         key = (session_date.year, session_date.month)
         code = item.invoice.client.client_code
 

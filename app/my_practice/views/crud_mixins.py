@@ -3,12 +3,12 @@ Generic CRUD mixins for reducing view code duplication.
 """
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from django.contrib import messages
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
-from django.forms import ModelForm
+from django.forms import BaseForm, ModelForm
 from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
@@ -24,9 +24,18 @@ if TYPE_CHECKING:
 
     class _AuthenticatedView(TemplateResponseMixin, View):
         """Type-checking base for the mixins: ``LoginRequiredMiddleware`` has run, so
-        ``self.request`` carries a ``User`` and ``current_practice``."""
+        ``self.request`` carries a ``User`` and ``current_practice``.
+
+        The methods below stand in for the Django generic view the mixin is combined
+        with (list, create, update or delete); mypy can't see that class from here.
+        """
 
         request: AuthenticatedRequest
+
+        def get_context_data(self, **kwargs: Any) -> dict[str, Any]: ...
+        def get_queryset(self) -> QuerySet: ...
+        def form_valid(self, form: BaseForm) -> HttpResponse: ...
+        def form_invalid(self, form: BaseForm) -> HttpResponse: ...
 
 else:
     _AuthenticatedView = object
@@ -41,7 +50,8 @@ def scope_to_current_practice(queryset: QuerySet, request: PracticeRequest) -> Q
     field (shared ones like TimeOff and ClientTag) pass through unchanged.
     """
     if hasattr(queryset, "for_current_practice"):
-        return queryset.for_current_practice(request)
+        scoped: QuerySet = queryset.for_current_practice(request)
+        return scoped
     if any(field.name == "practice" for field in queryset.model._meta.get_fields()):
         raise ImproperlyConfigured(
             f"{queryset.model.__name__} has a practice field but no PracticeScopedManager"
@@ -256,12 +266,13 @@ class PracticeScopedCreateView(_ObjectSuccessMessageMixin, CreateView):
             success_message = gettext_lazy("Client {obj.full_name} created successfully!")
     """
 
-    def form_valid(self, form: ModelForm) -> HttpResponse:
+    def form_valid(self, form: BaseForm) -> HttpResponse:
         """Save with practice assignment"""
         # Use practice_id (raw attname) rather than the FK descriptor, which raises
         # AttributeError for non-nullable FKs with a None value in Django 6+.
-        if hasattr(form.instance, "practice_id") and form.instance.practice_id is None:
-            form.instance.practice = self.request.current_practice
+        instance = cast(ModelForm, form).instance
+        if hasattr(instance, "practice_id") and instance.practice_id is None:
+            instance.practice = self.request.current_practice
 
         response = super().form_valid(form)
 
@@ -290,7 +301,7 @@ class PracticeScopedUpdateView(
 
     context_object_name: str | None = None  # Override in subclass
 
-    def form_valid(self, form: ModelForm) -> HttpResponse:
+    def form_valid(self, form: BaseForm) -> HttpResponse:
         """Save with success message"""
         response = super().form_valid(form)
 
@@ -317,7 +328,7 @@ class PracticeScopedDeleteView(
             success_message = gettext_lazy("Expense from {obj.date:%d.%m.%Y} deleted successfully.")
     """
 
-    def form_valid(self, form: ModelForm) -> HttpResponse:
+    def form_valid(self, form: BaseForm) -> HttpResponse:
         """Delete with optional success message"""
         self.add_success_message()
         return super().form_valid(form)

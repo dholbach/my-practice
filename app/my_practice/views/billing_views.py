@@ -75,7 +75,7 @@ def _build_client_rows(
     return rows
 
 
-def _pick_primary_invoice(client_invoices: list) -> "Invoice | None":
+def _pick_primary_invoice(client_invoices: list[Invoice]) -> "Invoice | None":
     """Prefer a draft invoice, then a sent one, then whatever's first."""
     for status in (Invoice.Status.DRAFT, Invoice.Status.SENT):
         for invoice in client_invoices:
@@ -189,7 +189,7 @@ def _gather_billing_data(practice, year, month_num):
     ).on_live_invoices()
 
     pending_by_client: dict[int, int] = {}
-    for row in (
+    for pending_row in (
         PendingCalendarEvent.objects.filter(
             practice=practice,
             event_date__year=year,
@@ -200,14 +200,14 @@ def _gather_billing_data(practice, year, month_num):
         .exclude(Exists(already_billed_subquery))
         .values("matched_client_id")
     ):
-        cid = row["matched_client_id"]
+        cid = pending_row["matched_client_id"]
         pending_by_client[cid] = pending_by_client.get(cid, 0) + 1
 
     # Invoice items on unpaid invoices this month that reference a cancelled session —
     # need manual cleanup before the invoice can be sent. Paid invoices are excluded
     # because they can no longer be edited and the warning would not be actionable.
     cancelled_billed_by_client: dict[int, int] = {}
-    for row in (
+    for cancelled_row in (
         InvoiceItem.objects.filter(
             invoice__in=invoices_this_month,
             session__cancelled=True,
@@ -215,7 +215,7 @@ def _gather_billing_data(practice, year, month_num):
         .exclude(invoice__status=Invoice.Status.PAID)
         .values("invoice__client_id")
     ):
-        cid = row["invoice__client_id"]
+        cid = cancelled_row["invoice__client_id"]
         cancelled_billed_by_client[cid] = cancelled_billed_by_client.get(cid, 0) + 1
 
     return (

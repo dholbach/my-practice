@@ -248,16 +248,20 @@ def expense_link_transaction(request: AuthenticatedRequest, pk: int) -> HttpResp
             transaction.linked_expense = None
             transaction.save(update_fields=["linked_expense"])
             # Delete the stub only if it has no receipts and no other transactions.
-            if not old_expense.receipts.exists() and not old_expense.bank_transactions.exists():
+            if (
+                old_expense is not None
+                and not old_expense.receipts.exists()
+                and not old_expense.bank_transactions.exists()
+            ):
                 old_expense.delete()
 
     if transaction.linked_withdrawal_id:
         old_withdrawal = transaction.linked_withdrawal
         transaction.linked_withdrawal = None
         transaction.save(update_fields=["linked_withdrawal"])
-        remaining = old_withdrawal.bank_transactions.count()
         if (
-            remaining == 0
+            old_withdrawal is not None
+            and old_withdrawal.bank_transactions.count() == 0
             and transaction.match_confidence == BankTransaction.Confidence.AUTO_WITHDRAWAL
         ):
             old_withdrawal.delete()

@@ -1,5 +1,6 @@
 """Helper functions for tag operations"""
 
+from datetime import date
 from typing import TYPE_CHECKING
 
 from django.db.models import Count, IntegerField, Q, QuerySet, Value
@@ -70,7 +71,9 @@ def get_sessions_missing_log(*, practice: PracticeScope) -> QuerySet:
     return qs
 
 
-def wants_no_next_session_tag(*, last_session_date, has_future_session: bool, today) -> bool:
+def wants_no_next_session_tag(
+    *, last_session_date: date | None, has_future_session: bool, today: date
+) -> bool:
     """The rule for an active client's 'no-next-session' tag.
 
     Their last non-cancelled session is within RECENT_ACTIVITY_WINDOW_DAYS and
@@ -140,13 +143,15 @@ def annotate_client_counts(tags: QuerySet, *, practice: PracticeScope) -> QueryS
     None counts nothing and ALL_PRACTICES counts every client, as in
     scope_to_practice().
     """
+    count: Count | Value
     if practice is ALL_PRACTICES:
         count = Count("clients")
     elif practice is None:
         count = Value(0, output_field=IntegerField())
     else:
         count = Count("clients", filter=Q(clients__practice=practice))
-    return tags.annotate(client_count=count)
+    annotated: QuerySet = tags.annotate(client_count=count)
+    return annotated
 
 
 def sort_tags_by_category(
