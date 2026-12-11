@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-12 — Sessions on issued invoices are frozen**: date, duration and client of a session billed on an issued invoice can no longer change (model, admin and scripts alike), so the invoice PDF can't drift.
 - **2026-12-11 — Django 6.1 `MAILERS`**: email configured through `MAILERS` instead of the deprecated `EMAIL_*` settings; bulk send uses the mailer backend directly.
-- **2026-12-10 — Release v0.22.0**: capacity widget with bookings, time-off notice preview and throttled bulk send, delete an empty client, mypy at zero (#822).
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
@@ -43,7 +43,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 - **P-010 Emergency Access Plan**: earlier crisis-field implementation was rolled back (too partial, was blocking other work) — redo needed → [docs/projects/todo/P-010_EMERGENCY_ACCESS_PLAN.md](docs/projects/todo/P-010_EMERGENCY_ACCESS_PLAN.md)
 - **P-011 operational remainder**: install the backup timer on the production host (`sudo bash scripts/install-system-jobs.sh`, #508) and rotate secrets (`FERNET_KEY` via `manage.py encryption rotate`, #500) — the tooling exists now; see `memory/PERSONAL_TODO.md`
-- **Session dates on issued invoices**: a session's date can't be edited anywhere but Django admin (the log form shows it read-only), and the invoice-locked error then points to cancel-and-reissue even for a plain date typo. A session already on an issued invoice should also be locked, since the PDF is rebuilt from it each time.
+- **Session date typos on issued invoices**: a session's date can't be edited anywhere but Django admin (the log form shows it read-only), and a session on an issued invoice is now frozen, so the fix for a plain date typo is cancel-and-reissue. A lighter correction path may be worth adding.
 
 ### Concept / Mid-term
 

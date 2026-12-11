@@ -31,6 +31,7 @@ from .models import (
     InvoiceLockedError,
     InvoiceStatusChangeError,
     Practice,
+    Session,
 )
 from .models.invoice import LOCKED_INVOICE_FIELDS, issued_invoice_writes_allowed
 
@@ -124,6 +125,40 @@ def guard_items_of_issued_invoice(
             InvoiceItem.objects.filter(pk=instance.pk).values_list("invoice_id", flat=True)
         )
     _raise_if_protected(invoice_ids)
+
+
+LOCKED_SESSION_FIELDS = ("session_date", "duration", "client_id")
+
+
+@receiver(pre_save, sender=Session)
+def guard_session_of_issued_invoice(
+    sender,
+    instance,
+    update_fields=None,
+    **kwargs,  # noqa: ARG001, vulture
+):  # pylint: disable=unused-argument
+    """Refuse changing date, duration or client of a session on an issued invoice.
+
+    The invoice PDF reads the date from the session each time it is rendered and
+    the item's rate was resolved from the duration at billing time, so editing
+    the session would silently change a document the client already received.
+    The views turn billed sessions away; this covers every other path (the admin,
+    scripts). Cancelled invoices count: they are kept for the retention period.
+    """
+    if not instance.pk or issued_invoice_writes_allowed():
+        return
+    fields: tuple[str, ...] = LOCKED_SESSION_FIELDS
+    if update_fields is not None:
+        written = {name.removesuffix("_id") for name in update_fields}
+        fields = tuple(f for f in fields if f.removesuffix("_id") in written)
+        if not fields:
+            return
+    stored = Session.objects.filter(pk=instance.pk).first()
+    if stored is None or all(getattr(instance, f) == getattr(stored, f) for f in fields):
+        return
+    invoice = instance.protected_invoice()
+    if invoice is not None:
+        raise InvoiceLockedError(_locked_message(invoice.invoice_number))
 
 
 @receiver(pre_delete, sender=InvoiceItem)

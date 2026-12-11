@@ -1,12 +1,15 @@
 """Session models — central Session object."""
 
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from django.db import models
 from django.db.models import Exists, OuterRef
 from django.utils.translation import gettext_lazy as _
 
 from .client import Client
+
+if TYPE_CHECKING:
+    from .invoice import Invoice
 
 
 class SessionQuerySet(models.QuerySet):
@@ -102,3 +105,19 @@ class Session(models.Model):
 
     def __str__(self) -> str:
         return f"{self.client.client_code} – {self.session_date.strftime('%d.%m.%Y')}"
+
+    def protected_invoice(self) -> "Invoice | None":
+        """The issued invoice (still within retention) this session is billed on, or None.
+
+        Its date and duration appear on a document the client already received,
+        so they are frozen while this returns an invoice (signals.py)."""
+        from . import invoice as invoice_models
+
+        if not self.pk:
+            return None
+        items = (
+            invoice_models.InvoiceItem.objects.filter(session_id=self.pk)
+            .exclude(invoice__status=invoice_models.Invoice.Status.DRAFT)
+            .select_related("invoice")
+        )
+        return next((i.invoice for i in items if i.invoice.is_protected), None)
