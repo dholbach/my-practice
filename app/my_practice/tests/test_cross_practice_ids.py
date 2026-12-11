@@ -197,7 +197,9 @@ class RouteParameterTableTests(TestCase):
         self.assertEqual(sorted(set(NOT_PRACTICE_ROUTES) - routes), [])
 
 
-class CrossPracticeIdTests(TestCase):
+class _TwoPracticesTestCase(TestCase):
+    """A member of practice A, one row of each kind in B, and the routes to walk."""
+
     @classmethod
     def setUpTestData(cls):
         cls.practice_a = create_test_practice(name="Practice A", slug="practice-a")
@@ -221,15 +223,20 @@ class CrossPracticeIdTests(TestCase):
             ):
                 yield route
 
-    def _path(self, route) -> str:
+    def _path(self, route, own: dict[str, int] | None = None, parents=()) -> str:
+        """The path with B's ids; ``parents`` (parameter names) take ``own``'s ids instead."""
         values = {}
         for _kind, name in route.parameters:
             if name in STATIC_PARAMETERS:
                 values[name] = STATIC_PARAMETERS[name]
+            elif own is not None and name in parents:
+                values[name] = own[_model_for(route.route, name)]
             else:
                 values[name] = self.rows[_model_for(route.route, name)]
         return route.path(**values)
 
+
+class CrossPracticeIdTests(_TwoPracticesTestCase):
     def test_another_practices_ids_are_neither_served_nor_changed(self):
         before = _snapshot()
         served = []
@@ -261,3 +268,58 @@ class CrossPracticeIdTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 return
         self.fail("client_detail route not found")
+
+
+# Models whose id sits in front of a child's id in a route (clients/<pk>/sessions/<session_pk>/).
+PARENT_MODELS = {"Client", "CompanyExpense"}
+
+
+class MixedParentChildTests(_TwoPracticesTestCase):
+    """The parent is practice A's own, the child is practice B's: the child must not be served.
+
+    A view that looks the parent up in the current practice but then fetches the child by id
+    alone (``Session.objects.get(pk=session_pk)``) passes the plain walk, because there the
+    parent is B's and already refused.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.own = _rows_of(cls.practice_a, "A")
+
+    def _mixed_routes(self):
+        """(route, names of the parent parameters) for routes naming a parent and a child."""
+        for route in self._routes():
+            models = {
+                name: _model_for(route.route, name)
+                for _kind, name in route.parameters
+                if name not in STATIC_PARAMETERS
+            }
+            parents = tuple(name for name, model in models.items() if model in PARENT_MODELS)
+            if parents and len(parents) < len(models):
+                yield route, parents
+
+    def test_another_practices_child_under_an_own_parent_is_neither_served_nor_changed(self):
+        before = _snapshot()
+        served = []
+        routes = list(self._mixed_routes())
+        self.assertGreater(len(routes), 15, "the walk lost its routes")
+        for route, parents in routes:
+            path = self._path(route, self.own, parents)
+            for method in (self.http.get, self.http.post):
+                response = method(path, HTTP_HOST="localhost")
+                if response.status_code == 200 or response.status_code >= 500:
+                    served.append(f"{method.__name__.upper()} {path} -> {response.status_code}")
+        self.assertEqual(served, [])
+        self.assertEqual(_snapshot(), before, "a request changed another practice's rows")
+
+    def test_the_same_routes_find_the_rows_when_all_ids_are_own(self):
+        """Control: with every id practice A's own, no route answers 404, so the walk above is
+        refused for the right reason and not because its paths name nothing."""
+        missing = []
+        for route, _parents in self._mixed_routes():
+            path = self._path(route, self.own, parents=tuple(n for _k, n in route.parameters))
+            response = self.http.get(path, HTTP_HOST="localhost")
+            if response.status_code == 404:
+                missing.append(path)
+        self.assertEqual(missing, [])
