@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
-from django.core.mail import EmailMessage, get_connection
+from django.core.mail import EmailMessage, mailers
 
 from ..models import Client
 from ..validators import PLACEHOLDER_RE
@@ -77,9 +77,9 @@ def send_individually(
         max_consecutive_failures = settings.EMAIL_BULK_MAX_CONSECUTIVE_FAILURES
 
     result = BulkSendResult()
-    connection = get_connection()
     consecutive_failures = 0
-    try:
+    # One open connection for the whole batch; the context manager closes it.
+    with mailers.default as backend:
         for index, (label, message) in enumerate(items):
             if consecutive_failures >= max_consecutive_failures:
                 result.not_attempted = [rest_label for rest_label, _ in items[index:]]
@@ -91,9 +91,8 @@ def send_individually(
                 break
             if index and pause:
                 time.sleep(pause)
-            message.connection = connection
             try:
-                ok = message.send() == 1
+                ok = backend.send_messages([message]) == 1
             except Exception:
                 logger.exception("Failed to send bulk email to %s", label)
                 ok = False
@@ -103,8 +102,6 @@ def send_individually(
             else:
                 result.failed.append(label)
                 consecutive_failures += 1
-    finally:
-        connection.close()
     return result
 
 

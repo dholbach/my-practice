@@ -800,7 +800,8 @@ known gap, and goes in the backlog in [PROJECTS.md](../../PROJECTS.md).
 
 - `gitleaks detect` over the full git history.
 - `manage.py check --deploy --fail-level WARNING` against the hardened
-  configuration (`DJANGO_DEBUG=False`, `SECURE_SSL_REDIRECT=true`). The suite
+  configuration (`DJANGO_DEBUG=False`, `SECURE_SSL_REDIRECT=true`, `USE_PROTON_BRIDGE=true` so
+  `mail.E001` sees a production mailer, not the console one). The suite
   runs with `DJANGO_DEBUG=True`, so the entire `if not DEBUG:` block in
   `config/settings.py` — every security header, cookie and HSTS setting — is
   otherwise never evaluated by anything.

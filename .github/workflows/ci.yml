@@ -311,6 +311,9 @@ jobs:
         env:
           DJANGO_DEBUG: "False"
           SECURE_SSL_REDIRECT: "true"
+          # A real deployment sends mail through the Bridge; without it the
+          # console backend is the default mailer and Django's mail.E001 fails.
+          USE_PROTON_BRIDGE: "true"
         run: |
           DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" \
           FERNET_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')" \

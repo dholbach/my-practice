@@ -30,6 +30,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-11 — Django 6.1 `MAILERS`**: email configured through `MAILERS` instead of the deprecated `EMAIL_*` settings; bulk send uses the mailer backend directly.
 - **2026-12-10 — Release v0.22.0**: capacity widget with bookings, time-off notice preview and throttled bulk send, delete an empty client, mypy at zero (#822).
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)

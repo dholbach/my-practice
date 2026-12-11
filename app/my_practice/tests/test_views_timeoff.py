@@ -4,9 +4,10 @@ Tests for time-off views (CRUD + heads-up email notice).
 
 import logging
 from datetime import date, timedelta
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.core import mail
 from django.test import Client as TestClient
 from django.test import TestCase
 from django.urls import reverse
@@ -249,12 +250,7 @@ class SendTimeOffNoticeViewTest(TestCase):
         response = self.client_instance.get(reverse("timeoff_notify"))
         self.assertRedirects(response, reverse("timeoff_list"))
 
-    @patch("my_practice.utils.email_utils.EmailMessage")
-    def test_post_sends_to_selected_recipients_only(self, mock_email):
-        mock_instance = MagicMock()
-        mock_email.return_value = mock_instance
-        mock_instance.send.return_value = 1
-
+    def test_post_sends_to_selected_recipients_only(self):
         response = self.client_instance.post(
             reverse("timeoff_notify"),
             {
@@ -267,16 +263,9 @@ class SendTimeOffNoticeViewTest(TestCase):
             },
         )
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(mock_email.call_count, 1)
-        call_kwargs = mock_email.call_args.kwargs
-        self.assertEqual(call_kwargs["to"], ["anna@example.com"])
+        self.assertEqual([m.to for m in mail.outbox], [["anna@example.com"]])
 
-    @patch("my_practice.utils.email_utils.EmailMessage")
-    def test_post_sends_language_specific_content_and_salutation(self, mock_email):
-        mock_instance = MagicMock()
-        mock_email.return_value = mock_instance
-        mock_instance.send.return_value = 1
-
+    def test_post_sends_language_specific_content_and_salutation(self):
         self.client_instance.post(
             reverse("timeoff_notify"),
             {
@@ -288,8 +277,8 @@ class SendTimeOffNoticeViewTest(TestCase):
                 "body_en": "{salutation},\n\nWe are closed.",
             },
         )
-        self.assertEqual(mock_email.call_count, 2)
-        calls_by_recipient = {c.kwargs["to"][0]: c.kwargs for c in mock_email.call_args_list}
+        self.assertEqual(len(mail.outbox), 2)
+        calls_by_recipient = {m.to[0]: {"subject": m.subject, "body": m.body} for m in mail.outbox}
 
         de_call = calls_by_recipient["anna@example.com"]
         self.assertEqual(de_call["subject"], "Praxis geschlossen")
@@ -299,10 +288,8 @@ class SendTimeOffNoticeViewTest(TestCase):
         self.assertEqual(en_call["subject"], "Practice closed")
         self.assertNotIn("{salutation}", en_call["body"])
 
-    @patch("my_practice.utils.email_utils.EmailMessage")
-    def test_post_reports_clients_not_attempted_after_repeated_failures(self, mock_email):
-        mock_email.return_value.send.return_value = 0
-
+    @patch("django.core.mail.backends.locmem.EmailBackend.send_messages", return_value=0)
+    def test_post_reports_clients_not_attempted_after_repeated_failures(self, mock_send):
         with self.settings(EMAIL_BULK_MAX_CONSECUTIVE_FAILURES=1):
             response = self.client_instance.post(
                 reverse("timeoff_notify"),
@@ -316,7 +303,7 @@ class SendTimeOffNoticeViewTest(TestCase):
                 },
                 follow=True,
             )
-        self.assertEqual(mock_email.return_value.send.call_count, 1)
+        self.assertEqual(mock_send.call_count, 1)
         texts = [str(m) for m in response.context["messages"]]
         self.assertTrue(
             any(self.client_en.client_code in t and "Nicht gesendet" in t for t in texts), texts
