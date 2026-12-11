@@ -28,6 +28,13 @@ class SessionAdmin(admin.ModelAdmin):
     autocomplete_fields = ["client"]
     readonly_fields = ["calendar_event_id"]
 
+    def get_readonly_fields(self, request, obj=None):
+        """Date, duration and client are frozen once the session is on an issued invoice."""
+        readonly = list(super().get_readonly_fields(request, obj))
+        if obj is not None and obj.protected_invoice() is not None:
+            readonly += ["session_date", "duration", "client"]
+        return readonly
+
     def get_queryset(self, request):
         """Fetch what the list columns read, so a page costs the same for 10 rows or 100."""
         return (

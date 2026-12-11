@@ -102,3 +102,19 @@ class Session(models.Model):
 
     def __str__(self) -> str:
         return f"{self.client.client_code} – {self.session_date.strftime('%d.%m.%Y')}"
+
+    def protected_invoice(self):
+        """The issued invoice (still within retention) this session is billed on, or None.
+
+        Its date and duration appear on a document the client already received,
+        so they are frozen while this returns an invoice (signals.py)."""
+        from .invoice import Invoice, InvoiceItem
+
+        if not self.pk:
+            return None
+        items = (
+            InvoiceItem.objects.filter(session_id=self.pk)
+            .exclude(invoice__status=Invoice.Status.DRAFT)
+            .select_related("invoice")
+        )
+        return next((i.invoice for i in items if i.invoice.is_protected), None)

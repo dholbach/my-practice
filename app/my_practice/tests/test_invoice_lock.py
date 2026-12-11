@@ -467,3 +467,88 @@ class GdprDeletionRetentionTests(InvoiceLockFixtureMixin, BaseTestCase):
         self.assertRedirects(confirm, reverse("client_list"))
         self.assertTrue(Client.objects.filter(pk=self.client_obj.pk).exists())
         send_email.assert_not_called()
+
+
+class SessionOnIssuedInvoiceLockTests(InvoiceLockFixtureMixin, BaseTestCase):
+    """The invoice PDF reads date and duration from the session, so a session on an
+    issued invoice is frozen too, whatever path writes it (admin included)."""
+
+    def issued_session(self, status=Invoice.Status.SENT, invoice_date=None):
+        invoice = self.make_invoice(status, invoice_date=invoice_date)
+        return Session.objects.get(invoice_items__invoice=invoice)
+
+    def test_issued_session_date_duration_and_client_are_frozen(self):
+        session = self.issued_session()
+        other = Client.objects.create(
+            client_code="YY", full_name="Anna Schmidt", practice=self.practice
+        )
+        changes = {
+            "session_date": session.session_date - timedelta(days=1),
+            "duration": 90,
+            "client": other,
+        }
+        for field, value in changes.items():
+            with self.subTest(field=field):
+                stale = Session.objects.get(pk=session.pk)
+                setattr(stale, field, value)
+                with self.assertRaises(InvoiceLockedError):
+                    stale.save()
+
+    def test_update_fields_save_is_checked_too(self):
+        session = self.issued_session()
+        session.session_date -= timedelta(days=1)
+        with self.assertRaises(InvoiceLockedError):
+            session.save(update_fields=["session_date"])
+
+    def test_cancelled_invoice_still_freezes_its_sessions(self):
+        session = self.issued_session(Invoice.Status.CANCELLED)
+        session.session_date -= timedelta(days=1)
+        with self.assertRaises(InvoiceLockedError):
+            session.save()
+
+    def test_unchanged_save_and_other_fields_stay_editable(self):
+        session = self.issued_session()
+        session.save()
+        session.calendar_event_id = "event-1"
+        session.save(update_fields=["calendar_event_id"])
+        session.refresh_from_db()
+        self.assertEqual(session.calendar_event_id, "event-1")
+
+    def test_session_on_a_draft_stays_editable(self):
+        session = self.issued_session(Invoice.Status.DRAFT)
+        session.session_date -= timedelta(days=1)
+        session.duration = 90
+        session.save()
+
+    def test_unbilled_session_stays_editable(self):
+        session = Session.objects.create(
+            client=self.client_obj, session_date=timezone.localdate(), duration=60
+        )
+        session.session_date -= timedelta(days=1)
+        session.save()
+
+    def test_session_past_retention_is_editable(self):
+        session = self.issued_session(invoice_date=self.expired_date())
+        session.session_date -= timedelta(days=1)
+        session.save()
+
+    def test_historical_writes_can_bypass_the_lock_explicitly(self):
+        session = self.issued_session()
+        session.session_date -= timedelta(days=1)
+        with allow_issued_invoice_writes():
+            session.save()
+
+    def test_admin_makes_billed_session_fields_read_only(self):
+        from ..admin.session import SessionAdmin
+
+        session_admin = SessionAdmin(Session, AdminSite())
+        request = RequestFactory().get("/")
+        request.user = User.objects.create_superuser("admin", "admin@example.com", "pw")
+        billed = self.issued_session()
+        readonly = session_admin.get_readonly_fields(request, billed)
+        for field in ("session_date", "duration", "client"):
+            self.assertIn(field, readonly)
+        free = Session.objects.create(
+            client=self.client_obj, session_date=timezone.localdate(), duration=60
+        )
+        self.assertNotIn("session_date", session_admin.get_readonly_fields(request, free))
