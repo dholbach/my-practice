@@ -147,7 +147,7 @@ def guard_session_of_issued_invoice(
     """
     if not instance.pk or issued_invoice_writes_allowed():
         return
-    fields = LOCKED_SESSION_FIELDS
+    fields: tuple[str, ...] = LOCKED_SESSION_FIELDS
     if update_fields is not None:
         written = {name.removesuffix("_id") for name in update_fields}
         fields = tuple(f for f in fields if f.removesuffix("_id") in written)
