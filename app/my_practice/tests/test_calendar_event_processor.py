@@ -244,6 +244,16 @@ class FetchSpecificEventsTest(CalendarImportProcessorTestBase):
 
         self.assertEqual(result, [])
 
+    def test_a_skipped_event_keeps_its_cause_in_the_log(self):
+        """A missing event and a broken connection must not look alike in the log."""
+        service = MagicMock()
+        service.events.return_value.get.return_value.execute.side_effect = ConnectionError("down")
+
+        with self.assertLogs("my_practice.utils.calendar_event_processor", "WARNING") as logs:
+            self.processor.fetch_specific_events(service, "cal-1", ["evt-1"])
+
+        self.assertIsNotNone(logs.records[0].exc_info)
+
 
 class EnsureAwareTest(TestCase):
     def test_naive_datetime_becomes_aware(self):

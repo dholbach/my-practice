@@ -162,7 +162,9 @@ class CalendarImportProcessor:
                 event = service.events().get(calendarId=calendar_id, eventId=event_id).execute()
                 fetched.append(event)
             except Exception:
-                logger.warning("Could not fetch calendar event %s; skipping", event_id)
+                logger.warning(
+                    "Could not fetch calendar event %s; skipping", event_id, exc_info=True
+                )
         return CalendarEventParser.parse_events(
             fetched, practice_clients(self.practice), practice=self.practice
         )
