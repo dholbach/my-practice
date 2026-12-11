@@ -300,25 +300,31 @@ LOGGING = {
 USE_PROTON_BRIDGE = os.environ.get("USE_PROTON_BRIDGE", "false").lower() == "true"
 
 if USE_PROTON_BRIDGE:
-    # Proton Bridge SMTP configuration
-    # Use custom backend that accepts self-signed certificates
-    EMAIL_BACKEND = "my_practice.email_backend.ProtonBridgeEmailBackend"
-    EMAIL_HOST = os.environ.get("EMAIL_HOST", "127.0.0.1")
-    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "1025"))
-    EMAIL_USE_TLS = True
-    EMAIL_USE_SSL = False
-    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")  # Your Proton email
-    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")  # Proton Bridge password
-    DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
-    # 30s: a down/unreachable Bridge still fails almost instantly (connection
-    # refused), but a live Bridge can take >10s to hand off to Proton's
-    # servers before replying to DATA/QUIT — a short timeout here causes a
-    # false "send failed" error even though the message was actually sent
-    # (confirmed in the Proton Sent folder).
-    EMAIL_TIMEOUT = 30
+    _EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")  # Your Proton email
+    DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", _EMAIL_HOST_USER)
+    MAILERS = {
+        "default": {
+            # Custom backend that accepts the Bridge's self-signed certificate.
+            "BACKEND": "my_practice.email_backend.ProtonBridgeEmailBackend",
+            "OPTIONS": {
+                "host": os.environ.get("EMAIL_HOST", "127.0.0.1"),
+                "port": int(os.environ.get("EMAIL_PORT", "1025")),
+                "use_tls": True,
+                "username": _EMAIL_HOST_USER,
+                "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),  # Bridge password
+                # 30s: a down/unreachable Bridge still fails almost instantly
+                # (connection refused), but a live Bridge can take >10s to hand
+                # off to Proton's servers before replying to DATA/QUIT — a short
+                # timeout here causes a false "send failed" error even though
+                # the message was actually sent (confirmed in the Proton Sent
+                # folder).
+                "timeout": 30,
+            },
+        },
+    }
 else:
     # Development: print emails to console
-    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
 
 # Bulk sends (one email per client, e.g. the time-off notice) pause between
 # messages and give up after a few failures in a row, so a provider's sending

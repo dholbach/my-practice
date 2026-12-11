@@ -1,19 +1,47 @@
 """Tests for send_individually: shared connection, pauses, stop after repeated failures."""
 
-from unittest.mock import MagicMock, patch
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
 from ..utils.email_utils import send_individually
 
 
-def _msg(result=1):
-    msg = MagicMock()
-    msg.send.return_value = result
-    return msg
+def _msg(result=1, error=None):
+    return SimpleNamespace(result=result, error=error)
+
+
+class FakeMailer:
+    """Stands in for ``mailers.default``: counts connections, replays each message's outcome."""
+
+    def __init__(self):
+        self.opened = 0
+        self.closed = 0
+        self.attempted = []
+
+    def __enter__(self):
+        self.opened += 1
+        return self
+
+    def __exit__(self, *exc):
+        self.closed += 1
+
+    def send_messages(self, messages):
+        (message,) = messages
+        self.attempted.append(message)
+        if message.error:
+            raise message.error
+        return message.result
 
 
 class SendIndividuallyTest(SimpleTestCase):
+    def setUp(self):
+        self.mailer = FakeMailer()
+        patcher = patch("my_practice.utils.email_utils.mailers", default=self.mailer)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     @patch("my_practice.utils.email_utils.time.sleep")
     def test_sends_all_and_pauses_between_messages_only(self, sleep):
         items = [("AB-1", _msg()), ("AB-2", _msg()), ("AB-3", _msg())]
@@ -28,10 +56,10 @@ class SendIndividuallyTest(SimpleTestCase):
         send_individually([("AB-1", _msg()), ("AB-2", _msg())], pause=0)
         sleep.assert_not_called()
 
-    def test_messages_share_one_connection(self):
-        items = [("AB-1", _msg()), ("AB-2", _msg())]
-        send_individually(items, pause=0)
-        self.assertIs(items[0][1].connection, items[1][1].connection)
+    def test_messages_share_one_connection_that_is_closed_afterwards(self):
+        send_individually([("AB-1", _msg()), ("AB-2", _msg())], pause=0)
+        self.assertEqual((self.mailer.opened, self.mailer.closed), (1, 1))
+        self.assertEqual(len(self.mailer.attempted), 2)
 
     def test_stops_after_consecutive_failures_and_lists_the_rest(self):
         items = [
@@ -43,7 +71,7 @@ class SendIndividuallyTest(SimpleTestCase):
         result = send_individually(items, pause=0, max_consecutive_failures=2)
         self.assertEqual(result.failed, ["AB-1", "AB-2"])
         self.assertEqual(result.not_attempted, ["AB-3", "AB-4"])
-        items[2][1].send.assert_not_called()
+        self.assertNotIn(items[2][1], self.mailer.attempted)
 
     def test_a_success_resets_the_failure_streak(self):
         items = [("AB-1", _msg(0)), ("AB-2", _msg()), ("AB-3", _msg(0)), ("AB-4", _msg())]
@@ -53,8 +81,7 @@ class SendIndividuallyTest(SimpleTestCase):
         self.assertEqual(result.not_attempted, [])
 
     def test_an_exception_counts_as_a_failure(self):
-        boom = _msg()
-        boom.send.side_effect = OSError("refused")
+        boom = _msg(error=OSError("refused"))
         result = send_individually([("AB-1", boom), ("AB-2", _msg())], pause=0)
         self.assertEqual(result.failed, ["AB-1"])
         self.assertEqual(result.sent, ["AB-2"])
