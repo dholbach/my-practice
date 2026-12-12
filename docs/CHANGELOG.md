@@ -2,6 +2,17 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-12 — v0.23.0 minor release
+
+Sessions on issued invoices are frozen, and email moves to Django 6.1's `MAILERS`.
+
+**Upgrading:** download the new `prod.py` **and** `docker-compose.prod.yml` (`./prod.py update` prints the commands), then run `./prod.py update`. It backs up first. No migrations, and the email environment variables are unchanged, so going back to v0.22.0 is safe with the old image alone.
+
+- **Feature — frozen sessions**: date, duration and client of a session billed on an issued invoice (cancelled ones included, within retention) can no longer change through the model, admin or scripts, so the invoice PDF cannot drift from what the client received. The admin shows those fields read-only.
+- **Refactor — email**: configured through `MAILERS` instead of the `EMAIL_*` settings deprecated in Django 6.1; bulk send holds one backend open for the whole batch.
+- **Fix — calendar fetch**: an event that cannot be fetched logs its cause, so a deleted event reads differently from a broken connection or expired token.
+- **Tests / CI**: cross-practice walk over the 21 routes that mix an own parent with another practice's child; deployment checks run with the Proton Bridge mailer; the session guard is typed for mypy.
+
 ## 2026-12-10 — v0.22.0 minor release
 
 The capacity widget counts bookings, the time-off notice gets a preview and sending limits, and the whole app tree type-checks.
