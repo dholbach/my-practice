@@ -637,7 +637,7 @@ class Command(BaseCommand):
                 kind = SessionLog.SessionType.ERSTGESPRAECH
             elif "krise" in tags:
                 kind = SessionLog.SessionType.KRISENINTERVENTION
-            elif index == last and "Abschluss" in summary:
+            elif index == last and summary.startswith("Closing"):
                 kind = SessionLog.SessionType.ABSCHLUSSPHASE
             else:
                 kind = SessionLog.SessionType.STANDARD

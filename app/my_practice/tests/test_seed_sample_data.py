@@ -123,6 +123,8 @@ class SeedSampleDataCommandTests(TestCase):
             self.assertEqual([log.summary for log in logs], [e[0] for e in history.entries])
             self.assertEqual(logs[0].session_type, SessionLog.SessionType.ERSTGESPRAECH)
             self.assertEqual(logs[0].session.session_date, client.first_seen_date)
+            if not history.ongoing:
+                self.assertEqual(logs[-1].session_type, SessionLog.SessionType.ABSCHLUSSPHASE)
             self.assertEqual(client.client_notes.count(), len(history.notes))
             self.assertEqual(client.scratch_items.count(), len(history.reminders))
             self.assertEqual(
