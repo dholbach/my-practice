@@ -96,14 +96,14 @@
         <div class="section-card">
             <h3>{% trans "Still empty" %}</h3>
             <p class="cs-hint">{% trans "Only a hint: it is fine to leave these." %}</p>
-            <p>{{ still_empty|join:" · " }}</p>
+            <p class="rv-aside-text">{{ still_empty|join:" · " }}</p>
         </div>
         {% endif %}
 
         {% if open_supervision %}
         <div class="section-card">
             <h3>{% trans "Open supervision topics" %}</h3>
-            {% for item in open_supervision %}<p>{{ item.content }} <span class="cs-hint">{{ item.created_at|date:"d.m." }}</span></p>{% endfor %}
+            {% for item in open_supervision %}<p class="rv-aside-text">{{ item.content }} <span class="cs-hint">{{ item.created_at|date:"d.m." }}</span></p>{% endfor %}
         </div>
         {% endif %}
     </aside>
