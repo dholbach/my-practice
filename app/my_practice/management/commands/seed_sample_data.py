@@ -51,6 +51,7 @@ from ...models import (
 from ...models.clinical import SessionLog
 from ...models.gebueh import Leistungserfassung
 from ...utils.case_sheet import add_line
+from ...utils.client_detail_builder import PROBATION_DIAGNOSTIC_ENTRIES
 from ...utils.date_helpers import DateRangeHelper
 from ...utils.invoice_helpers import get_next_invoice_number
 from ._confirm import confirm_deletion
@@ -723,6 +724,10 @@ class Command(BaseCommand):
                 nummern = [GEBUEH_ZIFFER_THERAPY]
                 if idx == 0:
                     nummern.append(GEBUEH_ZIFFER_ANAMNESE)
+                elif mode == "probatorik_due" and idx < PROBATION_DIAGNOSTIC_ENTRIES:
+                    # Exploration in each of the first sessions, so the diagnosis
+                    # reminder escalates however many sessions the draw gave.
+                    nummern.append(GEBUEH_ZIFFER_EXPLORATION)
                 elif mode != "probatorik" and idx % 4 == 0:
                     nummern.append(GEBUEH_ZIFFER_EXPLORATION)
 

@@ -30,6 +30,7 @@ from ..models import (
 )
 from ..models.clinical import SessionLog
 from ..models.gebueh import Leistungserfassung
+from ..utils.client_detail_builder import PROBATION_DIAGNOSTIC_ENTRIES
 from ..utils.gebueh_helpers import build_gebueh_blocks, gebueh_total_for_blocks
 from .test_helpers import create_test_client, create_test_invoice
 
@@ -82,6 +83,16 @@ class SeedSampleDataCommandTests(TestCase):
         self.assertEqual(gebueh_clients.count(), 3)
         self.assertGreater(
             Leistungserfassung.objects.filter(session__client__in=gebueh_clients).count(), 0
+        )
+
+        # The probation-due client crosses the threshold that escalates the diagnosis
+        # reminder (a README screenshot subject); it used to depend on the random draw.
+        due = Client.objects.get(practice=practice, full_name=CHAR_NAMES["THR"])
+        self.assertGreaterEqual(
+            Leistungserfassung.objects.filter(
+                session__client=due, ziffer__nummer__in=["1", "19.5", "19.6"]
+            ).count(),
+            PROBATION_DIAGNOSTIC_ENTRIES,
         )
 
         # At least one invoice must actually build a non-empty GebüH breakdown.
