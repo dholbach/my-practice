@@ -12,11 +12,14 @@ from io import StringIO
 from django.core.management import call_command
 from django.test import TestCase
 
+from ..management.commands._seed_case_histories import HISTORIES
+from ..management.commands._seed_data import CHARACTERS
 from ..management.commands.seed_sample_data import DEMO_SLUG, SEED_NAMES
 from ..models import (
     CapacityPeriod,
     Client,
     ClientInquiry,
+    ClientNote,
     ClinicalFact,
     Invoice,
     MarketingPeriod,
@@ -25,9 +28,12 @@ from ..models import (
     Session,
     TimeOff,
 )
+from ..models.clinical import SessionLog
 from ..models.gebueh import Leistungserfassung
 from ..utils.gebueh_helpers import build_gebueh_blocks, gebueh_total_for_blocks
 from .test_helpers import create_test_client, create_test_invoice
+
+CHAR_NAMES = {code: name for code, name, *_ in CHARACTERS}
 
 
 class SeedSampleDataCommandTests(TestCase):
@@ -35,9 +41,19 @@ class SeedSampleDataCommandTests(TestCase):
         """One combined test — the full generation pass is the slow part
         (~15-20s), so this exercises seed → idempotency → clear without
         paying that cost three times over for three separate assertions."""
+        # A real client that holds a worked history's code: the history goes to the demo
+        # client (stored as ACH1), and the real record stays as it was.
+        real = Practice.objects.create(name="Praxis", slug="real-practice", title="T")
+        real_client = create_test_client(real, code="ACH")
+        real_note = ClientNote.objects.create(
+            client=real_client, note_date=date(2024, 3, 4), content="Telefonat"
+        )
+
         out = StringIO()
         call_command("seed_sample_data", "--yes", stdout=out)
 
+        self.assertTrue(ClientNote.objects.filter(pk=real_note.pk).exists())
+        self.assertEqual(real_client.client_notes.count(), 1)
         practice = Practice.objects.get(slug="demo")
         self.assertGreater(Client.objects.filter(practice=practice).count(), 0)
         self.assertGreater(Session.objects.filter(client__practice=practice).count(), 0)
@@ -94,6 +110,30 @@ class SeedSampleDataCommandTests(TestCase):
         self.assertLess(len(worked), client_count)
         self.assertTrue(
             facts.filter(kind="hypothesis", status=ClinicalFact.Status.SUPERSEDED).exists()
+        )
+
+        # Worked case histories: their clients carry exactly the authored record, one log
+        # per session from intake on, instead of random templates.
+        for history in HISTORIES:
+            client = Client.objects.get(practice=practice, full_name=CHAR_NAMES[history.code])
+            self.assertEqual(client.active, history.ongoing)
+            logs = list(
+                SessionLog.objects.filter(session__client=client).order_by("session__session_date")
+            )
+            self.assertEqual([log.summary for log in logs], [e[0] for e in history.entries])
+            self.assertEqual(logs[0].session_type, SessionLog.SessionType.ERSTGESPRAECH)
+            self.assertEqual(logs[0].session.session_date, client.first_seen_date)
+            self.assertEqual(client.client_notes.count(), len(history.notes))
+            self.assertEqual(client.scratch_items.count(), len(history.reminders))
+            self.assertEqual(
+                client.clinical_facts.get(kind="goal", status=ClinicalFact.Status.ACTIVE).content,
+                history.goals,
+            )
+        self.assertTrue(
+            SessionLog.objects.filter(
+                session__client__practice=practice,
+                session_type=SessionLog.SessionType.KRISENINTERVENTION,
+            ).exists()
         )
 
         # Inquiries: a pipeline that looks lived in, with response times to average and

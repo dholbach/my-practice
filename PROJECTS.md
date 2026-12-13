@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-13 — Worked case histories in the demo**: four demo clients (ACH, TN, PEC, LEG) carry an authored record from intake on — session logs, notes, reminders and case sheet that tell one story, loose ends included — instead of random templates.
 - **2026-12-12 — Sessions on issued invoices are frozen**: date, duration and client of a session billed on an issued invoice can no longer change (model, admin and scripts alike), so the invoice PDF can't drift.
-- **2026-12-11 — Django 6.1 `MAILERS`**: email configured through `MAILERS` instead of the deprecated `EMAIL_*` settings; bulk send uses the mailer backend directly.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
