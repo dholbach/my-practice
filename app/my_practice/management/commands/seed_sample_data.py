@@ -3,7 +3,9 @@ Management command to seed a demo practice with realistic fictional data.
 
 Populates: Practice, Clients, Sessions, Invoices, ClientInquiries,
            PracticeTodos, CompanyExpenses — using characters drawn from
-           Tolkien, Le Guin, and Greek mythology.
+           Tolkien, Le Guin, and Greek mythology. Most clinical records are drawn
+           at random from templates; four clients (_seed_case_histories.py) carry
+           a worked case history from intake to today or to their last session.
 
 Usage:
     ./dev.py manage seed_sample_data
@@ -13,9 +15,10 @@ Usage:
 
 import random
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import Q
@@ -38,6 +41,7 @@ from ...models import (
     PendingCalendarEvent,
     Practice,
     PracticeTodo,
+    ScratchItem,
     ServiceType,
     Session,
     TimeOff,
@@ -50,6 +54,7 @@ from ...utils.case_sheet import add_line
 from ...utils.date_helpers import DateRangeHelper
 from ...utils.invoice_helpers import get_next_invoice_number
 from ._confirm import confirm_deletion
+from ._seed_case_histories import HISTORIES, History
 from ._seed_data import (
     CASE_SHEET_TEMPLATES,
     CHARACTERS,
@@ -68,6 +73,28 @@ from ._seed_data import (
 
 DEMO_SLUG = "demo"
 SEED_PENDING_EVENT_PREFIX = "seed-demo-event-"
+
+# Clients whose clinical record is a worked history instead of random templates,
+# keyed by their code in CHARACTERS (not the stored code, which may carry a suffix).
+WORKED_HISTORIES: dict[str, History] = {h.code: h for h in HISTORIES}
+# A finished history's last session lies this far back, so its follow-up is still ahead.
+ENDED_HISTORY_DAYS_AGO = 100
+
+
+def worked_history_dates(history: History, today: date) -> list[date]:
+    """Session dates for a worked history, one per entry, oldest first.
+
+    Weekly on a fixed weekday, with a two-week gap every third step. An ongoing
+    history ends this week; a finished one ENDED_HISTORY_DAYS_AGO days back.
+    """
+    last = today - timedelta(days=2 if history.ongoing else ENDED_HISTORY_DAYS_AGO)
+    while last.weekday() >= 5:
+        last -= timedelta(days=1)
+    dates = [last]
+    for step in range(1, len(history.entries)):
+        dates.append(dates[-1] - timedelta(days=14 if step % 3 == 0 else 7))
+    return dates[::-1]
+
 
 # ── Monthly expenses to seed ──────────────────────────────────────────────────
 # (category, description, amount, day_of_month, months_interval)
@@ -183,6 +210,7 @@ class Command(BaseCommand):
             self._create_notes(clients, char_map, sessions_by_client, rng)
             self._create_session_logs(clients, char_map, sessions_by_client, rng)
             self._create_case_sheets(clients, char_map, rng)
+            self._create_worked_histories(clients, char_map, sessions_by_client)
             self._create_gebueh_leistungen(clients, char_map, sessions_by_client)
             self._create_invoices(
                 practice, sessions_by_client, service_60, service_90, cancel_fee, rng
@@ -324,6 +352,9 @@ class Command(BaseCommand):
 
             # Mark ~30% of clients as inactive (therapy ended)
             active = rng.random() > 0.3
+            if history := WORKED_HISTORIES.get(code):
+                active = history.ongoing
+                intake_date = worked_history_dates(history, today)[0]
 
             # Avoid code collision with existing real clients
             safe_code = code
@@ -384,7 +415,13 @@ class Command(BaseCommand):
         sessions_by_client: dict[int, list[Session]] = {}
 
         for client in clients:
-            _, _, archetype, avg_spm, has_90 = char_map[client.pk]
+            code, _, archetype, avg_spm, has_90 = char_map[client.pk]
+            if history := WORKED_HISTORIES.get(code):
+                sessions_by_client[client.pk] = [
+                    Session.objects.create(client=client, session_date=day, duration=60)
+                    for day in worked_history_dates(history, today)
+                ]
+                continue
 
             intake = client.first_seen_date or (today - timedelta(days=365))
             # Inactive clients stopped therapy 1-12 months ago
@@ -461,17 +498,15 @@ class Command(BaseCommand):
         sessions_by_client: dict[int, list[Session]],
         rng: random.Random,
     ) -> None:
-        from django.conf import settings
-
         if not settings.FERNET_KEY:
             self.stdout.write("  ℹ️  Skipping clinical notes (FERNET_KEY not set)")
             return
 
         count = 0
         for client in clients:
-            _, _, archetype, _, _ = char_map[client.pk]
+            code, _, archetype, _, _ = char_map[client.pk]
             sessions = sessions_by_client.get(client.pk, [])
-            if not sessions:
+            if not sessions or code in WORKED_HISTORIES:
                 continue
             # Spread 2-4 notes across the client's session history
             n_notes = rng.randint(2, 4)
@@ -493,17 +528,15 @@ class Command(BaseCommand):
         sessions_by_client: dict[int, list[Session]],
         rng: random.Random,
     ) -> None:
-        from django.conf import settings
-
         if not settings.FERNET_KEY:
             self.stdout.write("  ℹ️  Skipping session logs (FERNET_KEY not set)")
             return
 
         count = 0
         for client in clients:
-            _, _, archetype, _, _ = char_map[client.pk]
+            code, _, archetype, _, _ = char_map[client.pk]
             sessions = [s for s in sessions_by_client.get(client.pk, []) if not s.cancelled]
-            if not sessions:
+            if not sessions or code in WORKED_HISTORIES:
                 continue
             templates = SESSION_LOG_TEMPLATES[archetype]
             for session in sessions:
@@ -538,8 +571,6 @@ class Command(BaseCommand):
         rng: random.Random,
     ) -> None:
         """Give each client a case sheet: a worked one for two thirds, a short one for the rest."""
-        from django.conf import settings
-
         if not settings.FERNET_KEY:
             self.stdout.write("  ℹ️  Skipping case sheets (FERNET_KEY not set)")
             return
@@ -547,9 +578,9 @@ class Command(BaseCommand):
         count = 0
         today = timezone.localdate()
         for index, client in enumerate(clients):
-            if client.clinical_facts.exists():
-                continue
             code, _, archetype, _, _ = char_map[client.pk]
+            if code in WORKED_HISTORIES or client.clinical_facts.exists():
+                continue
             # Probationary-phase clients have no working diagnosis yet — that is
             # what surfaces the diagnosis callout on the client detail page.
             probation = GEBUEH_CLIENT_MODES.get(code, "").startswith("probatorik")
@@ -577,6 +608,73 @@ class Command(BaseCommand):
         # Reworded over time, so the sheet shows earlier versions of the hypothesis.
         for text, days_ago in HYPOTHESES[archetype]:
             add_line(client, "hypothesis", "", text, today=today - timedelta(days=days_ago))
+
+    def _create_worked_histories(
+        self,
+        clients: list[Client],
+        char_map: dict[int, tuple],
+        sessions_by_client: dict[int, list[Session]],
+    ) -> None:
+        """Write each worked history onto its client: session logs, notes, reminders, case sheet."""
+        if not settings.FERNET_KEY:
+            self.stdout.write("  ℹ️  Skipping worked case histories (FERNET_KEY not set)")
+            return
+
+        count = 0
+        for client in clients:
+            if history := WORKED_HISTORIES.get(char_map[client.pk][0]):
+                self._write_worked_history(client, history, sessions_by_client[client.pk])
+                count += 1
+        self.stdout.write(f"  ✓ Wrote {count} worked case histories")
+
+    @staticmethod
+    def _write_worked_history(client: Client, history: History, sessions: list[Session]) -> None:
+        today = timezone.localdate()
+        last = len(history.entries) - 1
+        for index, (session, entry) in enumerate(zip(sessions, history.entries, strict=True)):
+            summary, content, interventions, reflection, ideas, tags = entry
+            if index == 0:
+                kind = SessionLog.SessionType.ERSTGESPRAECH
+            elif "krise" in tags:
+                kind = SessionLog.SessionType.KRISENINTERVENTION
+            elif index == last and summary.startswith("Closing"):
+                kind = SessionLog.SessionType.ABSCHLUSSPHASE
+            else:
+                kind = SessionLog.SessionType.STANDARD
+            SessionLog.objects.create(
+                session=session,
+                session_type=kind,
+                mood_tags=list(tags),
+                summary=summary,
+                content=content,
+                interventions=interventions,
+                therapist_reflection=reflection,
+                next_session_ideas=ideas,
+            )
+
+        # A call or message a couple of days after the session it follows.
+        for after, text in history.notes:
+            note_date = min(sessions[after].session_date + timedelta(days=2), today)
+            ClientNote.objects.create(client=client, note_date=note_date, content=text)
+        # Covered reminders were picked up two sessions after they were written.
+        for after, text, covered in history.reminders:
+            item = ScratchItem.objects.create(client=client, text=text)
+            if covered:
+                session = sessions[min(after + 2, last)]
+                item.covered_in_session = session
+                item.done_at = timezone.make_aware(datetime.combine(session.session_date, time(18)))
+                item.save(update_fields=["covered_in_session", "done_at"])
+
+        start = sessions[0].session_date
+        for row, text in (
+            ("diagnosis", history.diagnosis),
+            ("history", history.history),
+            ("hypothesis", history.hypothesis),
+            ("goal", history.goals),
+        ):
+            add_line(client, row, "", text, today=start)
+        for resource in history.resources:
+            add_line(client, "resources", "", resource, today=start)
 
     # ── GebüH service entries ─────────────────────────────────────────────────
 
