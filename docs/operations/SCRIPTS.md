@@ -207,6 +207,7 @@ Everything that is not backup or systemd. Most of these are run for you by a hoo
 | `ci_docs_only.sh` | CI | Writes `code=true\|false` to `$GITHUB_OUTPUT` so jobs can skip expensive steps on docs-only changes ([ADR-0005](../decisions/ADR-0005-ci-docs-only-short-circuit.md)) |
 | `codebase_metrics.py` | by hand, `dev.py review` | Month-by-month code and commit history from git, written to `docs/development/`; `--largest` lists files of 500+ lines |
 | `create_default_tags.py` | by hand | Creates the standard client tags: `./dev.py run scripts/create_default_tags.py` ([CLIENT_TAGGING.md](../guides/CLIENT_TAGGING.md)) |
+| `readme_screenshots.py` | by hand | Retakes the README screenshots in `docs/screenshots/` from a throwaway stack built from the checkout and seeded with the demo data; `--only NAME` for single shots. Needs Playwright and Pillow on the host (see its docstring) |
 | `report_monthly_sessions.py` | by hand | Prints a table of therapist hours, billing hours, paid revenue and capacity hours per month: `./dev.py run scripts/report_monthly_sessions.py` |
 | `browser_contrast_tester.js` | by hand | Paste into the browser console to flag low-contrast text in the dark theme |
 
