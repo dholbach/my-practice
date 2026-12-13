@@ -92,6 +92,16 @@ Once the probationary phase looks complete, the reminder escalates:
 
 ![Client detail, escalated diagnosis reminder](docs/screenshots/client-detail-escalated.png)
 
+### Session timeline
+Session logs, notes and calls in one timeline, newest first, with mood tags and the interventions of each session at a glance:
+
+![Session timeline](docs/screenshots/session-timeline.png)
+
+### Case review
+Every session since the last review, in order, with the ideas noted for the next session. Any line can be carried into the case sheet with →:
+
+![Case review](docs/screenshots/case-review.png)
+
 ### Batch invoicing
 ![Batch invoicing](docs/screenshots/batch-invoicing.png)
 
