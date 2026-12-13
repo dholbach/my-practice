@@ -7,7 +7,7 @@
 {% block page_subtitle %}<span class="sensitive-data">{{ client.full_name }}</span> ({{ client.client_code }}){% endblock %}
 
 {% block content %}
-<p><a href="{% url 'client_detail' client.pk %}#ptab-profil">← {{ client.client_code }}</a></p>
+<p class="rv-back"><a href="{% url 'client_detail' client.pk %}#ptab-profil">← {{ client.client_code }}</a></p>
 
 <div class="cn-log-layout">
     <!-- Left: what happened since the last review -->
@@ -47,7 +47,7 @@
         <div class="section-card">
             <form method="post" action="{% url 'case_review_finish' client.pk %}">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-primary">{% trans "Finish review" %}</button>
+                <button type="submit" class="btn btn-primary btn-sm">{% trans "Finish review" %}</button>
             </form>
             <p class="cs-hint">{% trans "The next review counts from today." %}</p>
         </div>
@@ -96,14 +96,14 @@
         <div class="section-card">
             <h3>{% trans "Still empty" %}</h3>
             <p class="cs-hint">{% trans "Only a hint: it is fine to leave these." %}</p>
-            <p>{{ still_empty|join:" · " }}</p>
+            <p class="rv-aside-text">{{ still_empty|join:" · " }}</p>
         </div>
         {% endif %}
 
         {% if open_supervision %}
         <div class="section-card">
             <h3>{% trans "Open supervision topics" %}</h3>
-            {% for item in open_supervision %}<p>{{ item.content }} <span class="cs-hint">{{ item.created_at|date:"d.m." }}</span></p>{% endfor %}
+            {% for item in open_supervision %}<p class="rv-aside-text">{{ item.content }} <span class="cs-hint">{{ item.created_at|date:"d.m." }}</span></p>{% endfor %}
         </div>
         {% endif %}
     </aside>
