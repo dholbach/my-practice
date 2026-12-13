@@ -288,9 +288,10 @@ Not Django-i18n UI text, so not wrapped:
   `utils/inquiry_email_templates.py` subject/body pairs) and
   `includes/email_card.html`, whose `Betreff`/`Subject`, `Kopieren`/`Copy` labels
   identify the language of the content beside them, not the UI language.
-- The session log's prompt chips (`SESSION_LOG_PROMPTS` in `models/clinical.py`) and the case
-  sheet's row and cell labels (`CASE_SHEET_ROWS` in `models/case_sheet.py`) — authored
-  Somatic-Experiencing terminology with no English counterpart.
+- The session log's prompt chips (`SESSION_LOG_PROMPTS` in `models/clinical.py`) — authored
+  Somatic-Experiencing terminology. The case sheet's row and cell labels (`CASE_SHEET_ROWS` in
+  `models/case_sheet.py`) used to be exempt too; they are now wrapped with English msgids in the
+  `"case sheet"` context, and the German catalog holds the intake template's own terms.
 - `ClientTag` and other free-text data — seeded tag names are data, like a client name.
 
 ### Per-document language is a different mechanism
