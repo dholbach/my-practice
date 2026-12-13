@@ -93,7 +93,7 @@ Once the probationary phase looks complete, the reminder escalates:
 ![Client detail, escalated diagnosis reminder](docs/screenshots/client-detail-escalated.png)
 
 ### Session timeline
-Every session in one timeline, newest first, with its mood tags and interventions at a glance. The session note, your own reflection and the ideas for next time open when you need them, and notes and calls appear in between:
+The whole client page for a client in therapy: reminders for next time, the case sheet, then every session in one timeline, newest first, with its mood tags and interventions at a glance. The session note, your own reflection and the ideas for next time open when you need them, and notes and calls appear in between:
 
 ![Session timeline](docs/screenshots/session-timeline.png)
 
