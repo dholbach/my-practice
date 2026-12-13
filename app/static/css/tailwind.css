@@ -2166,6 +2166,12 @@
     transition: background 0.3s ease, box-shadow 0.3s ease;
   }
 
+  /* No preflight here, so a <button class="btn"> would keep the browser's own button font
+     (13.3px, its own family) while an <a class="btn"> inherits the page's. :where() keeps
+     this at zero specificity: .btn-sm and every contextual size still win, wherever they
+     sit in this file. */
+  :where(.btn) { font: inherit; }
+
   .btn {
     display: inline-block;
     padding: 0.75rem 1.5rem;
