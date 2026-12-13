@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from ..models import Client, Session
 from ..models.case_sheet import CASE_SHEET_ROWS, ROWS_BY_KIND, ClinicalFact, SheetRow, cell_keys
+from ..type_aliases import StrOrPromise
 
 ACTIVE = ClinicalFact.Status.ACTIVE
 MAX_LINE_LENGTH = 5000
@@ -24,7 +25,7 @@ class CellView:
 
     row: SheetRow
     key: str
-    label: str
+    label: StrOrPromise
     lines: list[ClinicalFact] = field(default_factory=list)
     history: list[ClinicalFact] = field(default_factory=list)
 
@@ -101,7 +102,7 @@ def working_diagnosis(client: Client, *, sheet: list[RowView] | None = None) -> 
     return lines[-1].content if lines else ""
 
 
-def describe_fact(fact: ClinicalFact) -> dict[str, str]:
+def describe_fact(fact: ClinicalFact) -> dict[str, StrOrPromise]:
     """A line with the labels of its row and cell, as the digest and review lists show it."""
     row = ROWS_BY_KIND.get(fact.kind)
     cell = next((c.label for c in row.cells if c.key == fact.sub), "") if row else ""

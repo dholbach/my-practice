@@ -5,6 +5,7 @@ from datetime import date
 
 from ..models import Client, ClinicalFact, ScratchItem, Session, SessionLog
 from ..models.case_sheet import ROWS_BY_KIND
+from ..type_aliases import StrOrPromise
 from .case_sheet import lines_to_markdown
 
 # A whole day: room for intensive or workshop days, while keeping out typos and values
@@ -77,7 +78,7 @@ RECENT_LOGS_SHOWN = 3
 RECENT_COVERED_SHOWN = 5
 
 
-def case_sheet_excerpt(client: Client) -> list[tuple[str, str]]:
+def case_sheet_excerpt(client: Client) -> list[tuple[StrOrPromise, str]]:
     """The ``(row label, markdown)`` pairs of CASE_SHEET_EXCERPT_KINDS that have current lines."""
     lines: dict[str, list[ClinicalFact]] = {}
     for fact in ClinicalFact.objects.filter(

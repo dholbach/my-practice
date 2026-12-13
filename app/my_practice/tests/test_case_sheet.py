@@ -4,6 +4,7 @@ import importlib
 from datetime import date
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import connection
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
@@ -349,8 +350,17 @@ class CaseSheetPageTests(ClinicalTestBase):
         self.assertIn('id="case-sheet"', html)
         for row in CASE_SHEET_ROWS:
             self.assertIn(f'id="case-row-{row.kind}"', html, row.kind)
-            self.assertIn(row.label, html, row.kind)
+            self.assertIn(str(row.label), html, row.kind)
         self.assertIn("Beginn", html)  # a sub-cell label
+
+    def test_labels_follow_the_interface_language(self):
+        # The German sheet keeps the intake template's own terms; the English one translates them.
+        self.assertIn("Arbeitshypothese", self._html())
+        self.http.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+        html = self._html()
+        self.assertIn("Working hypothesis", html)
+        self.assertIn("Onset", html)  # a sub-cell label
+        self.assertNotIn("Arbeitshypothese", html)
 
     def test_lines_show_with_their_date_and_an_edit_form(self):
         line = add_line(self.client_obj, "resources", "", "Hund", today=date(2026, 3, 1))

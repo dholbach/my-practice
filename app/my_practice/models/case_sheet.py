@@ -7,17 +7,19 @@ a line supersedes it with a new one and closing it marks it resolved, so what wa
 before, and when, stays on record (the corrections-leave-the-original rule of § 630f BGB).
 
 The rows of the sheet are defined here in code, not as model choices, so adding or
-renaming a row needs no migration. Row and cell labels are authored Somatic Experiencing
-vocabulary in German, like the intake template they replace, and are not wrapped for i18n
-(CODEBASE_STANDARDS § Internationalisation).
+renaming a row needs no migration. Row and cell labels follow the Somatic Experiencing
+intake template they replace; their msgids are English and the German catalog holds that
+template's own terms, so the German sheet reads as before.
 """
 
 from dataclasses import dataclass
 
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from ..fields import EncryptedTextField
+from ..type_aliases import StrOrPromise
 from .base import TimestampedModel
 from .client import Client
 from .session import Session
@@ -28,7 +30,7 @@ class SheetCell:
     """A labelled sub-cell of a row (e.g. "Beginn" under "Symptomatik")."""
 
     key: str
-    label: str
+    label: StrOrPromise
 
 
 @dataclass(frozen=True)
@@ -41,67 +43,74 @@ class SheetRow:
     """
 
     kind: str
-    label: str
+    label: StrOrPromise
     multi: bool = False
     cells: tuple[SheetCell, ...] = ()
 
 
+# Labels carry the "case sheet" context so short words ("Resources", "Themes") keep the
+# sheet's own German terms even where the same msgid elsewhere translates differently.
 CASE_SHEET_ROWS: tuple[SheetRow, ...] = (
-    SheetRow("concern", "Anliegen"),
+    SheetRow("concern", pgettext_lazy("case sheet", "Concern")),
     SheetRow(
         "symptoms",
-        "Symptomatik",
+        pgettext_lazy("case sheet", "Symptoms"),
         cells=(
-            SheetCell("onset", "Beginn"),
-            SheetCell("change", "Verschlimmerung / Änderung"),
-            SheetCell("until", "Dauer bis"),
+            SheetCell("onset", pgettext_lazy("case sheet", "Onset")),
+            SheetCell("change", pgettext_lazy("case sheet", "Worsening / change")),
+            SheetCell("until", pgettext_lazy("case sheet", "Lasted until")),
         ),
     ),
-    SheetRow("physical", "Körperlich", multi=True),
-    SheetRow("affective", "Affektiv", multi=True),
-    SheetRow("first_trigger", "Erst-Auslöser"),
-    SheetRow("current_triggers", "Akt. Trigger", multi=True),
-    SheetRow("history", "Anamnestische Besonderheiten"),
+    SheetRow("physical", pgettext_lazy("case sheet", "Physical"), multi=True),
+    SheetRow("affective", pgettext_lazy("case sheet", "Affective"), multi=True),
+    SheetRow("first_trigger", pgettext_lazy("case sheet", "First trigger")),
+    SheetRow("current_triggers", pgettext_lazy("case sheet", "Current triggers"), multi=True),
+    SheetRow("history", pgettext_lazy("case sheet", "Notable history")),
     SheetRow(
-        "ans", "Nervensystem / ANS", cells=(SheetCell("arousal", "Erregungslage, Grundmuster"),)
+        "ans",
+        pgettext_lazy("case sheet", "Nervous system / ANS"),
+        cells=(SheetCell("arousal", pgettext_lazy("case sheet", "Arousal, baseline pattern")),),
     ),
     SheetRow(
         "limbic",
-        "Limbisches System",
+        pgettext_lazy("case sheet", "Limbic system"),
         cells=(
-            SheetCell("closeness", "Nähe-/Distanzmuster"),
-            SheetCell("empathy", "Empathiefähigkeit"),
-            SheetCell("loyalty", "Loyalität / Scham / Schuld"),
+            SheetCell("closeness", pgettext_lazy("case sheet", "Closeness/distance pattern")),
+            SheetCell("empathy", pgettext_lazy("case sheet", "Capacity for empathy")),
+            SheetCell("loyalty", pgettext_lazy("case sheet", "Loyalty / shame / guilt")),
         ),
     ),
     SheetRow(
         "neocortical",
-        "Neocortical",
+        pgettext_lazy("case sheet", "Neocortical"),
         cells=(
-            SheetCell("presence", "Präsenz / Fokusstabilität"),
-            SheetCell("mentalization", "Mentalisationsgrad"),
+            SheetCell("presence", pgettext_lazy("case sheet", "Presence / stability of focus")),
+            SheetCell("mentalization", pgettext_lazy("case sheet", "Degree of mentalisation")),
         ),
     ),
-    SheetRow("beliefs", "Glaubenssätze", multi=True),
+    SheetRow("beliefs", pgettext_lazy("case sheet", "Beliefs"), multi=True),
     SheetRow(
         "sibam",
-        "SIBAM-Elemente",
-        cells=(SheetCell("preferred", "bevorzugt"), SheetCell("missing", "fehlend")),
+        pgettext_lazy("case sheet", "SIBAM elements"),
+        cells=(
+            SheetCell("preferred", pgettext_lazy("case sheet", "preferred")),
+            SheetCell("missing", pgettext_lazy("case sheet", "missing")),
+        ),
     ),
-    SheetRow("resources", "Ressourcen", multi=True),
-    SheetRow("hypothesis", "Arbeitshypothese"),
-    SheetRow("diagnosis", "Arbeitsdiagnose"),
-    SheetRow("goal", "Therapieziel (Patient)"),
-    SheetRow("safety", "„Sicherheit“ gestört durch"),
-    SheetRow("process", "Prozessaufbau"),
-    SheetRow("in_their_words", "O-Töne", multi=True),
-    SheetRow("themes", "Themen", multi=True),
-    SheetRow("family", "Familiendynamik", multi=True),
-    SheetRow("i_thou", "Ich-Du", multi=True),
-    SheetRow("challenges", "Herausforderungen", multi=True),
-    SheetRow("future_work", "Zukünftige Arbeit / Fragen", multi=True),
+    SheetRow("resources", pgettext_lazy("case sheet", "Resources"), multi=True),
+    SheetRow("hypothesis", pgettext_lazy("case sheet", "Working hypothesis")),
+    SheetRow("diagnosis", pgettext_lazy("case sheet", "Working diagnosis")),
+    SheetRow("goal", pgettext_lazy("case sheet", "Therapy goal (client)")),
+    SheetRow("safety", pgettext_lazy("case sheet", "“Safety” disturbed by")),
+    SheetRow("process", pgettext_lazy("case sheet", "Process structure")),
+    SheetRow("in_their_words", pgettext_lazy("case sheet", "In their words"), multi=True),
+    SheetRow("themes", pgettext_lazy("case sheet", "Themes"), multi=True),
+    SheetRow("family", pgettext_lazy("case sheet", "Family dynamics"), multi=True),
+    SheetRow("i_thou", pgettext_lazy("case sheet", "I–Thou"), multi=True),
+    SheetRow("challenges", pgettext_lazy("case sheet", "Challenges"), multi=True),
+    SheetRow("future_work", pgettext_lazy("case sheet", "Future work / questions"), multi=True),
     # Text from the old notes that matched no row (an unknown heading, a leftover) lands here.
-    SheetRow("notes", "Weitere Notizen", multi=True),
+    SheetRow("notes", pgettext_lazy("case sheet", "Further notes"), multi=True),
 )
 
 ROWS_BY_KIND: dict[str, SheetRow] = {row.kind: row for row in CASE_SHEET_ROWS}
