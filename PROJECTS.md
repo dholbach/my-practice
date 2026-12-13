@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-13 — Case sheet labels in English**: the row and cell labels follow the interface language; the German UI keeps the intake template's own terms.
 - **2026-12-12 — Sessions on issued invoices are frozen**: date, duration and client of a session billed on an issued invoice can no longer change (model, admin and scripts alike), so the invoice PDF can't drift.
-- **2026-12-11 — Django 6.1 `MAILERS`**: email configured through `MAILERS` instead of the deprecated `EMAIL_*` settings; bulk send uses the mailer backend directly.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
