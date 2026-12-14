@@ -178,7 +178,11 @@ def main() -> int:
             print("── taking the screenshots ──")
             take(f"http://{port}", password, ids, set(args.only), workdir)
             if args.keep:
-                print(f"\nStack left running at http://{port} (user {USER}, password {password})")
+                print(f"\nStack left running at http://{port} (user {USER})")
+                print(
+                    f"Set a password to sign in: docker compose -p {PROJECT} exec django "
+                    f"python manage.py changepassword {USER}"
+                )
                 print(
                     f"Tear down with: docker compose -p {PROJECT} down -v && docker image rm {IMAGE}"
                 )
