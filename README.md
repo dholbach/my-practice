@@ -65,7 +65,7 @@ A Verzeichnis von Verarbeitungstätigkeiten as required under GDPR Art. 30 — t
 
 ## Screenshots
 
-> Screenshots taken with `./dev.py manage seed_sample_data` — all names are fictional.
+> Screenshots of the demo data from `./dev.py manage seed_sample_data`, taken with `scripts/readme_screenshots.py` — all names are fictional.
 > Shown in both the light and the dark theme.
 
 ### Dashboard
