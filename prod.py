@@ -4,6 +4,7 @@
 Requirements: Python 3, Docker with the Compose plugin.
 """
 
+import contextlib
 import glob
 import gzip
 import hashlib
@@ -200,25 +201,37 @@ def _write_env(env: dict):
             if stripped and not stripped.startswith("#") and "=" in stripped:
                 existing_keys.add(stripped.split("=", 1)[0].strip())
 
-    # .env holds FERNET_KEY and the database password: created owner-only, not with
-    # whatever the umask allows (0644 on a default Ubuntu), and tightened if it was not.
-    with os.fdopen(os.open(ENV_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-        os.fchmod(f.fileno(), 0o600)
-        # Rewrite existing file with updated values
-        for line in existing_lines:
-            stripped = line.strip()
-            if stripped and not stripped.startswith("#") and "=" in stripped:
-                k = stripped.split("=", 1)[0].strip()
-                if k in env:
-                    f.write(f"{k}={env[k]}\n")
+    # .env holds FERNET_KEY and the database password: written owner-only, not with
+    # whatever the umask allows (0644 on a default Ubuntu). Written beside it and
+    # renamed over it, so a crash or a full disk halfway leaves the old file whole;
+    # a truncated .env would lose FERNET_KEY and with it every encrypted record.
+    target = os.path.realpath(ENV_FILE)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(target), prefix=".env.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w") as f:
+            os.fchmod(f.fileno(), 0o600)
+            # Rewrite existing file with updated values
+            for line in existing_lines:
+                stripped = line.strip()
+                if stripped and not stripped.startswith("#") and "=" in stripped:
+                    k = stripped.split("=", 1)[0].strip()
+                    if k in env:
+                        f.write(f"{k}={env[k]}\n")
+                    else:
+                        f.write(line)
                 else:
                     f.write(line)
-            else:
-                f.write(line)
-        # Append any new keys not already in the file
-        for k, v in env.items():
-            if k not in existing_keys:
-                f.write(f"{k}={v}\n")
+            # Append any new keys not already in the file
+            for k, v in env.items():
+                if k not in existing_keys:
+                    f.write(f"{k}={v}\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, target)
+    except BaseException:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(tmp)
+        raise
 
 
 def _tighten_env_mode():
