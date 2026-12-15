@@ -377,7 +377,9 @@ def client_delete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     doc_file_paths = _collect_document_file_paths(client)
     # The Client pre_delete signal anonymises the inquiry it came from; documents,
     # notes and aliases cascade.
-    client.delete()
+    with transaction.atomic():
+        _delete_calendar_events_naming(client)
+        client.delete()
     _delete_files_from_disk(doc_file_paths)
 
     messages.success(request, _("Client %(code)s has been deleted.") % {"code": client_code})
@@ -496,6 +498,19 @@ def _unmatched_events_naming(client: Client) -> list[int]:
     ]
 
 
+def _delete_calendar_events_naming(client: Client) -> None:
+    """Delete the calendar queue rows that belong to or name the client.
+
+    Their link to the client is SET_NULL, so they would otherwise outlive it with
+    its name in the event title. Both ways of deleting a client call this.
+    """
+    PendingCalendarEvent.objects.filter(
+        Q(matched_client=client)
+        | Q(session__client=client)
+        | Q(pk__in=_unmatched_events_naming(client))
+    ).delete()
+
+
 @require_POST
 def client_gdpr_delete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """GDPR Art. 17 deletion: erase client data, then send the notification email."""
@@ -527,11 +542,7 @@ def client_gdpr_delete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     # the practice's bookkeeping records, and the confirm page and the email
     # both say so.
     with transaction.atomic():
-        PendingCalendarEvent.objects.filter(
-            Q(matched_client=client)
-            | Q(session__client=client)
-            | Q(pk__in=_unmatched_events_naming(client))
-        ).delete()
+        _delete_calendar_events_naming(client)
         Leistungserfassung.objects.filter(session__client=client).delete()
         client.invoices.all().delete()  # cascades InvoiceItem
         client.sessions.all().delete()  # cascades SessionLog
