@@ -1,3 +1,4 @@
+import http.client
 import json
 import logging
 import re
@@ -38,10 +39,14 @@ def refresh_latest_release():
     """Look up the newest GitHub release tag and cache it ("" on failure)."""
     try:
         with urllib.request.urlopen(_RELEASES_API, timeout=_REQUEST_TIMEOUT) as resp:
-            latest = json.loads(resp.read()).get("tag_name", "")
+            release = json.loads(resp.read())
+        latest = release.get("tag_name") if isinstance(release, dict) else None
+        if not isinstance(latest, str):
+            raise ValueError("no tag_name in the answer")
         cache.set(_CACHE_KEY, latest, _CACHE_TIMEOUT)
-    except (OSError, ValueError) as exc:
-        # OSError covers URLError/HTTPError/timeouts; ValueError a malformed body.
+    except (OSError, ValueError, http.client.HTTPException) as exc:
+        # OSError covers URLError/HTTPError/timeouts; ValueError a malformed body;
+        # HTTPException a garbled status line or headers, or a body cut short.
         logger.debug("Update check against %s failed: %s", _RELEASES_API, exc)
         cache.set(_CACHE_KEY, "", _FAILURE_TIMEOUT)
     finally:
