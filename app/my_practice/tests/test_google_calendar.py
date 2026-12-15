@@ -412,6 +412,22 @@ class CalendarEventParserTest(TestCase):
         self.assertTrue(result["is_cancelled"])
         self.assertIsNone(result["matched_client"])
 
+    def test_parse_events_skips_an_event_without_start_or_end(self):
+        """One such event raised KeyError and lost the whole fetch for the practice."""
+        events = [
+            {"summary": "no times"},
+            {"summary": "no end", "start": {"dateTime": "2025-12-23T10:00:00Z"}},
+            {
+                "summary": "fine",
+                "start": {"dateTime": "2025-12-23T10:00:00Z"},
+                "end": {"dateTime": "2025-12-23T11:00:00Z"},
+            },
+        ]
+        result = CalendarEventParser.parse_events(
+            events, Client.objects.none(), practice=self.practice
+        )
+        self.assertEqual([event["summary"] for event in result], ["fine"])
+
     def test_parse_events_multiple(self):
         """Test parsing multiple events."""
         client1 = Client.objects.create(

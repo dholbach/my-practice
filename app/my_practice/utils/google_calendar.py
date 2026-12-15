@@ -479,7 +479,11 @@ class CalendarEventParser:
         return [
             cls.parse_event(event, clients, practice=practice, service_type_map=service_type_map)
             for event in events
-            if not cls.is_blocked(event.get("summary", ""))
+            # Google always sends both, but one event without them raised
+            # KeyError and lost the whole fetch for the practice.
+            if event.get("start")
+            and event.get("end")
+            and not cls.is_blocked(event.get("summary", ""))
         ]
 
 
