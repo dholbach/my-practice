@@ -22,7 +22,12 @@ from ..models import (
     UserPractice,
     allow_issued_invoice_writes,
 )
-from .test_helpers import create_test_practice, create_test_user, select_practice
+from .test_helpers import (
+    create_test_client,
+    create_test_practice,
+    create_test_user,
+    select_practice,
+)
 
 
 class ClientListViewTest(TestCase):
@@ -421,9 +426,7 @@ class ClientDeleteViewTest(TestCase):
 
         event("matched", "XX-1 60min", self.client_obj)
         event("unmatched", "Max Mustermann intro")
-        other = Client.objects.create(
-            client_code="YY-2", full_name="Anna Schmidt", practice=self.practice
-        )
+        other = create_test_client(self.practice, code="YY-2", full_name="Anna Schmidt")
         kept = event("other", "YY-2 60min", other)
 
         self._delete()
