@@ -34,6 +34,10 @@ def amounts_match(first: Decimal, second: Decimal) -> bool:
     return abs(first - second) < AMOUNT_TOLERANCE
 
 
+# What BankTransaction.amount and balance_after (max_digits=10, decimal_places=2) hold.
+MAX_AMOUNT = Decimal(10) ** 8
+
+
 class BankStatementImporter:
     """
     Import and match bank transactions from CSV files.
@@ -186,6 +190,10 @@ class BankStatementImporter:
         # the later "amount < 0" comparison raise mid-import.
         if not amount.is_finite():
             raise InvalidOperation(f"Not a finite amount: {value!r}")
+        # Decimal() also takes exponents ("1E+999999"); a value the amount column
+        # cannot hold failed only on save, which aborted the whole import.
+        if abs(amount) >= MAX_AMOUNT:
+            raise InvalidOperation(f"Amount out of range: {value!r}")
         return amount
 
     def parse_german_date(self, value: str) -> "date":

@@ -117,6 +117,16 @@ class ParseGermanDecimalTest(TestCase):
         with self.assertRaises(InvalidOperation):
             self.importer.parse_german_decimal("nicht-eine-zahl")
 
+    def test_amount_the_column_cannot_hold_raises(self):
+        """An exponent like 1E+999999 parses as a finite Decimal but fails only when
+        saved, which aborted the whole import with a 500. It is now a parse error."""
+        for value in ("1E+999999", "100000000,00", "-100.000.000,00"):
+            with self.subTest(value=value), self.assertRaises(InvalidOperation):
+                self.importer.parse_german_decimal(value)
+        self.assertEqual(
+            self.importer.parse_german_decimal("99.999.999,99"), Decimal("99999999.99")
+        )
+
 
 # ── parse_german_date ─────────────────────────────────────────────────────────
 
