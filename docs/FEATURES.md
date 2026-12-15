@@ -338,6 +338,7 @@ chronological record; this document only tracks current state.
 - ✅ Field encryption beyond clinical records — client and inquiry notes and the Google Calendar credentials are stored as Fernet ciphertext; `FERNET_KEY` takes comma-separated keys for rotation (`manage.py encryption rotate` / `check`), and an unreadable value names its field instead of a bare `InvalidToken`
 - ✅ Pre-commit PII guard — staged content checked against a local denylist before every commit
 - ✅ Responsible-disclosure policy (`SECURITY.md`)
+- ✅ Outgoing mail verifies the server's certificate, except for a Proton Bridge on the same machine (self-signed)
 - ✅ Upload validation — client documents and expense receipts must parse as a real PDF or image; a file that only claims the extension is rejected, and an image over 40 megapixels is refused before it is decoded
 - ✅ Scanned PDFs keep their orientation through compression — Ghostscript applies `/Rotate` rather than stripping it, so nothing re-applies it afterwards
 
@@ -412,6 +413,6 @@ For planned and in-progress work see [PROJECTS.md](../PROJECTS.md) and [docs/pro
 - ✅ Production port published on `127.0.0.1` by default (`MY_PRACTICE_BIND_ADDRESS`); `prod.py setup` asks whether the app is for this machine, behind an HTTPS proxy, or for the LAN, and writes `.env` to match; `start`/`update` warn when a proxy could be bypassed
 - ✅ `docker-compose.prod.yml` — production compose file; downloaded automatically by `prod.py setup`
 - ✅ Version-pinned: `prod.py` and `docker-compose.prod.yml` always match; `update` notifies when a newer `prod.py` is available
-- ✅ In-app update banner — checks GitHub releases once per day; shows a dismissible banner when a newer release is available; opt-out via `UPDATE_CHECK_DISABLED=true`
+- ✅ In-app update banner — checks GitHub releases once per day; shows a dismissible banner when a newer release is available; an unusable answer counts as a failed check and is retried after 15 minutes; opt-out via `UPDATE_CHECK_DISABLED=true`
 
 Last Updated: 14 October 2026
