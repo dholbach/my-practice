@@ -47,6 +47,9 @@ jobs:
       # another commit onto a Dependabot branch, and the PR still looks like
       # Dependabot's. So auto-merge only when Dependabot wrote every commit
       # (read through the API: still nothing of the PR is checked out or run).
+      # The author login alone comes from the commit's email, which anyone can
+      # set; a Dependabot commit is also committed by GitHub (web-flow) with a
+      # signature GitHub verified, which a pushed commit cannot fake.
       # A mixed PR is left for a human, with a warning rather than a red check.
       - name: Check that Dependabot wrote every commit
         id: commits
@@ -56,12 +59,27 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           others=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
-            --jq '.[] | select(.author.login != "dependabot[bot]") | .sha[0:7]')
+            --jq '.[] | select(.author.login != "dependabot[bot]"
+              or .committer.login != "web-flow"
+              or .commit.verification.verified != true) | .sha[0:7]')
           if [ -z "$others" ]; then
             echo "only_dependabot=true" >> "$GITHUB_OUTPUT"
           else
             echo "only_dependabot=false" >> "$GITHUB_OUTPUT"
             echo "::warning title=Auto-merge skipped::Commits not written by Dependabot: ${others//$'\n'/ }. Review and merge by hand."
+          fi
+
+      # A later push re-runs this workflow, but an auto-merge queued on an earlier
+      # run would still fire. Take it back as soon as a commit is not Dependabot's.
+      - name: Disable auto-merge when someone else pushed
+        if: steps.commits.outputs.only_dependabot != 'true'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest' | grep -q .; then
+            gh pr merge --disable-auto "$PR_URL"
+            echo "::warning title=Auto-merge disabled::A commit not written by Dependabot arrived; merge by hand after review."
           fi
 
       # For a grouped PR, update-type is the highest bump in the group — so
