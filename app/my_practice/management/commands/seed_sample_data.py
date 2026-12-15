@@ -148,12 +148,18 @@ SEED_TIMEOFF_ENTRIES: tuple[tuple[date, date, str, str], ...] = (
 )
 
 
+# Written into the notes of every time-off row the seeder creates. A real row with
+# the same dates, type and title is reused by get_or_create and never gets it, so
+# --clear can tell the two apart.
+SEED_TIMEOFF_NOTE = "Demo data from seed_sample_data"
+
+
 def _seeded_timeoff_filter() -> Q:
-    """Match exactly the time-off rows the seeder creates, never one with only the same title."""
+    """Match exactly the time-off rows the seeder created, never a real one with equal values."""
     match = Q(pk__in=[])
     for start, end, kind, title in SEED_TIMEOFF_ENTRIES:
         match |= Q(start_date=start, end_date=end, type=kind, title=title)
-    return match
+    return match & Q(notes=SEED_TIMEOFF_NOTE)
 
 
 class Command(BaseCommand):
@@ -989,7 +995,7 @@ class Command(BaseCommand):
                 start_date=start,
                 end_date=end,
                 type=kind,
-                defaults={"title": title},
+                defaults={"title": title, "notes": SEED_TIMEOFF_NOTE},
             )
             if made:
                 created += 1
@@ -1029,7 +1035,8 @@ class Command(BaseCommand):
         invoices, todos and inquiries into the demo practice only, and a
         name-matched delete (with the issued-invoice lock lifted) could reach a
         client of the same name in a real practice. Time off is shared between
-        practices, so that alone is matched by the exact seeded rows.
+        practices, so that alone is matched by the exact seeded rows, and only
+        those the seeder marked as its own.
         """
         demo_practice = Practice.objects.filter(slug=DEMO_SLUG).first()
         seeded_timeoff = TimeOff.objects.filter(_seeded_timeoff_filter())
@@ -1054,12 +1061,14 @@ class Command(BaseCommand):
             if demo_practice:
                 self._clear_demo_practice(demo_practice)
             seeded_timeoff.delete()
-            # Remove seed tags only if no real (non-seed) clients still use them.
-            # Deleting the demo clients above already removed their M2M
-            # associations, so any remaining .clients are real clients.
-            n_tags, _ = ClientTag.objects.filter(
-                name__in=SEED_TAG_NAMES, clients__isnull=True
-            ).delete()
+            # Tags are shared and carry no mark of who made them, so an unused tag
+            # with a seed name may be a real practice's. Remove seed tags only on
+            # an installation with no practice of its own (the lab, screenshots).
+            n_tags = 0
+            if not Practice.objects.exclude(slug=DEMO_SLUG).exists():
+                n_tags, _ = ClientTag.objects.filter(
+                    name__in=SEED_TAG_NAMES, clients__isnull=True
+                ).delete()
 
         parts = []
         if demo_practice:

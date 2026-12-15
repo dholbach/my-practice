@@ -14,12 +14,17 @@ from django.test import TestCase
 
 from ..management.commands._seed_case_histories import HISTORIES
 from ..management.commands._seed_data import CHARACTERS
-from ..management.commands.seed_sample_data import DEMO_SLUG, SEED_NAMES
+from ..management.commands.seed_sample_data import (
+    DEMO_SLUG,
+    SEED_NAMES,
+    SEED_TIMEOFF_ENTRIES,
+)
 from ..models import (
     CapacityPeriod,
     Client,
     ClientInquiry,
     ClientNote,
+    ClientTag,
     ClinicalFact,
     Invoice,
     MarketingPeriod,
@@ -210,6 +215,22 @@ class SeedClearLeavesRealDataTests(TestCase):
 
         self.assertTrue(PracticeTodo.objects.filter(pk=todo.pk).exists())
         self.assertTrue(TimeOff.objects.filter(pk=holiday.pk).exists())
+
+    def test_clear_keeps_real_shared_rows_equal_to_seeded_ones(self):
+        """TimeOff and ClientTag carry no practice. A real entry with exactly the
+        seeded dates, type and title, or an unused tag with a seed name, is
+        indistinguishable by value, so --clear used to delete them too."""
+        Practice.objects.create(name="Praxis", slug="real-practice", title="T")
+        start, end, kind, title = SEED_TIMEOFF_ENTRIES[-3]
+        holiday = TimeOff.objects.create(start_date=start, end_date=end, type=kind, title=title)
+        tag = ClientTag.objects.create(name="Group therapy", slug="group-therapy")
+
+        call_command("seed_sample_data", "--yes", stdout=StringIO())
+        call_command("seed_sample_data", "--clear", "--yes", stdout=StringIO())
+
+        self.assertTrue(TimeOff.objects.filter(pk=holiday.pk).exists())
+        self.assertTrue(ClientTag.objects.filter(pk=tag.pk).exists())
+        self.assertEqual(TimeOff.objects.count(), 1)
 
     def test_clear_keeps_a_real_client_who_shares_a_seed_name(self):
         # Seed clients live in the demo practice only. --clear used to delete
