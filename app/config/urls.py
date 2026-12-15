@@ -5,6 +5,7 @@ URL configuration for my-practice.
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.decorators import login_not_required
+from django.contrib.auth.views import LogoutView
 from django.templatetags.static import static
 from django.urls import include, path
 from django.views.generic import RedirectView
@@ -45,7 +46,10 @@ urlpatterns = [
     path("accounts/login/", ThrottledLoginView.as_view(), name="login"),
     path("accounts/login/verify/", TwoFactorVerifyView.as_view(), name="login_verify"),
     path("accounts/two-factor/", TwoFactorSettingsView.as_view(), name="two_factor_settings"),
-    path("accounts/", include("django.contrib.auth.urls")),
+    # Only sign-out from django.contrib.auth.urls. Its password reset was anonymous,
+    # unthrottled and mailed a link built from the Host header; one owner per
+    # installation resets with `manage changepassword` instead (SECURITY.md).
+    path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("i18n/", include("django.conf.urls.i18n")),
     # Uploaded files go through an auth + ownership check in every mode — never
     # a static alias, in DEBUG or behind a web server (see media_views).

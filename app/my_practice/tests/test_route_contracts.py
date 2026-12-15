@@ -27,10 +27,6 @@ from .test_helpers import create_test_client, create_test_practice, link_user_to
 PUBLIC_ROUTES = {
     "accounts/login/": "the sign-in page",
     "accounts/login/verify/": "second step of sign-in, holds only a half-signed-in session",
-    "accounts/password_reset/": "Django's reset flow; the link is mailed to the user",
-    "accounts/password_reset/done/": "reset flow",
-    "accounts/reset/<uidb64>/<token>/": "reset flow, the mailed link",
-    "accounts/reset/done/": "reset flow",
     "admin/login/": "redirects to our sign-in page, see config/urls.py",
     "favicon.ico": "browsers ask for it before signing in",
 }
@@ -74,6 +70,33 @@ class PublicRoutesTests(TestCase):
             if not location.startswith(("/accounts/login/", "/admin/login/")):
                 wrong.append(f"{route.path()} -> {response.status_code}")
         self.assertEqual(wrong, [])
+
+
+class NoPasswordResetTests(TestCase):
+    """The app has one owner per installation and no reset pages of its own. Django's
+    reset flow (from auth.urls) was anonymous, unthrottled and built its mailed link
+    from the request's Host header, so it is not offered; a locked-out owner runs
+    `manage changepassword` instead (SECURITY.md)."""
+
+    def test_reset_urls_do_not_exist(self):
+        http = TestClient()
+        for path in (
+            "/accounts/password_reset/",
+            "/accounts/password_reset/done/",
+            "/accounts/reset/MQ/set-password/",
+            "/accounts/reset/done/",
+            "/accounts/password_change/",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(http.get(path, HTTP_HOST="localhost").status_code, 404)
+
+    def test_signing_out_still_works(self):
+        User.objects.create_user("owner", password="pw-for-tests-only")
+        http = TestClient()
+        http.login(username="owner", password="pw-for-tests-only")
+        response = http.post("/accounts/logout/", HTTP_HOST="localhost")
+        self.assertRedirects(response, "/accounts/login/", fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", http.session)
 
 
 class SignedInRoutesTests(TestCase):

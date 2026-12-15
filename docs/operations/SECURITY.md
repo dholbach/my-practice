@@ -109,6 +109,10 @@ Left unset (the default), the app assumes plain HTTP and none of the above apply
   the attempt limit or the second factor
 - Lost phone *and* recovery codes: `./prod.py manage two_factor_reset <username>`
   (needs shell access to the server)
+- Forgotten password: `./prod.py manage changepassword <username>` (`./dev.py manage
+  changepassword <username>` on a development stack). There is no reset by email: the
+  flow Django offers would be an anonymous, unthrottled page whose mailed link is built
+  from the request's Host header, for an installation with one owner who has shell access
 
 #### PII Commit Guard (pre-commit)
 - `scripts/check_pii.py` runs in the pre-commit hook and blocks commits whose
