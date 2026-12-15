@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-15 — Review 11 cleanup**: refactoring review 11 (#885); this batch drops dead CSS and JS, passes the bulk-mail settings through the dev compose file, fixes doc drift and writes the demo case histories' mood tags as `MoodTag` members.
 - **2026-12-14 — Even buttons, fresh screenshots**: buttons take the page's font like link buttons (they had the browser's 13.3px), every README screenshot is retaken, and `scripts/readme_screenshots.py` retakes them from a throwaway stack.
-- **2026-12-13 — Worked case histories in the demo**: four demo clients (ACH, TN, PEC, LEG) carry an authored record from intake on — session logs, notes, reminders and case sheet that tell one story, loose ends included — instead of random templates.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

@@ -48,7 +48,7 @@ from ...models import (
     UserPractice,
     allow_issued_invoice_writes,
 )
-from ...models.clinical import SessionLog
+from ...models.clinical import MoodTag, SessionLog
 from ...models.gebueh import Leistungserfassung
 from ...utils.case_sheet import add_line
 from ...utils.client_detail_builder import PROBATION_DIAGNOSTIC_ENTRIES
@@ -636,7 +636,7 @@ class Command(BaseCommand):
             summary, content, interventions, reflection, ideas, tags = entry
             if index == 0:
                 kind = SessionLog.SessionType.ERSTGESPRAECH
-            elif "krise" in tags:
+            elif MoodTag.KRISE in tags:
                 kind = SessionLog.SessionType.KRISENINTERVENTION
             elif index == last and summary.startswith("Closing"):
                 kind = SessionLog.SessionType.ABSCHLUSSPHASE

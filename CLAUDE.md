@@ -48,7 +48,7 @@ Use `./dev.py` for everything:
 
 **Testing scope**: run the test file(s) for what you touched while developing; widen to cover shared models/utils before committing (`--smart` when unsure); full suite once at the end of a session or before a release.
 
-**Git**: `main` is branch-protected — every change, even docs, goes through a feature branch and `gh pr create`. `.pre-commit-config.yaml` is the only hook mechanism — never add `core.hooksPath`. CI additionally runs gitleaks over full history, `check --deploy`, mypy on the strict modules and the requirements-sync check ([§ Repository Tooling](docs/guides/CODEBASE_STANDARDS.md#repository-tooling--guardrails)).
+**Git**: `main` is branch-protected — every change, even docs, goes through a feature branch and `gh pr create`. `.pre-commit-config.yaml` is the only hook mechanism — never add `core.hooksPath`. CI additionally runs gitleaks over full history, `check --deploy`, mypy over the whole app tree and the requirements-sync check ([§ Repository Tooling](docs/guides/CODEBASE_STANDARDS.md#repository-tooling--guardrails)).
 
 **Releases**: [docs/operations/RELEASE.md](docs/operations/RELEASE.md). The three version strings (`version.py`, `prod.py`, `docker-compose.prod.yml`) must match, and the GitHub release needs real highlights — `./prod.py update` reads them.
 

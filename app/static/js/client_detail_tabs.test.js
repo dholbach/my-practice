@@ -49,7 +49,6 @@ function load({ hash = "" } = {}) {
     buttons.clinical.classList.add("page-tab-active");
     const tabBar = { dataset: { unsavedLabel: "Unsaved changes" } };
     const toggle = { clicks: 0, click() { this.clicks += 1; } };
-    const section = { scrolled: null, scrollIntoView(options) { this.scrolled = options; } };
     const listeners = {};
     const urls = [];
     const timers = [];
@@ -61,7 +60,6 @@ function load({ hash = "" } = {}) {
             const m = selector.match(/^\.page-tab-btn\[data-mode="(\w+)"\]$/);
             if (m) return buttons[m[1]];
             if (selector === ".page-tab-bar") return tabBar;
-            if (selector === "#section") return section;
             if (selector.startsWith("#ptab-") && selector.includes("showNote")) return toggle;
             return null;
         },
@@ -74,7 +72,7 @@ function load({ hash = "" } = {}) {
     };
     vm.createContext(sandbox);
     vm.runInContext(SOURCE, sandbox);
-    return { tabs, buttons, listeners, urls, timers, toggle, section };
+    return { tabs, buttons, listeners, urls, timers, toggle };
 }
 
 function click(page, target) {
@@ -122,15 +120,6 @@ console.log("client_detail_tabs.js");
     const trigger = { dataset: { pageTab: "abrechnung" } };
     click(page, (selector) => (selector.startsWith(".page-tab-btn") ? trigger : null));
     check("a shortcut to billing opens the admin mode without scrolling", JSON.stringify(active(page)) === '["abrechnung"]' && page.tabs.abrechnung.scrolled === null);
-}
-{
-    const page = load();
-    const link = { getAttribute: () => "#section", };
-    page.listeners.click({
-        preventDefault() {},
-        target: { closest: (selector) => (selector === "[data-smooth-scroll]" ? link : null) },
-    });
-    check("a smooth-scroll link scrolls smoothly and does not switch modes", page.section.scrolled.behavior === "smooth" && JSON.stringify(active(page)) === '["profil","protokoll"]');
 }
 {
     const page = load();

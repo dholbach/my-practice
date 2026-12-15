@@ -55,12 +55,12 @@ class SeedSampleDataCommandTests(TestCase):
 
         self.assertTrue(ClientNote.objects.filter(pk=real_note.pk).exists())
         self.assertEqual(real_client.client_notes.count(), 1)
-        practice = Practice.objects.get(slug="demo")
+        practice = Practice.objects.get(slug=DEMO_SLUG)
         self.assertGreater(Client.objects.filter(practice=practice).count(), 0)
         self.assertGreater(Session.objects.filter(client__practice=practice).count(), 0)
         self.assertGreater(Invoice.objects.filter(client__practice=practice).count(), 0)
         self.assertIn("Seeded:", out.getvalue())
-        client_count = Client.objects.filter(practice__slug="demo").count()
+        client_count = Client.objects.filter(practice__slug=DEMO_SLUG).count()
 
         # create() skips choice validation, so a renamed status or category would
         # seed silently.
@@ -74,7 +74,7 @@ class SeedSampleDataCommandTests(TestCase):
         rerun_out = StringIO()
         call_command("seed_sample_data", "--yes", stdout=rerun_out)
         self.assertIn("already exists", rerun_out.getvalue())
-        self.assertEqual(Client.objects.filter(practice__slug="demo").count(), client_count)
+        self.assertEqual(Client.objects.filter(practice__slug=DEMO_SLUG).count(), client_count)
 
         # GebüH demo data: the fee-schedule clients exist and carry service lines,
         # otherwise the invoice-detail breakdown and the client-detail diagnosis
@@ -181,8 +181,8 @@ class SeedSampleDataCommandTests(TestCase):
         # Leistungserfassung.session is PROTECT, so this also guards against the
         # GebüH lines blocking session deletion.
         call_command("seed_sample_data", "--clear", "--yes", stdout=StringIO())
-        self.assertFalse(Practice.objects.filter(slug="demo").exists())
-        self.assertEqual(Client.objects.filter(practice__slug="demo").count(), 0)
+        self.assertFalse(Practice.objects.filter(slug=DEMO_SLUG).exists())
+        self.assertEqual(Client.objects.filter(practice__slug=DEMO_SLUG).count(), 0)
         self.assertEqual(Leistungserfassung.objects.count(), 0)
         self.assertEqual(PracticeTodo.objects.count(), 0)
         self.assertEqual(TimeOff.objects.count(), 0)
