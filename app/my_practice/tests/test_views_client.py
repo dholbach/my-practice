@@ -15,6 +15,7 @@ from ..models import (
     ClientTag,
     Invoice,
     InvoiceItem,
+    PendingCalendarEvent,
     Practice,
     ServiceType,
     Session,
@@ -403,6 +404,31 @@ class ClientDeleteViewTest(TestCase):
         response = self._delete()
         self.assertRedirects(response, reverse("client_list"))
         self.assertFalse(Client.objects.filter(pk=self.client_obj.pk).exists())
+
+    def test_calendar_events_naming_the_client_go_with_it(self):
+        """Queue rows only SET_NULL their client link, so they would keep the
+        name in their title; the GDPR erasure removes them, and so does this."""
+
+        def event(event_id, summary, client=None):
+            return PendingCalendarEvent.objects.create(
+                practice=self.practice,
+                google_event_id=event_id,
+                summary=summary,
+                event_date=date(2026, 3, 1),
+                duration_minutes=60,
+                matched_client=client,
+            )
+
+        event("matched", "XX-1 60min", self.client_obj)
+        event("unmatched", "Max Mustermann intro")
+        other = Client.objects.create(
+            client_code="YY-2", full_name="Anna Schmidt", practice=self.practice
+        )
+        kept = event("other", "YY-2 60min", other)
+
+        self._delete()
+
+        self.assertEqual(list(PendingCalendarEvent.objects.values_list("pk", flat=True)), [kept.pk])
 
     def test_client_with_session_is_refused(self):
         Session.objects.create(client=self.client_obj, session_date=date(2026, 1, 5), duration=60)
