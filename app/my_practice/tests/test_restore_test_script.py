@@ -126,7 +126,7 @@ class RunTests(ScriptFixture):
         with (
             mock.patch.object(script.subprocess, "run", side_effect=fake_run),
             mock.patch.object(script.prod, "_setting", return_value="value"),
-            mock.patch.object(script.prod, "_verify_dump"),
+            mock.patch.object(script.prod, "_verify_restorable_dump"),
             mock.patch.object(script.prod, "_restore_database", side_effect=restore_error),
             mock.patch.object(script, "_decrypt", side_effect=lambda path, *_: path),
             mock.patch.dict(os.environ),

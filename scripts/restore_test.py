@@ -259,7 +259,7 @@ def run(db_file, media_file, offline):
     with tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR")) as workdir:
         print("── decrypting and verifying the archives ──")
         plain_db = _decrypt(db_file, workdir, offline)
-        prod._verify_dump(plain_db)
+        prod._verify_restorable_dump(plain_db)
         plain_media = _decrypt(media_file, workdir, offline) if media_file else None
         if plain_media:
             prod._verify_media_archive(plain_media)

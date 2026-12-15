@@ -339,6 +339,49 @@ class RestoreGuardTests(BackupFixture):
         self.assertIn("pg_dump trailer missing", err)
         self._nothing_touched()
 
+    def _dump(self, body: str) -> str:
+        path = self.root / "db_backup_crafted.sql.gz"
+        with gzip.open(path, "wb") as dump:
+            dump.write(body.encode())
+            dump.write(b"--\n-- PostgreSQL database dump complete\n--\n")
+        return str(path)
+
+    def test_psql_commands_in_a_dump_are_refused_before_psql_runs(self):
+        """psql runs backslash commands from its input, and the database container
+        trusts local connections, so `\\!` or `\\c - <superuser>` in a dump would get
+        around the unprivileged restore role. Only SQL may reach psql."""
+        for body in [
+            "\\! id > /tmp/x\n",
+            "\\c - my_practice\nCOPY (SELECT 1) TO PROGRAM 'id';\n",
+            "SELECT 1; \\! id\n",
+            "  \\connect my_practice my_practice\n",
+            # COPY inside a string literal starts no COPY data block in psql
+            "SELECT '\nCOPY public.t (id) FROM stdin;\n';\n\\! id\n",
+            # A COPY that does not end its line is not one pg_dump writes
+            "COPY public.t (id) FROM stdin; \\! id\n1\n\\.\n",
+        ]:
+            with self.subTest(body=body):
+                code, _out, err = self._restore_raw([self._dump(body), "--yes"])
+                self.assertEqual(code, 1)
+                self.assertIn("psql command", err)
+                self._nothing_touched()
+
+    def test_what_pg_dump_writes_is_accepted(self):
+        body = (
+            "\\restrict 4ZqF2pdY0bQm\n"
+            "SET standard_conforming_strings = on;\n"
+            "CREATE FUNCTION f() RETURNS text AS $body$\n\\ inside a function body\n$body$;\n"
+            "SELECT E'it\\'s \\\\ fine', 'plain \\ backslash', \"col\\name\";\n"
+            "/* a comment \\ with a backslash */ SELECT 1; -- and \\ here\n"
+            "COPY public.t (id, note) FROM stdin;\n"
+            "1\t\\N\n"
+            "2\tline with \\\\ backslash\n"
+            "\\.\n"
+            "\\unrestrict 4ZqF2pdY0bQm\n"
+        )
+        code, _out, err = self._restore_raw([self._dump(body), "--yes"])
+        self.assertEqual((code, err), (0, ""))
+
     def test_database_only_restore_leaves_media_alone(self):
         code, out, _err = self._restore_raw([self.db, "--yes"])
         self.assertEqual(code, 0)
