@@ -61,8 +61,12 @@ Schedule it daily — for example with cron (`crontab -e`):
 17 3 * * * cd /path/to/my-practice && ./prod.py backup >> backup.log 2>&1
 ```
 
-Set `BACKUP_PASSPHRASE_FILE` in `.env` to encrypt the archives with gpg (see
-`.env.example`). The dashboard shows a warning when the newest backup is more than
+Archives are encrypted with gpg: `./prod.py setup` and `update` create a random
+passphrase file next to `.env` and set `BACKUP_PASSPHRASE_FILE` (on an existing
+installation or a git checkout, run `./prod.py backup-key` once). This needs `gpg` on the
+host; without it, the archives stay unencrypted and every backup says so. **Copy the
+passphrase file into your password manager**: without it, the encrypted backups cannot be
+restored. The dashboard shows a warning when the newest backup is more than
 48 hours old (`BACKUP_MAX_AGE_HOURS`), so a schedule that silently stopped does not go
 unnoticed. Copying the backup directory off the machine (USB, NAS) is still up to you.
 

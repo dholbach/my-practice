@@ -13,6 +13,7 @@ import os
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -394,6 +395,7 @@ def cmd_setup(args):
 
     if _ensure_gitignore():
         print("  Created .gitignore — .env will not be accidentally committed to Git.")
+    ensure_backup_key()
 
     print()
     print("  ⚠  Keep your .env safe — especially FERNET_KEY.")
@@ -968,6 +970,9 @@ def cmd_update(args):
     except Exception:
         pass  # offline or rate-limited — just pull whatever is in the registry
 
+    # Installs from before encrypted backups were the default get a key now,
+    # so the backup below is already encrypted.
+    ensure_backup_key()
     result = compose("pull")
     if result.returncode != 0:
         return result
@@ -1096,7 +1101,63 @@ def _passphrase_file():
         raise BackupError(f"BACKUP_PASSPHRASE_FILE does not exist: {path}")
     if not shutil.which("gpg"):
         raise BackupError("BACKUP_PASSPHRASE_FILE is set but gpg is not installed")
+    mode = stat.S_IMODE(os.stat(path).st_mode)
+    if mode & 0o077:
+        os.chmod(path, 0o600)
+        print(f"🔒 {path} was readable by others (mode {mode:04o}); made it owner-only.")
+    backups = os.path.realpath(_backup_dir())
+    if os.path.commonpath([os.path.realpath(path), backups]) == backups:
+        print(
+            f"⚠️  The backup passphrase file is kept in the same place as the backups "
+            f"({backups}), so a copy of the backups carries its key. Move it elsewhere "
+            "and update BACKUP_PASSPHRASE_FILE in .env."
+        )
     return path
+
+
+def _backup_key_path():
+    """Where `backup-key` puts a new passphrase file: next to .env, outside the backups."""
+    return os.path.join(os.path.dirname(os.path.realpath(ENV_FILE)), "backup-passphrase")
+
+
+def ensure_backup_key():
+    """Turn on encrypted backups: a random passphrase file, named in .env.
+
+    Returns True when it set BACKUP_PASSPHRASE_FILE. A key already configured is
+    left alone, an existing file at the default place is reused (never replaced:
+    the backups made with it would be lost), and without gpg nothing is set,
+    because every backup would then fail.
+    """
+    if _setting("BACKUP_PASSPHRASE_FILE"):
+        return False
+    if not shutil.which("gpg"):
+        print("  ℹ️  Backups stay unencrypted: gpg is not installed. Install it (e.g.")
+        print("     `sudo apt install gnupg`), then run ./prod.py backup-key.")
+        return False
+    path = _backup_key_path()
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        print(f"  Using the existing backup passphrase file {path}.")
+    else:
+        with os.fdopen(fd, "w") as f:
+            f.write(secrets.token_urlsafe(48) + "\n")
+    env = _read_env()
+    env["BACKUP_PASSPHRASE_FILE"] = path
+    _write_env(env)
+    print(f"  🔐 Backups are now encrypted with the passphrase in {path}.")
+    print("     Keep a copy of that file somewhere else, for example in your password")
+    print("     manager: if you lose it, you lose every backup encrypted with it.")
+    return True
+
+
+def cmd_backup_key(_args):
+    """Turn on encrypted backups (creates the passphrase file, sets it in .env)."""
+    if _setting("BACKUP_PASSPHRASE_FILE"):
+        print(f"Backups are already encrypted with {_setting('BACKUP_PASSPHRASE_FILE')}.")
+        return subprocess.CompletedProcess(args=[], returncode=0)
+    ok = ensure_backup_key()
+    return subprocess.CompletedProcess(args=[], returncode=0 if ok else 1)
 
 
 def _gpg(passphrase_file, *args):
@@ -1393,7 +1454,8 @@ def cmd_backup(args):
         print(f"✅ {os.path.basename(path)} ({human})")
     if not _setting("BACKUP_PASSPHRASE_FILE"):
         print(
-            "ℹ️  Archives are not encrypted — set BACKUP_PASSPHRASE_FILE in .env to encrypt them with gpg."
+            "⚠️  Archives are NOT encrypted: they hold client names, contacts and invoices"
+            " in plain text. Run ./prod.py backup-key to encrypt them with gpg."
         )
     print(f"✨ Backup complete; archives older than {BACKUP_RETENTION_DAYS} days pruned.")
     return subprocess.CompletedProcess(args=[], returncode=0)
@@ -1605,6 +1667,7 @@ COMMANDS = {
     "manage": (cmd_manage, "Run a Django management command"),
     "shell": (cmd_shell, "Open an interactive Django shell"),
     "backup": (cmd_backup, "Back up database + media (verified, 30-day rotation)"),
+    "backup-key": (cmd_backup_key, "Turn on encrypted backups (creates the passphrase file)"),
     "restore": (cmd_restore, "Restore a backup (overwrites current data)"),
 }
 

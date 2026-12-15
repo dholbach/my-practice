@@ -28,7 +28,7 @@ Both run the same code: `scripts/backup.sh` is a thin wrapper around
 `prod.py backup` that points it at the compose file of this checkout. It creates:
 - **PostgreSQL dump** (gzip-compressed): `$MY_PRACTICE_DATA_DIR/backups/db_backup_YYYYMMDD_HHMMSS.sql.gz`
 - **Media files** (client documents, receipts, logo/signature): `$MY_PRACTICE_DATA_DIR/backups/media_backup_YYYYMMDD_HHMMSS.tar.gz`
-- With `BACKUP_PASSPHRASE_FILE` set in `.env`, each archive is encrypted with gpg
+- With `BACKUP_PASSPHRASE_FILE` set in `.env` (`./prod.py backup-key` sets it up), each archive is encrypted with gpg
   (AES-256) as `….gz.gpg`, after a decrypt round-trip proves it matches the verified original.
   Archives are created mode 0600 either way.
 

@@ -355,7 +355,7 @@ chronological record; this document only tracks current state.
 - ✅ PostgreSQL database
 - ✅ Automated backups and hourly scheduled jobs (systemd timers, installed with `sudo bash scripts/install-system-jobs.sh`)
 - ✅ Backup/Restore scripts
-- ✅ `./prod.py backup` / `restore` for installations without a git checkout — the one implementation `scripts/backup.sh` wraps; verified archives, optional gpg encryption (`BACKUP_PASSPHRASE_FILE`); restore checks both archives first, runs in one transaction and swaps media only after unpacking succeeded
+- ✅ `./prod.py backup` / `restore` for installations without a git checkout — the one implementation `scripts/backup.sh` wraps; verified archives, gpg encryption by default (`./prod.py backup-key`, run by setup and update); restore checks both archives first, runs in one transaction and swaps media only after unpacking succeeded
 - ✅ `./prod.py update` backs up before the new version migrates (`--skip-backup` to opt out)
 - ✅ Restore test (`./dev.py restore-test`) — restores a backup into a throwaway, offline stack and checks keys, files and record counts, without touching the real data
 - ✅ The app connects as its own unprivileged database role (created by `./prod.py start`/`update`); `restore` runs as it, and `.env` is kept owner-only (#784)
