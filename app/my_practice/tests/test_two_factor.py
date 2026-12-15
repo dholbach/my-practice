@@ -138,6 +138,16 @@ class SignInFlowTests(TwoFactorTestBase):
         self.assertEqual(response.status_code, 429)
         self.assertFalse(self._signed_in())
 
+    def test_device_removed_during_sign_in_goes_back_to_the_password(self):
+        """2FA turned off in another session between the two steps used to be a 500."""
+        device, _codes = self._enable()
+        self._password_step()
+        code = self._code(device)
+        device.delete()
+        response = self.client.post(reverse("login_verify"), {"code": code})
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        self.assertFalse(self._signed_in())
+
     def test_pending_password_step_expires(self):
         device, _codes = self._enable()
         self._password_step()
@@ -203,6 +213,35 @@ class SettingsPageTests(TwoFactorTestBase):
         new = response.context["recovery_codes"]
         self.assertEqual(len(set(new) & set(old)), 0)
         self.assertFalse(two_factor.use_recovery_code(device, old[1]))
+
+    def test_code_attempts_on_this_page_are_limited_too(self):
+        """Regenerating or turning off took any number of guesses; a stolen session
+        could try codes here without the limit of the sign-in step."""
+        device, old = self._enable()
+        for _attempt in range(LOGIN_FAILURE_LIMIT):
+            self.client.post(self.url, {"action": "regenerate", "code": "000000"})
+
+        response = self.client.post(self.url, {"action": "regenerate", "code": self._code(device)})
+        self.assertEqual(response.status_code, 429)
+        self.assertTrue(two_factor.use_recovery_code(device, old[0]))
+
+        response = self.client.post(
+            self.url, {"action": "disable", "password": "testpass123", "code": self._code(device)}
+        )
+        self.assertEqual(response.status_code, 429)
+        self.assertTrue(TwoFactorDevice.objects.filter(user=self.user).exists())
+
+    def test_a_right_code_on_this_page_resets_the_count(self):
+        device, _codes = self._enable()
+        for _attempt in range(LOGIN_FAILURE_LIMIT - 1):
+            self.client.post(self.url, {"action": "regenerate", "code": "000000"})
+        self.client.post(self.url, {"action": "regenerate", "code": self._code(device)})
+        self.client.post(self.url, {"action": "regenerate", "code": "000000"})
+        response = self.client.post(
+            self.url, {"action": "regenerate", "code": self._code(device, offset_steps=1)}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("recovery_codes", response.context)
 
     def test_secret_is_encrypted_at_rest(self):
         device, _codes = self._enable()
