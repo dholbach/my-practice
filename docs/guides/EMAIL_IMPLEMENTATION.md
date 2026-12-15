@@ -91,8 +91,8 @@ Complete implementation of invoice email sending functionality with Proton Bridg
 
 2. **Custom Email Backend**
    - Django's default SMTP backend rejects self-signed certificates
-   - Created `ProtonBridgeEmailBackend` that disables SSL verification
-   - Safe because connection is localhost-only
+   - Created `ProtonBridgeEmailBackend` that skips the certificate check for a Bridge on this machine
+   - Any other `EMAIL_HOST` needs a valid certificate
 
 3. **Status Update Timing**
    - Only update invoice status when `email.send()` returns 1

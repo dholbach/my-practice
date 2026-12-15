@@ -1,36 +1,43 @@
 """
-Custom email backend for Proton Bridge that accepts self-signed certificates.
+Email backend for Proton Bridge, which uses a self-signed certificate.
 
-Proton Bridge uses a self-signed certificate for STARTTLS on localhost:1025.
-Standard Django SMTP backend rejects this, so we disable certificate verification.
-
-Security Note: This is safe because:
-1. Connection is to localhost only (no network exposure)
-2. Proton Bridge itself handles the secure connection to Proton servers
-3. We're just bypassing the local bridge certificate check
+Bridge offers STARTTLS on this machine (port 1025) with a certificate no
+authority has signed, so Django's SMTP backend rejects it. The check is skipped
+for a Bridge on this machine only, where the connection never reaches a network.
+Any other EMAIL_HOST is verified: without the check, whoever sits between the
+app and the server could read the SMTP password and the mail.
 """
 
+import ipaddress
 import ssl
 
 from django.core.mail.backends.smtp import EmailBackend as SMTPBackend
 
+# The second name is how a container reaches the machine it runs on
+# (extra_hosts in docker-compose.prod.yml).
+_THIS_MACHINE = {"localhost", "host.docker.internal"}
+
+
+def _is_this_machine(host: str) -> bool:
+    """True for a loopback address or a name that always means this machine."""
+    if host.lower() in _THIS_MACHINE:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
 
 class ProtonBridgeEmailBackend(SMTPBackend):
-    """
-    Email backend that disables SSL certificate verification for localhost.
-
-    This allows STARTTLS connections to Proton Bridge's self-signed certificate.
-    Only use this for localhost connections to Proton Bridge!
-    """
+    """SMTP backend that accepts a self-signed certificate from this machine only."""
 
     def open(self):
         if self.connection:
             return False
 
-        # Create SSL context that doesn't verify certificates
-        # Safe for localhost-only connections to Proton Bridge
-        self.ssl_context = ssl.create_default_context()
-        self.ssl_context.check_hostname = False
-        self.ssl_context.verify_mode = ssl.CERT_NONE
+        if _is_this_machine(self.host):
+            self.ssl_context = ssl.create_default_context()
+            self.ssl_context.check_hostname = False
+            self.ssl_context.verify_mode = ssl.CERT_NONE
 
         return super().open()
