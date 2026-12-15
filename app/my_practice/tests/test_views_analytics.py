@@ -322,6 +322,28 @@ class AnalyticsFilterTest(TestCase):
         self.assertEqual(response.status_code, 200)
         # Filter parameter should be accepted
 
+    def test_custom_range_is_clamped_to_the_practice_history(self):
+        """Every year in the range costs queries, so years 1..9999 held a worker for
+        seconds. The range now starts at the first year with data or ten years ago,
+        whichever is earlier, and ends with this year."""
+        today = timezone.localdate()
+        response = self.client_instance.get(
+            reverse("analytics"),
+            {"period": "custom", "start_date": "0001-01-01", "end_date": "9999-12-31"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["analysis_start_date"], f"{today.year - 10}-01-01")
+        self.assertEqual(response.context["analysis_end_date"], f"{today.year}-12-31")
+
+    def test_reversed_custom_range_is_swapped(self):
+        year = timezone.localdate().year
+        response = self.client_instance.get(
+            reverse("analytics"),
+            {"period": "custom", "start_date": f"{year}-06-30", "end_date": f"{year}-02-01"},
+        )
+        self.assertEqual(response.context["analysis_start_date"], f"{year}-02-01")
+        self.assertEqual(response.context["analysis_end_date"], f"{year}-06-30")
+
     def test_analytics_without_filter(self):
         """Test analytics without any filters (all data)."""
         response = self.client_instance.get(reverse("analytics"))
@@ -410,6 +432,20 @@ class AnalyticsClientsTabHeatmapTest(TestCase):
         response = self.client_instance.get(reverse("analytics") + "?tab=clients&offset=1,000")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["start_offset"], 1000)
+
+    def test_clients_tab_paging_values_are_bounded(self):
+        """Out-of-range months or offset used to raise from date arithmetic (a 500)."""
+        cases = {
+            "months=99999999": ("months_to_show", 60),
+            "months=0": ("months_to_show", 1),
+            "offset=99999999": ("start_offset", 1200),
+            "offset=-99999999": ("start_offset", -1200),
+        }
+        for query, (key, expected) in cases.items():
+            with self.subTest(query=query):
+                response = self.client_instance.get(reverse("analytics") + f"?tab=clients&{query}")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.context[key], expected)
 
     def test_clients_tab_invalid_sort_falls_back_to_total(self):
         response = self.client_instance.get(

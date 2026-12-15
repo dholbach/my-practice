@@ -117,16 +117,34 @@ class AnalyticsDashboardBuilder:
 
         elif self.period == "custom" and self.custom_start and self.custom_end:
             try:
-                self.start_date = date.fromisoformat(self.custom_start)
-                self.end_date = date.fromisoformat(self.custom_end)
-                self.start_year = self.start_date.year
+                start = date.fromisoformat(self.custom_start)
+                end = date.fromisoformat(self.custom_end)
             except ValueError, TypeError:
                 # Invalid dates, fall back to all-time
                 self._set_all_time()
+            else:
+                self.start_date, self.end_date = self._clamped_range(start, end)
+                self.start_year = self.start_date.year
 
         else:
             # All-time: 2017 to today
             self._set_all_time()
+
+    def _clamped_range(self, start: date, end: date) -> tuple[date, date]:
+        """Order the custom range and keep it within the practice's history.
+
+        The yearly series costs queries for every year in the range, so an
+        unbounded one (years 1 to 9999) kept a worker busy for seconds. It starts
+        no earlier than the first year with data (or ten years ago, whichever is
+        earlier, so an empty stretch can still be looked at) and ends with this year.
+        """
+        if start > end:
+            start, end = end, start
+        first = date(min(self._get_earliest_data_year(), self.today.year - 10), 1, 1)
+        last = date(self.today.year, 12, 31)
+        start = min(max(start, first), last)
+        end = max(min(end, last), start)
+        return start, end
 
     def _set_all_time(self):
         """Set date range to all-time (earliest data year onwards)."""
