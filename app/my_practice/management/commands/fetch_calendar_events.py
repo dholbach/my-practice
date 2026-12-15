@@ -21,6 +21,7 @@ from ...models import (
     ServiceType,
     Session,
 )
+from ...signals import LOCKED_SESSION_FIELDS
 from ...utils.billing_helpers import is_session_already_billed
 from ...utils.date_helpers import DateRangeHelper
 from ...utils.google_calendar import (
@@ -401,11 +402,10 @@ class Command(BaseCommand):
             candidates.setdefault((client.pk, event_date), []).append(event)
         return candidates
 
-    @classmethod
-    def _rebind_to_replacement(cls, db_event: "PendingCalendarEvent", candidate) -> None:
+    def _rebind_to_replacement(self, db_event: "PendingCalendarEvent", candidate) -> None:
         """Point an existing row (and its Session) at the replacement event's id
         and start time. The date is the match key, so it cannot have changed."""
-        _, event_time = cls._split_event_datetime(candidate["start"])
+        _, event_time = self._split_event_datetime(candidate["start"])
         new_duration = candidate.get("duration_minutes") or db_event.duration_minutes
         PendingCalendarEvent.objects.filter(pk=db_event.pk).update(
             google_event_id=candidate["id"],
@@ -414,12 +414,43 @@ class Command(BaseCommand):
             duration_minutes=new_duration,
             missing_since=None,
         )
-        if db_event.session_id:
-            Session.objects.filter(pk=db_event.session_id).update(
-                session_time=event_time,
-                duration=new_duration,
-                calendar_event_id=candidate["id"],
-            )
+        self._update_session(
+            db_event,
+            session_time=event_time,
+            duration=new_duration,
+            calendar_event_id=candidate["id"],
+        )
+
+    def _update_session(self, obj: "PendingCalendarEvent", **updates) -> None:
+        """Carry a calendar change over to the event's session, if it has one.
+
+        A session billed on an issued invoice keeps its date and duration: the
+        invoice PDF reads them from the session, and QuerySet.update() skips the
+        freeze in signals.py, so the check has to happen here. The time and the
+        calendar link still follow the calendar; they are not on the invoice.
+        """
+        if not obj.session_id:
+            return
+        session = Session.objects.filter(pk=obj.session_id).first()
+        if session is None:
+            return
+        invoice = session.protected_invoice()
+        if invoice is not None:
+            held = [
+                field
+                for field in LOCKED_SESSION_FIELDS
+                if field in updates and updates.pop(field) != getattr(session, field)
+            ]
+            if held:
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"  ⚠️  {_code(obj.matched_client)} on {session.session_date} moved in "
+                        f"the calendar, but its session is on invoice {invoice.invoice_number}; "
+                        "kept its date and duration"
+                    )
+                )
+        if updates:
+            Session.objects.filter(pk=session.pk).update(**updates)
 
     def _report_move(self, db_event: "PendingCalendarEvent", candidate) -> None:
         _, event_time = self._split_event_datetime(candidate["start"])
@@ -658,7 +689,8 @@ class Command(BaseCommand):
             missing_since=None,
         )
         if obj.session_id:
-            Session.objects.filter(pk=obj.session_id).update(
+            self._update_session(
+                obj,
                 cancelled=False,
                 session_date=event_date,
                 session_time=event_time,
@@ -722,8 +754,8 @@ class Command(BaseCommand):
             updates["status"] = PendingCalendarEvent.Status.PENDING
         PendingCalendarEvent.objects.filter(pk=obj.pk).update(**updates)
 
-    @staticmethod
     def _propagate_reschedule_to_session(
+        self,
         obj: "PendingCalendarEvent",
         event_date,
         event_time,
@@ -745,7 +777,7 @@ class Command(BaseCommand):
             if obj.matched_client and affected_clients is not None:
                 affected_clients.add(obj.matched_client)
         if session_updates:
-            Session.objects.filter(pk=obj.session_id).update(**session_updates)
+            self._update_session(obj, **session_updates)
 
     def _report_reschedule(
         self,

@@ -5,6 +5,7 @@ syncs Google Calendar events into the pending approval queue.
 """
 
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from io import StringIO
 from unittest.mock import MagicMock, patch
 
@@ -1456,3 +1457,91 @@ class ResolvePastMissingEventsTest(TestCase):
         )
         self.assertEqual(len(calls), MAX_MISSING_LOOKUPS)
         self.assertEqual(counts["unresolved"], 2)
+
+
+def _bill_on_issued_invoice(session, status=Invoice.Status.SENT) -> Invoice:
+    """Put the session on an invoice and issue it, the way the app does."""
+    service_type = ServiceType.objects.create(
+        code="individual", name="60 Min Session", default_duration=60
+    )
+    invoice = Invoice.objects.create(
+        practice=session.client.practice,
+        client=session.client,
+        invoice_number=f"{session.client.client_code}-1",
+    )
+    InvoiceItem.objects.create(
+        invoice=invoice,
+        session=session,
+        service_type=service_type,
+        rate=Decimal("90.00"),
+        quantity=Decimal("1.00"),
+    )
+    if status != Invoice.Status.DRAFT:
+        invoice.refresh_from_db()
+        invoice.status = status
+        invoice.save()
+    return invoice
+
+
+class CalendarSyncKeepsIssuedSessionsFrozenTest(UpsertEventTestBase):
+    """A calendar change must not rewrite a session billed on an issued invoice.
+
+    The invoice PDF reads the date from the session and the item's rate was
+    resolved from its duration, so the freeze in signals.py covers date and
+    duration. The sync writes with QuerySet.update(), which skips that signal,
+    so it has to check itself, as the cancel path already does.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.cmd.upsert_event(self._event(), self.practice, dry_run=False)
+        self.pce = PendingCalendarEvent.objects.get(google_event_id="evt-1")
+        self.session = self.pce.session
+        self.invoice = _bill_on_issued_invoice(self.session)
+
+    def assertSessionFrozen(self):
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.session_date, date(2026, 3, 1))
+        self.assertEqual(self.session.duration, 60)
+        self.assertIn(self.invoice.invoice_number, self.cmd.stdout.getvalue())
+
+    def test_moved_event_leaves_date_and_duration_of_issued_session(self):
+        moved = self._event(start=date(2026, 3, 9), duration_minutes=30)
+        result = self.cmd.upsert_event(moved, self.practice, dry_run=False)
+        self.assertEqual(result, "rescheduled")
+        self.pce.refresh_from_db()
+        self.assertEqual(self.pce.event_date, date(2026, 3, 9))
+        self.assertSessionFrozen()
+
+    def test_new_time_still_reaches_issued_session(self):
+        """The time is not on the invoice, so it may follow the calendar."""
+        moved = self._event(start=datetime(2026, 3, 1, 16, 30))
+        self.cmd.upsert_event(moved, self.practice, dry_run=False)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.session_time, time(16, 30))
+
+    def test_reinstated_event_leaves_issued_session(self):
+        PendingCalendarEvent.objects.filter(pk=self.pce.pk).update(
+            status=PendingCalendarEvent.Status.CANCELLED
+        )
+        moved = self._event(start=date(2026, 3, 9), duration_minutes=30)
+        result = self.cmd.upsert_event(moved, self.practice, dry_run=False)
+        self.assertEqual(result, "reinstated")
+        self.assertSessionFrozen()
+
+    def test_replacement_event_leaves_duration_of_issued_session(self):
+        moved = self._event(id="evt-2", start=datetime(2026, 3, 1, 16, 30), duration_minutes=30)
+        self.cmd._rebind_to_replacement(self.pce, moved)  # pylint: disable=protected-access
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.duration, 60)
+        self.assertEqual(self.session.session_time, time(16, 30))
+        self.assertEqual(self.session.calendar_event_id, "evt-2")
+        self.assertIn(self.invoice.invoice_number, self.cmd.stdout.getvalue())
+
+    def test_session_on_a_draft_still_follows_the_calendar(self):
+        Invoice.objects.filter(pk=self.invoice.pk).update(status=Invoice.Status.DRAFT)
+        moved = self._event(start=date(2026, 3, 9), duration_minutes=30)
+        self.cmd.upsert_event(moved, self.practice, dry_run=False)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.session_date, date(2026, 3, 9))
+        self.assertEqual(self.session.duration, 30)
