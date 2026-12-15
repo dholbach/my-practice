@@ -1,8 +1,10 @@
+import http.client
 import threading
 import time
 from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser, User
+from django.core.cache import cache
 from django.test import RequestFactory, TestCase, override_settings
 
 from my_practice.context_processors import (
@@ -32,8 +34,6 @@ def _check():
 
 class UpdateCheckContextProcessorTest(TestCase):
     def setUp(self):
-        from django.core.cache import cache
-
         cache.delete(_CACHE_KEY)
         cache.delete(_LOCK_KEY)
         # Run the lookup inline so each test sees its result deterministically.
@@ -67,6 +67,30 @@ class UpdateCheckContextProcessorTest(TestCase):
             mock_open.return_value.__enter__.return_value.read.return_value = b"not json"
             ctx = _check()
         self.assertEqual(ctx, {})
+
+    def test_unusable_http_answer_counts_as_a_failed_lookup(self):
+        """http.client's errors are not OSErrors, so they need their own handling."""
+        for error in (
+            http.client.BadStatusLine("garbage"),
+            http.client.LineTooLong("header line"),
+            http.client.IncompleteRead(b""),
+        ):
+            with self.subTest(error=type(error).__name__):
+                cache.delete(_CACHE_KEY)
+                with patch("urllib.request.urlopen", side_effect=error) as mock_open:
+                    self.assertEqual(_check(), {})
+                self.assertEqual(mock_open.call_count, 1)
+
+    def test_json_without_a_usable_tag_counts_as_a_failed_lookup(self):
+        """A non-string tag must not reach the cache: every render would choke on it."""
+        for body in (b"[]", b'"text"', b"null", b"{}", b'{"tag_name": null}', b'{"tag_name": 7}'):
+            with self.subTest(body=body):
+                cache.delete(_CACHE_KEY)
+                with patch("urllib.request.urlopen") as mock_open:
+                    mock_open.return_value.__enter__.return_value.read.return_value = body
+                    self.assertEqual(_check(), {})
+                self.assertEqual(mock_open.call_count, 1)
+                self.assertEqual(cache.get(_CACHE_KEY), "")
 
     def test_failure_is_cached(self):
         """A failed lookup is not retried on the next request (only after 15 minutes)."""
@@ -141,8 +165,6 @@ class UpdateCheckDoesNotBlockTest(TestCase):
     """The page render must not wait for GitHub, however slow it is."""
 
     def setUp(self):
-        from django.core.cache import cache
-
         cache.delete(_CACHE_KEY)
         cache.delete(_LOCK_KEY)
         self.release = threading.Event()
