@@ -25,7 +25,14 @@ from django.core.files.base import ContentFile, File
 from django.utils.translation import gettext as _
 from PIL import Image, ImageOps
 
-from ..validators import IMAGE_EXTENSIONS, PDF_EXTENSIONS, PIL_IMAGE_FORMATS, UPLOAD_EXTENSIONS
+from ..validators import (
+    IMAGE_EXTENSIONS,
+    PDF_EXTENSIONS,
+    PIL_IMAGE_FORMATS,
+    UPLOAD_EXTENSIONS,
+    ImageTooLargeError,
+    check_image_pixels,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +84,7 @@ def compress_image_upload(upload) -> ContentFile:
     Returns a ContentFile with a .jpg filename.
     """
     img: Image.Image = Image.open(upload, formats=PIL_IMAGE_FORMATS)
+    check_image_pixels(img, getattr(upload, "name", ""))
     img = ImageOps.exif_transpose(img)  # honour scanner EXIF orientation before stripping EXIF
     if img.mode != "RGB":
         img = img.convert("RGB")
@@ -183,6 +191,8 @@ def _compress_pdf_bytes(data: bytes, source: str = "upload") -> bytes:
 def _process_image_upload(upload, name: str) -> ContentFile:
     try:
         return compress_image_upload(upload)
+    except ImageTooLargeError:
+        raise
     except Exception:
         # Re-raise: a file that claims to be an image but can't be parsed
         # should be rejected, not stored as-is (could be active content).
