@@ -40,7 +40,9 @@ git push origin vX.Y.Z
 
 Tagging triggers the GitHub Actions image build (`image.yml`), which fires on
 `push` to `v*` tags and builds `linux/amd64` + `linux/arm64` images, pushing
-both a versioned tag and `:latest`.
+both a versioned tag and `:latest`. The build refuses a tag whose commit is not on
+`main`, and only the newest `v*` tag moves `:latest`: rebuilding an older release
+(the workflow's manual run) pushes its versioned tag alone.
 
 ## PostgreSQL 17 to 18 upgrade
 
