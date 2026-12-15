@@ -155,6 +155,20 @@ class EnvFileModeTests(ProdNetworkTestBase):
         self.prod._write_env({"FERNET_KEY": "abc=", "POSTGRES_PASSWORD": "x"})
         self.assertEqual(self._mode(), 0o600)
 
+    def test_a_failed_rewrite_leaves_the_old_env_file_whole(self):
+        """The file used to be truncated before it was rewritten, so a crash or a
+        full disk halfway lost FERNET_KEY, and with it every encrypted record."""
+
+        class DiskFull:
+            def __str__(self):
+                raise OSError("No space left on device")
+
+        self.env_file.write_text("FERNET_KEY=old=\nOTHER=1\n")
+        with self.assertRaises(OSError):
+            self.prod._write_env({"FERNET_KEY": "new=", "OTHER": DiskFull()})
+        self.assertEqual(self.env_file.read_text(), "FERNET_KEY=old=\nOTHER=1\n")
+        self.assertEqual(sorted(p.name for p in self.env_file.parent.iterdir()), [".env"])
+
     def test_start_tightens_an_env_file_that_earlier_releases_left_loose(self):
         self.env_file.write_text("DJANGO_SECRET_KEY=a\nPOSTGRES_PASSWORD=b\nFERNET_KEY=c\n")
         self.env_file.chmod(0o644)
