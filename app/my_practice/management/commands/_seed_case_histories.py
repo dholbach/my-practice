@@ -14,6 +14,8 @@ Entry: (summary, content, interventions, reflection, next_session_ideas, mood_ta
 
 from typing import NamedTuple
 
+from ...models.clinical import MoodTag
+
 
 class History(NamedTuple):
     code: str  # client code from CHARACTERS
@@ -59,7 +61,7 @@ ACH = History(
             "History taking, clarifying the request, psychoeducation on stress and anger.",
             "Impressive man, very controlled. Seems hard to reach.",
             "Formulate goals; keep an anger log.",
-            ("mittel", "unsicher"),
+            (MoodTag.MITTEL, MoodTag.UNSICHER),
         ),
         (
             "Goals set, anger log discussed",
@@ -67,7 +69,7 @@ ACH = History(
             "Goal setting, anger log reviewed, body awareness of tension.",
             "The mood cools when his father comes up. Don't push.",
             "Introduce the stop technique. Offer the father topic again later.",
-            ("mittel", "gute_ressourcen"),
+            (MoodTag.MITTEL, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Father as a topic: achievement as currency",
@@ -75,7 +77,7 @@ ACH = History(
             "Genogram sketched, circular questions about the father relationship.",
             "Good material, but he closes up quickly.",
             "Practise the stop technique. Stay with the father if he allows it.",
-            ("mittel",),
+            (MoodTag.MITTEL,),
         ),
         (
             "Stop technique and breathing exercise introduced",
@@ -83,7 +85,7 @@ ACH = History(
             "4-6 breathing, stop technique, role play of the situation.",
             "He takes the technique on like training. Suits him.",
             "Review the exercise in daily life.",
-            ("schwer", "hohe_aktivierung"),
+            (MoodTag.SCHWER, MoodTag.HOHE_AKTIVIERUNG),
         ),
         (
             "Technique tried in daily life, one success",
@@ -91,7 +93,7 @@ ACH = History(
             "4-6 breathing repeated, success reinforced, stop technique refined.",
             "Good session. He smiles for the first time.",
             "Keep practising. Ask about his friend when there is room.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Anger log: fewer outbursts",
@@ -99,7 +101,7 @@ ACH = History(
             "4-6 breathing, sleep hygiene discussed.",
             "Striking how much he says about sleep and nothing about feelings.",
             "Encourage seeing his GP about sleep. Bring up his friend.",
-            ("mittel",),
+            (MoodTag.MITTEL,),
         ),
         (
             "First memory of his friend",
@@ -107,7 +109,7 @@ ACH = History(
             "Appreciative listening, no deepening. Body awareness of the chest.",
             "Moved. I have had a loss of my own, careful.",
             "Stay gently with his friend, let him set the pace.",
-            ("schwer", "niedrig_affektiv"),
+            (MoodTag.SCHWER, MoodTag.NIEDRIG_AFFEKTIV),
         ),
         (
             "Stop technique, calmer at work again",
@@ -115,7 +117,7 @@ ACH = History(
             "4-6 breathing, anger log reviewed.",
             "Solid session without much depth.",
             "Anniversary of the accident is coming: raise it.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Accident anniversary, alcohol, crisis",
@@ -123,7 +125,7 @@ ACH = History(
             "Suicidality explored, agreement made, emergency numbers discussed, breathing exercise.",
             "Shaken. The agreement matters, check it again next session. Ask for supervision.",
             "Check the safety agreement again. Raise the alcohol.",
-            ("schwer", "krise", "hohe_aktivierung"),
+            (MoodTag.SCHWER, MoodTag.KRISE, MoodTag.HOHE_AKTIVIERUNG),
         ),
         (
             "After the crisis: stable, breathing exercise",
@@ -131,7 +133,7 @@ ACH = History(
             "4-6 breathing, stop technique, preparing the quarterly review.",
             "Relieved that he is stable.",
             "Debrief the quarterly review.",
-            ("mittel", "gute_ressourcen"),
+            (MoodTag.MITTEL, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Quarterly review mastered",
@@ -139,7 +141,7 @@ ACH = History(
             "4-6 breathing acknowledged, resource activation (sporting experience).",
             "Glad it is working.",
             "Consolidate further.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Anger log again, a stable phase",
@@ -147,7 +149,7 @@ ACH = History(
             "4-6 breathing, anger log reviewed.",
             "Routine.",
             "Consolidate the breathing exercise. Offer his friend once more.",
-            ("leicht",),
+            (MoodTag.LEICHT,),
         ),
         (
             "Waking at night again",
@@ -155,7 +157,7 @@ ACH = History(
             "4-6 breathing, sleep hygiene repeated.",
             "I notice I am working more and more by rote.",
             "Clarify sleep. Consolidate the breathing exercise.",
-            ("mittel",),
+            (MoodTag.MITTEL,),
         ),
         (
             "Breathing and stop technique, one slip",
@@ -163,7 +165,7 @@ ACH = History(
             "4-6 breathing, stop technique, role play.",
             "A lot is starting to repeat. Am I underchallenging him?",
             "Vary the sequence, perhaps imagery.",
-            ("mittel",),
+            (MoodTag.MITTEL,),
         ),
         (
             "Road rage, technique repeated",
@@ -171,7 +173,7 @@ ACH = History(
             "4-6 breathing, stop technique, question about the feeling behind the anger.",
             "Irritable on my side, hard to stay with it.",
             "Consolidate the breathing exercise.",
-            ("mittel",),
+            (MoodTag.MITTEL,),
         ),
         (
             "Partnership: conflict over time",
@@ -179,7 +181,7 @@ ACH = History(
             "Circular questions, 4-6 breathing to close.",
             "This withdrawal again. I tire during the session.",
             "Consolidate the breathing exercise. Collect the couple topic.",
-            ("mittel", "niedrig_affektiv"),
+            (MoodTag.MITTEL, MoodTag.NIEDRIG_AFFEKTIV),
         ),
         (
             "All calm, an update on work",
@@ -187,7 +189,7 @@ ACH = History(
             "4-6 breathing discussed, reinforcement.",
             "A chatty session. Is that enough?",
             "Risk going deeper.",
-            ("leicht", "update_chitchat"),
+            (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
         ),
         (
             "Anger log: still fewer outbursts",
@@ -195,7 +197,7 @@ ACH = History(
             "4-6 breathing, anger log.",
             "I wonder what lies under the surface.",
             "Offer his friend again.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "His friend: brought a photo",
@@ -203,7 +205,7 @@ ACH = History(
             "Acknowledgement, memory work, body awareness.",
             "A step at last. Moving.",
             "Continue the grief work.",
-            ("schwer", "fortschritt", "durchbruch"),
+            (MoodTag.SCHWER, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
         ),
         (
             "Withdrawal after the photo, father not now",
@@ -211,7 +213,7 @@ ACH = History(
             "4-6 breathing, pacing of the grief work discussed.",
             "Respect for his pace.",
             "Return gently to his friend.",
-            ("mittel", "rueckschritt"),
+            (MoodTag.MITTEL, MoodTag.RUECKSCHRITT),
         ),
         (
             "Stable, review after five months",
@@ -219,7 +221,7 @@ ACH = History(
             "Interim review, goal check (only goal 1 discussed), 4-6 breathing.",
             "Pleased with the course. Look at the goals more closely next time.",
             "Check goals 2 and 3.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
     ),
 )
@@ -251,7 +253,7 @@ TN = History(
             "History taking, stabilisation as the aim, clarifying the request.",
             "Delicate, very watchful. Go slowly.",
             "Introduce the safe place.",
-            ("mittel", "unsicher"),
+            (MoodTag.MITTEL, MoodTag.UNSICHER),
         ),
         (
             "Safe place developed",
@@ -259,7 +261,7 @@ TN = History(
             "Safe-place imagery, breathing exercise.",
             "Good session.",
             "Practise the safe place, nightmare log.",
-            ("leicht", "gute_ressourcen"),
+            (MoodTag.LEICHT, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Nightmare log, sleep hygiene",
@@ -267,7 +269,7 @@ TN = History(
             "Nightmare log reviewed, sleep hygiene, safe place.",
             "Feeling our way forward.",
             "Prepare trauma confrontation (EMDR).",
-            ("mittel", "fortschritt"),
+            (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
         ),
         (
             "Update: a quiet week",
@@ -275,7 +277,7 @@ TN = History(
             "Acknowledgement, safe place briefly repeated.",
             "A chatty session, perhaps she needs that.",
             "EMDR preparation next week.",
-            ("leicht", "update_chitchat"),
+            (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
         ),
         (
             "Night of nightmares, stabilisation",
@@ -283,7 +285,7 @@ TN = History(
             "Grounding 5-4-3-2-1, safe place.",
             "Compassion, she is fighting her way through.",
             "EMDR preparation once she is stable.",
-            ("schwer", "hohe_aktivierung"),
+            (MoodTag.SCHWER, MoodTag.HOHE_AKTIVIERUNG),
         ),
         (
             "Update, garden, sister",
@@ -291,7 +293,7 @@ TN = History(
             "Acknowledgement, safe place.",
             "I hesitate myself to overwhelm her.",
             "EMDR preparation next week.",
-            ("leicht", "update_chitchat"),
+            (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
         ),
         (
             "Sleep better, safe place",
@@ -299,7 +301,7 @@ TN = History(
             "Safe place, psychoeducation on trauma responses.",
             "Good progress with sleep. EMDR slips again.",
             "EMDR preparation next week.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "A run at the shame, then withdrawal",
@@ -307,7 +309,7 @@ TN = History(
             "Normalising, safe place to settle.",
             "An important sentence I could not deepen.",
             "Offer the shame topic when there is room.",
-            ("schwer", "hohe_aktivierung"),
+            (MoodTag.SCHWER, MoodTag.HOHE_AKTIVIERUNG),
         ),
         (
             "Update, weather, the choir as an idea",
@@ -315,7 +317,7 @@ TN = History(
             "Resource activation (singing).",
             "Good when she sets herself steps.",
             "Ask about the choir rehearsal. EMDR preparation.",
-            ("leicht", "gute_ressourcen"),
+            (MoodTag.LEICHT, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Choir rehearsal as a guest, a first step",
@@ -323,7 +325,7 @@ TN = History(
             "Acknowledgement, exhaustion normalised.",
             "Lovely to see.",
             "Continue the choir. EMDR preparation.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Back in the choir, sleep stable",
@@ -331,7 +333,7 @@ TN = History(
             "Acknowledgement, interim state of the goals.",
             "Very nice.",
             "Offer the shame topic. EMDR preparation.",
-            ("leicht", "fortschritt", "gute_ressourcen"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Update, daily life",
@@ -339,7 +341,7 @@ TN = History(
             "Acknowledgement, safe place.",
             "I wonder whether we are resting on our laurels.",
             "EMDR preparation next week.",
-            ("leicht", "update_chitchat"),
+            (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
         ),
         (
             "Separation anniversary approaching, restless",
@@ -347,7 +349,7 @@ TN = History(
             "Grounding, safe place, psychoeducation on anniversary reactions.",
             "Stay with it, but don't push.",
             "Follow up after the anniversary.",
-            ("mittel", "hohe_aktivierung"),
+            (MoodTag.MITTEL, MoodTag.HOHE_AKTIVIERUNG),
         ),
         (
             "After the anniversary: stayed stable",
@@ -355,7 +357,7 @@ TN = History(
             "Acknowledgement, normalising, safe place.",
             "Very moving. A good basis for work on the shame.",
             "Offer the shame topic.",
-            ("schwer", "fortschritt", "durchbruch"),
+            (MoodTag.SCHWER, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
         ),
         (
             "Update, choir, concert planning",
@@ -363,7 +365,7 @@ TN = History(
             "Resource activation.",
             "Good, but we are avoiding a lot.",
             "EMDR preparation next week.",
-            ("leicht", "update_chitchat"),
+            (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
         ),
         (
             "Choir concert, performance managed",
@@ -371,7 +373,7 @@ TN = History(
             "Grounding, acknowledgement, resource work.",
             "Impressive.",
             "Debrief the concert.",
-            ("leicht", "fortschritt", "durchbruch"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
         ),
         (
             "Exhaustion after the concert",
@@ -379,7 +381,7 @@ TN = History(
             "Psychoeducation on exhaustion, safe place.",
             "She needs breaks, that's fine.",
             "Stable again, then EMDR preparation.",
-            ("leicht",),
+            (MoodTag.LEICHT,),
         ),
         (
             "Update, daily life, garden",
@@ -387,7 +389,7 @@ TN = History(
             "Acknowledgement.",
             "Put off again.",
             "EMDR preparation next week.",
-            ("leicht", "update_chitchat"),
+            (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
         ),
         (
             "Nightmare after a chance encounter",
@@ -395,7 +397,7 @@ TN = History(
             "Grounding, psychoeducation, safe place.",
             "An important test of her stability. She passed.",
             "Shame and EMDR: decide together.",
-            ("schwer", "hohe_aktivierung"),
+            (MoodTag.SCHWER, MoodTag.HOHE_AKTIVIERUNG),
         ),
         (
             "Deciding how to go on",
@@ -403,7 +405,7 @@ TN = History(
             "Decision conversation, pros and cons.",
             "I'm unsure whether we have been avoiding for too long.",
             "Decide again in four weeks.",
-            ("mittel", "unsicher"),
+            (MoodTag.MITTEL, MoodTag.UNSICHER),
         ),
         (
             "Stable, a quiet winter",
@@ -411,7 +413,7 @@ TN = History(
             "Acknowledgement, interim review of goals 1 and 3.",
             "Good stability.",
             "Discuss the EMDR decision again.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
     ),
 )
@@ -441,7 +443,7 @@ PEC = History(
             "History taking, clarifying the request, psychoeducation on depression.",
             "Likeable man, tries very hard.",
             "Formulate goals. Weekly plan as homework.",
-            ("mittel", "niedrig_affektiv"),
+            (MoodTag.MITTEL, MoodTag.NIEDRIG_AFFEKTIV),
         ),
         (
             "Goals: structure, applications, confidence",
@@ -449,7 +451,7 @@ PEC = History(
             "Goal setting, behavioural activation, weekly plan started.",
             "Clear goals, good cooperation.",
             "Bring the weekly plan.",
-            ("mittel", "gute_ressourcen"),
+            (MoodTag.MITTEL, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Weekly plan discussed",
@@ -457,7 +459,7 @@ PEC = History(
             "Behavioural activation, weekly plan adjusted.",
             "A nice start.",
             "Look through the application documents.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Application documents reviewed",
@@ -465,7 +467,7 @@ PEC = History(
             "CV revised, thoughts about the gap reframed.",
             "Good working session.",
             "More applications.",
-            ("mittel", "fortschritt"),
+            (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
         ),
         (
             "Three applications sent",
@@ -473,7 +475,7 @@ PEC = History(
             "Cognitive restructuring of 'rejection = I'm worthless'.",
             "He seems steadier.",
             "Strengthen self-worth, collect successes.",
-            ("mittel", "fortschritt"),
+            (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
         ),
         (
             "Invited to a job interview",
@@ -481,7 +483,7 @@ PEC = History(
             "Role play of the interview, self-worth work.",
             "Shared joy.",
             "Debrief.",
-            ("leicht", "fortschritt", "gute_ressourcen"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Interview: went well, rejected",
@@ -489,7 +491,7 @@ PEC = History(
             "Review, resource work, behavioural activation.",
             "Stable.",
             "More applications, ask neighbour Vetch about the workshop.",
-            ("mittel",),
+            (MoodTag.MITTEL,),
         ),
         (
             "A woodwork project with his neighbour",
@@ -497,7 +499,7 @@ PEC = History(
             "Resource activation, acknowledgement.",
             "Lovely to see.",
             "Continue applications.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "New applications, the children",
@@ -505,7 +507,7 @@ PEC = History(
             "Family conversation prepared, self-worth work.",
             "An important step.",
             "Keep at it.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Mood stable, relapse prevention",
@@ -513,7 +515,7 @@ PEC = History(
             "Psychoeducation, relapse prevention.",
             "Calm.",
             "Applications, confidence.",
-            ("leicht", "gute_ressourcen"),
+            (MoodTag.LEICHT, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Another interview invitation",
@@ -521,7 +523,7 @@ PEC = History(
             "Role play, breathing exercise to settle.",
             "He is clearly more confident.",
             "Debrief.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Interview good, trial day offered",
@@ -529,7 +531,7 @@ PEC = History(
             "Cognitive restructuring of 'I can't do it'.",
             "Good session.",
             "Prepare for the trial day.",
-            ("mittel", "fortschritt"),
+            (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
         ),
         (
             "Trial day went well",
@@ -537,7 +539,7 @@ PEC = History(
             "Acknowledgement, self-worth work.",
             "Joy.",
             "Wait for the decision.",
-            ("leicht", "fortschritt", "durchbruch"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
         ),
         (
             "Job offer, the transition",
@@ -545,7 +547,7 @@ PEC = History(
             "Relapse prevention, resource work.",
             "Very nice.",
             "Begin the closing phase.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Preparing for the start",
@@ -553,7 +555,7 @@ PEC = History(
             "Planning, relapse prevention.",
             "Soon he won't need me any more.",
             "Closing session.",
-            ("leicht", "gute_ressourcen"),
+            (MoodTag.LEICHT, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Closing phase: looking back",
@@ -561,7 +563,7 @@ PEC = History(
             "Closing session, goal check (all three goals), relapse prevention.",
             "A good ending.",
             "Follow-up appointment in three months.",
-            ("leicht", "fortschritt", "durchbruch"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
         ),
     ),
 )
@@ -588,7 +590,7 @@ LEG = History(
             "History taking, clarifying the request, psychoeducation on adjustment reactions.",
             "Pleasant conversation, clear concerns.",
             "Formulate goals.",
-            ("mittel", "unsicher"),
+            (MoodTag.MITTEL, MoodTag.UNSICHER),
         ),
         (
             "Goals set",
@@ -596,7 +598,7 @@ LEG = History(
             "Goal setting, daily structure discussed.",
             "Well motivated.",
             "Keep a sleep log.",
-            ("mittel", "gute_ressourcen"),
+            (MoodTag.MITTEL, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Sleep log discussed",
@@ -604,7 +606,7 @@ LEG = History(
             "Sleep hygiene, brooding slot introduced.",
             "He puts things into practice.",
             "Bring a recovery plan for the weekend.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Recovery plan and hiking",
@@ -612,7 +614,7 @@ LEG = History(
             "Behavioural activation, resources (hiking).",
             "Nice progress.",
             "Tackle the professional direction.",
-            ("leicht", "fortschritt", "gute_ressourcen"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Professional direction: clarifying values",
@@ -620,7 +622,7 @@ LEG = History(
             "Values clarification, pros and cons list.",
             "Good work on content.",
             "Prepare a talk with his manager.",
-            ("mittel", "fortschritt"),
+            (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
         ),
         (
             "Talk with his manager prepared",
@@ -628,7 +630,7 @@ LEG = History(
             "Role play, breathing exercise to settle.",
             "He seems calmer.",
             "Debrief the talk.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "The talk went well",
@@ -636,7 +638,7 @@ LEG = History(
             "Debrief, acknowledgement.",
             "A lovely session.",
             "Friends: make a list.",
-            ("leicht", "fortschritt", "durchbruch"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
         ),
         (
             "Friends: who is missing",
@@ -644,7 +646,7 @@ LEG = History(
             "Activation, obstacles discussed.",
             "He follows through.",
             "Discuss his friends' replies.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Friends reply, a meeting planned",
@@ -652,7 +654,7 @@ LEG = History(
             "Acknowledgement, preparing the meeting.",
             "It's working.",
             "Debrief the meeting.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Meeting friends went well",
@@ -660,7 +662,7 @@ LEG = History(
             "Debrief, resource work.",
             "Good development.",
             "Consolidate the professional direction.",
-            ("leicht", "fortschritt", "gute_ressourcen"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.GUTE_RESSOURCEN),
         ),
         (
             "Professional direction settled",
@@ -668,7 +670,7 @@ LEG = History(
             "Goal planning, pros and cons, resources.",
             "A clear course.",
             "Check sleep and recovery.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Sleep and recovery stable",
@@ -676,7 +678,7 @@ LEG = History(
             "Relapse prevention, acknowledgement.",
             "Very pleasing.",
             "Prepare the goal check.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
         (
             "Goal check: all three goals reached",
@@ -684,7 +686,7 @@ LEG = History(
             "Goal check (all three goals), relapse prevention.",
             "A lovely course.",
             "Closing session.",
-            ("leicht", "fortschritt", "durchbruch"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
         ),
         (
             "Closing session",
@@ -692,7 +694,7 @@ LEG = History(
             "Closing session, relapse prevention.",
             "A successful ending.",
             "Follow-up appointment in three months.",
-            ("leicht", "fortschritt"),
+            (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
         ),
     ),
 )

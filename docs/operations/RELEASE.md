@@ -9,8 +9,8 @@ Version bumps go through a PR like any other change to `main` (branch-protected 
 | File | What to change |
 |------|---------------|
 | `app/my_practice/version.py` | `VERSION = "vX.Y.Z"` |
-| `prod.py` | `VERSION = "vX.Y.Z"` (line ~15) |
-| `docker-compose.prod.yml` | `image: ghcr.io/dholbach/my-practice:vX.Y.Z` |
+| `prod.py` | `VERSION = "vX.Y.Z"` (near the top) |
+| `docker-compose.prod.yml` | `image: ghcr.io/dholbach/my-practice:vX.Y.Z` (both image lines: `django` and `fix-ownership`) |
 
 `prod.py` constructs download URLs and the image pull from `VERSION`; `docker-compose.prod.yml` pins what self-hosters actually run.
 

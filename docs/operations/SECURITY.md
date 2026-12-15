@@ -37,6 +37,8 @@ is loaded automatically.
 - `EMAIL_HOST_USER`: Proton email address
 - `EMAIL_HOST_PASSWORD`: Proton Bridge password
 - `DEFAULT_FROM_EMAIL`: Sender email address
+- `EMAIL_BULK_PAUSE_SECONDS`: pause between messages of a bulk send such as the time-off notice (default: `1.5`)
+- `EMAIL_BULK_MAX_CONSECUTIVE_FAILURES`: a bulk send stops after this many failures in a row (default: `3`)
 
 #### Google Calendar (Optional)
 - `GOOGLE_CALENDAR_CLIENT_ID`: OAuth2 client ID

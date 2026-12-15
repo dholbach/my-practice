@@ -40,12 +40,6 @@
     }
 
     document.addEventListener("click", function (e) {
-        const scrollLink = e.target.closest("[data-smooth-scroll]");
-        if (scrollLink) {
-            e.preventDefault();
-            document.querySelector(scrollLink.getAttribute("href")).scrollIntoView({ behavior: "smooth" });
-            return;
-        }
         const trigger = e.target.closest(".page-tab-btn[data-tab], [data-page-tab]");
         if (!trigger) return;
         e.preventDefault();
