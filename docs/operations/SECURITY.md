@@ -32,7 +32,7 @@ is loaded automatically.
 
 #### Email (Optional - Proton Bridge)
 - `USE_PROTON_BRIDGE`: `true` to enable SMTP
-- `EMAIL_HOST`: SMTP host (default: `127.0.0.1`)
+- `EMAIL_HOST`: SMTP host (default: `127.0.0.1`, or `host.docker.internal` in production). Proton Bridge's self-signed certificate is accepted only from this machine (`localhost`, a loopback address, `host.docker.internal`); any other host needs a valid certificate
 - `EMAIL_PORT`: SMTP port (default: `1025`)
 - `EMAIL_HOST_USER`: Proton email address
 - `EMAIL_HOST_PASSWORD`: Proton Bridge password

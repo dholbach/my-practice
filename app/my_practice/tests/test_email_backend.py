@@ -6,7 +6,9 @@ import ssl
 from unittest.mock import MagicMock, patch
 
 from django.core.mail import mailers
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
+
+from my_practice.email_backend import ProtonBridgeEmailBackend
 
 
 @override_settings(
@@ -35,3 +37,32 @@ class ProtonBridgeEmailBackendTest(TestCase):
         backend.connection = MagicMock()
         result = backend.open()
         self.assertFalse(result)
+
+
+class CertificateCheckByHostTest(SimpleTestCase):
+    """Only a Bridge on this machine may skip the certificate check."""
+
+    def context_for(self, host):
+        backend = ProtonBridgeEmailBackend(alias="default", host=host, port=1025, use_tls=True)
+        with patch("django.core.mail.backends.smtp.EmailBackend.open", return_value=True):
+            backend.open()
+        return backend.ssl_context
+
+    def test_this_machine_skips_the_check(self):
+        for host in ("127.0.0.1", "127.0.0.2", "::1", "localhost", "host.docker.internal"):
+            with self.subTest(host=host):
+                context = self.context_for(host)
+                self.assertFalse(context.check_hostname)
+                self.assertEqual(context.verify_mode, ssl.CERT_NONE)
+
+    def test_any_other_host_is_verified(self):
+        for host in (
+            "smtp.example.com",
+            "192.168.1.20",
+            "localhost.example.com",
+            "127.0.0.1.example.com",
+        ):
+            with self.subTest(host=host):
+                context = self.context_for(host)
+                self.assertTrue(context.check_hostname)
+                self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
