@@ -2,6 +2,26 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-15 — v0.24.0 minor release
+
+Security hardening after audit run 8: issued invoices stay fixed on two more paths, backups are encrypted by default, and restore checks what it loads.
+
+**Upgrading:** download the new `prod.py` **and** `docker-compose.prod.yml` (`./prod.py update` prints the commands), then run `./prod.py update`. It backs up first. No migrations, so going back to v0.23.0 is safe with the old image alone. Three things behave differently:
+
+- **Backups get encrypted.** If no passphrase file is configured and `gpg` is installed, `update` creates `backup-passphrase` next to `.env` and encrypts from then on. Copy that file somewhere else, for example into your password manager: without it those backups cannot be restored. Without `gpg`, backups stay unencrypted and say so; install it and run `./prod.py backup-key`.
+- **No password reset by email.** Use `./prod.py manage changepassword <username>`.
+- **Mail certificates are checked**, except for a Proton Bridge on the same machine (`localhost`, a loopback address, `host.docker.internal`). A Bridge on another machine, or addressed by its LAN or Docker gateway IP, now fails with a certificate error.
+
+- **Security — issued invoices**: the calendar sync no longer changes the date or duration of a session on an issued invoice (its time still follows the calendar, with a warning naming the invoice), and the GebüH lines of such a session can no longer be replaced or cleared (#887, #888).
+- **Security — backup and restore**: `restore` refuses a dump that carries psql commands (`\!`, `\c`), which got around the unprivileged database role; new command `backup-key`; a passphrase file others can read is made owner-only, and one kept among the backups gets a warning (#889, #905, #906).
+- **Security — sign-in, uploads, mail**: wrong codes on the two-factor settings page count toward a limit of five, then a 15-minute lock; images over 40 megapixels are refused before they are decoded; Django's anonymous password-reset pages are gone; mail certificates as above (#897, #898, #903, #909).
+- **Feature — case sheet labels** follow the interface language: English in the English interface, unchanged in the German one (#882).
+- **Feature — demo data**: four demo clients have a written case history (#881).
+- **Fix**: deleting an empty client removes its calendar queue rows (#890); analytics ranges and heatmap paging are bounded (#891); `seed_sample_data --clear` keeps real time off and tags that equal seeded ones (#892); one malformed row no longer aborts a bank or calendar import (#900); `prod.py` writes `.env` atomically, so a crash cannot lose `FERNET_KEY` (#901); two-factor sign-in no longer fails with a 500 when the device was removed meanwhile (#903); the update check treats every unusable answer as a failed lookup (#908); buttons use the page's font (#883).
+- **CI**: release images are built only from commits on `main`, and only the newest tag moves `:latest` (#904); Dependabot auto-merge checks committer and signature (#899); docs-only PRs are scanned for secrets (#902).
+- **Docs / tooling**: a script retakes the README screenshots (#884); the lab's egress guard covers IPv6 and the remaining private ranges (#910); cleanup from refactoring review 11 (#886).
+- **Deps**: pypdf 7.3.1 (with security fixes), psycopg 3.3.10, google-auth 2.63.5, google-api-python-client 2.204.1, a newer PostgreSQL 18 image.
+
 ## 2026-12-12 — v0.23.0 minor release
 
 Sessions on issued invoices are frozen, and email moves to Django 6.1's `MAILERS`.
