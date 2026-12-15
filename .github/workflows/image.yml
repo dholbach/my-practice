@@ -28,6 +28,10 @@ jobs:
           # workflow_dispatch: check out the requested tag
           # push (tag): github.event.inputs.tag is empty, falls back to github.ref
           ref: ${{ github.event.inputs.tag || github.ref }}
+          # Full history and tags: the tag must be on main, and :latest goes only
+          # to the newest version (checked below).
+          fetch-depth: 0
+          persist-credentials: false
 
       # Inputs go through env rather than `${{ }}` inside the script: an
       # expression is pasted into the shell source before bash parses it, so a
@@ -51,7 +55,27 @@ jobs:
             echo "::error::Tag $TAG does not match version.py ($VERSION)"
             exit 1
           fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          # A release is built only from what main has: a v* tag on a branch or a
+          # stray commit (or a dispatch of one) would otherwise ship unreviewed code.
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$TAG is not on main; release images are built only from main"
+            exit 1
+          fi
+          # :latest is what a fresh install pulls, so only the newest version moves
+          # it; rebuilding an older tag must not point it back at older code.
+          IMAGE=ghcr.io/dholbach/my-practice
+          NEWEST="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+          {
+            echo "tag=$TAG"
+            echo "tags<<TAGS_END"
+            echo "$IMAGE:$TAG"
+            if [ "$TAG" = "$NEWEST" ]; then
+              echo "$IMAGE:latest"
+            else
+              echo "::notice::$TAG is not the newest release ($NEWEST); :latest stays" >&2
+            fi
+            echo "TAGS_END"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -74,9 +98,7 @@ jobs:
           target: production
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ghcr.io/dholbach/my-practice:${{ steps.meta.outputs.tag }}
-            ghcr.io/dholbach/my-practice:latest
+          tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
