@@ -33,10 +33,11 @@ from .models import (
     Practice,
     Session,
 )
+from .models.gebueh import Leistungserfassung
 from .models.invoice import LOCKED_INVOICE_FIELDS, issued_invoice_writes_allowed
 
 
-def _locked_message(number: str) -> str:
+def locked_message(number: str) -> str:
     return _(
         "Invoice %(number)s has been issued and can no longer be changed. "
         "Cancel it and create a corrected copy instead."
@@ -62,7 +63,7 @@ def guard_issued_invoice_content(
     if stored is None:
         return
     if stored.is_protected and instance.status == Invoice.Status.DRAFT:
-        raise InvoiceLockedError(_locked_message(stored.invoice_number))
+        raise InvoiceLockedError(locked_message(stored.invoice_number))
     if not Invoice.status_change_allowed(stored.status, instance.status):
         raise InvoiceStatusChangeError(
             _("Invoice %(number)s cannot go from %(from)s to %(to)s.")
@@ -81,7 +82,7 @@ def guard_issued_invoice_content(
         written = {name.removesuffix("_id") for name in update_fields}
         fields = tuple(f for f in fields if f.removesuffix("_id") in written)
     if any(getattr(instance, field) != getattr(stored, field) for field in fields):
-        raise InvoiceLockedError(_locked_message(stored.invoice_number))
+        raise InvoiceLockedError(locked_message(stored.invoice_number))
 
 
 @receiver(pre_delete, sender=Invoice)
@@ -109,7 +110,7 @@ def _raise_if_protected(invoice_ids) -> None:
         return
     for invoice in Invoice.objects.filter(pk__in=invoice_ids).exclude(status=Invoice.Status.DRAFT):
         if invoice.is_protected:
-            raise InvoiceLockedError(_locked_message(invoice.invoice_number))
+            raise InvoiceLockedError(locked_message(invoice.invoice_number))
 
 
 @receiver(pre_save, sender=InvoiceItem)
@@ -158,7 +159,46 @@ def guard_session_of_issued_invoice(
         return
     invoice = instance.protected_invoice()
     if invoice is not None:
-        raise InvoiceLockedError(_locked_message(invoice.invoice_number))
+        raise InvoiceLockedError(locked_message(invoice.invoice_number))
+
+
+def _raise_if_session_frozen(session_id) -> None:
+    if not session_id or issued_invoice_writes_allowed():
+        return
+    session = Session.objects.filter(pk=session_id).first()
+    invoice = session.protected_invoice() if session else None
+    if invoice is not None:
+        raise InvoiceLockedError(locked_message(invoice.invoice_number))
+
+
+@receiver(pre_save, sender=Leistungserfassung)
+def guard_gebueh_lines_of_issued_invoice(
+    sender,
+    instance,
+    **kwargs,  # noqa: ARG001, vulture
+):  # pylint: disable=unused-argument
+    """Refuse adding, changing or moving a GebüH line of a session on an issued invoice.
+
+    A GebüH invoice prints the session's lines and their total from these rows
+    each time it is rendered, so they are frozen like the session's date.
+    """
+    _raise_if_session_frozen(instance.session_id)
+    if instance.pk:
+        stored = Leistungserfassung.objects.filter(pk=instance.pk).values_list(
+            "session_id", flat=True
+        )
+        for session_id in stored:
+            _raise_if_session_frozen(session_id)
+
+
+@receiver(pre_delete, sender=Leistungserfassung)
+def guard_gebueh_line_delete_of_issued_invoice(
+    sender,
+    instance,
+    **kwargs,  # noqa: ARG001, vulture
+):  # pylint: disable=unused-argument
+    """Refuse removing a GebüH line of a session on an issued invoice."""
+    _raise_if_session_frozen(instance.session_id)
 
 
 @receiver(pre_delete, sender=InvoiceItem)

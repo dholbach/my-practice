@@ -13,6 +13,7 @@ from ..models import (
     SessionLog,
 )
 from ..models.gebueh import GebuhZiffer, Leistungserfassung
+from ..signals import locked_message
 from ..utils.session_log_helpers import (
     is_session_billed,
     parse_duration,
@@ -164,6 +165,10 @@ def gebueh_leistung_create(request, client_pk, session_pk):
     existing_ziffer_ids = {le.ziffer_id for le in existing}
 
     if request.method == "POST":
+        invoice = session.protected_invoice()
+        if invoice is not None:
+            messages.error(request, locked_message(invoice.invoice_number))
+            return redirect(reverse("client_detail", kwargs={"pk": client_pk}) + "#ptab-protokoll")
         selected_ids_raw = request.POST.getlist("ziffern")
         try:
             selected_ids = [int(x) for x in selected_ids_raw]
