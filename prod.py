@@ -1126,6 +1126,114 @@ def _verify_dump(path):
         raise BackupError("Database backup is incomplete (pg_dump trailer missing)")
 
 
+# pg_dump's own psql commands (PostgreSQL 17.6+, 18): they *restrict* what a dump may run.
+_PG_DUMP_RESTRICT = re.compile(r"\\(un)?restrict [A-Za-z0-9]+")
+_COPY_FROM_STDIN = re.compile(r"\s*COPY\s.*\sFROM\s+stdin\s*", re.IGNORECASE | re.DOTALL)
+_DOLLAR_QUOTE = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$")
+_IDENT_CHAR = re.compile(r"[A-Za-z0-9_$]")
+
+
+def _psql_command_in_dump(path):
+    r"""The first psql backslash command in a plain dump, or None.
+
+    psql runs an unquoted backslash anywhere in its input as a command of its own:
+    ``\!`` starts a shell in the database container and ``\c`` reconnects, as the
+    superuser if it likes, since the image trusts local connections. Restoring as
+    the unprivileged role stops SQL, not these. pg_dump writes none apart from
+    ``\restrict``/``\unrestrict``, so the dump is read the way psql's lexer reads
+    it (quotes, dollar quotes, comments, COPY data) and any other one is refused.
+    """
+    in_copy = copy_next = False
+    quote = None  # "'", "E" (escape string), '"', or a dollar-quote tag
+    block = 0
+    statement = []
+    with gzip.open(path, "rt", encoding="latin-1", newline="\n") as dump:
+        for raw in dump:
+            line = raw.rstrip("\n")
+            if in_copy:
+                if line.rstrip("\r") == "\\.":
+                    in_copy = False
+                continue
+            i, n = 0, len(line)
+            while i < n:
+                c = line[i]
+                if block:
+                    if line.startswith("/*", i):
+                        block, i = block + 1, i + 2
+                    elif line.startswith("*/", i):
+                        block, i = block - 1, i + 2
+                    else:
+                        i += 1
+                    continue
+                if quote in ("'", "E", '"'):
+                    close = '"' if quote == '"' else "'"
+                    # A backslash escape in an E'' string, or a doubled quote
+                    if (quote == "E" and c == "\\") or line.startswith(close * 2, i):
+                        i += 2
+                    elif c == close:
+                        quote, i = None, i + 1
+                    else:
+                        i += 1
+                    continue
+                if quote:  # dollar quote
+                    if line.startswith(quote, i):
+                        i, quote = i + len(quote), None
+                    else:
+                        i += 1
+                    continue
+                if line.startswith("--", i):
+                    break
+                if line.startswith("/*", i):
+                    block, i = 1, i + 2
+                    continue
+                if c == "\\":
+                    if i == 0 and _PG_DUMP_RESTRICT.fullmatch(line.rstrip("\r")):
+                        break
+                    return line.strip()
+                after_ident = i > 0 and _IDENT_CHAR.match(line[i - 1])
+                if c == "'":
+                    escape = (
+                        i > 0
+                        and line[i - 1] in "Ee"
+                        and not (i > 1 and _IDENT_CHAR.match(line[i - 2]))
+                    )
+                    quote, i = ("E" if escape else "'"), i + 1
+                    continue
+                if c == '"':
+                    quote, i = '"', i + 1
+                    continue
+                dollar = None if after_ident else _DOLLAR_QUOTE.match(line, i)
+                if dollar:
+                    quote, i = dollar.group(0), dollar.end()
+                    continue
+                if c == ";":
+                    if _COPY_FROM_STDIN.fullmatch("".join(statement)):
+                        if line[i + 1 :].strip():
+                            return line.strip()
+                        copy_next = True
+                    statement = []
+                    i += 1
+                    continue
+                if len(statement) < 4096:
+                    statement.append(c)
+                i += 1
+            statement.append(" ")
+            if copy_next:
+                in_copy, copy_next = True, False
+    return None
+
+
+def _verify_restorable_dump(path):
+    """A complete pg_dump that holds nothing but SQL for psql to run."""
+    _verify_dump(path)
+    command = _psql_command_in_dump(path)
+    if command is not None:
+        raise BackupError(
+            f"Database backup contains a psql command, which pg_dump never writes: "
+            f"{command[:80]!r}. Refusing to restore it."
+        )
+
+
 def _verify_media(path, expected):
     try:
         with tarfile.open(path, "r:gz") as tar:
@@ -1364,7 +1472,9 @@ def _restore_database(compose_cmd, plain_db, user=None):
     """Load a verified dump into an emptied schema, all or nothing.
 
     Runs as the application's own unprivileged role, so SQL in a dump cannot run programs
-    in the database container (``COPY ... PROGRAM``) or read its files.
+    in the database container (``COPY ... PROGRAM``) or read its files. psql's own
+    backslash commands could get around that (``\\!``, ``\\c`` as the superuser), so
+    callers check the dump with _verify_restorable_dump first.
     """
     # --single-transaction: an error rolls the whole restore back
     # instead of leaving the --clean drops done and the data half-loaded.
@@ -1450,7 +1560,7 @@ def cmd_restore(args):
             # Check both archives before touching anything, so a bad media file
             # cannot leave a restored database next to the old media.
             plain_db = _decrypted(db_file, passphrase_file, workdir)
-            _verify_dump(plain_db)
+            _verify_restorable_dump(plain_db)
             plain_media = _decrypted(media_file, passphrase_file, workdir) if media_file else None
             if plain_media:
                 _verify_media_archive(plain_media)

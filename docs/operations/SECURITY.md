@@ -166,7 +166,10 @@ use it: `./prod.py start` and `update` create `POSTGRES_APP_USER` (default `my_p
 password `POSTGRES_APP_PASSWORD`, generated into `.env`) as an unprivileged role that owns the
 database, and the `django` container connects as that. `restore` loads a dump as the same role.
 So a compromised application, or a hostile dump handed to `restore`, cannot run programs in the
-database container (`COPY ... PROGRAM`) or read its files. The superuser stays for the database
+database container (`COPY ... PROGRAM`) or read its files. psql would also run its own backslash
+commands from a dump (`\!` runs a shell, `\c` reconnects, as the superuser too, because the image
+trusts local connections), so `restore` refuses any dump that holds one besides pg_dump's own
+`\restrict`/`\unrestrict` lines. The superuser stays for the database
 container itself and for the one-off role set-up. `backup` still dumps as the superuser (a read).
 
 ## Known Limits
@@ -303,9 +306,10 @@ See [BACKUP_SETUP.md](../guides/BACKUP_SETUP.md) for:
 - Retention policy (30 days rolling)
 - Restore process
 
-Only restore archives you made yourself. A database dump is SQL that the restore runs with
-the database administrator's rights, so a dump from someone else can run programs in the
-database container. Keep the backup directory owner-only (`backup` sets it to 0700).
+Only restore archives you made yourself. A database dump is SQL that replaces every record, so
+a dump from someone else decides what your practice data is, even though `restore` runs it as the
+unprivileged application role and refuses psql commands in it (see Database Roles). Keep the
+backup directory owner-only (`backup` sets it to 0700).
 
 ## Security Audit
 
