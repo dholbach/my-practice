@@ -16,8 +16,10 @@ lab/build.sh [NAME]      # NAME defaults to practice-lab (qemu:///system)
 
 Downloads the Ubuntu 24.04 cloud image once (checked against the published SHA256SUMS),
 installs Docker from Docker's apt repo, loads the egress guard and proves it with a packet
-counter, then snapshots `base`. The guard blocks the laptop (except DNS/DHCP) and the LAN,
-and leaves the internet open, because the upgrade test pulls from ghcr.io.
+counter, then snapshots `base`. The guard blocks the laptop (except DNS/DHCP), the LAN
+and all IPv6, and leaves the IPv4 internet open, because the upgrade test pulls from ghcr.io.
+A VM or snapshot built earlier keeps its old rules: put the current `tools/nftables-lab.conf`
+in its `/etc/nftables.conf` and run `nft -f /etc/nftables.conf`, or rebuild.
 
 ## Reach it (never ssh: the guest agent is the channel)
 

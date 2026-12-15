@@ -30,7 +30,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-15 — Security hardening after audit run 8**: issued invoices stay fixed against calendar moves and GebüH edits, `restore` refuses psql commands in a dump, backups are encrypted by default (`./dev.py backup-key`), no password reset by email, a 2FA attempt limit on the settings page, a 40-megapixel upload cap, bounded analytics ranges, and release images only from `main` (#887–#906).
+- **2026-12-15 — Security hardening after audit run 8**: issued invoices stay fixed against calendar moves and GebüH edits, `restore` refuses psql commands in a dump, backups are encrypted by default (`./dev.py backup-key`), no password reset by email, a 2FA attempt limit on the settings page, a 40-megapixel upload cap, bounded analytics ranges, release images only from `main`, and the mail certificate check skipped only for a Proton Bridge on this machine (#887–#910).
 - **2026-12-15 — Review 11 cleanup**: refactoring review 11 (#885); this batch drops dead CSS and JS, passes the bulk-mail settings through the dev compose file, fixes doc drift and writes the demo case histories' mood tags as `MoodTag` members.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
