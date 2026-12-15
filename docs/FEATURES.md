@@ -33,7 +33,7 @@ chronological record; this document only tracks current state.
 - ✅ Supervision topics and their feedback are interleaved with session logs in the Protokoll timeline — a discussed topic sits on the day it was discussed, an open one on the day it was raised — so preparing the next session shows the supervisor's input right next to the sessions it refers to
 - ✅ Chronological unified log view (sessions + notes, newest first, collapse >10)
 - ✅ Unbilled session delete (blocked if already invoiced)
-- ✅ A session billed on an issued invoice keeps its date, duration and client (frozen in the admin and at model level, like the invoice itself)
+- ✅ A session billed on an issued invoice keeps its date, duration and client (frozen in the admin and at model level, like the invoice itself); the calendar sync leaves them too and only moves its time, with a warning naming the invoice
 - ✅ GebüH-recorded indicator on session rows — the GebüH button shows a visual marker once a code has been entered for that session
 - ✅ Session log form names the client (privacy-blurred) beside the code; session rows with a log offer the bill / non-billable actions while still unbilled
 - ✅ Lighter session log form (P-006): nothing prefilled, reminder prompts as chips that insert into the note, own reflection as its own field below it, interventions / ideas / supervision question folded behind "More", and a side panel with last session's ideas, the last three one-liners and the hypothesis, triggers, resources and future-work sections of the case notes
@@ -109,7 +109,7 @@ chronological record; this document only tracks current state.
 
 ### GebüH Billing (P-046)
 - ✅ `GebuhZiffer` catalogue — 9 seeded Ziffern (1, 4, 19.1–19.6, 19.8) with Höchstsatz/Mindestsatz, frequency constraints, and Alleinleistung notes
-- ✅ `Leistungserfassung` model — per-session GebüH service lines; `betrag` and `vereinbarter_betrag` frozen at entry time
+- ✅ `Leistungserfassung` model — per-session GebüH service lines; `betrag` and `vereinbarter_betrag` frozen at entry time, and the lines of a session on an issued invoice cannot be replaced or cleared
 - ✅ `Client.needs_gebueh_invoice` flag — gates all GebüH features per client (PKV/Beihilfe clients only)
 - ✅ Quick-entry form (`/gebueh/`) — checkbox list per session, <30 seconds to record; soft warnings for frequency overruns and Alleinleistung conflicts (Ziffer 4)
 - ✅ Session row chips — recorded Ziffer numbers shown inline in the Sitzungen tab
@@ -328,16 +328,17 @@ chronological record; this document only tracks current state.
 - ✅ UniqueConstraints on critical fields
 - ✅ Global login enforcement — all views require authentication via `LoginRequiredMiddleware`
 - ✅ Sign-in brute-force limit — 5 failed attempts for a username lock it for 15 minutes (correct password included)
-- ✅ Two-factor sign-in with any authenticator app (TOTP), 10 single-use recovery codes, optional `REQUIRE_TWO_FACTOR`; `/admin/login/` goes through the same throttled, two-factor sign-in; turning it on or off, or `two_factor_reset`, signs you out of every other session
+- ✅ Two-factor sign-in with any authenticator app (TOTP), 10 single-use recovery codes, optional `REQUIRE_TWO_FACTOR`; `/admin/login/` goes through the same throttled, two-factor sign-in; turning it on or off, or `two_factor_reset`, signs you out of every other session; wrong codes on the settings page count toward the same limit as at sign-in
 - ✅ Idle sign-out — sessions end after 8 hours without activity (`DJANGO_SESSION_IDLE_HOURS`) instead of a fixed two weeks
 - ✅ Sign out from the account menu (practice dropdown), next to Two-factor sign-in
+- ✅ No password reset by email (no anonymous reset form); a forgotten password is reset with `manage changepassword`
 - ✅ Practice isolation enforced on all endpoints including `session_toggle` and email views, and failing closed — a user without a practice sees no practice's data (`scope_to_practice`)
 - ✅ Uploaded files (client documents, receipts, logo) served only to signed-in members of the owning practice, never straight from disk
 - ✅ Uploaded client documents are encrypted at rest (Fernet, same key); existing files are encrypted in place on upgrade, `compress_media` skips them
 - ✅ Field encryption beyond clinical records — client and inquiry notes and the Google Calendar credentials are stored as Fernet ciphertext; `FERNET_KEY` takes comma-separated keys for rotation (`manage.py encryption rotate` / `check`), and an unreadable value names its field instead of a bare `InvalidToken`
 - ✅ Pre-commit PII guard — staged content checked against a local denylist before every commit
 - ✅ Responsible-disclosure policy (`SECURITY.md`)
-- ✅ Upload validation — client documents and expense receipts must parse as a real PDF or image; a file that only claims the extension is rejected
+- ✅ Upload validation — client documents and expense receipts must parse as a real PDF or image; a file that only claims the extension is rejected, and an image over 40 megapixels is refused before it is decoded
 - ✅ Scanned PDFs keep their orientation through compression — Ghostscript applies `/Rotate` rather than stripping it, so nothing re-applies it afterwards
 
 ### Testing
@@ -355,8 +356,9 @@ chronological record; this document only tracks current state.
 - ✅ PostgreSQL database
 - ✅ Automated backups and hourly scheduled jobs (systemd timers, installed with `sudo bash scripts/install-system-jobs.sh`)
 - ✅ Backup/Restore scripts
-- ✅ `./prod.py backup` / `restore` for installations without a git checkout — the one implementation `scripts/backup.sh` wraps; verified archives, gpg encryption by default (`./prod.py backup-key`, run by setup and update); restore checks both archives first, runs in one transaction and swaps media only after unpacking succeeded
+- ✅ `./prod.py backup` / `restore` for installations without a git checkout — the one implementation `scripts/backup.sh` wraps; verified archives, gpg encryption by default (`./prod.py backup-key`, run by setup and update; `./dev.py backup-key` in a git checkout, with the key file ignored by git); restore checks both archives first, runs in one transaction and swaps media only after unpacking succeeded
 - ✅ `./prod.py update` backs up before the new version migrates (`--skip-backup` to opt out)
+- ✅ `restore` refuses a dump that carries psql commands (`\!`, `\c`), so restoring as the unprivileged role holds; `.env` is rewritten atomically, so a crash cannot lose `FERNET_KEY`
 - ✅ Restore test (`./dev.py restore-test`) — restores a backup into a throwaway, offline stack and checks keys, files and record counts, without touching the real data
 - ✅ The app connects as its own unprivileged database role (created by `./prod.py start`/`update`); `restore` runs as it, and `.env` is kept owner-only (#784)
 - ✅ `./prod.py restore --latest` restores the newest database backup; the start guard sends an install that still holds a PostgreSQL 17 volume through backup, `--migrate-postgres` and restore (#768)
