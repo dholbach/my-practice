@@ -15,6 +15,10 @@ from ..utils.heatmap_utils import heatmap_page_context
 from ..utils.practice_analysis import PracticeAnalyzer, calculate_quarter_trends
 from ..utils.view_helpers import get_year_from_request
 
+# Heatmap paging: five years on screen, a century in either direction
+HEATMAP_MAX_MONTHS = 60
+HEATMAP_MAX_OFFSET = 1200
+
 
 def analytics_dashboard(request: AuthenticatedRequest) -> HttpResponse:
     """Unified analytics dashboard with revenue, clients, capacity, and expenses.
@@ -64,6 +68,9 @@ def analytics_dashboard(request: AuthenticatedRequest) -> HttpResponse:
             start_offset = int(float(request.GET.get("offset", "0").replace(",", "")))
         except ValueError, TypeError:
             start_offset = 0
+        # Beyond these, the heatmap's month arithmetic leaves the calendar (a 500)
+        months_to_show = min(max(months_to_show, 1), HEATMAP_MAX_MONTHS)
+        start_offset = min(max(start_offset, -HEATMAP_MAX_OFFSET), HEATMAP_MAX_OFFSET)
         _sort = request.GET.get("sort")
         heatmap_sort = _sort if _sort in ("total", "recent") else "total"
         context.update(
