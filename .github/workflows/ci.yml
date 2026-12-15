@@ -19,7 +19,8 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Docs-only pull requests skip the expensive steps in both jobs. The skip is a
+# Docs-only pull requests skip the expensive steps in both jobs (not the secret
+# scan, which is cheap and matters most for text). The skip is a
 # short-circuit *inside* each job, deliberately not `paths-ignore:` on the
 # workflow and not `if:` on the job — `lint` and `test` are required status
 # checks on main's ruleset with no bypass actors, and a required check that
@@ -167,8 +168,11 @@ jobs:
       # clean as of this workflow landing. If a genuinely false positive ever
       # turns up, add its fingerprint to .gitleaksignore rather than dropping
       # the step.
+      #
+      # Not skipped for docs-only changes: a key pasted into a .md file is public
+      # the moment the PR is, so this one runs on every pull request. It needs no
+      # Python and takes seconds.
       - name: Scan for secrets (gitleaks)
-        if: steps.scope.outputs.code == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
