@@ -28,6 +28,7 @@ from ..models import (
     Session,
     allow_issued_invoice_writes,
 )
+from ..models.gebueh import GebuhZiffer, Leistungserfassung
 from .test_helpers import BaseTestCase
 
 
@@ -552,3 +553,75 @@ class SessionOnIssuedInvoiceLockTests(InvoiceLockFixtureMixin, BaseTestCase):
             client=self.client_obj, session_date=timezone.localdate(), duration=60
         )
         self.assertNotIn("session_date", session_admin.get_readonly_fields(request, free))
+
+
+class GebuehLinesOfIssuedInvoiceLockTests(InvoiceLockFixtureMixin, BaseTestCase):
+    """A GebüH invoice prints each session's service lines and their total, read
+    live from Leistungserfassung, so those lines are frozen with the invoice too."""
+
+    def setUp(self):
+        super().setUp()
+        self.client_obj.needs_gebueh_invoice = True
+        self.client_obj.save()
+        self.first = GebuhZiffer.objects.create(
+            nummer="T1", bezeichnung="Test one", satz_min=Decimal("10"), satz_max=Decimal("46.00")
+        )
+        self.second = GebuhZiffer.objects.create(
+            nummer="T2", bezeichnung="Test two", satz_min=Decimal("10"), satz_max=Decimal("20.00")
+        )
+
+    def session_with_line(self, status=Invoice.Status.SENT):
+        invoice = self.make_invoice()
+        session = Session.objects.get(invoice_items__invoice=invoice)
+        Leistungserfassung.record(session, [self.first])
+        if status != Invoice.Status.DRAFT:
+            invoice.status = status
+            invoice.save()
+        return session
+
+    def lines(self, session):
+        return list(session.gebueh_leistungen.values_list("ziffer__nummer", "betrag"))
+
+    def post(self, session, ziffern):
+        self.client.force_login(self.user)
+        url = reverse(
+            "gebueh_leistung_create",
+            kwargs={"client_pk": self.client_obj.pk, "session_pk": session.pk},
+        )
+        return self.client.post(url, {"ziffern": ziffern}, follow=True)
+
+    def test_quick_entry_cannot_replace_lines_of_issued_session(self):
+        session = self.session_with_line()
+        before = self.lines(session)
+        response = self.post(session, [self.second.pk])
+        self.assertEqual(self.lines(session), before)
+        self.assertContains(response, session.invoice_items.get().invoice.invoice_number)
+
+    def test_quick_entry_cannot_clear_lines_of_issued_session(self):
+        session = self.session_with_line()
+        before = self.lines(session)
+        self.post(session, [])
+        self.assertEqual(self.lines(session), before)
+
+    def test_lines_are_frozen_on_every_write_path(self):
+        session = self.session_with_line()
+        with self.assertRaises(InvoiceLockedError), transaction.atomic():
+            Leistungserfassung.record(session, [self.second])
+        with self.assertRaises(InvoiceLockedError), transaction.atomic():
+            session.gebueh_leistungen.all().delete()
+        line = session.gebueh_leistungen.get()
+        line.betrag = Decimal("1.00")
+        with self.assertRaises(InvoiceLockedError), transaction.atomic():
+            line.save()
+        self.assertEqual(self.lines(session), [("T1", Decimal("46.00"))])
+
+    def test_lines_of_a_draft_stay_editable(self):
+        session = self.session_with_line(Invoice.Status.DRAFT)
+        self.post(session, [self.second.pk])
+        self.assertEqual(self.lines(session), [("T2", Decimal("20.00"))])
+
+    def test_historical_writes_can_bypass_the_lock_explicitly(self):
+        session = self.session_with_line()
+        with allow_issued_invoice_writes():
+            Leistungserfassung.record(session, [self.second])
+        self.assertEqual(len(self.lines(session)), 2)
