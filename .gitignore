@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Written by `backup-key` next to .env; the key to the encrypted backups
+/backup-passphrase
 # Editor swap files of .env hold the same secrets.
 *.sw?
 

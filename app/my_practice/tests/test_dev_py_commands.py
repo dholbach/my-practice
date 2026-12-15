@@ -135,3 +135,25 @@ class ReviewCommandTests(DevCommandTestBase):
         code, output = self.run_command("cmd_review", "--no-tests")
         self.assertEqual(code, 0)
         self.assertRegex(output, r"Dead code \(vulture\)\s+⚠️  Review")
+
+
+class BackupKeyCommandTests(DevCommandTestBase):
+    """Turning on encrypted backups from a git checkout, where everything runs on dev.py."""
+
+    def test_backup_key_runs_prod_py_backup_key(self):
+        with mock.patch.object(self.dev.subprocess, "run", return_value=_done()) as run:
+            self.dev.COMMANDS["backup-key"]([])
+        args = run.call_args.args[0]
+        self.assertTrue(args[-2].endswith("prod.py"))
+        self.assertEqual(args[-1], "backup-key")
+
+    def test_help_lists_it(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.dev.print_help()
+        self.assertIn("backup-key", out.getvalue())
+
+    def test_the_key_file_cannot_be_committed(self):
+        """backup-key writes it next to .env, which in a checkout is the repo root."""
+        rules = (REPO_ROOT / ".gitignore").read_text().splitlines()
+        self.assertTrue({"backup-passphrase", "/backup-passphrase"} & set(rules))

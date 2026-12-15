@@ -249,10 +249,13 @@ def _tighten_env_mode():
         )
 
 
-def _ensure_gitignore():
-    """Add .env to .gitignore next to prod.py (create the file if needed)."""
-    gitignore_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".gitignore")
-    entry = ".env"
+def _gitignore_path():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), ".gitignore")
+
+
+def _ensure_gitignore(entry=".env"):
+    """Add ``entry`` to .gitignore next to prod.py (create the file if needed)."""
+    gitignore_path = _gitignore_path()
     if os.path.exists(gitignore_path):
         with open(gitignore_path) as f:
             existing = {line.strip() for line in f}
@@ -1142,6 +1145,9 @@ def ensure_backup_key():
     else:
         with os.fdopen(fd, "w") as f:
             f.write(secrets.token_urlsafe(48) + "\n")
+    # In a git checkout this is the repo root: keep the key out of any commit.
+    if os.path.dirname(path) == os.path.dirname(_gitignore_path()):
+        _ensure_gitignore(os.path.basename(path))
     env = _read_env()
     env["BACKUP_PASSPHRASE_FILE"] = path
     _write_env(env)

@@ -36,6 +36,13 @@ class BackupKeyTests(ProdNetworkTestBase):
         self.assertIn(str(self.key_file), out)
         self.assertIn("lose", out.lower())
 
+    def test_the_key_file_is_added_to_gitignore(self):
+        gitignore = self.env_file.parent / ".gitignore"
+        gitignore.write_text(".env\n")
+        with mock.patch.object(self.prod, "_gitignore_path", return_value=str(gitignore)):
+            self.ensure()
+        self.assertIn("backup-passphrase", gitignore.read_text().splitlines())
+
     def test_running_it_again_changes_nothing(self):
         self.ensure()
         key = self.key_file.read_text()

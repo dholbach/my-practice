@@ -63,7 +63,7 @@ Schedule it daily — for example with cron (`crontab -e`):
 
 Archives are encrypted with gpg: `./prod.py setup` and `update` create a random
 passphrase file next to `.env` and set `BACKUP_PASSPHRASE_FILE` (on an existing
-installation or a git checkout, run `./prod.py backup-key` once). This needs `gpg` on the
+installation run `./prod.py backup-key` once, in a git checkout `./dev.py backup-key`). This needs `gpg` on the
 host; without it, the archives stay unencrypted and every backup says so. **Copy the
 passphrase file into your password manager**: without it, the encrypted backups cannot be
 restored. The dashboard shows a warning when the newest backup is more than

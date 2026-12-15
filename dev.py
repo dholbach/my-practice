@@ -1328,8 +1328,15 @@ def cmd_backup(args):
     return subprocess.run(["bash", script, *args])
 
 
+def cmd_backup_key(args):
+    """Turn on encrypted backups: prod.py backup-key, which ./dev.py backup then uses."""
+    prod = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prod.py")
+    return subprocess.run([sys.executable, prod, "backup-key"])
+
+
 COMMANDS = {
     "backup": cmd_backup,
+    "backup-key": cmd_backup_key,
     "build": cmd_build,
     "start": cmd_start,
     "stop": cmd_stop,
@@ -1384,6 +1391,7 @@ def print_help():
     print("  sql <query|file>     - Execute SQL query or file")
     print("  psql                 - Open interactive PostgreSQL shell")
     print("  backup               - Back up database + media (verified, 30-day rotation)")
+    print("  backup-key           - Encrypt backups from now on (creates the passphrase file)")
     print("  logs [args]          - Show container logs (default: all services, last 100 lines)")
     print("  ps                   - Show container status")
     print("  migrate [args]       - Run migrations")
