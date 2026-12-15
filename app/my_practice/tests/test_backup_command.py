@@ -370,6 +370,8 @@ class UpdateBackupTests(SimpleTestCase):
             # running the tests (and fail where that path is not writable).
             mock.patch.object(self.prod, "_ensure_data_dirs"),
             mock.patch.object(self.prod, "_passphrase_file", return_value=None),
+            # Would otherwise write a passphrase file and .env next to the real prod.py.
+            mock.patch.object(self.prod, "ensure_backup_key"),
             mock.patch.object(self.prod, "compose", side_effect=self._compose),
             mock.patch.object(self.prod, "_start_stack", side_effect=self._start_stack),
             mock.patch("urllib.request.urlopen", side_effect=OSError("offline")),
