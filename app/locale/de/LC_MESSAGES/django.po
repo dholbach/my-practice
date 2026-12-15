@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 23:19+0100\n"
+"POT-Creation-Date: 2026-12-15 09:47+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -3671,26 +3671,26 @@ msgstr "Heute fällig"
 msgid "Capacity"
 msgstr "Kapazität"
 
-#: my_practice/utils/file_processing.py:191 my_practice/validators.py:48
+#: my_practice/utils/file_processing.py:201 my_practice/validators.py:74
 #, python-format
 msgid "Image file '%(name)s' could not be processed."
 msgstr "Bilddatei '%(name)s' konnte nicht verarbeitet werden."
 
-#: my_practice/utils/file_processing.py:204
+#: my_practice/utils/file_processing.py:214
 #, python-format
 msgid "PDF file '%(name)s' could not be processed."
 msgstr "PDF-Datei '%(name)s' konnte nicht verarbeitet werden."
 
-#: my_practice/utils/file_processing.py:240
+#: my_practice/utils/file_processing.py:250
 #, python-format
 msgid "File type '%(ext)s' is not allowed."
 msgstr "Dateityp '%(ext)s' ist nicht erlaubt."
 
-#: my_practice/utils/file_processing.py:240
+#: my_practice/utils/file_processing.py:250
 msgid "unknown"
 msgstr "unbekannt"
 
-#: my_practice/utils/file_processing.py:244
+#: my_practice/utils/file_processing.py:254
 #, python-format
 msgid "File '%(name)s' is too large (max %(max_mb)s MB)."
 msgstr "Datei '%(name)s' ist zu groß (max. %(max_mb)s MB)."
@@ -3836,7 +3836,12 @@ msgid_plural "💰 Revenue opportunity: %(n)s clients with sessions but no invoi
 msgstr[0] "💰 Abrechnungspotenzial: %(n)s Klient:in mit Sitzungen aber ohne Rechnung"
 msgstr[1] "💰 Abrechnungspotenzial: %(n)s Klient:innen mit Sitzungen aber ohne Rechnung"
 
-#: my_practice/validators.py:80
+#: my_practice/validators.py:38
+#, python-format
+msgid "Image '%(name)s' is too large: %(size)s megapixels, the limit is %(limit)s."
+msgstr "Das Bild „%(name)s“ ist zu groß: %(size)s Megapixel, erlaubt sind %(limit)s."
+
+#: my_practice/validators.py:106
 #, python-format
 msgid "Unknown placeholder(s): %(unknown)s. Available: %(available)s"
 msgstr "Unbekannte(r) Platzhalter: %(unknown)s. Verfügbar: %(available)s"

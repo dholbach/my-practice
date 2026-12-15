@@ -11,6 +11,7 @@ import re
 
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
+from django.utils.formats import number_format
 from django.utils.translation import gettext
 from PIL import Image
 
@@ -20,6 +21,29 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tiff", "
 # passes formats=PIL_IMAGE_FORMATS: a PostScript file named photo.jpg would
 # otherwise go to the EPS plugin, which runs Ghostscript on it.
 PIL_IMAGE_FORMATS = ("JPEG", "PNG", "GIF", "WEBP", "BMP", "TIFF")
+# Pillow only warns between ~89 and ~178 megapixels, so a small, highly compressible
+# upload could decode to half a gigabyte. 40 MP still takes an A4 page scanned at 600 dpi.
+MAX_UPLOAD_PIXELS = 40_000_000
+
+
+class ImageTooLargeError(ValueError):
+    """An uploaded image has more pixels than MAX_UPLOAD_PIXELS."""
+
+
+def check_image_pixels(img: Image.Image, name: str) -> None:
+    """Refuse an image past MAX_UPLOAD_PIXELS; the header is enough, nothing is decoded."""
+    pixels = img.width * img.height
+    if pixels > MAX_UPLOAD_PIXELS:
+        raise ImageTooLargeError(
+            gettext("Image '%(name)s' is too large: %(size)s megapixels, the limit is %(limit)s.")
+            % {
+                "name": name,
+                "size": number_format(pixels / 1_000_000, 1),
+                "limit": MAX_UPLOAD_PIXELS // 1_000_000,
+            }
+        )
+
+
 PDF_EXTENSIONS = {".pdf"}
 # Explicit allowlist — anything outside this is rejected by process_upload.
 # Active-content types (.svg, .html, .xml, .js, …) are intentionally excluded.
@@ -41,8 +65,10 @@ def validate_image_content(value) -> None:
     """
     try:
         value.seek(0)
-        with Image.open(value, formats=PIL_IMAGE_FORMATS):
-            pass
+        with Image.open(value, formats=PIL_IMAGE_FORMATS) as img:
+            check_image_pixels(img, getattr(value, "name", ""))
+    except ImageTooLargeError as exc:
+        raise ValidationError(str(exc), code="image_too_large") from None
     except OSError, ValueError, Image.DecompressionBombError:
         raise ValidationError(
             gettext("Image file '%(name)s' could not be processed."),

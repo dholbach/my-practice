@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 23:19+0100\n"
+"POT-Creation-Date: 2026-12-15 09:47+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -3671,26 +3671,26 @@ msgstr ""
 msgid "Capacity"
 msgstr ""
 
-#: my_practice/utils/file_processing.py:191 my_practice/validators.py:48
+#: my_practice/utils/file_processing.py:201 my_practice/validators.py:74
 #, python-format
 msgid "Image file '%(name)s' could not be processed."
 msgstr ""
 
-#: my_practice/utils/file_processing.py:204
+#: my_practice/utils/file_processing.py:214
 #, python-format
 msgid "PDF file '%(name)s' could not be processed."
 msgstr ""
 
-#: my_practice/utils/file_processing.py:240
+#: my_practice/utils/file_processing.py:250
 #, python-format
 msgid "File type '%(ext)s' is not allowed."
 msgstr ""
 
-#: my_practice/utils/file_processing.py:240
+#: my_practice/utils/file_processing.py:250
 msgid "unknown"
 msgstr ""
 
-#: my_practice/utils/file_processing.py:244
+#: my_practice/utils/file_processing.py:254
 #, python-format
 msgid "File '%(name)s' is too large (max %(max_mb)s MB)."
 msgstr ""
@@ -3836,7 +3836,12 @@ msgid_plural "💰 Revenue opportunity: %(n)s clients with sessions but no invoi
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/validators.py:80
+#: my_practice/validators.py:38
+#, python-format
+msgid "Image '%(name)s' is too large: %(size)s megapixels, the limit is %(limit)s."
+msgstr ""
+
+#: my_practice/validators.py:106
 #, python-format
 msgid "Unknown placeholder(s): %(unknown)s. Available: %(available)s"
 msgstr ""

@@ -29,6 +29,7 @@ from ..utils.file_processing import (
     process_upload,
     replace_file_atomically,
 )
+from ..validators import ImageTooLargeError
 from .test_helpers import make_pdf_bytes, make_visual_pdf_bytes
 
 
@@ -103,6 +104,47 @@ class ImageFormatAllowListTest(TestCase):
             self.assertRaises(ValidationError),
         ):
             validate_image_content(SimpleUploadedFile("logo.jpg", _make_jpeg_bytes()))
+
+
+class ImagePixelLimitTest(TestCase):
+    """Pillow only warns between ~89 and ~178 megapixels, so a small, highly
+    compressible upload could decode to half a gigabyte. Both upload paths
+    refuse an image past MAX_UPLOAD_PIXELS, read from the header, before decoding."""
+
+    def _png(self, size=(20, 20)) -> bytes:
+        buf = io.BytesIO()
+        Image.new("1", size).save(buf, format="PNG")
+        return buf.getvalue()
+
+    def test_upload_past_the_limit_is_refused_before_decoding(self):
+        upload = SimpleUploadedFile("scan.png", self._png(), content_type="image/png")
+        with (
+            patch("my_practice.validators.MAX_UPLOAD_PIXELS", 399),
+            patch.object(Image.Image, "load", side_effect=AssertionError("decoded")),
+            self.assertRaises(ImageTooLargeError),
+        ):
+            process_upload(upload)
+
+    def test_validator_refuses_past_the_limit(self):
+        from django.core.exceptions import ValidationError
+
+        from ..validators import validate_image_content
+
+        with (
+            patch("my_practice.validators.MAX_UPLOAD_PIXELS", 399),
+            self.assertRaises(ValidationError),
+        ):
+            validate_image_content(SimpleUploadedFile("logo.png", self._png()))
+
+    def test_image_at_the_limit_is_accepted(self):
+        upload = SimpleUploadedFile("scan.png", self._png(), content_type="image/png")
+        with patch("my_practice.validators.MAX_UPLOAD_PIXELS", 400):
+            self.assertTrue(process_upload(upload).name.endswith(".jpg"))
+
+    def test_the_limit_fits_a_600_dpi_a4_scan(self):
+        from ..validators import MAX_UPLOAD_PIXELS
+
+        self.assertGreaterEqual(MAX_UPLOAD_PIXELS, 4960 * 7016)
 
 
 class ProcessUploadTest(TestCase):
