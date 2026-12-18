@@ -196,7 +196,7 @@ def get_salutation_for_client(client: "Client") -> str:
     - EN: "Dear {name}"
     - DE: "Liebe:r {name}" (intentionally awkward to encourage manual setting)
     """
-    if client.salutation:
+    if client.has_personal_salutation:
         return client.salutation
 
     # Generate fallback - intentionally generic to encourage customization
@@ -206,6 +206,30 @@ def get_salutation_for_client(client: "Client") -> str:
         return f"Dear {first_name}"
     else:  # de
         return f"Liebe:r {first_name}"
+
+
+# Stands in for the salutation while rendering, so the parts holding it (a client's
+# name) can be marked without parsing the rendered text again.
+_SALUTATION_MARK = "\x00"
+
+
+def render_with_marked_salutation(
+    body_template: str, salutation: str
+) -> list[dict[str, str | bool]]:
+    """The rendered body as text parts, the salutation's ones marked ``sensitive``.
+
+    The notice preview shows the parts so privacy mode can blur the client's name.
+    The practitioner's own text could hold the mark; it never does in practice,
+    and a stray one would only blur a little text.
+    """
+    rendered = render_email_template(body_template, {"salutation": _SALUTATION_MARK})
+    parts: list[dict[str, str | bool]] = []
+    for index, text in enumerate(rendered.split(_SALUTATION_MARK)):
+        if index:
+            parts.append({"text": salutation, "sensitive": True})
+        if text:
+            parts.append({"text": text, "sensitive": False})
+    return parts
 
 
 def render_email_template(template_text: str, context: dict[str, Any]) -> str:

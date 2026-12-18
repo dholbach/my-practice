@@ -173,6 +173,15 @@ class Client(TimestampedModel):
     def __str__(self) -> str:
         return self.client_code
 
+    @property
+    def has_personal_salutation(self) -> bool:
+        """Whether emails greet the client with their own salutation.
+
+        Without one they get the generic "Liebe:r Anna" / "Dear Anna"
+        (get_salutation_for_client), which the notice form and preview flag.
+        """
+        return bool(self.salutation.strip())
+
     def is_empty(self) -> bool:
         """True if nothing billable hangs off the client: no sessions and no invoices.
 
