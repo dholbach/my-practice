@@ -24,7 +24,7 @@ from .test_helpers import (
 )
 
 
-class CancelledInvoiceTest(TestCase):
+class CancelledInvoiceBase(TestCase):
     def setUp(self):
         self.practice = create_test_practice(slug="cancelled-items")
         self.user = create_test_user(self.practice, username="cancelled", password="testpass123")
@@ -53,6 +53,8 @@ class CancelledInvoiceTest(TestCase):
         self.client.login(username="cancelled", password="testpass123")
         return self.client.get(reverse("client_detail", args=[self.client_obj.pk]))
 
+
+class CancelledInvoiceTest(CancelledInvoiceBase):
     def test_session_on_a_cancelled_invoice_can_be_billed_from_the_protocol(self):
         self.bill("INV-001", Invoice.Status.CANCELLED)
 
@@ -90,3 +92,31 @@ class CancelledInvoiceTest(TestCase):
         self.assertEqual([m["session_hours"] for m in busiest], [1.0])
         context = ClientDetailContextBuilder(self.client_obj, practice_request(self.practice))
         self.assertEqual(sum(m["hours"] for m in context._monthly_chart_data()), 1.0)
+
+
+class SessionIsBilledTest(CancelledInvoiceBase):
+    """Session.is_billed answers like Session.objects.billed(), with or without a prefetch."""
+
+    def answers(self):
+        fresh = Session.objects.get(pk=self.session.pk)
+        prefetched = Session.objects.prefetch_related("invoice_items__invoice").get(
+            pk=self.session.pk
+        )
+        expected = Session.objects.billed().filter(pk=self.session.pk).exists()
+        return fresh.is_billed(), prefetched.is_billed(), expected
+
+    def test_unbilled(self):
+        self.assertEqual(self.answers(), (False, False, False))
+
+    def test_on_a_draft(self):
+        self.bill("INV-001", Invoice.Status.DRAFT)
+        self.assertEqual(self.answers(), (True, True, True))
+
+    def test_on_a_cancelled_invoice_only(self):
+        self.bill("INV-001", Invoice.Status.CANCELLED)
+        self.assertEqual(self.answers(), (False, False, False))
+
+    def test_billed_again_after_a_cancellation(self):
+        self.bill("INV-001", Invoice.Status.CANCELLED)
+        self.bill("INV-002", Invoice.Status.SENT)
+        self.assertEqual(self.answers(), (True, True, True))
