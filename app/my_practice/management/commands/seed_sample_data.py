@@ -644,7 +644,7 @@ class Command(BaseCommand):
                 kind = SessionLog.SessionType.ERSTGESPRAECH
             elif MoodTag.KRISE in tags:
                 kind = SessionLog.SessionType.KRISENINTERVENTION
-            elif index == last and summary.startswith("Closing"):
+            elif index == last and not history.ongoing:  # a finished therapy ends with closing
                 kind = SessionLog.SessionType.ABSCHLUSSPHASE
             else:
                 kind = SessionLog.SessionType.STANDARD

@@ -249,7 +249,7 @@ def client_detail(request, pk):
         pk=pk,
     )
     context = ClientDetailContextBuilder(client, request).build()
-    context["can_delete"] = client_is_empty(client)
+    context["can_delete"] = client.is_empty()
     return render(request, "my_practice/client_detail.html", context)
 
 
@@ -352,20 +352,11 @@ def client_document_delete(request: AuthenticatedRequest, pk: int) -> JsonRespon
     return JsonResponse({"success": True})
 
 
-def client_is_empty(client: Client) -> bool:
-    """True if nothing billable hangs off the client: no sessions and no invoices.
-
-    Such a client (a mistaken entry, a test of the inquiry conversion) carries no
-    bookkeeping records, so it may be deleted at any time without GDPR retention.
-    """
-    return not client.sessions.exists() and not client.invoices.exists()
-
-
 @require_POST
 def client_delete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
     """Delete a client that has no sessions and no invoices."""
     client = get_scoped_client(request, pk)
-    if not client_is_empty(client):
+    if not client.is_empty():
         messages.error(
             request,
             _("Client %(code)s has sessions or invoices and cannot be deleted.")

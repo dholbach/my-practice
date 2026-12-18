@@ -173,6 +173,14 @@ class Client(TimestampedModel):
     def __str__(self) -> str:
         return self.client_code
 
+    def is_empty(self) -> bool:
+        """True if nothing billable hangs off the client: no sessions and no invoices.
+
+        Such a client (a mistaken entry, a test of the inquiry conversion) carries no
+        bookkeeping records, so it may be deleted at any time without GDPR retention.
+        """
+        return not self.sessions.exists() and not self.invoices.exists()
+
     def mark_onboarding_step(
         self, step: str, on: date | None, *, only_if_unset: bool = False
     ) -> bool:
