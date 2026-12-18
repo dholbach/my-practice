@@ -96,12 +96,12 @@ class CapacityBookingsTest(CapacityTestBase):
 
 class CapacityPercentagesTest(CapacityTestBase):
     def build_with(self, hours, revenue, last_month="2000"):
-        def stats(builder, year, month):
-            amount = revenue if month == TODAY.month else last_month
-            return {"hours": hours, "revenue": Decimal(amount)}
+        def month_revenue(builder, year, month):
+            return Decimal(revenue if month == TODAY.month else last_month)
 
         with (
-            patch.object(CapacityMonitoringWidgetBuilder, "_get_month_stats", stats),
+            patch.object(CapacityMonitoringWidgetBuilder, "_month_hours", return_value=hours),
+            patch.object(CapacityMonitoringWidgetBuilder, "_month_revenue", month_revenue),
             patch.object(
                 CapacityMonitoringWidgetBuilder, "_held_and_booked", return_value=(hours, 0)
             ),

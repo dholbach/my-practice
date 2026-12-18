@@ -119,10 +119,9 @@ class CapacityMonitoringWidgetBuilder:
     def __init__(self, practice):
         self.practice = practice
 
-    def _get_month_stats(self, year: int, month: int) -> dict:
-        """Return session hours and paid revenue for the given calendar month."""
+    def _month_hours(self, year: int, month: int) -> float:
+        """Session hours of a past calendar month."""
         from .calculations import count_session_hours
-        from .revenue_helpers import RevenueCalculator
 
         sessions = Session.objects.filter(
             client__practice=self.practice,
@@ -130,11 +129,13 @@ class CapacityMonitoringWidgetBuilder:
             session_date__month=month,
             cancelled=False,
         )
-        hours = count_session_hours(sessions)
+        return round(count_session_hours(sessions), 1)
 
-        revenue = RevenueCalculator.get_month_revenue(year, month, practice=self.practice)["total"]
+    def _month_revenue(self, year: int, month: int) -> Decimal:
+        """Revenue paid in a calendar month."""
+        from .revenue_helpers import RevenueCalculator
 
-        return {"hours": round(hours, 1), "revenue": revenue}
+        return RevenueCalculator.get_month_revenue(year, month, practice=self.practice)["total"]
 
     def _held_and_booked(self, today: date, month_end: date) -> tuple[float, float]:
         """This month's hours up to today, and those booked for later.
@@ -192,26 +193,31 @@ class CapacityMonitoringWidgetBuilder:
             return {"show_widget": False}
 
         today = timezone.localdate()
+        month_start, month_end = DateRangeHelper.get_month_range(today)
+        held_hours, booked_hours = self._held_and_booked(today, month_end)
 
-        # Build stats for current month and 2 previous months (oldest → newest)
+        # The current month and the two before it, oldest first. Past months count
+        # their sessions; the current one counts held plus booked hours.
         months = []
         for offset in range(2, -1, -1):
-            month_start = DateRangeHelper.add_months(today.replace(day=1), -offset)
-            year, month = month_start.year, month_start.month
-            stats = self._get_month_stats(year, month)
+            start = DateRangeHelper.add_months(today.replace(day=1), -offset)
+            year, month = start.year, start.month
+            hours = (
+                round(held_hours + booked_hours, 1)
+                if offset == 0
+                else self._month_hours(year, month)
+            )
             months.append(
                 {
                     "year": year,
                     "month": month,
                     "label": f"{month:02d}/{year}",
-                    **stats,
+                    "hours": hours,
+                    "revenue": self._month_revenue(year, month),
                 }
             )
 
         current, previous = months[-1], months[-2]
-        month_start, month_end = DateRangeHelper.get_month_range(today)
-        held_hours, booked_hours = self._held_and_booked(today, month_end)
-        current["hours"] = round(held_hours + booked_hours, 1)
         base_target_hours = (
             float(self.practice.monthly_target_hours)
             if self.practice.monthly_target_hours
