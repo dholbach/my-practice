@@ -108,14 +108,21 @@
     function showRestoreBanner(form, draft, key) {
         const banner = document.createElement("div");
         banner.className = "draft-restore-banner";
-        banner.innerHTML =
-            "<span>" + form.dataset.draftMessage + "</span>" +
-            '<button type="button" class="draft-restore-banner__restore" data-action="restore">' +
-            form.dataset.draftRestoreLabel +
-            "</button>" +
-            '<button type="button" class="draft-restore-banner__dismiss" data-action="discard">' +
-            form.dataset.draftDiscardLabel +
-            "</button>";
+        // Built from nodes, not innerHTML: the labels are text, whatever a translation holds.
+        const message = document.createElement("span");
+        message.textContent = form.dataset.draftMessage;
+        banner.appendChild(message);
+        [
+            ["restore", "draft-restore-banner__restore", form.dataset.draftRestoreLabel],
+            ["discard", "draft-restore-banner__dismiss", form.dataset.draftDiscardLabel],
+        ].forEach(function (spec) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = spec[1];
+            button.dataset.action = spec[0];
+            button.textContent = spec[2];
+            banner.appendChild(button);
+        });
         form.parentNode.insertBefore(banner, form);
 
         banner.querySelector('[data-action="restore"]').addEventListener("click", function () {

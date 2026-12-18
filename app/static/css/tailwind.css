@@ -1401,6 +1401,11 @@
   .box-title { font-weight: 700; margin-bottom: 0.25rem; }
   .box-hint  { font-size: 0.75rem; margin-top: 0.5rem; opacity: 0.9; }
   .bank-empty-state { padding: 3rem; }
+  /* Live tally under an invoice picker (bank_review.js) */
+  .bank-tally { margin-top: 0.5rem; padding: 0.4rem 0.75rem; border-radius: 6px; border-left: 3px solid; font-size: 0.875rem; font-weight: 600; }
+  .bank-tally--match { background: var(--color-success-bg); color: var(--color-success); border-left-color: var(--color-success); }
+  .bank-tally--mismatch { background: var(--color-warning-bg); color: var(--color-warning); border-left-color: var(--color-warning); }
+  .bank-tally__extra { font-size: 0.8em; opacity: 0.85; }
   .bank-empty-state__icon { font-size: 3rem; margin-bottom: 1rem; }
 
   /* ── Expense form (receipt dropzone + bank-link section) ── */

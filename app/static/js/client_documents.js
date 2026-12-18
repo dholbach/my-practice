@@ -23,6 +23,10 @@
     const cancelBtn = document.getElementById("docCancelBtn");
     const progress = document.getElementById("docProgress");
     const dateInput = document.getElementById("docDate");
+    // The hint as the page rendered it (it has markup); a chosen file's name
+    // replaces it, and cancel puts copies of these nodes back.
+    const dropLabel = dropZone.querySelector("p");
+    const dropHint = Array.from(dropLabel.childNodes, (n) => n.cloneNode(true));
 
     dateInput.value = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
 
@@ -60,7 +64,7 @@
 
     function showUploadForm(file) {
         selectedFile = file;
-        dropZone.querySelector("p").textContent = file.name;
+        dropLabel.textContent = file.name;
 
         const { inferredDate, inferredType, inferredDesc } = inferFromFilename(file.name);
         if (inferredDate) dateInput.value = inferredDate;
@@ -149,7 +153,7 @@
         selectedFile = null;
         fileInput.value = "";
         uploadForm.style.display = "none";
-        dropZone.querySelector("p").innerHTML = text.dropHint;
+        dropLabel.replaceChildren(...dropHint.map((n) => n.cloneNode(true)));
     });
 
     uploadBtn.addEventListener("click", function () {

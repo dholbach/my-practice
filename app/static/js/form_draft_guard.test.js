@@ -75,21 +75,6 @@ class FakeNode {
         this.parentNode = null;
     }
 
-    // Only needs to be good enough for the restore banner: pull out the
-    // data-action buttons the guard immediately queries back for.
-    set innerHTML(html) {
-        this._html = html;
-        this.children = [];
-        for (const match of html.matchAll(/data-action="([^"]+)"/g)) {
-            const button = new FakeNode("button");
-            button.dataset.action = match[1];
-            this.appendChild(button);
-        }
-    }
-    get innerHTML() {
-        return this._html;
-    }
-
     querySelector(selector) {
         const match = selector.match(/\[data-action="([^"]+)"\]/);
         if (!match) return null;
@@ -443,6 +428,21 @@ test("stored draft identical to a non-blank server-rendered default is discarded
     });
     assertNull(page.banner(), "identical-to-baseline draft should not prompt");
     assertNull(page.store.get(KEY), "and should be cleared from storage");
+});
+
+test("the banner's message and labels are text, never markup", () => {
+    const page = setupPage({
+        forms: [
+            Object.assign(basicForm(), {
+                dataset: { draftMessage: "<b>Draft</b>", draftRestoreLabel: "<i>Restore</i>" },
+            }),
+        ],
+        storage: { [KEY]: JSON.stringify({ fields: { case_notes: "typed" } }) },
+    });
+    const [message, restore] = page.banner().children;
+    assertEquals(message.textContent, "<b>Draft</b>", "message shown as typed");
+    assertEquals(restore.textContent, "<i>Restore</i>", "label shown as typed");
+    assertTrue(page.banner().innerHTML === undefined, "no innerHTML written");
 });
 
 test("restore applies the saved fields, marks dirty and dismisses the banner", () => {
