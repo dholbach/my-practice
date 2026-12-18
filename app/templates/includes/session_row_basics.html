@@ -1,0 +1,6 @@
+{# Date, length and billing state at the start of a protocol session row #}
+{# Usage: {% include 'includes/session_row_basics.html' with session=session %} #}
+{% load i18n %}
+<span class="cn-session-date cn-searchable">{{ session.session_date|date:"d.m.Y" }}</span>
+<span class="cn-session-duration">{{ session.duration }} {% trans "min" %}</span>
+{% include 'includes/session_billing_badge.html' with session=session %}

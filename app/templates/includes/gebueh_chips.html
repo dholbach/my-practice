@@ -1,0 +1,4 @@
+{# The GebüH codes billed for a session, as chips; nothing when there are none #}
+{# Usage: {% include 'includes/gebueh_chips.html' with session=session extra_class='inline-flex' %} #}
+{% load i18n %}
+{% if session.gebueh_leistungen.all %}<div class="cn-gebueh-ziffern{% if extra_class %} {{ extra_class }}{% endif %}">{% for le in session.gebueh_leistungen.all %}<span class="cn-gebueh-chip">{{ le.ziffer.nummer }}</span>{% endfor %}</div>{% endif %}

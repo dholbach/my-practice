@@ -1,6 +1,9 @@
 {# Bill / toggle-billable actions for an unbilled session #}
-{# Usage: {% include 'includes/session_invoice_actions.html' with client=client session=session lbl_to_invoice=lbl_to_invoice lbl_non_billable=lbl_non_billable lbl_billable=lbl_billable %} #}
+{# Usage: {% include 'includes/session_invoice_actions.html' with client=client session=session %} #}
 {% load i18n %}
+{% trans "🧾 To invoice" as lbl_to_invoice %}
+{% trans "🚷 Non-billable" as lbl_non_billable %}
+{% trans "✅ Billable" as lbl_billable %}
 {% if not session.is_billed %}
 {% url 'session_bill' client.pk session.pk as session_bill_url %}
 {% include 'includes/inline_post_button.html' with action_url=session_bill_url button_text=lbl_to_invoice %}

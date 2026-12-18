@@ -98,20 +98,15 @@
 
     {% if entry.type == "session" %}
     {% with session=entry.obj log=entry.obj.log %}
-    {% trans "🧾 To invoice" as lbl_to_invoice %}
-    {% trans "🚷 Non-billable" as lbl_non_billable %}
-    {% trans "✅ Billable" as lbl_billable %}
     {% trans "Delete session?" as confirm_delete_session %}
     <div class="cn-session-row cn-timeline-entry{% if forloop.counter > 10 %} cn-timeline-old{% endif %}{% if log %} cn-has-log{% endif %}{% if session.pk in recent_sessions_needing_log %} cn-needs-log{% endif %}">
         {% if session.has_log_text %}
         <div class="cn-session-grid">
             <div class="cn-session-left">
-                <span class="cn-session-date cn-searchable">{{ session.session_date|date:"d.m.Y" }}</span>
-                <span class="cn-session-duration">{{ session.duration }} {% trans "min" %}</span>
-                {% include 'includes/session_billing_badge.html' with session=session %}
+                {% include 'includes/session_row_basics.html' with session=session %}
                 {% if log.session_type %}<span class="cn-session-type">{{ log.get_session_type_display }}</span>{% endif %}
                 {% if log.interventions %}<span class="cn-session-interventions cn-searchable">{{ log.interventions }}</span>{% endif %}
-                {% if session.gebueh_leistungen.all %}<div class="cn-gebueh-ziffern">{% for le in session.gebueh_leistungen.all %}<span class="cn-gebueh-chip">{{ le.ziffer.nummer }}</span>{% endfor %}</div>{% endif %}
+                {% include 'includes/gebueh_chips.html' with session=session %}
             </div>
             <div class="cn-session-content">
                 <div class="cn-session-headline">
@@ -143,12 +138,10 @@
         </div>
         {% else %}
         <div class="cn-session-meta">
-            <span class="cn-session-date cn-searchable">{{ session.session_date|date:"d.m.Y" }}</span>
-            <span class="cn-session-duration">{{ session.duration }} {% trans "min" %}</span>
-            {% include 'includes/session_billing_badge.html' with session=session %}
+            {% include 'includes/session_row_basics.html' with session=session %}
             {% if session.pk in recent_sessions_needing_log %}<span class="cn-session-missing-log">📝 {% trans "Log missing" %}</span>{% endif %}
             {% if log %}<span class="cn-session-type">{{ log.get_session_type_display }}</span>{% for tag in log.mood_tags %}<span class="cn-tag cn-tag-{{ tag }}">{{ tag|mood_tag_label }}</span>{% endfor %}{% endif %}
-            {% if session.gebueh_leistungen.all %}<div class="cn-gebueh-ziffern inline-flex">{% for le in session.gebueh_leistungen.all %}<span class="cn-gebueh-chip">{{ le.ziffer.nummer }}</span>{% endfor %}</div>{% endif %}
+            {% include 'includes/gebueh_chips.html' with session=session extra_class='inline-flex' %}
         </div>
         <div class="cn-session-actions">
             {% if log %}
@@ -157,7 +150,7 @@
             {% if client.needs_gebueh_invoice %}
             {% include 'includes/gebueh_button.html' with client=client session=session %}
             {% endif %}
-            {% include 'includes/session_invoice_actions.html' with client=client session=session lbl_to_invoice=lbl_to_invoice lbl_non_billable=lbl_non_billable lbl_billable=lbl_billable %}
+            {% include 'includes/session_invoice_actions.html' with client=client session=session %}
             {% if session.pk not in no_log_needed_session_ids %}<a href="{% url 'session_log_create' client.pk %}?session_date={{ session.session_date|date:'Y-m-d' }}" class="btn btn-sm">{% trans "+ Log" %}</a>{% endif %}
             {# The length follows into a draft invoice; an issued one freezes it. #}
             {% if not session.protected_invoice %}
