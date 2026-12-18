@@ -27,6 +27,7 @@ from ..models import (
 from ..models.clinical import SESSION_LOG_PROMPTS, MoodTag
 from ..utils.session_log_helpers import (
     build_log_context,
+    duration_change_messages,
     find_or_create_session,
     parse_duration,
     set_session_duration,
@@ -200,18 +201,10 @@ def session_log_edit(request, client_pk, log_pk):
         new_duration = parse_duration(duration_str) if duration_str else None
         if duration_str and new_duration is None:
             messages.warning(request, _("Invalid duration."))
-        elif (
-            new_duration is not None
-            and new_duration != log.session.duration
-            and not set_session_duration(log.session, new_duration)  # False: already billed
-        ):
-            messages.warning(
-                request,
-                _(
-                    "The duration was not changed: this session has already been billed. "
-                    "Remove the invoice item first."
-                ),
-            )
+        elif new_duration is not None and new_duration != log.session.duration:
+            change = set_session_duration(log.session, new_duration)
+            for level, text in duration_change_messages(change):
+                messages.add_message(request, level, text)
 
         messages.success(request, _("Session log updated."))
         return redirect(reverse("client_detail", kwargs={"pk": client_pk}) + "#ptab-protokoll")

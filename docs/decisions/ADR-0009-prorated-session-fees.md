@@ -28,7 +28,8 @@ The practice owner decided this on 2026-12-03. `resolve_session_rate` in
 Ties between two charged types go to the shorter one. The type that serves as
 the base also labels the invoice line. The invoice form re-suggests the rate when the
 duration is edited. The fee is a suggestion only: the rate on every invoice line
-stays editable, and nothing already invoiced is repriced.
+stays editable, and nothing on an issued invoice is repriced (a draft follows
+its sessions: [ADR-0011](ADR-0011-drafts-follow-sessions.md)).
 
 ## Consequences
 

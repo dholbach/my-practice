@@ -110,14 +110,13 @@ class Session(models.Model):
         """The issued invoice (still within retention) this session is billed on, or None.
 
         Its date and duration appear on a document the client already received,
-        so they are frozen while this returns an invoice (signals.py)."""
-        from . import invoice as invoice_models
-
+        so they are frozen while this returns an invoice (signals.py). A draft
+        never freezes the session; it follows it (follow_session_on_drafts).
+        Reads prefetched ``invoice_items__invoice`` when the caller has them.
+        """
         if not self.pk:
             return None
-        items = (
-            invoice_models.InvoiceItem.objects.filter(session_id=self.pk)
-            .exclude(invoice__status=invoice_models.Invoice.Status.DRAFT)
-            .select_related("invoice")
-        )
+        items = self.invoice_items.all()
+        if "invoice_items" not in getattr(self, "_prefetched_objects_cache", {}):
+            items = items.select_related("invoice")
         return next((i.invoice for i in items if i.invoice.is_protected), None)

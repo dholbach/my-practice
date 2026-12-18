@@ -65,18 +65,15 @@ class SessionDurationEditViewTests(ClinicalTestBase):
         session.refresh_from_db()
         self.assertEqual(session.duration, 60)
 
-    def test_blocked_when_already_billed(self):
-        """
-        A session with an existing InvoiceItem cannot have its duration edited.
-
-        The invoice item's service_type/rate/total are resolved at billing
-        time and are not recalculated here, so allowing the edit would leave
-        the invoice showing stale pricing for the session's new duration.
-        """
+    def _billed(self, rate="90.00", status=None):
+        """A 60-minute session on an invoice (a draft unless `status` is given)."""
         from ..models import Invoice, InvoiceItem, ServiceType
 
         service = ServiceType.objects.create(
-            code="individual", name_en="Individual Session", name_de="Einzelsitzung"
+            code="individual",
+            name_en="Individual Session",
+            name_de="Einzelsitzung",
+            default_duration=60,
         )
         invoice = Invoice.objects.create(
             client=self.client_obj,
@@ -87,19 +84,51 @@ class SessionDurationEditViewTests(ClinicalTestBase):
         session = Session.objects.create(
             client=self.client_obj, session_date=date(2026, 3, 15), duration=60
         )
-        InvoiceItem.objects.create(
+        item = InvoiceItem.objects.create(
             invoice=invoice,
             service_type=service,
             session=session,
-            rate=Decimal("90.00"),
+            rate=Decimal(rate),
             quantity=Decimal("1.00"),
         )
+        if status:
+            Invoice.objects.filter(pk=invoice.pk).update(status=status)
+        return session, item
+
+    def _edit(self, session, minutes):
         url = reverse(
             "session_duration_edit", kwargs={"pk": self.client_obj.pk, "session_pk": session.pk}
         )
-        self.http.post(url, {"duration": "15"})
+        return self.http.post(url, {"duration": str(minutes)}, follow=True)
+
+    def test_blocked_on_an_issued_invoice(self):
+        """The client has the invoice with this length on it: it stays frozen."""
+        from ..models import Invoice
+
+        session, _ = self._billed(status=Invoice.Status.SENT)
+        response = self._edit(session, 30)
         session.refresh_from_db()
         self.assertEqual(session.duration, 60)
+        self.assertContains(response, "TEST-1")
+
+    def test_draft_item_follows_the_new_length(self):
+        """A draft has not left the practice, so its item is re-priced: 30 of 60 min."""
+        session, item = self._billed()
+        self._edit(session, 30)
+        session.refresh_from_db()
+        item.refresh_from_db()
+        self.assertEqual(session.duration, 30)
+        self.assertEqual(item.rate, Decimal("45.00"))
+        self.assertEqual(item.invoice.subtotal, Decimal("45.00"))
+
+    def test_draft_keeps_a_rate_typed_by_hand_and_says_so(self):
+        session, item = self._billed(rate="100.00")
+        response = self._edit(session, 30)
+        item.refresh_from_db()
+        self.assertEqual(item.rate, Decimal("100.00"))
+        warnings = [str(m) for m in response.context["messages"] if m.level_tag == "warning"]
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("TEST-1", warnings[0])
 
 
 @override_settings(FERNET_KEY=TEST_FERNET_KEY)

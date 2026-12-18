@@ -466,12 +466,14 @@ class SessionLogEditViewTests(ClinicalTestBase):
         self.session.refresh_from_db()
         self.assertEqual(self.session.duration, 60)
 
-    def test_post_keeps_duration_of_billed_session_but_saves_log(self):
-        """Billed figures depend on session.duration, so the log edit must not change it."""
+    def _bill_session(self, status=None):
         from ..models import Invoice, InvoiceItem, ServiceType
 
         service = ServiceType.objects.create(
-            code="individual", name_en="Individual Session", name_de="Einzelsitzung"
+            code="individual",
+            name_en="Individual Session",
+            name_de="Einzelsitzung",
+            default_duration=60,
         )
         invoice = Invoice.objects.create(
             client=self.client_obj,
@@ -479,18 +481,35 @@ class SessionLogEditViewTests(ClinicalTestBase):
             invoice_date=date(2026, 3, 20),
             practice=self.practice,
         )
-        InvoiceItem.objects.create(
+        item = InvoiceItem.objects.create(
             invoice=invoice,
             service_type=service,
             session=self.session,
             rate=Decimal("90.00"),
             quantity=Decimal("1.00"),
         )
+        if status:
+            Invoice.objects.filter(pk=invoice.pk).update(status=status)
+        return item
+
+    def test_post_keeps_duration_on_an_issued_invoice_but_saves_log(self):
+        """The issued invoice shows the length, so the log edit must not change it."""
+        from ..models import Invoice
+
+        self._bill_session(status=Invoice.Status.SENT)
         self.http.post(self._url(), {"content": "Edited", "duration": "90"})
         self.session.refresh_from_db()
         self.log.refresh_from_db()
         self.assertEqual(self.session.duration, 60)
         self.assertEqual(self.log.content, "Edited")
+
+    def test_post_changes_duration_on_a_draft_and_reprices_it(self):
+        item = self._bill_session()
+        self.http.post(self._url(), {"content": "Edited", "duration": "90"})
+        self.session.refresh_from_db()
+        item.refresh_from_db()
+        self.assertEqual(self.session.duration, 90)
+        self.assertEqual(item.rate, Decimal("135.00"))
 
     def test_post_keeps_session_type_when_unknown(self):
         self.log.session_type = SessionLog.SessionType.ERSTGESPRAECH

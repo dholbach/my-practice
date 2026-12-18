@@ -16,7 +16,7 @@ from typing import NamedTuple
 
 from django.db.models import F, Q
 
-from ..models import ALL_PRACTICES, InvoiceItem, ServiceType
+from ..models import ALL_PRACTICES, Invoice, InvoiceItem, ServiceType
 from ..models.base import PracticeScope
 
 
@@ -200,6 +200,46 @@ def create_invoice_item_for_session(
         quantity=Decimal("1.00"),
         total=rate,
     )
+
+
+def follow_session_on_drafts(session, old_duration: int) -> list[Invoice]:
+    """Bring the session's draft invoices in line after its date or duration changed.
+
+    A draft has not left the practice, so it follows the session; an issued
+    invoice freezes the session instead (signals.py). An item still at the fee
+    suggested for the old duration gets the type and fee for the new one. An
+    item whose rate was typed by hand, or with no type for the new length, is
+    left alone and its draft returned, so the caller can say so. Every draft is
+    recalculated, since its date follows the session dates.
+    """
+    items = list(
+        InvoiceItem.objects.filter(
+            session=session, invoice__status=Invoice.Status.DRAFT
+        ).select_related("invoice__client", "service_type")
+    )
+    if not items:
+        return []
+    left_alone = []
+    if session.duration != old_duration:
+        type_map = build_service_type_maps(session.client.practice).for_session(session)
+        old_type = service_type_for_minutes(type_map, old_duration)
+        new_type = service_type_for_minutes(type_map, session.duration)
+        for item in items:
+            client, group_size = item.invoice.client, session.group_size
+            suggested = old_type and resolve_session_rate(
+                client, old_type, minutes=old_duration, group_size=group_size
+            )
+            if new_type is None or item.rate != suggested:
+                left_alone.append(item.invoice)
+                continue
+            item.service_type = new_type
+            item.rate = resolve_session_rate(
+                client, new_type, minutes=session.duration, group_size=group_size
+            )
+            item.save()
+    for invoice in {item.invoice_id: item.invoice for item in items}.values():
+        invoice.recalculate_and_save()
+    return left_alone
 
 
 def bill_sessions_on_invoice(invoice, sessions, practice) -> int:

@@ -34,6 +34,7 @@ chronological record; this document only tracks current state.
 - ✅ Chronological unified log view (sessions + notes, newest first, collapse >10)
 - ✅ Unbilled session delete (blocked if already invoiced)
 - ✅ A session billed on an issued invoice keeps its date, duration and client (frozen in the admin and at model level, like the invoice itself); the calendar sync leaves them too and only moves its time, with a warning naming the invoice
+- ✅ A session on a draft invoice can still change its length: the draft's line is re-priced for it, from the protocol tab, the session log or a calendar move, unless its rate was typed by hand, which is kept with a warning (ADR-0011)
 - ✅ GebüH-recorded indicator on session rows — the GebüH button shows a visual marker once a code has been entered for that session
 - ✅ Session log form names the client (privacy-blurred) beside the code; session rows with a log offer the bill / non-billable actions while still unbilled
 - ✅ Lighter session log form (P-006): nothing prefilled, reminder prompts as chips that insert into the note, own reflection as its own field below it, interventions / ideas / supervision question folded behind "More", and a side panel with last session's ideas, the last three one-liners and the hypothesis, triggers, resources and future-work sections of the case notes

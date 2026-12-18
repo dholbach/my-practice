@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 10:50+0100\n"
+"POT-Creation-Date: 2026-12-18 16:22+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -1918,7 +1918,7 @@ msgid "Feedback or outcome once discussed (optional, encrypted)"
 msgstr "Feedback oder Ergebnis nach der Besprechung (optional, verschlüsselt)"
 
 #: my_practice/models/clinical.py:202
-#: templates/my_practice/client_detail_tab_protocol.html:225
+#: templates/my_practice/client_detail_tab_protocol.html:228
 msgid "Discussed on"
 msgstr "Besprochen am"
 
@@ -2077,7 +2077,7 @@ msgstr "Selbsterfahrung"
 #: my_practice/models/financial.py:125 my_practice/models/todo.py:71
 #: templates/my_practice/bank_expense_review.html:16
 #: templates/my_practice/client_detail_tab_protocol.html:60
-#: templates/my_practice/client_detail_tab_protocol.html:221
+#: templates/my_practice/client_detail_tab_protocol.html:224
 #: templates/my_practice/supervision_queue.html:6
 msgid "Supervision"
 msgstr "Supervision"
@@ -3393,34 +3393,34 @@ msgstr "90-Min Sitzungen"
 msgid "Group sessions"
 msgstr "Gruppensitzungen"
 
-#: my_practice/utils/bank_import.py:444
+#: my_practice/utils/bank_import.py:452
 #, python-format
 msgid "Wrong account: the CSV file belongs to IBAN %(csv_iban)s, expected the practice IBAN %(practice_iban)s. Import aborted."
 msgstr "Falsches Konto: Die CSV-Datei gehört zu IBAN %(csv_iban)s, erwartet wird die Praxis-IBAN %(practice_iban)s. Import abgebrochen."
 
-#: my_practice/utils/bank_import.py:556
+#: my_practice/utils/bank_import.py:564
 msgid "Erroneous booking / correction from private account"
 msgstr "Fehlbuchung / Korrektur vom privaten Konto"
 
-#: my_practice/utils/bank_import.py:560
+#: my_practice/utils/bank_import.py:568
 #: templates/my_practice/bank_review.html:235
 msgid "Capital contribution from private account"
 msgstr "Kapitaleinlage vom privaten Konto"
 
-#: my_practice/utils/bank_import.py:582
+#: my_practice/utils/bank_import.py:590
 msgid "Own payment (capital contribution), ignored automatically"
 msgstr "Eigene Zahlung (Einlage), automatisch ignoriert"
 
-#: my_practice/utils/bank_import.py:634
+#: my_practice/utils/bank_import.py:642
 msgid "The file is not a readable CSV."
 msgstr "Die Datei ist keine lesbare CSV-Datei."
 
-#: my_practice/utils/bank_import.py:644
+#: my_practice/utils/bank_import.py:652
 #, python-format
 msgid "Failed to parse row: %(row)s"
 msgstr "Zeile konnte nicht verarbeitet werden: %(row)s"
 
-#: my_practice/utils/bank_import.py:653
+#: my_practice/utils/bank_import.py:661
 #, python-format
 msgid "Row from %(date)s over %(amount)s could not be imported: %(error)s"
 msgstr "Buchung vom %(date)s über %(amount)s konnte nicht importiert werden: %(error)s"
@@ -3836,6 +3836,11 @@ msgid_plural "💰 Revenue opportunity: %(n)s clients with sessions but no invoi
 msgstr[0] "💰 Abrechnungspotenzial: %(n)s Klient:in mit Sitzungen aber ohne Rechnung"
 msgstr[1] "💰 Abrechnungspotenzial: %(n)s Klient:innen mit Sitzungen aber ohne Rechnung"
 
+#: my_practice/utils/session_log_helpers.py:89
+#, python-format
+msgid "Draft invoice %(number)s kept the rate typed in by hand for this session. Check that it fits the new length."
+msgstr "Der Rechnungsentwurf %(number)s hat den von Hand eingetragenen Satz für diese Sitzung behalten. Bitte prüfen Sie, ob er zur neuen Dauer passt."
+
 #: my_practice/validators.py:38
 #, python-format
 msgid "Image '%(name)s' is too large: %(size)s megapixels, the limit is %(limit)s."
@@ -4230,61 +4235,57 @@ msgstr "Voraussetzungen für die DSGVO-Löschung nicht erfüllt."
 msgid "Client %(code)s has been deleted pursuant to GDPR Art. 17."
 msgstr "Klient:in %(code)s wurde gemäß DSGVO Art. 17 gelöscht."
 
-#: my_practice/views/clinical_views.py:92
+#: my_practice/views/clinical_views.py:93
 msgid "Session date is required."
 msgstr "Sitzungsdatum ist erforderlich."
 
-#: my_practice/views/clinical_views.py:98
-#: my_practice/views/clinical_views.py:246
-#: my_practice/views/clinical_views.py:271
+#: my_practice/views/clinical_views.py:99
+#: my_practice/views/clinical_views.py:239
+#: my_practice/views/clinical_views.py:264
 msgid "Invalid date."
 msgstr "Ungültiges Datum."
 
-#: my_practice/views/clinical_views.py:104
-#: my_practice/views/clinical_views.py:202
-#: my_practice/views/session_views.py:64
+#: my_practice/views/clinical_views.py:105
+#: my_practice/views/clinical_views.py:203
+#: my_practice/views/session_views.py:52
 msgid "Invalid duration."
 msgstr "Ungültige Dauer."
 
-#: my_practice/views/clinical_views.py:107
+#: my_practice/views/clinical_views.py:108
 msgid "Invalid session type."
 msgstr "Ungültiger Sitzungstyp."
 
-#: my_practice/views/clinical_views.py:114
+#: my_practice/views/clinical_views.py:115
 msgid "A log already exists for this session."
 msgstr "Für diese Sitzung existiert bereits ein Protokoll."
 
-#: my_practice/views/clinical_views.py:132
+#: my_practice/views/clinical_views.py:133
 #, python-format
 msgid "Session log for %(date)s saved."
 msgstr "Sitzungsprotokoll für %(date)s gespeichert."
 
-#: my_practice/views/clinical_views.py:211
-msgid "The duration was not changed: this session has already been billed. Remove the invoice item first."
-msgstr "Die Dauer wurde nicht geändert: Die Sitzung ist bereits abgerechnet. Rechnungsposition zuerst entfernen."
-
-#: my_practice/views/clinical_views.py:216
+#: my_practice/views/clinical_views.py:209
 msgid "Session log updated."
 msgstr "Sitzungsprotokoll aktualisiert."
 
-#: my_practice/views/clinical_views.py:240
+#: my_practice/views/clinical_views.py:233
 msgid "Date and content are required."
 msgstr "Datum und Inhalt sind erforderlich."
 
-#: my_practice/views/clinical_views.py:250
+#: my_practice/views/clinical_views.py:243
 msgid "Note saved."
 msgstr "Notiz gespeichert."
 
-#: my_practice/views/clinical_views.py:264
+#: my_practice/views/clinical_views.py:257
 #: my_practice/views/supervision_views.py:34
 msgid "Content must not be empty."
 msgstr "Inhalt darf nicht leer sein."
 
-#: my_practice/views/clinical_views.py:276
+#: my_practice/views/clinical_views.py:269
 msgid "Note updated."
 msgstr "Notiz aktualisiert."
 
-#: my_practice/views/clinical_views.py:291
+#: my_practice/views/clinical_views.py:284
 msgid "Note deleted."
 msgstr "Notiz gelöscht."
 
@@ -4629,54 +4630,49 @@ msgstr "Erinnerung für %(code)s hinzugefügt."
 msgid "Session log deleted."
 msgstr "Sitzungsprotokoll gelöscht."
 
-#: my_practice/views/session_views.py:56
-#, python-format
-msgid "Session of %(date)s cannot be edited: it has already been billed. Remove the invoice item first."
-msgstr "Sitzung vom %(date)s kann nicht bearbeitet werden: sie ist bereits abgerechnet. Rechnungsposition zuerst entfernen."
-
-#: my_practice/views/session_views.py:69
+#: my_practice/views/session_views.py:58
 #, python-format
 msgid "Session duration updated to %(min)s min."
 msgstr "Sitzungsdauer auf %(min)s Min. aktualisiert."
 
-#: my_practice/views/session_views.py:88
+#: my_practice/views/session_views.py:79
 #, python-format
 msgid "Session of %(date)s cannot be deleted: it has already been billed. Remove the invoice item first."
 msgstr "Sitzung vom %(date)s kann nicht gelöscht werden: sie ist bereits abgerechnet. Rechnungsposition zuerst entfernen."
 
-#: my_practice/views/session_views.py:96
+#: my_practice/views/session_views.py:87
 #, python-format
 msgid "Session of %(date)s deleted."
 msgstr "Sitzung vom %(date)s gelöscht."
 
-#: my_practice/views/session_views.py:107
+#: my_practice/views/session_views.py:98
 msgid "Marked as no-show / cancellation."
 msgstr "Als Ausfall / Absage markiert."
 
-#: my_practice/views/session_views.py:159
+#: my_practice/views/session_views.py:150
 msgid "GebüH billing is not enabled for this client."
 msgstr "GebüH-Abrechnung ist für diesen Klienten nicht aktiviert."
 
-#: my_practice/views/session_views.py:176
+#: my_practice/views/session_views.py:167
 msgid "Invalid input."
 msgstr "Ungültige Eingabe."
 
-#: my_practice/views/session_views.py:186
+#: my_practice/views/session_views.py:177
 #, python-format
 msgid "GebüH entries for %(date)s cleared."
 msgstr "GebüH-Einträge für %(date)s gelöscht."
 
-#: my_practice/views/session_views.py:200
+#: my_practice/views/session_views.py:191
 #, python-format
 msgid "Warning: Ziffer %(nr)s may only be billed as a standalone service and must not be combined with other Ziffern."
 msgstr "Achtung: Ziffer %(nr)s ist nur als Alleinleistung erstattungsfähig und sollte nicht mit anderen Ziffern kombiniert werden."
 
-#: my_practice/views/session_views.py:225
+#: my_practice/views/session_views.py:216
 #, python-format
 msgid "Warning: Ziffer %(nr)s – already billed %(count)s× within %(days)s days (maximum: %(max)s×)."
 msgstr "Achtung: Ziffer %(nr)s – bereits %(count)s× innerhalb von %(days)s Tagen abgerechnet (Maximum: %(max)s×)."
 
-#: my_practice/views/session_views.py:242
+#: my_practice/views/session_views.py:233
 #, python-format
 msgid "%(count)s GebüH code(s) saved for %(date)s."
 msgstr "%(count)s GebüH-Ziffer(n) für %(date)s gespeichert."
@@ -5133,7 +5129,7 @@ msgstr "Sitzung"
 #: templates/includes/case_sheet_cell.html:14
 #: templates/includes/for_next_time.html:15
 #: templates/my_practice/client_detail_tab_protocol.html:52
-#: templates/my_practice/client_detail_tab_protocol.html:205
+#: templates/my_practice/client_detail_tab_protocol.html:208
 #: templates/my_practice/expense_form.html:100
 #: templates/my_practice/gebueh_leistung_form.html:42
 #: templates/my_practice/inquiry_form.html:193
@@ -5703,7 +5699,7 @@ msgstr "Ja, löschen"
 #: templates/my_practice/_confirm_delete_base.html:31
 #: templates/my_practice/calendar_import.html:82
 #: templates/my_practice/client_detail_documents.html:51
-#: templates/my_practice/client_detail_tab_protocol.html:206
+#: templates/my_practice/client_detail_tab_protocol.html:209
 #: templates/my_practice/client_gdpr_delete_confirm.html:60
 #: templates/my_practice/client_intake.html:145
 #: templates/my_practice/expense_form.html:101
@@ -7218,7 +7214,7 @@ msgstr "Per E-Mail senden oder PDF herunterladen und aushändigen"
 #: templates/my_practice/client_detail_tab_billing.html:167
 #: templates/my_practice/client_detail_tab_billing.html:184
 #: templates/my_practice/client_detail_tab_billing.html:201
-#: templates/my_practice/client_detail_tab_protocol.html:277
+#: templates/my_practice/client_detail_tab_protocol.html:280
 #: templates/my_practice/send_contract_email.html:62
 #: templates/my_practice/send_intake_form_email.html:62
 #: templates/my_practice/send_invoice_email.html:69
@@ -7395,24 +7391,24 @@ msgstr "Heute nichts"
 
 #: templates/my_practice/client_detail_tab_protocol.html:46
 #: templates/my_practice/client_detail_tab_protocol.html:64
-#: templates/my_practice/client_detail_tab_protocol.html:195
-#: templates/my_practice/client_detail_tab_protocol.html:248
+#: templates/my_practice/client_detail_tab_protocol.html:198
+#: templates/my_practice/client_detail_tab_protocol.html:251
 #: templates/my_practice/session_log_form.html:20
 msgid "You have an unsaved draft from an earlier attempt."
 msgstr "Es gibt einen nicht gespeicherten Entwurf von einem früheren Versuch."
 
 #: templates/my_practice/client_detail_tab_protocol.html:47
 #: templates/my_practice/client_detail_tab_protocol.html:65
-#: templates/my_practice/client_detail_tab_protocol.html:196
-#: templates/my_practice/client_detail_tab_protocol.html:249
+#: templates/my_practice/client_detail_tab_protocol.html:199
+#: templates/my_practice/client_detail_tab_protocol.html:252
 #: templates/my_practice/session_log_form.html:21
 msgid "Restore draft"
 msgstr "Entwurf wiederherstellen"
 
 #: templates/my_practice/client_detail_tab_protocol.html:48
 #: templates/my_practice/client_detail_tab_protocol.html:66
-#: templates/my_practice/client_detail_tab_protocol.html:197
-#: templates/my_practice/client_detail_tab_protocol.html:250
+#: templates/my_practice/client_detail_tab_protocol.html:200
+#: templates/my_practice/client_detail_tab_protocol.html:253
 #: templates/my_practice/session_log_form.html:22
 msgid "Discard"
 msgstr "Verwerfen"
@@ -7462,54 +7458,54 @@ msgstr "Sitzung löschen?"
 msgid "+ Log"
 msgstr "+ Protokoll"
 
-#: templates/my_practice/client_detail_tab_protocol.html:165
+#: templates/my_practice/client_detail_tab_protocol.html:166
 msgid "Duration in minutes"
 msgstr "Dauer in Minuten"
 
-#: templates/my_practice/client_detail_tab_protocol.html:166
+#: templates/my_practice/client_detail_tab_protocol.html:167
 msgid "Save min."
 msgstr "Min. speichern"
 
-#: templates/my_practice/client_detail_tab_protocol.html:179
+#: templates/my_practice/client_detail_tab_protocol.html:182
 msgid "Delete note?"
 msgstr "Notiz löschen?"
 
-#: templates/my_practice/client_detail_tab_protocol.html:214
+#: templates/my_practice/client_detail_tab_protocol.html:217
 #, python-format
 msgid "Reviewed on %(date)s"
 msgstr "Überprüft am %(date)s"
 
-#: templates/my_practice/client_detail_tab_protocol.html:218
+#: templates/my_practice/client_detail_tab_protocol.html:221
 #: templates/my_practice/supervision_queue.html:32
 msgid "Delete supervision topic?"
 msgstr "Supervisionsthema wirklich löschen?"
 
-#: templates/my_practice/client_detail_tab_protocol.html:223
+#: templates/my_practice/client_detail_tab_protocol.html:226
 msgid "Raised on"
 msgstr "Erfasst am"
 
-#: templates/my_practice/client_detail_tab_protocol.html:234
-#: templates/my_practice/client_detail_tab_protocol.html:254
+#: templates/my_practice/client_detail_tab_protocol.html:237
+#: templates/my_practice/client_detail_tab_protocol.html:257
 msgid "Mark discussed"
 msgstr "Als besprochen markieren"
 
-#: templates/my_practice/client_detail_tab_protocol.html:237
+#: templates/my_practice/client_detail_tab_protocol.html:240
 msgid "↩ Reopen"
 msgstr "↩ Öffnen"
 
-#: templates/my_practice/client_detail_tab_protocol.html:253
+#: templates/my_practice/client_detail_tab_protocol.html:256
 msgid "Feedback or outcome (optional, Markdown)…"
 msgstr "Feedback oder Ergebnis (optional, Markdown)…"
 
-#: templates/my_practice/client_detail_tab_protocol.html:265
+#: templates/my_practice/client_detail_tab_protocol.html:268
 msgid "No entries yet. Session logs are created when adding new entries."
 msgstr "Noch keine Einträge. Sitzungsprotokolle entstehen beim Erstellen neuer Einträge."
 
-#: templates/my_practice/client_detail_tab_protocol.html:272
+#: templates/my_practice/client_detail_tab_protocol.html:275
 msgid "Assessments"
 msgstr "Fragebögen"
 
-#: templates/my_practice/client_detail_tab_protocol.html:282
+#: templates/my_practice/client_detail_tab_protocol.html:285
 msgid "No email address — hand over or print the PDF."
 msgstr "Keine E-Mail-Adresse — PDF aushändigen oder ausdrucken."
 

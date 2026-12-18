@@ -2,10 +2,16 @@
 context shown beside the form."""
 
 from datetime import date
+from typing import NamedTuple
 
-from ..models import Client, ClinicalFact, ScratchItem, Session, SessionLog
+from django.contrib import messages
+from django.utils.translation import gettext as _
+
+from ..models import Client, ClinicalFact, Invoice, ScratchItem, Session, SessionLog
 from ..models.case_sheet import ROWS_BY_KIND
+from ..signals import locked_message
 from ..type_aliases import StrOrPromise
+from .billing_helpers import follow_session_on_drafts
 from .case_sheet import lines_to_markdown
 
 # A whole day: room for intensive or workshop days, while keeping out typos and values
@@ -48,23 +54,45 @@ def find_or_create_session(
     return session
 
 
-def is_session_billed(session: Session) -> bool:
-    """True if any invoice item (cancelled invoices included) points at the session."""
-    return session.invoice_items.exists()
+class DurationChange(NamedTuple):
+    """What set_session_duration did."""
+
+    frozen_by: Invoice | None = None  # issued invoice that keeps the old length; nothing saved
+    drafts_to_check: tuple[Invoice, ...] = ()  # drafts whose item kept its rate
 
 
-def set_session_duration(session: Session, minutes: int) -> bool:
-    """Save a new duration; False, and nothing saved, once the session is billed.
+def set_session_duration(session: Session, minutes: int) -> DurationChange:
+    """Save a new duration, and bring the session's draft invoices along.
 
-    session.duration feeds the session count and the GebüH fee of the invoice item,
-    whose service type, rate and total are resolved from it at billing time and not
-    recalculated, so it is frozen until the invoice item is removed.
+    An issued invoice shows the length to the client, so it freezes the session
+    (signals.py): nothing is saved and that invoice comes back as ``frozen_by``.
+    A draft follows: its item is re-priced for the new length unless its rate
+    was typed by hand, in which case the draft comes back in ``drafts_to_check``.
     """
-    if is_session_billed(session):
-        return False
+    invoice = session.protected_invoice()
+    if invoice is not None:
+        return DurationChange(frozen_by=invoice)
+    old_duration = session.duration
     session.duration = minutes
     session.save(update_fields=["duration"])
-    return True
+    return DurationChange(drafts_to_check=tuple(follow_session_on_drafts(session, old_duration)))
+
+
+def duration_change_messages(change: DurationChange) -> list[tuple[int, str]]:
+    """The (level, text) messages a view shows after set_session_duration."""
+    if change.frozen_by is not None:
+        return [(messages.ERROR, locked_message(change.frozen_by.invoice_number))]
+    return [
+        (
+            messages.WARNING,
+            _(
+                "Draft invoice %(number)s kept the rate typed in by hand for this session. "
+                "Check that it fits the new length."
+            )
+            % {"number": draft.invoice_number},
+        )
+        for draft in change.drafts_to_check
+    ]
 
 
 # What the form shows from the case sheet while a log is written: the rows' kinds, in order.
