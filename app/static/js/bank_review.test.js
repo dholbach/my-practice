@@ -27,7 +27,8 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
-const { FakeEvent } = require("./test_dom.js");
+const { FakeEvent, FakeClassList } = require("./test_dom.js");
+const { test, assert: assertTrue, assertContains, assertDeepEqual: assertEquals, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "bank_review.js"), "utf8");
 
@@ -43,28 +44,6 @@ const I18N = {
 // Minimal DOM stub
 // ---------------------------------------------------------------------------
 
-/**
- * Stand-in for CSSStyleDeclaration.
- *
- * The script sets the tally's base rules through `style.cssText` and then
- * overrides individual properties (`style.display`, `style.background`, ...).
- * A plain object would leave the cssText declarations unreadable, so this
- * expands them into camelCase properties the way a browser does — which is
- * what makes "starts hidden" a real assertion rather than a tautology.
- */
-class FakeStyle {
-    set cssText(text) {
-        for (const declaration of text.split(";")) {
-            const [property, ...rest] = declaration.split(":");
-            if (!property || rest.length === 0) continue;
-            const name = property
-                .trim()
-                .replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-            this[name] = rest.join(":").trim();
-        }
-    }
-}
-
 class FakeNode {
     constructor(tagName = "div") {
         this.tagName = tagName.toUpperCase();
@@ -72,9 +51,34 @@ class FakeNode {
         this.parentNode = null;
         this.dataset = {};
         this.id = "";
-        this.style = new FakeStyle();
-        this.innerHTML = "";
+        this.classList = new FakeClassList();
+        this.hidden = false;
+        this._text = "";
         this._listeners = {};
+    }
+
+    // Text only: there is no innerHTML here, so markup can't sneak in unnoticed.
+    get textContent() {
+        return this._text + this.children.map((c) => c.textContent).join("");
+    }
+
+    set textContent(value) {
+        this.children = [];
+        this._text = String(value);
+    }
+
+    replaceChildren(...nodes) {
+        this._text = "";
+        this.children = [];
+        for (const node of nodes) {
+            if (typeof node === "string") {
+                const text = new FakeNode("#text");
+                text.textContent = node;
+                this.appendChild(text);
+            } else {
+                this.appendChild(node);
+            }
+        }
     }
 
     addEventListener(type, fn) {
@@ -189,39 +193,6 @@ function setupPage(options = {}) {
     };
 }
 
-// ---------------------------------------------------------------------------
-// Test framework (mirrors form_draft_guard.test.js)
-// ---------------------------------------------------------------------------
-
-let failures = 0;
-
-function test(name, fn) {
-    try {
-        fn();
-        console.log(`✓ ${name}`);
-    } catch (error) {
-        failures++;
-        console.error(`✗ ${name}`);
-        console.error(`  ${error.message}`);
-    }
-}
-
-function assertEquals(actual, expected, message) {
-    const a = JSON.stringify(actual);
-    const b = JSON.stringify(expected);
-    if (a !== b) throw new Error(`${message}\n  Expected: ${b}\n  Actual: ${a}`);
-}
-
-function assertTrue(value, message) {
-    if (!value) throw new Error(message);
-}
-
-function assertContains(haystack, needle, message) {
-    if (!String(haystack).includes(needle)) {
-        throw new Error(`${message}\n  Expected to contain: ${needle}\n  Actual: ${haystack}`);
-    }
-}
-
 /** An invoice option: German label for people, dot-decimal data-amount for the script. */
 function label(number, date, amount) {
     const german = Number(amount)
@@ -239,25 +210,25 @@ test("inserts a tally element directly after the select, hidden", () => {
     const page = setupPage({ options: [label("XX-1", "2026-01-15", "90.00")] });
     const tally = page.tally();
     assertTrue(tally !== null, "a tally element should be inserted");
-    assertEquals(tally.style.display, "none", "tally starts hidden");
+    assertEquals(tally.hidden, true, "tally starts hidden");
 });
 
 test("stays hidden while nothing is selected", () => {
     const page = setupPage({ options: [label("XX-1", "2026-01-15", "90.00")] });
-    assertEquals(page.choose().style.display, "none", "no selection means no tally");
+    assertEquals(page.choose().hidden, true, "no selection means no tally");
 });
 
 test("deselecting everything hides the tally again", () => {
     const page = setupPage({ options: [label("XX-1", "2026-01-15", "90.00")] });
     page.choose(0);
-    assertEquals(page.choose().style.display, "none", "tally hides when cleared");
+    assertEquals(page.choose().hidden, true, "tally hides when cleared");
 });
 
 // --- amount parsing (the data-amount contract) ------------------------------
 
 test("parses a plain dot-decimal amount", () => {
     const page = setupPage({ options: [label("XX-1", "2026-01-15", "90.00")] });
-    assertContains(page.choose(0).innerHTML, "90,00 €", "90.00 should tally as 90,00 €");
+    assertContains(page.choose(0).textContent, "90,00 €", "90.00 should tally as 90,00 €");
 });
 
 test("reads data-amount, not the German-formatted label", () => {
@@ -267,8 +238,8 @@ test("reads data-amount, not the German-formatted label", () => {
         options: [label("XX-1", "2026-01-15", "1234.56")],
     });
     const tally = page.choose(0);
-    assertContains(tally.innerHTML, "1.234,56 €", "total comes from data-amount");
-    assertContains(tally.innerHTML, "✅", "and matches the transaction");
+    assertContains(tally.textContent, "1.234,56 €", "total comes from data-amount");
+    assertContains(tally.textContent, "✅", "and matches the transaction");
 });
 
 test("sums multiple selected invoices", () => {
@@ -279,19 +250,19 @@ test("sums multiple selected invoices", () => {
             label("XX-2", "2026-01-16", "60.50"),
         ],
     });
-    assertContains(page.choose(0, 1).innerHTML, "150,50 €", "90.00 + 60.50 = 150,50");
+    assertContains(page.choose(0, 1).textContent, "150,50 €", "90.00 + 60.50 = 150,50");
 });
 
 test("hides the tally when an option has no data-amount", () => {
     const page = setupPage({ options: ["Something without an amount"] });
-    assertEquals(page.choose(0).style.display, "none", "an option without data-amount hides the tally");
+    assertEquals(page.choose(0).hidden, true, "an option without data-amount hides the tally");
 });
 
 test("one option without data-amount suppresses the whole tally", () => {
     const page = setupPage({
         options: [label("XX-1", "2026-01-15", "90.00"), "no amount here"],
     });
-    assertEquals(page.choose(0, 1).style.display, "none", "a partial sum must not be shown");
+    assertEquals(page.choose(0, 1).hidden, true, "a partial sum must not be shown");
 });
 
 // --- German number formatting ----------------------------------------------
@@ -301,7 +272,7 @@ test("formats thousands with a dot and decimals with a comma", () => {
         amount: "1000.00",
         options: [label("XX-1", "2026-01-15", "1000.00")],
     });
-    assertContains(page.choose(0).innerHTML, "1.000,00 €", "1000 formats as 1.000,00");
+    assertContains(page.choose(0).textContent, "1.000,00 €", "1000 formats as 1.000,00");
 });
 
 test("formats millions with both thousands separators", () => {
@@ -309,12 +280,12 @@ test("formats millions with both thousands separators", () => {
         amount: "1234567.89",
         options: [label("XX-1", "2026-01-15", "1234567.89")],
     });
-    assertContains(page.choose(0).innerHTML, "1.234.567,89 €", "grouping repeats every 3 digits");
+    assertContains(page.choose(0).textContent, "1.234.567,89 €", "grouping repeats every 3 digits");
 });
 
 test("keeps two decimals on a whole-euro amount", () => {
     const page = setupPage({ amount: "7.00", options: [label("XX-1", "2026-01-15", "7.00")] });
-    assertContains(page.choose(0).innerHTML, "7,00 €", "always two decimal places");
+    assertContains(page.choose(0).textContent, "7,00 €", "always two decimal places");
 });
 
 // --- match / mismatch against the transaction amount ------------------------
@@ -322,30 +293,32 @@ test("keeps two decimals on a whole-euro amount", () => {
 test("an exact match shows the success icon and label", () => {
     const page = setupPage({ amount: "90.00", options: [label("XX-1", "2026-01-15", "90.00")] });
     const tally = page.choose(0);
-    assertContains(tally.innerHTML, "✅", "matching total gets the success icon");
-    assertContains(tally.innerHTML, I18N.tallyMatches, "and the 'matches' label");
-    assertEquals(tally.style.color, "var(--color-success)", "success colour");
+    assertContains(tally.textContent, "✅", "matching total gets the success icon");
+    assertContains(tally.textContent, I18N.tallyMatches, "and the 'matches' label");
+    assertTrue(tally.classList.contains("bank-tally--match"), "success colour");
+    assertTrue(!tally.classList.contains("bank-tally--mismatch"), "and not the warning one");
 });
 
 test("a total over the transaction shows a + difference", () => {
     const page = setupPage({ amount: "90.00", options: [label("XX-1", "2026-01-15", "95.50")] });
     const tally = page.choose(0);
-    assertContains(tally.innerHTML, "⚠️", "mismatch gets the warning icon");
-    assertContains(tally.innerHTML, "+5,50 €", "over by 5,50");
-    assertEquals(tally.style.color, "var(--color-warning)", "warning colour");
+    assertContains(tally.textContent, "⚠️", "mismatch gets the warning icon");
+    assertContains(tally.textContent, "+5,50 €", "over by 5,50");
+    assertTrue(tally.classList.contains("bank-tally--mismatch"), "warning colour");
+    assertTrue(!tally.classList.contains("bank-tally--match"), "and not the success one");
 });
 
 test("a total under the transaction shows a minus difference", () => {
     const page = setupPage({ amount: "90.00", options: [label("XX-1", "2026-01-15", "80.00")] });
     // U+2212 MINUS SIGN, not a hyphen.
-    assertContains(page.choose(0).innerHTML, "−10,00 €", "under by 10,00");
+    assertContains(page.choose(0).textContent, "−10,00 €", "under by 10,00");
 });
 
 test("cent-level differences are reported, not rounded away", () => {
     // The bug |unlocalize fixes: data-amount="90,50" parseFloats to 90, so a
     // genuinely matching pair used to render as a 0,50 € mismatch.
     const page = setupPage({ amount: "90.50", options: [label("XX-1", "2026-01-15", "90.50")] });
-    assertContains(page.choose(0).innerHTML, "✅", "90.50 vs 90.50 matches exactly");
+    assertContains(page.choose(0).textContent, "✅", "90.50 vs 90.50 matches exactly");
 });
 
 test("a comma-decimal data-amount is the regression this guards against", () => {
@@ -353,7 +326,7 @@ test("a comma-decimal data-amount is the regression this guards against", () => 
     // renders localised again, parseFloat truncates and the tally lies.
     const page = setupPage({ amount: "90,50", options: [label("XX-1", "2026-01-15", "90.50")] });
     assertContains(
-        page.choose(0).innerHTML,
+        page.choose(0).textContent,
         "⚠️",
         "a localised data-amount produces a false mismatch — keep |unlocalize"
     );
@@ -361,19 +334,19 @@ test("a comma-decimal data-amount is the regression this guards against", () => 
 
 test("differences under half a cent count as a match", () => {
     const page = setupPage({ amount: "90.004", options: [label("XX-1", "2026-01-15", "90.00")] });
-    assertContains(page.choose(0).innerHTML, "✅", "0.004 is inside the float tolerance");
+    assertContains(page.choose(0).textContent, "✅", "0.004 is inside the float tolerance");
 });
 
 test("differences at half a cent do not count as a match", () => {
     const page = setupPage({ amount: "90.01", options: [label("XX-1", "2026-01-15", "90.00")] });
-    assertContains(page.choose(0).innerHTML, "⚠️", "0.01 is outside the float tolerance");
+    assertContains(page.choose(0).textContent, "⚠️", "0.01 is outside the float tolerance");
 });
 
 // --- pluralisation ----------------------------------------------------------
 
 test("uses the singular noun for one invoice", () => {
     const page = setupPage({ options: [label("XX-1", "2026-01-15", "90.00")] });
-    assertContains(page.choose(0).innerHTML, `1 ${I18N.tallyInvoice}`, "singular for one");
+    assertContains(page.choose(0).textContent, `1 ${I18N.tallyInvoice}`, "singular for one");
 });
 
 test("uses the plural noun for several invoices", () => {
@@ -384,10 +357,23 @@ test("uses the plural noun for several invoices", () => {
             label("XX-2", "2026-01-16", "90.00"),
         ],
     });
-    assertContains(page.choose(0, 1).innerHTML, `2 ${I18N.tallyInvoices}`, "plural for two");
+    assertContains(page.choose(0, 1).textContent, `2 ${I18N.tallyInvoices}`, "plural for two");
 });
 
 // --- i18n plumbing ----------------------------------------------------------
+
+test("labels are shown as text, never parsed as markup", () => {
+    const page = setupPage({
+        amount: "80.00",
+        options: [label("XX-1", "2026-01-15", "90.00")],
+        i18n: Object.assign({}, I18N, { tallyInvoice: "<b>INV</b>", tallyDifference: "<i>DIFF</i>" }),
+    });
+    const tally = page.choose(0);
+    assertContains(tally.textContent, "1 <b>INV</b>:", "noun shown as typed");
+    assertContains(tally.textContent, "<i>DIFF</i>", "difference label shown as typed");
+    const tags = tally.children.map((c) => c.tagName);
+    assertEquals(tags, ["#TEXT", "STRONG", "#TEXT", "SPAN"], "only the script's own nodes");
+});
 
 test("all four labels come from the script tag's dataset, not the source", () => {
     // The guardrail only scans templates, so a German literal in this .js file
@@ -403,8 +389,8 @@ test("all four labels come from the script tag's dataset, not the source", () =>
         },
     });
     const tally = page.choose(0);
-    assertContains(tally.innerHTML, "DIFF", "difference label comes from the dataset");
-    assertContains(tally.innerHTML, "INV", "noun comes from the dataset");
+    assertContains(tally.textContent, "DIFF", "difference label comes from the dataset");
+    assertContains(tally.textContent, "INV", "noun comes from the dataset");
 });
 
 test("a missing script tag does not throw", () => {
@@ -414,13 +400,9 @@ test("a missing script tag does not throw", () => {
         i18n: null,
     });
     const tally = page.choose(0);
-    assertEquals(tally.style.display, "block", "tally still renders without the tag");
+    assertEquals(tally.hidden, false, "tally still renders without the tag");
 });
 
 // ---------------------------------------------------------------------------
 
-if (failures > 0) {
-    console.error(`\n❌ ${failures} test(s) failed\n`);
-    process.exit(1);
-}
-console.log("\n✅ All tests passed!\n");
+done();

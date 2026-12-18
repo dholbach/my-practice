@@ -1,12 +1,10 @@
 <!-- P-026: Client Documents -->
 {% load i18n static %}
-{% blocktrans asvar doc_drop_zone_hint %}Drag file here or <strong>click</strong> to select{% endblocktrans %}
 {% trans "Upload failed." as doc_upload_failed_msg %}
 {% trans "Delete document?" as doc_delete_confirm_msg %}
 {% trans "Delete failed." as doc_delete_failed_msg %}
 <div class="section-card" id="client-documents"
      data-upload-url="{% url 'client_document_upload' client.pk %}"
-     data-drop-hint="{{ doc_drop_zone_hint }}"
      data-upload-failed="{{ doc_upload_failed_msg }}"
      data-delete-confirm="{{ doc_delete_confirm_msg }}"
      data-delete-failed="{{ doc_delete_failed_msg }}">

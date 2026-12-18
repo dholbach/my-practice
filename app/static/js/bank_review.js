@@ -40,7 +40,7 @@
         const selected = Array.from(select.selectedOptions);
 
         if (selected.length === 0) {
-            tally.style.display = "none";
+            tally.hidden = true;
             return;
         }
 
@@ -56,7 +56,7 @@
         });
 
         if (parseError) {
-            tally.style.display = "none";
+            tally.hidden = true;
             return;
         }
 
@@ -84,18 +84,16 @@
             selected.length === 1 ? i18n().tallyInvoice : i18n().tallyInvoices;
         const countLabel = `${selected.length} ${noun}`;
 
-        tally.innerHTML = `${icon} <strong>${countLabel}:</strong> ${formattedTotal} €<span style="font-size:0.8em;opacity:0.85;">${extraInfo}</span>`;
-        tally.style.display = "block";
-
-        if (matches) {
-            tally.style.background = "var(--color-success-bg)";
-            tally.style.color = "var(--color-success)";
-            tally.style.borderLeftColor = "var(--color-success)";
-        } else {
-            tally.style.background = "var(--color-warning-bg)";
-            tally.style.color = "var(--color-warning)";
-            tally.style.borderLeftColor = "var(--color-warning)";
-        }
+        // Nodes, not innerHTML: the labels come from translations and stay text.
+        const count = document.createElement("strong");
+        count.textContent = `${countLabel}:`;
+        const extra = document.createElement("span");
+        extra.className = "bank-tally__extra";
+        extra.textContent = extraInfo;
+        tally.replaceChildren(`${icon} `, count, ` ${formattedTotal} €`, extra);
+        tally.classList.toggle("bank-tally--match", matches);
+        tally.classList.toggle("bank-tally--mismatch", !matches);
+        tally.hidden = false;
     }
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -108,9 +106,8 @@
 
             // Insert tally element directly after the <select>
             const tally = document.createElement("div");
-            tally.style.cssText =
-                "display:none; margin-top:0.5rem; padding:0.4rem 0.75rem; border-radius:6px;" +
-                "border-left:3px solid; font-size:0.875rem; font-weight:600;";
+            tally.className = "bank-tally";
+            tally.hidden = true;
             select.insertAdjacentElement("afterend", tally);
 
             select.addEventListener("change", function () {

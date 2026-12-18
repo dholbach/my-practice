@@ -30,9 +30,17 @@ function node(extra = {}) {
 }
 
 function load({ response = { id: 9 }, confirmAnswer = true, status = 200 } = {}) {
-    const dropLabel = { textContent: "", innerHTML: "" };
+    // The hint as rendered: text with a <strong> in it. Nodes are copied, never parsed.
+    const hint = [{ text: "Drag file here or " }, { tag: "strong", text: "click" }];
+    const clone = (n) => Object.assign({ cloneNode: () => clone(n) }, n);
+    const dropLabel = {
+        childNodes: hint.map(clone),
+        get textContent() { return this.childNodes.map((n) => n.text).join(""); },
+        set textContent(value) { this.childNodes = [clone({ text: value })]; },
+        replaceChildren(...nodes) { this.childNodes = nodes; },
+    };
     const ids = {
-        "client-documents": node({ dataset: { uploadUrl: "/up/", dropHint: "<b>hint</b>", uploadFailed: "up failed", deleteConfirm: "sure?", deleteFailed: "del failed" } }),
+        "client-documents": node({ dataset: { uploadUrl: "/up/", uploadFailed: "up failed", deleteConfirm: "sure?", deleteFailed: "del failed" } }),
         docDropZone: node({ querySelector: () => dropLabel }),
         docFileInput: node(),
         docUploadForm: node(),
@@ -107,8 +115,10 @@ console.log("client_documents.js");
     page = load({ response: { id: 9 } });
     page.ids.docFileInput.files = [{ name: "scan.pdf" }];
     page.ids.docFileInput.listeners.change();
+    const shown = () => JSON.stringify(page.dropLabel.childNodes.map(({ tag, text }) => ({ tag, text })));
+    check("a chosen file's name replaces the hint", shown() === JSON.stringify([{ text: "scan.pdf" }]));
     page.ids.docCancelBtn.click();
-    check("cancel restores the drop hint", page.dropLabel.innerHTML === "<b>hint</b>" && page.ids.docUploadForm.style.display === "none");
+    check("cancel restores the drop hint, markup and all", shown() === JSON.stringify([{ text: "Drag file here or " }, { tag: "strong", text: "click" }]) && page.ids.docUploadForm.style.display === "none");
 
     page = load({ response: { success: true } });
     page.deleteButton.click();

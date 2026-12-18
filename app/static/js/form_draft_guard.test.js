@@ -18,6 +18,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const { FakeEvent } = require("./test_dom.js");
+const { test, assert: assertTrue, assertDeepEqual: assertEquals, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "form_draft_guard.js"), "utf8");
 
@@ -72,21 +73,6 @@ class FakeNode {
         const index = this.parentNode.children.indexOf(this);
         if (index >= 0) this.parentNode.children.splice(index, 1);
         this.parentNode = null;
-    }
-
-    // Only needs to be good enough for the restore banner: pull out the
-    // data-action buttons the guard immediately queries back for.
-    set innerHTML(html) {
-        this._html = html;
-        this.children = [];
-        for (const match of html.matchAll(/data-action="([^"]+)"/g)) {
-            const button = new FakeNode("button");
-            button.dataset.action = match[1];
-            this.appendChild(button);
-        }
-    }
-    get innerHTML() {
-        return this._html;
     }
 
     querySelector(selector) {
@@ -190,33 +176,6 @@ function setupPage(options = {}) {
             return event;
         },
     };
-}
-
-// ---------------------------------------------------------------------------
-// Test framework (mirrors chart_utils.test.js, but tracks failures)
-// ---------------------------------------------------------------------------
-
-let failures = 0;
-
-function test(name, fn) {
-    try {
-        fn();
-        console.log(`✓ ${name}`);
-    } catch (error) {
-        failures++;
-        console.error(`✗ ${name}`);
-        console.error(`  ${error.message}`);
-    }
-}
-
-function assertEquals(actual, expected, message) {
-    const a = JSON.stringify(actual);
-    const b = JSON.stringify(expected);
-    if (a !== b) throw new Error(`${message}\n  Expected: ${b}\n  Actual: ${a}`);
-}
-
-function assertTrue(value, message) {
-    if (!value) throw new Error(message);
 }
 
 function assertNull(value, message) {
@@ -471,6 +430,21 @@ test("stored draft identical to a non-blank server-rendered default is discarded
     assertNull(page.store.get(KEY), "and should be cleared from storage");
 });
 
+test("the banner's message and labels are text, never markup", () => {
+    const page = setupPage({
+        forms: [
+            Object.assign(basicForm(), {
+                dataset: { draftMessage: "<b>Draft</b>", draftRestoreLabel: "<i>Restore</i>" },
+            }),
+        ],
+        storage: { [KEY]: JSON.stringify({ fields: { case_notes: "typed" } }) },
+    });
+    const [message, restore] = page.banner().children;
+    assertEquals(message.textContent, "<b>Draft</b>", "message shown as typed");
+    assertEquals(restore.textContent, "<i>Restore</i>", "label shown as typed");
+    assertTrue(page.banner().innerHTML === undefined, "no innerHTML written");
+});
+
 test("restore applies the saved fields, marks dirty and dismisses the banner", () => {
     const field = makeField("case_notes", "");
     const page = setupPage({
@@ -537,8 +511,4 @@ test("beforeunload stops warning once the form is submitted", () => {
 
 // ---------------------------------------------------------------------------
 
-if (failures > 0) {
-    console.error(`\n❌ ${failures} test(s) failed\n`);
-    process.exit(1);
-}
-console.log("\n✅ All tests passed!\n");
+done();

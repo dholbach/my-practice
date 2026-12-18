@@ -44,14 +44,12 @@ class FakeClassList {
         return this._set.has(name);
     }
 
-    /** Returns the resulting state, as DOMTokenList.toggle does. */
-    toggle(name) {
-        if (this._set.has(name)) {
-            this._set.delete(name);
-            return false;
-        }
-        this._set.add(name);
-        return true;
+    /** Returns the resulting state, as DOMTokenList.toggle does; `force` sets it. */
+    toggle(name, force) {
+        const on = force === undefined ? !this._set.has(name) : Boolean(force);
+        if (on) this._set.add(name);
+        else this._set.delete(name);
+        return on;
     }
 }
 
