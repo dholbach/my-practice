@@ -15,7 +15,7 @@ from ..models import (
 from ..models.gebueh import GebuhZiffer, Leistungserfassung
 from ..signals import locked_message
 from ..utils.session_log_helpers import (
-    is_session_billed,
+    duration_change_messages,
     parse_duration,
     set_session_duration,
 )
@@ -42,32 +42,23 @@ def session_duration_edit(request, pk, session_pk):
     """
     Update a session's duration. Used to correct calendar-imported sessions.
 
-    Blocked if the session already has a linked InvoiceItem: the item's
-    service_type/rate/total are resolved from the duration at billing time
-    and are not recalculated here, so changing the duration afterwards would
-    silently leave the invoice showing stale pricing for the new duration.
+    Refused while the session is on an issued invoice. On a draft the item is
+    re-priced for the new length (follow_session_on_drafts).
     """
     client = get_scoped_client(request, pk)
     session = get_object_or_404(Session, pk=session_pk, client=client)
-    if is_session_billed(session):
-        messages.error(
-            request,
-            _(
-                "Session of %(date)s cannot be edited: it has already been billed. "
-                "Remove the invoice item first."
-            )
-            % {"date": session.session_date.strftime("%d.%m.%Y")},
-        )
-        return redirect(reverse("client_detail", kwargs={"pk": pk}) + "#ptab-protokoll")
     new_duration = parse_duration(request.POST.get("duration"))
     if new_duration is None:
         messages.error(request, _("Invalid duration."))
     else:
-        set_session_duration(session, new_duration)  # billed sessions were turned away above
-        messages.success(
-            request,
-            _("Session duration updated to %(min)s min.") % {"min": new_duration},
-        )
+        change = set_session_duration(session, new_duration)
+        if change.frozen_by is None:
+            messages.success(
+                request,
+                _("Session duration updated to %(min)s min.") % {"min": new_duration},
+            )
+        for level, text in duration_change_messages(change):
+            messages.add_message(request, level, text)
     return redirect(reverse("client_detail", kwargs={"pk": pk}) + "#ptab-protokoll")
 
 

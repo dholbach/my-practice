@@ -159,12 +159,15 @@
             {% endif %}
             {% include 'includes/session_invoice_actions.html' with client=client session=session lbl_to_invoice=lbl_to_invoice lbl_non_billable=lbl_non_billable lbl_billable=lbl_billable %}
             {% if session.pk not in no_log_needed_session_ids %}<a href="{% url 'session_log_create' client.pk %}?session_date={{ session.session_date|date:'Y-m-d' }}" class="btn btn-sm">{% trans "+ Log" %}</a>{% endif %}
-            {% if not session.invoice_items.all %}
+            {# The length follows into a draft invoice; an issued one freezes it. #}
+            {% if not session.protected_invoice %}
             <form method="post" action="{% url 'session_duration_edit' client.pk session.pk %}" class="form-inline cn-duration-edit-form">
                 {% csrf_token %}
                 <input type="number" name="duration" value="{{ session.duration }}" min="1" max="1440" class="form-control cn-duration-input" title="{% trans 'Duration in minutes' %}">
                 <button type="submit" class="btn btn-secondary btn-sm">{% trans "Save min." %}</button>
             </form>
+            {% endif %}
+            {% if not session.invoice_items.all %}
             {% url 'session_delete' client.pk session.pk as session_delete_url %}
             {% include 'includes/inline_post_button.html' with action_url=session_delete_url button_text='🗑️' button_class='btn-danger btn-sm' confirm=confirm_delete_session %}
             {% endif %}

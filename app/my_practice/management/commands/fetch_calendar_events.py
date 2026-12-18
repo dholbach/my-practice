@@ -22,7 +22,7 @@ from ...models import (
     Session,
 )
 from ...signals import LOCKED_SESSION_FIELDS
-from ...utils.billing_helpers import is_session_already_billed
+from ...utils.billing_helpers import follow_session_on_drafts, is_session_already_billed
 from ...utils.date_helpers import DateRangeHelper
 from ...utils.google_calendar import (
     CalendarEventParser,
@@ -428,6 +428,7 @@ class Command(BaseCommand):
         invoice PDF reads them from the session, and QuerySet.update() skips the
         freeze in signals.py, so the check has to happen here. The time and the
         calendar link still follow the calendar; they are not on the invoice.
+        A draft invoice follows the session's new date and length.
         """
         if not obj.session_id:
             return
@@ -451,6 +452,16 @@ class Command(BaseCommand):
                 )
         if updates:
             Session.objects.filter(pk=session.pk).update(**updates)
+        if any(field in updates for field in LOCKED_SESSION_FIELDS):
+            old_duration = session.duration
+            session.refresh_from_db()
+            for draft in follow_session_on_drafts(session, old_duration):
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"  ⚠️  {_code(obj.matched_client)} on {session.session_date} changed "
+                        f"length; draft {draft.invoice_number} kept its rate, check it"
+                    )
+                )
 
     def _report_move(self, db_event: "PendingCalendarEvent", candidate) -> None:
         _, event_time = self._split_event_datetime(candidate["start"])

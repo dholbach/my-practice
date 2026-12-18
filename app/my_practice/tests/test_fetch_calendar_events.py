@@ -1545,3 +1545,31 @@ class CalendarSyncKeepsIssuedSessionsFrozenTest(UpsertEventTestBase):
         self.session.refresh_from_db()
         self.assertEqual(self.session.session_date, date(2026, 3, 9))
         self.assertEqual(self.session.duration, 30)
+
+    def _draft_at_rate(self, rate: str) -> InvoiceItem:
+        """The session's invoice as a draft, its item at `rate` (90 is the suggestion)."""
+        Client.objects.filter(pk=self.test_client.pk).update(hourly_rate_60=Decimal("90.00"))
+        Invoice.objects.filter(pk=self.invoice.pk).update(status=Invoice.Status.DRAFT)
+        item = self.invoice.items.get()
+        item.rate = Decimal(rate)
+        item.save()
+        return item
+
+    def test_draft_item_is_repriced_when_the_session_gets_shorter(self):
+        """A draft has not left the practice: it follows the session, at the suggested fee."""
+        item = self._draft_at_rate("90.00")
+        moved = self._event(start=date(2026, 3, 9), duration_minutes=30)
+        self.cmd.upsert_event(moved, self.practice, dry_run=False)
+        item.refresh_from_db()
+        self.assertEqual(item.rate, Decimal("45.00"))
+        self.assertEqual(item.total, Decimal("45.00"))
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.subtotal, Decimal("45.00"))
+
+    def test_draft_item_keeps_a_rate_typed_by_hand(self):
+        item = self._draft_at_rate("100.00")
+        moved = self._event(start=date(2026, 3, 9), duration_minutes=30)
+        self.cmd.upsert_event(moved, self.practice, dry_run=False)
+        item.refresh_from_db()
+        self.assertEqual(item.rate, Decimal("100.00"))
+        self.assertIn(self.invoice.invoice_number, self.cmd.stdout.getvalue())

@@ -8,8 +8,8 @@ from django.test import TestCase, override_settings
 from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
 from ..utils.session_log_helpers import (
     MAX_SESSION_MINUTES,
+    DurationChange,
     find_or_create_session,
-    is_session_billed,
     parse_duration,
     set_session_duration,
 )
@@ -108,15 +108,22 @@ class FindOrCreateSessionTests(SessionFixtureMixin, TestCase):
 class SetSessionDurationTests(SessionFixtureMixin, TestCase):
     def test_saves_the_new_duration(self):
         session = Session.objects.create(client=self.client_obj, session_date=self.day, duration=60)
-        self.assertTrue(set_session_duration(session, 90))
+        self.assertEqual(set_session_duration(session, 90), DurationChange())
         session.refresh_from_db()
         self.assertEqual(session.duration, 90)
-        self.assertFalse(is_session_billed(session))
 
-    def test_refuses_once_the_session_is_billed(self):
+    def test_saves_on_a_draft(self):
         session = Session.objects.create(client=self.client_obj, session_date=self.day, duration=60)
         self._bill(session)
-        self.assertTrue(is_session_billed(session))
-        self.assertFalse(set_session_duration(session, 90))
+        self.assertIsNone(set_session_duration(session, 90).frozen_by)
+        session.refresh_from_db()
+        self.assertEqual(session.duration, 90)
+
+    def test_refuses_once_the_invoice_is_issued(self):
+        session = Session.objects.create(client=self.client_obj, session_date=self.day, duration=60)
+        self._bill(session)
+        Invoice.objects.filter(invoice_number="INV-001").update(status=Invoice.Status.SENT)
+        change = set_session_duration(session, 90)
+        self.assertEqual(change.frozen_by.invoice_number, "INV-001")
         session.refresh_from_db()
         self.assertEqual(session.duration, 60)
