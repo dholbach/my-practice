@@ -77,9 +77,33 @@ class TimeOffNoticeForm(StyledFormMixin, forms.Form):
             )
             .order_by("client_code")
         )
-        cast(forms.ModelMultipleChoiceField, self.fields["recipients"]).queryset = recipients_qs
-        # Clients with no personal salutation get the generic "Liebe:r Anna" / "Dear
-        # Anna" greeting; the template flags them so it is not a surprise at send time.
-        self.generic_salutation_count = recipients_qs.filter(salutation="").count()
+        field = cast(forms.ModelMultipleChoiceField, self.fields["recipients"])
+        field.queryset = recipients_qs
+        # The template flags clients that would get the generic greeting, so it is
+        # not a surprise at send time. Counted over the field's own queryset, whose
+        # rows the template then renders from the same cache.
+        assert field.queryset is not None
+        self.generic_salutation_count = sum(
+            not client.has_personal_salutation for client in field.queryset
+        )
         if not self.is_bound:
             self.fields["recipients"].initial = recipients_qs
+
+    def language_blocks(self) -> list[dict]:
+        """One compose block per language: its subject and body fields."""
+        return [
+            {
+                "language": "de",
+                "flag": "🇩🇪",
+                "heading": _("German"),
+                "subject": self["subject_de"],
+                "body": self["body_de"],
+            },
+            {
+                "language": "en",
+                "flag": "🇬🇧",
+                "heading": _("English"),
+                "subject": self["subject_en"],
+                "body": self["body_en"],
+            },
+        ]

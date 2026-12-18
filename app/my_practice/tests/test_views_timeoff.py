@@ -9,10 +9,11 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.core import mail
 from django.test import Client as TestClient
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from ..models import Client, Session, TimeOff, UserPractice
+from ..utils.email_utils import render_with_marked_salutation
 from .test_helpers import create_test_practice, create_test_user, select_practice
 
 
@@ -413,8 +414,49 @@ class SendTimeOffNoticeViewTest(TestCase):
         self.assertContains(response, "alert-warning")
         self.assertContains(response, reverse("client_edit", kwargs={"pk": self.client_de.pk}))
 
+    def test_a_blank_salutation_is_generic_everywhere(self):
+        """Form count, table, preview and the mail itself use one rule."""
+        Client.objects.filter(pk=self.client_en.pk).update(salutation="Dear Max")
+        Client.objects.filter(pk=self.client_de.pk).update(salutation="   ")
+        response = self.client_instance.get(reverse("timeoff_notify"), {"ids": [self.time_off.pk]})
+        self.assertEqual(response.context["form"].generic_salutation_count, 1)
+        self.assertContains(response, reverse("client_edit", kwargs={"pk": self.client_de.pk}))
+        payload = self._preview(recipients=[self.client_de.pk]).json()
+        self.assertTrue(payload["warning"])
+        greeting = next(p["text"] for p in payload["parts"] if p["sensitive"])
+        self.assertTrue(greeting.strip(), "a blank salutation falls back to the generic one")
+
+    def test_form_renders_one_compose_block_per_language(self):
+        response = self.client_instance.get(reverse("timeoff_notify"), {"ids": [self.time_off.pk]})
+        for name in ("subject_de", "body_de", "subject_en", "body_en"):
+            self.assertContains(response, f'name="{name}"', count=1)
+
     def test_form_shows_no_salutation_warning_when_all_are_personal(self):
         Client.objects.filter(practice=self.practice).update(salutation="Hallo")
         response = self.client_instance.get(reverse("timeoff_notify"), {"ids": [self.time_off.pk]})
         self.assertEqual(response.context["form"].generic_salutation_count, 0)
         self.assertNotContains(response, "alert-warning")
+
+
+class MarkedSalutationTests(SimpleTestCase):
+    """render_with_marked_salutation splits the body for the preview's privacy blur."""
+
+    def test_the_salutation_is_its_own_sensitive_part(self):
+        parts = render_with_marked_salutation("{salutation},\n\nsee you.", "Liebe Anna")
+        self.assertEqual(
+            parts,
+            [
+                {"text": "Liebe Anna", "sensitive": True},
+                {"text": ",\n\nsee you.", "sensitive": False},
+            ],
+        )
+
+    def test_each_occurrence_is_marked(self):
+        parts = render_with_marked_salutation("Hi {salutation} and {salutation}", "Max")
+        self.assertEqual([p["sensitive"] for p in parts], [False, True, False, True])
+
+    def test_a_body_without_the_token_is_one_plain_part(self):
+        self.assertEqual(
+            render_with_marked_salutation("Hello", "Max"),
+            [{"text": "Hello", "sensitive": False}],
+        )

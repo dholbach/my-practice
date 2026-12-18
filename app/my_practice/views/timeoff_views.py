@@ -22,6 +22,7 @@ from ..utils.email_utils import (
     get_salutation_for_client,
     get_timeoff_notice_default_content,
     render_email_template,
+    render_with_marked_salutation,
     send_individually,
 )
 from ..utils.view_helpers import json_error
@@ -79,11 +80,6 @@ class TimeOffDeleteView(NextRedirectMixin, PracticeScopedDeleteView):
     success_message = _("'{obj.title}' deleted successfully.")
 
 
-# Stands in for the salutation while rendering, so the preview can mark that part
-# (a client's name) as sensitive for privacy mode without parsing the text again.
-_SALUTATION_MARK = "\x00"
-
-
 def _preview_client(practice, language: str, selected_ids: list[str]) -> Client | None:
     """The client whose mail the preview shows: a ticked recipient of ``language``.
 
@@ -117,25 +113,15 @@ def timeoff_notice_preview(request: AuthenticatedRequest) -> JsonResponse:
         is_example = False
         heading = gettext("Preview for %(code)s") % {"code": client.client_code}
 
-    # The practitioner's own salutation text can contain the mark; it never does in
-    # practice, and a stray one would only blur a little text.
-    rendered = render_email_template(body_template, {"salutation": _SALUTATION_MARK})
-    segments = rendered.split(_SALUTATION_MARK)
-    salutation = get_salutation_for_client(client)
     warning = (
         gettext(
             "This client has no personal salutation, so the generic greeting is used. "
             "Set one on the client's edit page."
         )
-        if not client.salutation and not is_example
+        if not client.has_personal_salutation and not is_example
         else ""
     )
-    parts: list[dict[str, str | bool]] = []
-    for index, text in enumerate(segments):
-        if index:
-            parts.append({"text": salutation, "sensitive": True})
-        if text:
-            parts.append({"text": text, "sensitive": False})
+    parts = render_with_marked_salutation(body_template, get_salutation_for_client(client))
     return JsonResponse(
         {
             "success": True,
@@ -228,18 +214,20 @@ class SendTimeOffNoticeView(View):
         if result.sent:
             messages.success(
                 request,
-                _("Heads-up email sent to %(count)d of %(total)d clients.")
+                gettext("Heads-up email sent to %(count)d of %(total)d clients.")
                 % {"count": len(result.sent), "total": len(recipients)},
             )
         if result.failed:
             messages.error(
                 request,
-                _("Failed to send to: %(clients)s") % {"clients": ", ".join(result.failed)},
+                gettext("Failed to send to: %(clients)s") % {"clients": ", ".join(result.failed)},
             )
         if result.not_attempted:
             messages.warning(
                 request,
-                _("Sending stopped after repeated failures. Not sent, try again later: %(clients)s")
+                gettext(
+                    "Sending stopped after repeated failures. Not sent, try again later: %(clients)s"
+                )
                 % {"clients": ", ".join(result.not_attempted)},
             )
 
