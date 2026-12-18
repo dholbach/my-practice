@@ -5,6 +5,7 @@ Invoice actions, checklist and capacity monitoring
 
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from django.db.models import Max, QuerySet
 from django.utils import timezone
@@ -135,7 +136,10 @@ class CapacityMonitoringWidgetBuilder:
         """Revenue paid in a calendar month."""
         from .revenue_helpers import RevenueCalculator
 
-        return RevenueCalculator.get_month_revenue(year, month, practice=self.practice)["total"]
+        total: Decimal = RevenueCalculator.get_month_revenue(year, month, practice=self.practice)[
+            "total"
+        ]
+        return total
 
     def _held_and_booked(self, today: date, month_end: date) -> tuple[float, float]:
         """This month's hours up to today, and those booked for later.
@@ -198,7 +202,7 @@ class CapacityMonitoringWidgetBuilder:
 
         # The current month and the two before it, oldest first. Past months count
         # their sessions; the current one counts held plus booked hours.
-        months = []
+        months: list[dict[str, Any]] = []
         for offset in range(2, -1, -1):
             start = DateRangeHelper.add_months(today.replace(day=1), -offset)
             year, month = start.year, start.month
