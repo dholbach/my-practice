@@ -56,21 +56,17 @@ from ...utils.date_helpers import DateRangeHelper
 from ...utils.invoice_helpers import get_next_invoice_number
 from ._confirm import confirm_deletion
 from ._seed_case_histories import HISTORIES, History
+from ._seed_case_sheets import CASE_SHEET_TEMPLATES, HYPOTHESES, WORKED_SHEETS
 from ._seed_data import (
-    CASE_SHEET_TEMPLATES,
     CHARACTERS,
     GEBUEH_CLIENT_MODES,
     GEBUEH_ZIFFER_ANAMNESE,
     GEBUEH_ZIFFER_EXPLORATION,
     GEBUEH_ZIFFER_THERAPY,
-    HYPOTHESES,
-    INQUIRIES,
-    MARKETING_PERIODS,
     NOTE_TEMPLATES,
     SESSION_LOG_TEMPLATES,
-    WORKED_SHEETS,
-    inquiry_milestones,
 )
+from ._seed_inquiries import INQUIRIES, MARKETING_PERIODS, inquiry_milestones
 
 DEMO_SLUG = "demo"
 SEED_PENDING_EVENT_PREFIX = "seed-demo-event-"
@@ -550,7 +546,7 @@ class Command(BaseCommand):
                 # ~75% of sessions get a protocol — leaves some as "missing"
                 if rng.random() > 0.75:
                     continue
-                content, interventions, reflection, mood_tags, summary = rng.choice(templates)
+                entry = rng.choice(templates)
                 # First session of each client is an intake
                 session_type = (
                     SessionLog.SessionType.ERSTGESPRAECH
@@ -561,11 +557,11 @@ class Command(BaseCommand):
                     session=session,
                     defaults={
                         "session_type": session_type,
-                        "content": content,
-                        "interventions": interventions,
-                        "therapist_reflection": reflection,
-                        "mood_tags": mood_tags,
-                        "summary": summary,
+                        "content": entry.content,
+                        "interventions": entry.interventions,
+                        "therapist_reflection": entry.reflection,
+                        "mood_tags": list(entry.tags),
+                        "summary": entry.summary,
                     },
                 )
                 count += 1
@@ -639,10 +635,9 @@ class Command(BaseCommand):
         today = timezone.localdate()
         last = len(history.entries) - 1
         for index, (session, entry) in enumerate(zip(sessions, history.entries, strict=True)):
-            summary, content, interventions, reflection, ideas, tags = entry
             if index == 0:
                 kind = SessionLog.SessionType.ERSTGESPRAECH
-            elif MoodTag.KRISE in tags:
+            elif MoodTag.KRISE in entry.tags:
                 kind = SessionLog.SessionType.KRISENINTERVENTION
             elif index == last and not history.ongoing:  # a finished therapy ends with closing
                 kind = SessionLog.SessionType.ABSCHLUSSPHASE
@@ -651,12 +646,12 @@ class Command(BaseCommand):
             SessionLog.objects.create(
                 session=session,
                 session_type=kind,
-                mood_tags=list(tags),
-                summary=summary,
-                content=content,
-                interventions=interventions,
-                therapist_reflection=reflection,
-                next_session_ideas=ideas,
+                mood_tags=list(entry.tags),
+                summary=entry.summary,
+                content=entry.content,
+                interventions=entry.interventions,
+                therapist_reflection=entry.reflection,
+                next_session_ideas=entry.ideas,
             )
 
         # A call or message a couple of days after the session it follows.

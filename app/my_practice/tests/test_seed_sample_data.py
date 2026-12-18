@@ -13,7 +13,12 @@ from django.core.management import call_command
 from django.test import TestCase
 
 from ..management.commands._seed_case_histories import HISTORIES
-from ..management.commands._seed_data import CHARACTERS
+from ..management.commands._seed_data import (
+    CHARACTERS,
+    GEBUEH_CLIENT_MODES,
+    README_SHOT_CLIENTS,
+    README_SHOT_INVOICE,
+)
 from ..management.commands.seed_sample_data import (
     DEMO_SLUG,
     SEED_NAMES,
@@ -65,6 +70,7 @@ class SeedSampleDataCommandTests(TestCase):
         self.assertGreater(Session.objects.filter(client__practice=practice).count(), 0)
         self.assertGreater(Invoice.objects.filter(client__practice=practice).count(), 0)
         self.assertIn("Seeded:", out.getvalue())
+        self.assert_readme_shots_have_their_subjects(practice)
         client_count = Client.objects.filter(practice__slug=DEMO_SLUG).count()
 
         # create() skips choice validation, so a renamed status or category would
@@ -136,7 +142,7 @@ class SeedSampleDataCommandTests(TestCase):
             logs = list(
                 SessionLog.objects.filter(session__client=client).order_by("session__session_date")
             )
-            self.assertEqual([log.summary for log in logs], [e[0] for e in history.entries])
+            self.assertEqual([log.summary for log in logs], [e.summary for e in history.entries])
             self.assertEqual(logs[0].session_type, SessionLog.SessionType.ERSTGESPRAECH)
             self.assertEqual(logs[0].session.session_date, client.first_seen_date)
             if not history.ongoing:
@@ -191,6 +197,19 @@ class SeedSampleDataCommandTests(TestCase):
         self.assertEqual(Leistungserfassung.objects.count(), 0)
         self.assertEqual(PracticeTodo.objects.count(), 0)
         self.assertEqual(TimeOff.objects.count(), 0)
+
+    def assert_readme_shots_have_their_subjects(self, practice):
+        """scripts/readme_screenshots.py photographs these; each must still play its role."""
+        roles = README_SHOT_CLIENTS
+        self.assertEqual(GEBUEH_CLIENT_MODES.get(roles["probation"]), "probatorik")
+        self.assertEqual(GEBUEH_CLIENT_MODES.get(roles["escalated"]), "probatorik_due")
+        self.assertIn(roles["history"], {history.code for history in HISTORIES})
+        demo = Client.objects.filter(practice=practice)
+        for code in (roles["probation"], roles["escalated"]):
+            self.assertTrue(demo.filter(client_code=code).exists(), code)
+        self.assertTrue(
+            Invoice.objects.filter(client__in=demo, invoice_number=README_SHOT_INVOICE).exists()
+        )
 
 
 class SeedClearLeavesRealDataTests(TestCase):

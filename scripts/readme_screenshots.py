@@ -52,28 +52,28 @@ REVIEW_JS = """() => {
   return blocks[crisis].getBoundingClientRect().bottom + window.scrollY + 10;
 }"""
 
-# name, theme, path ({GED} etc. filled in from the seeded data), script, maximum height
+# name, theme, path ({history} etc.: README_SHOT_CLIENTS / _INVOICE in the seed), script,
+# maximum height
 SHOTS: list[tuple[str, str, str, str | None, int | None]] = [
     ("dashboard", "light", "/dashboard/", None, None),
     ("focus-queue", "dark", "/focus/", None, 1950),
-    ("invoice-detail", "dark", "/invoices/{ARA4}/", None, None),
+    ("invoice-detail", "dark", "/invoices/{invoice}/", None, None),
     ("analytics", "light", "/analytics/?tab=capacity", None, None),
     ("inquiries", "light", "/inquiries/", None, None),
-    # GED: probationary phase, diagnosis reminder; THR: the reminder escalated
-    ("client-detail", "light", "/clients/{GED}/detail/", None, None),
-    ("client-detail-escalated", "dark", "/clients/{THR}/detail/", None, None),
+    ("client-detail", "light", "/clients/{probation}/detail/", None, None),
+    ("client-detail-escalated", "dark", "/clients/{escalated}/detail/", None, None),
     ("batch-invoicing", "light", "/billing/", None, None),
-    # ACH: the worked case history (_seed_case_histories.py)
-    ("session-timeline", "dark", "/clients/{ACH}/detail/", TIMELINE_JS, None),
-    ("case-review", "light", "/clients/{ACH}/review/", REVIEW_JS, None),
+    ("session-timeline", "dark", "/clients/{history}/detail/", TIMELINE_JS, None),
+    ("case-review", "light", "/clients/{history}/review/", REVIEW_JS, None),
 ]
 
 LOOKUP = """
 import json
+from my_practice.management.commands._seed_data import README_SHOT_CLIENTS, README_SHOT_INVOICE
 from my_practice.models import Client, Invoice
 demo = Client.objects.filter(practice__slug="demo")
-ids = {code: demo.get(client_code=code).pk for code in ("GED", "THR", "ACH")}
-ids["ARA4"] = Invoice.objects.get(client__in=demo, invoice_number="ARA-4").pk
+ids = {role: demo.get(client_code=code).pk for role, code in README_SHOT_CLIENTS.items()}
+ids["invoice"] = Invoice.objects.get(client__in=demo, invoice_number=README_SHOT_INVOICE).pk
 print(json.dumps(ids))
 """
 

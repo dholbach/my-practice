@@ -15,6 +15,8 @@ Entry: (summary, content, interventions, reflection, next_session_ideas, mood_ta
 from typing import NamedTuple
 
 from ...models.clinical import MoodTag
+from ._seed_case_sheets import DIAGNOSES
+from ._seed_data import LogEntry
 
 
 class History(NamedTuple):
@@ -27,13 +29,13 @@ class History(NamedTuple):
     resources: tuple[str, ...]
     notes: tuple[tuple[int, str], ...]  # (index of entry it follows, call/observation)
     reminders: tuple[tuple[int, str, bool], ...]  # (index created after, text, covered)
-    entries: tuple[tuple[str, str, str, str, str, tuple[str, ...]], ...]
+    entries: tuple[LogEntry, ...]
 
 
 ACH = History(
     code="ACH",
     ongoing=True,
-    diagnosis="Anpassungsstörung, Reaktion auf schwere Belastung (F43.2); Trauerreaktion nach Verlust",
+    diagnosis=f"{DIAGNOSES['F43.2']}; Trauerreaktion nach Verlust",
     history="36, team lead in logistics. His best friend died in an accident 14 months ago. "
     "Father emotionally distant, achievement the only currency. Drinks at weekends, no dependence.",
     hypothesis="Anger as protection against grief and helplessness; the achievement rule comes from the relationship with his father.",
@@ -55,173 +57,173 @@ ACH = History(
         (12, "Take up boxing training again", True),
     ),
     entries=(
-        (
+        LogEntry(
             "Intake: angry outbursts, loss of his friend",
             "Comes at his partner's urging. Angry outbursts at work, most recently shouting at a staff member. Mentions his best friend's death in an accident 14 months ago, briefly and matter-of-factly. Drinks at weekends. No suicidal thoughts. Wants 'a grip on the anger'.",
             "History taking, clarifying the request, psychoeducation on stress and anger.",
             "Impressive man, very controlled. Seems hard to reach.",
-            "Formulate goals; keep an anger log.",
             (MoodTag.MITTEL, MoodTag.UNSICHER),
+            "Formulate goals; keep an anger log.",
         ),
-        (
+        LogEntry(
             "Goals set, anger log discussed",
             "Three goals worked out: managing anger, grieving his friend, the relationship with his father. On his father he turns monosyllabic: 'There's nothing to sort out.' Anger log: four outbursts in two weeks, mostly under time pressure.",
             "Goal setting, anger log reviewed, body awareness of tension.",
             "The mood cools when his father comes up. Don't push.",
-            "Introduce the stop technique. Offer the father topic again later.",
             (MoodTag.MITTEL, MoodTag.GUTE_RESSOURCEN),
+            "Introduce the stop technique. Offer the father topic again later.",
         ),
-        (
+        LogEntry(
             "Father as a topic: achievement as currency",
             "Tells how his father never praised him; recognition came only for wins in sport. Then switches to work. No access to feelings while telling it, but he stays in contact.",
             "Genogram sketched, circular questions about the father relationship.",
             "Good material, but he closes up quickly.",
-            "Practise the stop technique. Stay with the father if he allows it.",
             (MoodTag.MITTEL,),
+            "Practise the stop technique. Stay with the father if he allows it.",
         ),
-        (
+        LogEntry(
             "Stop technique and breathing exercise introduced",
             "Row with a dispatcher last week, followed by a formal warning. Client ashamed. Analysed the triggers together: time pressure, feeling not taken seriously. Taught 4-6 breathing and the stop technique.",
             "4-6 breathing, stop technique, role play of the situation.",
             "He takes the technique on like training. Suits him.",
-            "Review the exercise in daily life.",
             (MoodTag.SCHWER, MoodTag.HOHE_AKTIVIERUNG),
+            "Review the exercise in daily life.",
         ),
-        (
+        LogEntry(
             "Technique tried in daily life, one success",
             "Used the breathing exercise twice, once successfully: left the room instead of shouting. Proud, but suspicious of the success.",
             "4-6 breathing repeated, success reinforced, stop technique refined.",
             "Good session. He smiles for the first time.",
-            "Keep practising. Ask about his friend when there is room.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Keep practising. Ask about his friend when there is room.",
         ),
-        (
+        LogEntry(
             "Anger log: fewer outbursts",
             "Two outbursts in two weeks instead of four. Mentions he has been sleeping badly for weeks, wakes at night brooding. Has not seen his GP yet.",
             "4-6 breathing, sleep hygiene discussed.",
             "Striking how much he says about sleep and nothing about feelings.",
-            "Encourage seeing his GP about sleep. Bring up his friend.",
             (MoodTag.MITTEL,),
+            "Encourage seeing his GP about sleep. Bring up his friend.",
         ),
-        (
+        LogEntry(
             "First memory of his friend",
             "Tells details for the first time: his friend Patroclus was like a brother, they did everything together. His voice breaks briefly, then he changes the subject. Withdraws afterwards.",
             "Appreciative listening, no deepening. Body awareness of the chest.",
             "Moved. I have had a loss of my own, careful.",
-            "Stay gently with his friend, let him set the pace.",
             (MoodTag.SCHWER, MoodTag.NIEDRIG_AFFEKTIV),
+            "Stay gently with his friend, let him set the pace.",
         ),
-        (
+        LogEntry(
             "Stop technique, calmer at work again",
             "Two weeks without an outburst. His colleague Hector supports him. Client wants to 'keep at it'. His friend not a topic today.",
             "4-6 breathing, anger log reviewed.",
             "Solid session without much depth.",
-            "Anniversary of the accident is coming: raise it.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Anniversary of the accident is coming: raise it.",
         ),
-        (
+        LogEntry(
             "Accident anniversary, alcohol, crisis",
             "Drank heavily the weekend after the anniversary, then a fight with his partner. Says he 'doesn't care whether he wakes up tomorrow'. Asked directly: no concrete plans, but passive thoughts of death. Promised to get in touch with Hector or the practice.",
             "Suicidality explored, agreement made, emergency numbers discussed, breathing exercise.",
             "Shaken. The agreement matters, check it again next session. Ask for supervision.",
-            "Check the safety agreement again. Raise the alcohol.",
             (MoodTag.SCHWER, MoodTag.KRISE, MoodTag.HOHE_AKTIVIERUNG),
+            "Check the safety agreement again. Raise the alcohol.",
         ),
-        (
+        LogEntry(
             "After the crisis: stable, breathing exercise",
             "Seems composed, has talked to Hector. Drinking less again. Anger at work calm. We practise breathing and the stop technique for next week's quarterly review.",
             "4-6 breathing, stop technique, preparing the quarterly review.",
             "Relieved that he is stable.",
-            "Debrief the quarterly review.",
             (MoodTag.MITTEL, MoodTag.GUTE_RESSOURCEN),
+            "Debrief the quarterly review.",
         ),
-        (
+        LogEntry(
             "Quarterly review mastered",
             "The meeting went well, he stayed calm and was praised by his boss. He describes it as 'like winning a match'. Shows pride.",
             "4-6 breathing acknowledged, resource activation (sporting experience).",
             "Glad it is working.",
-            "Consolidate further.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Consolidate further.",
         ),
-        (
+        LogEntry(
             "Anger log again, a stable phase",
             "One small outburst, otherwise calm. Says his sleep is fine. We go through the log and the breathing exercise.",
             "4-6 breathing, anger log reviewed.",
             "Routine.",
-            "Consolidate the breathing exercise. Offer his friend once more.",
             (MoodTag.LEICHT,),
+            "Consolidate the breathing exercise. Offer his friend once more.",
         ),
-        (
+        LogEntry(
             "Waking at night again",
             "Says he wakes every night around four and broods. Contradicts the last session; he does not mention it. Anger at work still under control.",
             "4-6 breathing, sleep hygiene repeated.",
             "I notice I am working more and more by rote.",
-            "Clarify sleep. Consolidate the breathing exercise.",
             (MoodTag.MITTEL,),
+            "Clarify sleep. Consolidate the breathing exercise.",
         ),
-        (
+        LogEntry(
             "Breathing and stop technique, one slip",
             "Row over the duty roster; stayed calm after the stop signal, but later slammed a door. We repeat the technique and the sequence.",
             "4-6 breathing, stop technique, role play.",
             "A lot is starting to repeat. Am I underchallenging him?",
-            "Vary the sequence, perhaps imagery.",
             (MoodTag.MITTEL,),
+            "Vary the sequence, perhaps imagery.",
         ),
-        (
+        LogEntry(
             "Road rage, technique repeated",
             "Became aggressive while driving, put others at risk. He is ashamed. We practise breathing and the stop technique, adding the question 'What is behind the anger?'. No answer.",
             "4-6 breathing, stop technique, question about the feeling behind the anger.",
             "Irritable on my side, hard to stay with it.",
-            "Consolidate the breathing exercise.",
             (MoodTag.MITTEL,),
+            "Consolidate the breathing exercise.",
         ),
-        (
+        LogEntry(
             "Partnership: conflict over time",
             "His partner wants more closeness, he withdraws. He says: 'I can't talk when it gets close to me.' We talk briefly about vulnerability, then he turns matter-of-fact.",
             "Circular questions, 4-6 breathing to close.",
             "This withdrawal again. I tire during the session.",
-            "Consolidate the breathing exercise. Collect the couple topic.",
             (MoodTag.MITTEL, MoodTag.NIEDRIG_AFFEKTIV),
+            "Consolidate the breathing exercise. Collect the couple topic.",
         ),
-        (
+        LogEntry(
             "All calm, an update on work",
             "Good week, no outbursts. Talks about sport and work. Little depth.",
             "4-6 breathing discussed, reinforcement.",
             "A chatty session. Is that enough?",
-            "Risk going deeper.",
             (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
+            "Risk going deeper.",
         ),
-        (
+        LogEntry(
             "Anger log: still fewer outbursts",
             "Two weeks without an outburst. He seems content but distant. Uses the breathing exercise daily.",
             "4-6 breathing, anger log.",
             "I wonder what lies under the surface.",
-            "Offer his friend again.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Offer his friend again.",
         ),
-        (
+        LogEntry(
             "His friend: brought a photo",
             "Brings a photo of himself and Patroclus. Tells of a holiday they took together. Does not cry, but his voice is rough. Stayed with the topic longer.",
             "Acknowledgement, memory work, body awareness.",
             "A step at last. Moving.",
-            "Continue the grief work.",
             (MoodTag.SCHWER, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
+            "Continue the grief work.",
         ),
-        (
+        LogEntry(
             "Withdrawal after the photo, father not now",
             "Arrives taciturn, says it was 'too much'. Does not want to continue with his father: 'Not now.' We stay with relief and the breathing exercise.",
             "4-6 breathing, pacing of the grief work discussed.",
             "Respect for his pace.",
-            "Return gently to his friend.",
             (MoodTag.MITTEL, MoodTag.RUECKSCHRITT),
+            "Return gently to his friend.",
         ),
-        (
+        LogEntry(
             "Stable, review after five months",
             "Outbursts much rarer, partnership more stable. He wants to continue, mainly because of the anger. Review session.",
             "Interim review, goal check (only goal 1 discussed), 4-6 breathing.",
             "Pleased with the course. Look at the goals more closely next time.",
-            "Check goals 2 and 3.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Check goals 2 and 3.",
         ),
     ),
 )
@@ -229,7 +231,7 @@ ACH = History(
 TN = History(
     code="TN",
     ongoing=True,
-    diagnosis="Posttraumatische Belastungsstörung (F43.1)",
+    diagnosis=DIAGNOSES["F43.1"],
     history="41, florist. Several years of violence in her former marriage, separated for four years. "
     "Nightmares, jumpiness, withdrawal. An earlier attempt at therapy broken off.",
     hypothesis="Traumatic experiences keep hyperarousal and shame going; withdrawal deepens her loneliness.",
@@ -247,173 +249,173 @@ TN = History(
         (12, "Ask about the choir rehearsal as a guest", True),
     ),
     entries=(
-        (
+        LogEntry(
             "Intake: nightmares and withdrawal",
             "Comes because of nightmares (five a week), jumpiness, withdrawal. Speaks briefly of her former marriage with violence, separated for four years. Broke off an earlier therapy because the therapist was 'too fast'. Client wants stability. No acute suicidality.",
             "History taking, stabilisation as the aim, clarifying the request.",
             "Delicate, very watchful. Go slowly.",
-            "Introduce the safe place.",
             (MoodTag.MITTEL, MoodTag.UNSICHER),
+            "Introduce the safe place.",
         ),
-        (
+        LogEntry(
             "Safe place developed",
             "Develops her grandmother's garden as her safe place. Visibly relaxed. Sleep poor, four nightmares a week.",
             "Safe-place imagery, breathing exercise.",
             "Good session.",
-            "Practise the safe place, nightmare log.",
             (MoodTag.LEICHT, MoodTag.GUTE_RESSOURCEN),
+            "Practise the safe place, nightmare log.",
         ),
-        (
+        LogEntry(
             "Nightmare log, sleep hygiene",
             "Kept the log: four nightmares, always a similar scene. Sleep hygiene discussed. The safe place helps her fall asleep.",
             "Nightmare log reviewed, sleep hygiene, safe place.",
             "Feeling our way forward.",
-            "Prepare trauma confrontation (EMDR).",
             (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
+            "Prepare trauma confrontation (EMDR).",
         ),
-        (
+        LogEntry(
             "Update: a quiet week",
             "Talks about a quiet week, the garden and a visit to Ruth. No increase in nightmares. Little processing.",
             "Acknowledgement, safe place briefly repeated.",
             "A chatty session, perhaps she needs that.",
-            "EMDR preparation next week.",
             (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
+            "EMDR preparation next week.",
         ),
-        (
+        LogEntry(
             "Night of nightmares, stabilisation",
             "Dreamt badly the night before, arrives exhausted. Grounding with 5-4-3-2-1, calmer afterwards. No confrontation today.",
             "Grounding 5-4-3-2-1, safe place.",
             "Compassion, she is fighting her way through.",
-            "EMDR preparation once she is stable.",
             (MoodTag.SCHWER, MoodTag.HOHE_AKTIVIERUNG),
+            "EMDR preparation once she is stable.",
         ),
-        (
+        LogEntry(
             "Update, garden, sister",
             "Talks about gardening and Ruth. Sleep a little better, three nightmares. We postpone the EMDR preparation.",
             "Acknowledgement, safe place.",
             "I hesitate myself to overwhelm her.",
-            "EMDR preparation next week.",
             (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
+            "EMDR preparation next week.",
         ),
-        (
+        LogEntry(
             "Sleep better, safe place",
             "Two nightmares a week. The safe place is reliable now. We talk briefly about the separation and her fear of closeness. EMDR then put off because the client has a cold.",
             "Safe place, psychoeducation on trauma responses.",
             "Good progress with sleep. EMDR slips again.",
-            "EMDR preparation next week.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "EMDR preparation next week.",
         ),
-        (
+        LogEntry(
             "A run at the shame, then withdrawal",
             "Says: 'I'm ashamed that I stayed so long.' Very tense afterwards, changes the subject. We close with the safe place.",
             "Normalising, safe place to settle.",
             "An important sentence I could not deepen.",
-            "Offer the shame topic when there is room.",
             (MoodTag.SCHWER, MoodTag.HOHE_AKTIVIERUNG),
+            "Offer the shame topic when there is room.",
         ),
-        (
+        LogEntry(
             "Update, weather, the choir as an idea",
             "Report on the week, an idea to go back to the choir. Sleep good, one nightmare. No EMDR today, she wants to try the choir first.",
             "Resource activation (singing).",
             "Good when she sets herself steps.",
-            "Ask about the choir rehearsal. EMDR preparation.",
             (MoodTag.LEICHT, MoodTag.GUTE_RESSOURCEN),
+            "Ask about the choir rehearsal. EMDR preparation.",
         ),
-        (
+        LogEntry(
             "Choir rehearsal as a guest, a first step",
             "Went to rehearsal as a guest, did not sing but listened. Proud, exhausted afterwards. Few nightmares.",
             "Acknowledgement, exhaustion normalised.",
             "Lovely to see.",
-            "Continue the choir. EMDR preparation.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Continue the choir. EMDR preparation.",
         ),
-        (
+        LogEntry(
             "Back in the choir, sleep stable",
             "Sings along again. One nightmare in three weeks. We note that goals 1 and 3 are coming along well.",
             "Acknowledgement, interim state of the goals.",
             "Very nice.",
-            "Offer the shame topic. EMDR preparation.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.GUTE_RESSOURCEN),
+            "Offer the shame topic. EMDR preparation.",
         ),
-        (
+        LogEntry(
             "Update, daily life",
             "Daily life stable. Talks about her work at the flower shop. No EMDR today, she wants a break a while longer.",
             "Acknowledgement, safe place.",
             "I wonder whether we are resting on our laurels.",
-            "EMDR preparation next week.",
             (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
+            "EMDR preparation next week.",
         ),
-        (
+        LogEntry(
             "Separation anniversary approaching, restless",
             "Restless before the anniversary of the separation, two nightmares. Grounding and safe place. Cancels the appointment in two weeks at short notice.",
             "Grounding, safe place, psychoeducation on anniversary reactions.",
             "Stay with it, but don't push.",
-            "Follow up after the anniversary.",
             (MoodTag.MITTEL, MoodTag.HOHE_AKTIVIERUNG),
+            "Follow up after the anniversary.",
         ),
-        (
+        LogEntry(
             "After the anniversary: stayed stable",
             "Spent the anniversary with Ruth, no relapse. Tells for the first time what happened back then, without details. Cries, relieved afterwards.",
             "Acknowledgement, normalising, safe place.",
             "Very moving. A good basis for work on the shame.",
-            "Offer the shame topic.",
             (MoodTag.SCHWER, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
+            "Offer the shame topic.",
         ),
-        (
+        LogEntry(
             "Update, choir, concert planning",
             "The choir is planning a concert, she is thinking of singing. Nightmares rare. Shame not a topic today, EMDR postponed again.",
             "Resource activation.",
             "Good, but we are avoiding a lot.",
-            "EMDR preparation next week.",
             (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
+            "EMDR preparation next week.",
         ),
-        (
+        LogEntry(
             "Choir concert, performance managed",
             "Sang in the concert, a moment of panic afterwards, handled with grounding. Very proud.",
             "Grounding, acknowledgement, resource work.",
             "Impressive.",
-            "Debrief the concert.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
+            "Debrief the concert.",
         ),
-        (
+        LogEntry(
             "Exhaustion after the concert",
             "Exhausted, needs a lot of sleep. Sleep good, no nightmares this week. We talk about breaks.",
             "Psychoeducation on exhaustion, safe place.",
             "She needs breaks, that's fine.",
-            "Stable again, then EMDR preparation.",
             (MoodTag.LEICHT,),
+            "Stable again, then EMDR preparation.",
         ),
-        (
+        LogEntry(
             "Update, daily life, garden",
             "Daily life, garden, Ruth. No new topic. No EMDR preparation yet, the client wants calm.",
             "Acknowledgement.",
             "Put off again.",
-            "EMDR preparation next week.",
             (MoodTag.LEICHT, MoodTag.UPDATE_CHITCHAT),
+            "EMDR preparation next week.",
         ),
-        (
+        LogEntry(
             "Nightmare after a chance encounter",
             "Saw her ex-husband by chance in the street. Two nightmares afterwards. Grounding, safe place. Sure she wants to continue therapy.",
             "Grounding, psychoeducation, safe place.",
             "An important test of her stability. She passed.",
-            "Shame and EMDR: decide together.",
             (MoodTag.SCHWER, MoodTag.HOHE_AKTIVIERUNG),
+            "Shame and EMDR: decide together.",
         ),
-        (
+        LogEntry(
             "Deciding how to go on",
             "We discuss whether she wants to start EMDR now. She hesitates, wants a few more weeks of stabilising. We respect that.",
             "Decision conversation, pros and cons.",
             "I'm unsure whether we have been avoiding for too long.",
-            "Decide again in four weeks.",
             (MoodTag.MITTEL, MoodTag.UNSICHER),
+            "Decide again in four weeks.",
         ),
-        (
+        LogEntry(
             "Stable, a quiet winter",
             "Sleep good, one or two nightmares a month. Choir, work, Ruth. She seems content.",
             "Acknowledgement, interim review of goals 1 and 3.",
             "Good stability.",
-            "Discuss the EMDR decision again.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Discuss the EMDR decision again.",
         ),
     ),
 )
@@ -421,7 +423,7 @@ TN = History(
 PEC = History(
     code="PEC",
     ongoing=False,
-    diagnosis="Leichte depressive Episode (F32.0)",
+    diagnosis=DIAGNOSES["F32.0"],
     history="44, warehouse worker, unemployed for eight months after his firm closed. Withdrawal, self-doubt, "
     "lost his daily structure. No previous illness. Married, two children.",
     hypothesis="Losing his work role has shaken his self-worth; the missing structure keeps the lack of drive going.",
@@ -437,133 +439,133 @@ PEC = History(
         (7, "Ask Vetch about the workshop", True),
     ),
     entries=(
-        (
+        LogEntry(
             "Intake: unemployment, lack of drive",
             "Out of work for eight months, firm closed. Sleeps late, avoids conversations, ashamed in front of his children. Low mood, no suicidal thoughts. Wants to 'get back on his feet'.",
             "History taking, clarifying the request, psychoeducation on depression.",
             "Likeable man, tries very hard.",
-            "Formulate goals. Weekly plan as homework.",
             (MoodTag.MITTEL, MoodTag.NIEDRIG_AFFEKTIV),
+            "Formulate goals. Weekly plan as homework.",
         ),
-        (
+        LogEntry(
             "Goals: structure, applications, confidence",
             "Three goals set. Daily routine: gets up around ten, television in the morning. We plan a fixed time to get up and a walk.",
             "Goal setting, behavioural activation, weekly plan started.",
             "Clear goals, good cooperation.",
-            "Bring the weekly plan.",
             (MoodTag.MITTEL, MoodTag.GUTE_RESSOURCEN),
+            "Bring the weekly plan.",
         ),
-        (
+        LogEntry(
             "Weekly plan discussed",
             "Brought the plan, kept to it four days out of seven. Managed to get up at eight. Already feels a little better.",
             "Behavioural activation, weekly plan adjusted.",
             "A nice start.",
-            "Look through the application documents.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Look through the application documents.",
         ),
-        (
+        LogEntry(
             "Application documents reviewed",
             "CV has a gap, unsure about it. We phrase it positively. He writes a first application.",
             "CV revised, thoughts about the gap reframed.",
             "Good working session.",
-            "More applications.",
             (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
+            "More applications.",
         ),
-        (
+        LogEntry(
             "Three applications sent",
             "Sent three applications, two rejections. Frustrated, but he keeps going. We talk about rejections and self-worth.",
             "Cognitive restructuring of 'rejection = I'm worthless'.",
             "He seems steadier.",
-            "Strengthen self-worth, collect successes.",
             (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
+            "Strengthen self-worth, collect successes.",
         ),
-        (
+        LogEntry(
             "Invited to a job interview",
             "Invitation to an interview. Excited and proud. We practise questions, how he comes across, how to handle the gap.",
             "Role play of the interview, self-worth work.",
             "Shared joy.",
-            "Debrief.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.GUTE_RESSOURCEN),
+            "Debrief.",
         ),
-        (
+        LogEntry(
             "Interview: went well, rejected",
             "The interview went well, but a rejection. Disappointed, recovers quickly. The structure holds: fixed time to get up, a walk.",
             "Review, resource work, behavioural activation.",
             "Stable.",
-            "More applications, ask neighbour Vetch about the workshop.",
             (MoodTag.MITTEL,),
+            "More applications, ask neighbour Vetch about the workshop.",
         ),
-        (
+        LogEntry(
             "A woodwork project with his neighbour",
             "Helps Vetch in the workshop, notices that he is good at something. Self-worth noticeably better. Daily structure stable.",
             "Resource activation, acknowledgement.",
             "Lovely to see.",
-            "Continue applications.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Continue applications.",
         ),
-        (
+        LogEntry(
             "New applications, the children",
             "Two more applications. Talk about his shame in front of the children; he now tells them openly about the situation. Relieved.",
             "Family conversation prepared, self-worth work.",
             "An important step.",
-            "Keep at it.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Keep at it.",
         ),
-        (
+        LogEntry(
             "Mood stable, relapse prevention",
             "Mood stable, daily structure a matter of course. We talk about warning signs and plans for rejections.",
             "Psychoeducation, relapse prevention.",
             "Calm.",
-            "Applications, confidence.",
             (MoodTag.LEICHT, MoodTag.GUTE_RESSOURCEN),
+            "Applications, confidence.",
         ),
-        (
+        LogEntry(
             "Another interview invitation",
             "New invitation, this time a warehouse nearby. Practises again. Less nervous than the first time.",
             "Role play, breathing exercise to settle.",
             "He is clearly more confident.",
-            "Debrief.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Debrief.",
         ),
-        (
+        LogEntry(
             "Interview good, trial day offered",
             "The interview went well, a trial day next week. Pleased, but afraid of failing.",
             "Cognitive restructuring of 'I can't do it'.",
             "Good session.",
-            "Prepare for the trial day.",
             (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
+            "Prepare for the trial day.",
         ),
-        (
+        LogEntry(
             "Trial day went well",
             "Says the trial day went well, colleagues friendly, back tired. Proud.",
             "Acknowledgement, self-worth work.",
             "Joy.",
-            "Wait for the decision.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
+            "Wait for the decision.",
         ),
-        (
+        LogEntry(
             "Job offer, the transition",
             "Got the job, starts in four weeks. A mix of joy and worry. We discuss the return to working life.",
             "Relapse prevention, resource work.",
             "Very nice.",
-            "Begin the closing phase.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Begin the closing phase.",
         ),
-        (
+        LogEntry(
             "Preparing for the start",
             "Plans his first working day, the route, breakfast. Mood good. We discuss handling setbacks.",
             "Planning, relapse prevention.",
             "Soon he won't need me any more.",
-            "Closing session.",
             (MoodTag.LEICHT, MoodTag.GUTE_RESSOURCEN),
+            "Closing session.",
         ),
-        (
+        LogEntry(
             "Closing phase: looking back",
             "Looking back on therapy: structure, applications and confidence all achieved. He says thank you. We agree a follow-up appointment.",
             "Closing session, goal check (all three goals), relapse prevention.",
             "A good ending.",
-            "Follow-up appointment in three months.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
+            "Follow-up appointment in three months.",
         ),
     ),
 )
@@ -571,7 +573,7 @@ PEC = History(
 LEG = History(
     code="LEG",
     ongoing=False,
-    diagnosis="Anpassungsstörung mit Angst und depressiver Reaktion, leicht (F43.22)",
+    diagnosis=DIAGNOSES["F43.22"],
     history="33, landscape planner, changed jobs and cities six months ago. Exhausted, brooding, "
     "lost touch with old friends. No previous illness.",
     hypothesis="The move to a new job and city overwhelms him; lack of recovery and withdrawal keep the exhaustion going.",
@@ -584,117 +586,117 @@ LEG = History(
         (8, "Make a list of friends", True),
     ),
     entries=(
-        (
+        LogEntry(
             "Intake: exhaustion after a job change",
             "Exhausted since the move, sleeps restlessly, broods about work in the evenings. Has not seen friends for months. No suicidal thoughts, no substance use. Wants orientation.",
             "History taking, clarifying the request, psychoeducation on adjustment reactions.",
             "Pleasant conversation, clear concerns.",
-            "Formulate goals.",
             (MoodTag.MITTEL, MoodTag.UNSICHER),
+            "Formulate goals.",
         ),
-        (
+        LogEntry(
             "Goals set",
             "Three goals: clarify his professional direction, sleep better, keep up friendships. First observation: no break after work in the evening, straight to the computer.",
             "Goal setting, daily structure discussed.",
             "Well motivated.",
-            "Keep a sleep log.",
             (MoodTag.MITTEL, MoodTag.GUTE_RESSOURCEN),
+            "Keep a sleep log.",
         ),
-        (
+        LogEntry(
             "Sleep log discussed",
             "Takes an hour to fall asleep, brooding about tasks. We agree a fixed evening routine and a brooding slot in the late afternoon.",
             "Sleep hygiene, brooding slot introduced.",
             "He puts things into practice.",
-            "Bring a recovery plan for the weekend.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Bring a recovery plan for the weekend.",
         ),
-        (
+        LogEntry(
             "Recovery plan and hiking",
             "Went hiking again on Sunday, slept better afterwards. Made a plan for the next weekends. Sleep: falls asleep within 30 minutes.",
             "Behavioural activation, resources (hiking).",
             "Nice progress.",
-            "Tackle the professional direction.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.GUTE_RESSOURCEN),
+            "Tackle the professional direction.",
         ),
-        (
+        LogEntry(
             "Professional direction: clarifying values",
             "Collects what matters to him in work: being outdoors, designing, little admin. Realises the new job has too much office work. His brother wants to visit.",
             "Values clarification, pros and cons list.",
             "Good work on content.",
-            "Prepare a talk with his manager.",
             (MoodTag.MITTEL, MoodTag.FORTSCHRITT),
+            "Prepare a talk with his manager.",
         ),
-        (
+        LogEntry(
             "Talk with his manager prepared",
             "Practises asking for more site visits. Nervous, but clear. Sleep stable.",
             "Role play, breathing exercise to settle.",
             "He seems calmer.",
-            "Debrief the talk.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Debrief the talk.",
         ),
-        (
+        LogEntry(
             "The talk went well",
             "His manager is open to it, more projects outdoors. He is relieved. Sleeps well four nights out of seven.",
             "Debrief, acknowledgement.",
             "A lovely session.",
-            "Friends: make a list.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
+            "Friends: make a list.",
         ),
-        (
+        LogEntry(
             "Friends: who is missing",
             "Writes down whom he misses and sorts them by effort. Sends two messages the same day.",
             "Activation, obstacles discussed.",
             "He follows through.",
-            "Discuss his friends' replies.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Discuss his friends' replies.",
         ),
-        (
+        LogEntry(
             "Friends reply, a meeting planned",
             "Both friends replied, meeting at the weekend. Nervous, but happy. Slept well this week.",
             "Acknowledgement, preparing the meeting.",
             "It's working.",
-            "Debrief the meeting.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Debrief the meeting.",
         ),
-        (
+        LogEntry(
             "Meeting friends went well",
             "The meeting was lovely, he felt connected. Exhausted afterwards, but content. Keeps using the brooding slot.",
             "Debrief, resource work.",
             "Good development.",
-            "Consolidate the professional direction.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.GUTE_RESSOURCEN),
+            "Consolidate the professional direction.",
         ),
-        (
+        LogEntry(
             "Professional direction settled",
             "Plans to move towards open-space planning within a year, collecting training courses for it. Feels relieved.",
             "Goal planning, pros and cons, resources.",
             "A clear course.",
-            "Check sleep and recovery.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Check sleep and recovery.",
         ),
-        (
+        LogEntry(
             "Sleep and recovery stable",
             "Sleeps well six nights out of seven, hikes regularly, draws again. We talk about setbacks.",
             "Relapse prevention, acknowledgement.",
             "Very pleasing.",
-            "Prepare the goal check.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Prepare the goal check.",
         ),
-        (
+        LogEntry(
             "Goal check: all three goals reached",
             "All three goals checked: direction clear, sleep good, friendships active again. He wants one more appointment to consolidate.",
             "Goal check (all three goals), relapse prevention.",
             "A lovely course.",
-            "Closing session.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT, MoodTag.DURCHBRUCH),
+            "Closing session.",
         ),
-        (
+        LogEntry(
             "Closing session",
             "Looking back, thanks. A plan for crises: whom he calls, what helps him. Follow-up appointment in three months.",
             "Closing session, relapse prevention.",
             "A successful ending.",
-            "Follow-up appointment in three months.",
             (MoodTag.LEICHT, MoodTag.FORTSCHRITT),
+            "Follow-up appointment in three months.",
         ),
     ),
 )
