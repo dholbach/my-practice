@@ -1180,12 +1180,24 @@ def _gpg(passphrase_file, *args):
     ]
 
 
+def _chunks(stream):
+    """Read a binary stream in 1 MiB pieces, so large backups never sit in memory."""
+    return iter(lambda: stream.read(1 << 20), b"")
+
+
+def _sha256_of(stream):
+    digest = hashlib.sha256()
+    for chunk in _chunks(stream):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _stream_to_file(cmd, path, compress=False):
     """Run cmd, writing its stdout to path (gzip-compressed if asked)."""
     with open(path, "wb") as raw:
         sink = gzip.GzipFile(fileobj=raw, mode="wb") if compress else raw
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
-        for chunk in iter(lambda: proc.stdout.read(1 << 20), b""):
+        for chunk in _chunks(proc.stdout):
             sink.write(chunk)
         proc.stdout.close()
         if compress:
@@ -1198,7 +1210,7 @@ def _verify_dump(path):
     tail = b""
     try:
         with gzip.open(path, "rb") as f:
-            for chunk in iter(lambda: f.read(1 << 20), b""):
+            for chunk in _chunks(f):
                 tail = (tail + chunk)[-4096:]
     except (OSError, EOFError) as exc:
         raise BackupError(f"Database backup is not a valid gzip archive ({exc})") from None
@@ -1314,22 +1326,24 @@ def _verify_restorable_dump(path):
         )
 
 
-def _verify_media(path, expected):
+def _media_members(path):
+    """The entries of a media backup; BackupError if it is not a readable tar.gz."""
     try:
         with tarfile.open(path, "r:gz") as tar:
-            count = sum(1 for member in tar if not member.isdir())
+            yield from tar
     except (OSError, EOFError, tarfile.TarError) as exc:
         raise BackupError(f"Media backup is not a readable tar.gz archive ({exc})") from None
+
+
+def _verify_media(path, expected):
+    count = sum(1 for member in _media_members(path) if not member.isdir())
     if count != expected:
         raise BackupError(f"Media backup holds {count} files, expected {expected}")
 
 
 def _sha256(path):
-    digest = hashlib.sha256()
     with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return _sha256_of(f)
 
 
 def _encrypt(path, passphrase_file):
@@ -1346,11 +1360,9 @@ def _encrypt(path, passphrase_file):
     proc = subprocess.Popen(
         _gpg(passphrase_file, "--decrypt", "-o", "-", encrypted), stdout=subprocess.PIPE
     )
-    digest = hashlib.sha256()
-    for chunk in iter(lambda: proc.stdout.read(1 << 20), b""):
-        digest.update(chunk)
+    decrypted = _sha256_of(proc.stdout)
     proc.stdout.close()
-    if proc.wait() != 0 or digest.hexdigest() != _sha256(path):
+    if proc.wait() != 0 or decrypted != _sha256(path):
         raise BackupError("Encrypted backup does not decrypt back to the original")
     os.unlink(path)
     return encrypted
@@ -1499,20 +1511,16 @@ MEDIA_RESTORE_SCRIPT = (
 
 def _verify_media_archive(path):
     """A media backup to restore: readable, and nothing but files under media/."""
-    try:
-        with tarfile.open(path, "r:gz") as tar:
-            for member in tar:
-                parts = member.name.split("/")
-                if (
-                    parts[0] != "media"
-                    or ".." in parts
-                    or parts[1:2] == [".restore"]  # the staging directory
-                    or member.name.startswith("/")
-                    or not (member.isfile() or member.isdir())
-                ):
-                    raise BackupError(f"Media backup has an unexpected entry: {member.name}")
-    except (OSError, EOFError, tarfile.TarError) as exc:
-        raise BackupError(f"Media backup is not a readable tar.gz archive ({exc})") from None
+    for member in _media_members(path):
+        parts = member.name.split("/")
+        if (
+            parts[0] != "media"
+            or ".." in parts
+            or parts[1:2] == [".restore"]  # the staging directory
+            or member.name.startswith("/")
+            or not (member.isfile() or member.isdir())
+        ):
+            raise BackupError(f"Media backup has an unexpected entry: {member.name}")
 
 
 def _restore_files(args):
@@ -1586,7 +1594,7 @@ def _restore_database(compose_cmd, plain_db, user=None):
         # that block dropping primary keys, so start from an empty schema.
         psql.stdin.write(b"DROP SCHEMA public CASCADE;\nCREATE SCHEMA public;\n")
         with gzip.open(plain_db, "rb") as dump:
-            for chunk in iter(lambda: dump.read(1 << 20), b""):
+            for chunk in _chunks(dump):
                 psql.stdin.write(chunk)
         # The dump brings back the sessions that were live when it was
         # taken; sign everyone in afresh instead of reviving them.

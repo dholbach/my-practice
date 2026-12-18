@@ -1148,14 +1148,20 @@ def cmd_smoke(args):
         result.returncode = result.returncode or 1
         return result
 
-    # Throwaway secrets, passed via a private --env-file (never written to .env)
+    # Throwaway secrets, passed via a private --env-file (never written to .env).
+    # Tearing down makes none: compose only has to read its file, so they stay empty.
+    secrets_env = {
+        "POSTGRES_PASSWORD": lambda: pysecrets.token_urlsafe(32),
+        "DJANGO_SECRET_KEY": lambda: pysecrets.token_urlsafe(50),
+        # What Fernet.generate_key() does, without needing cryptography on the host.
+        "FERNET_KEY": lambda: base64.urlsafe_b64encode(os.urandom(32)).decode(),
+    }
     tmp_dir = tempfile.mkdtemp(prefix="my-practice-smoke-")
     env_file = os.path.join(tmp_dir, "smoke.env")
     with open(env_file, "w") as fh:
         fh.write(f"SMOKE_VERSION={version}\n")
-        fh.write(f"POSTGRES_PASSWORD={pysecrets.token_urlsafe(32)}\n")
-        fh.write(f"DJANGO_SECRET_KEY={pysecrets.token_urlsafe(50)}\n")
-        fh.write(f"FERNET_KEY={base64.urlsafe_b64encode(os.urandom(32)).decode()}\n")
+        for name, make in secrets_env.items():
+            fh.write(f"{name}={'' if down_only else make()}\n")
 
     if down_only:
         print("Tearing down the smoke stack...")
