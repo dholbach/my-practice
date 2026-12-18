@@ -43,7 +43,6 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 - **P-010 Emergency Access Plan**: earlier crisis-field implementation was rolled back (too partial, was blocking other work) — redo needed → [docs/projects/todo/P-010_EMERGENCY_ACCESS_PLAN.md](docs/projects/todo/P-010_EMERGENCY_ACCESS_PLAN.md)
 - **P-011 operational remainder**: install the backup timer on the production host (`sudo bash scripts/install-system-jobs.sh`, #508) and rotate secrets (`FERNET_KEY` via `manage.py encryption rotate`, #500) — the tooling exists now; see `memory/PERSONAL_TODO.md`
-- **`restore`/`backup` argument parsing**: hand-rolled today. `--compose-file=…` is silently ignored (a restore would go to the default stack), a missing value raises a traceback, and `--latest` with a file is ambiguous. Proposed: a small `argparse` parser for these two only, which also refuses unknown flags; `setup`, `update` and `dev.py` stay as they are (from review 11, #885).
 - **Session date typos on issued invoices**: a session's date can't be edited anywhere but Django admin (the log form shows it read-only), and a session on an issued invoice is now frozen, so the fix for a plain date typo is cancel-and-reissue. A lighter correction path may be worth adding.
 
 ### Concept / Mid-term

@@ -364,6 +364,7 @@ chronological record; this document only tracks current state.
 - ✅ Restore test (`./dev.py restore-test`) — restores a backup into a throwaway, offline stack and checks keys, files and record counts, without touching the real data
 - ✅ The app connects as its own unprivileged database role (created by `./prod.py start`/`update`); `restore` runs as it, and `.env` is kept owner-only (#784)
 - ✅ `./prod.py restore --latest` restores the newest database backup; the start guard sends an install that still holds a PostgreSQL 17 volume through backup, `--migrate-postgres` and restore (#768)
+- ✅ `backup` and `restore` parse their options like any CLI: `--opt value` and `--opt=value`, `--help`, `--` before a file name that starts with a dash; an unknown, misspelled or abbreviated option, or `--latest` together with a file, stops before anything runs
 - ✅ Dashboard warns when the newest backup is older than 48 hours (`BACKUP_MAX_AGE_HOURS`) — catches a backup timer that failed, stopped or was never installed
 - ✅ Development scripts
 - ✅ Management commands

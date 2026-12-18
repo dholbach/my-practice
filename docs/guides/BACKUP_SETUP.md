@@ -55,6 +55,10 @@ Back up with:
 ./prod.py restore <db_backup> [media]   # overwrites the current data; asks first
 ```
 
+`./prod.py restore --help` lists the options. Both take `--compose-file FILE` or
+`--compose-file=FILE`; a misspelled or unknown option stops the command before it does
+anything.
+
 Schedule it daily — for example with cron (`crontab -e`):
 
 ```

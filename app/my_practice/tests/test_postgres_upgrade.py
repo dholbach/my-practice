@@ -120,7 +120,7 @@ class RestoreLatestTests(SimpleTestCase):
             ):
                 (Path(tmp) / name).touch()
             with mock.patch.object(prod, "_backup_dir", return_value=tmp):
-                db_file, media_file = prod._restore_files(["--latest"])
+                db_file, media_file = prod._restore_files(prod._restore_args(["--latest"]))
                 self.assertEqual(Path(db_file).name, "db_backup_20261203_100244.sql.gz.gpg")
                 self.assertIsNone(media_file)
 
@@ -132,4 +132,4 @@ class RestoreLatestTests(SimpleTestCase):
             tempfile.TemporaryDirectory() as tmp,
             mock.patch.object(prod, "_backup_dir", return_value=tmp),
         ):
-            self.assertIsNone(prod._restore_files(["--latest"]))
+            self.assertIsNone(prod._restore_files(prod._restore_args(["--latest"])))
