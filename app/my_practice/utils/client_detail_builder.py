@@ -319,13 +319,6 @@ class ClientDetailContextBuilder:
             session.has_log_text = _has_note(session) or bool(
                 log and (log.summary or log.interventions)
             )
-            # Billed as Session.objects.billed() means it, read from the prefetch. A
-            # cancelled invoice's items still keep the session from being edited or
-            # deleted (its PDF is rebuilt from the session).
-            session.is_billed = any(
-                item.invoice.status != Invoice.Status.CANCELLED
-                for item in session.invoice_items.all()
-            )
         notes = ClientNote.objects.filter(client=self.client).order_by("-note_date", "-created_at")
         return sorted(
             chain(

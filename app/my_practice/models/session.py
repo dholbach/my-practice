@@ -106,6 +106,23 @@ class Session(models.Model):
     def __str__(self) -> str:
         return f"{self.client.client_code} – {self.session_date.strftime('%d.%m.%Y')}"
 
+    def is_billed(self) -> bool:
+        """On an invoice that is not cancelled, as SessionQuerySet.billed() means it.
+
+        Reads prefetched ``invoice_items__invoice`` when the caller has them, so a
+        list of sessions can show it without a query per row.
+        """
+        from . import invoice as invoice_models
+
+        if not self.pk:
+            return False
+        if "invoice_items" in getattr(self, "_prefetched_objects_cache", {}):
+            return any(
+                item.invoice.status != invoice_models.Invoice.Status.CANCELLED
+                for item in self.invoice_items.all()
+            )
+        return self.invoice_items.on_live_invoices().exists()
+
     def protected_invoice(self) -> "Invoice | None":
         """The issued invoice (still within retention) this session is billed on, or None.
 
