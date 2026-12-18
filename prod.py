@@ -4,6 +4,7 @@
 Requirements: Python 3, Docker with the Compose plugin.
 """
 
+import argparse
 import contextlib
 import glob
 import gzip
@@ -985,7 +986,7 @@ def cmd_update(args):
     if "--skip-backup" not in args:
         print("📦 Backing up before the update (pass --skip-backup to skip)")
         try:
-            run_backup(_compose_cmd(args), _backup_dir(), _passphrase_file())
+            run_backup(_compose_cmd(), _backup_dir(), _passphrase_file())
         except BackupError as exc:
             print(f"❌ {exc}", file=sys.stderr)
             print(
@@ -1086,13 +1087,47 @@ def _backup_dir():
     return os.path.join(_data_dir(), "backups")
 
 
-def _compose_cmd(args):
-    """`docker compose -f <file>`, honouring --compose-file (used by scripts/backup.sh)."""
-    files = [COMPOSE_FILE]
-    if "--compose-file" in args:
-        # Colon-separated, like Compose's own COMPOSE_FILE.
-        files = [os.path.abspath(f) for f in args[args.index("--compose-file") + 1].split(":")]
+def _compose_cmd(compose_file=None):
+    """`docker compose -f <file>`: the default stack, or --compose-file's value.
+
+    That value is colon-separated, like Compose's own COMPOSE_FILE; scripts/backup.sh
+    and restore.sh pass the files of a checkout's dev stack.
+    """
+    files = (
+        [os.path.abspath(f) for f in compose_file.split(":")] if compose_file else [COMPOSE_FILE]
+    )
     return ["docker", "compose", *(arg for f in files for arg in ("-f", f))]
+
+
+def _argument_parser(command, description):
+    """A parser for one command. Abbreviations are refused: `--comp` must not quietly
+    mean `--compose-file` for a command that overwrites data."""
+    parser = argparse.ArgumentParser(
+        prog=f"./prod.py {command}", description=description, allow_abbrev=False
+    )
+    parser.add_argument(
+        "--compose-file",
+        metavar="FILE[:FILE]",
+        help="compose file(s) of the stack, colon-separated (default: docker-compose.prod.yml)",
+    )
+    return parser
+
+
+def _backup_args(args):
+    return _argument_parser("backup", "Back up the database and media, verified.").parse_args(args)
+
+
+def _restore_args(args):
+    """restore's arguments. A file whose name starts with a dash goes after `--`."""
+    parser = _argument_parser("restore", "Restore a backup. Overwrites the current data.")
+    parser.add_argument("db_file", nargs="?", help="database backup (db_backup_*.sql.gz[.gpg])")
+    parser.add_argument("media_file", nargs="?", help="media backup (media_backup_*.tar.gz[.gpg])")
+    parser.add_argument("--latest", action="store_true", help="restore the newest database backup")
+    parser.add_argument("--yes", action="store_true", help="don't ask before overwriting")
+    options = parser.parse_args(args)
+    if options.latest and options.db_file:
+        parser.error("--latest picks the backup itself; name a file or pass --latest, not both")
+    return options
 
 
 def _passphrase_file():
@@ -1459,10 +1494,11 @@ def run_backup(compose_cmd, backup_dir, passphrase_file=None):
 
 def cmd_backup(args):
     """Back up the database and media to MY_PRACTICE_DATA_DIR/backups (verified, rotated)."""
+    options = _backup_args(args)
     try:
         backup_dir = _backup_dir()
         print(f"📦 Backing up to {backup_dir}")
-        finals = run_backup(_compose_cmd(args), backup_dir, _passphrase_file())
+        finals = run_backup(_compose_cmd(options.compose_file), backup_dir, _passphrase_file())
     except BackupError as exc:
         print(f"❌ {exc}", file=sys.stderr)
         return subprocess.CompletedProcess(args=[], returncode=1)
@@ -1523,20 +1559,15 @@ def _verify_media_archive(path):
             raise BackupError(f"Media backup has an unexpected entry: {member.name}")
 
 
-def _restore_files(args):
-    """The backup files named in ``args``: (db_file, media_file or None), or None for no files."""
-    files = [
-        a
-        for i, a in enumerate(args)
-        if not a.startswith("--") and (i == 0 or args[i - 1] != "--compose-file")
-    ]
-    if "--latest" in args and not files:
+def _restore_files(options):
+    """The backups to restore: (db_file, media_file or None), or None when there are none."""
+    if options.latest:
         # Names carry a timestamp, so the last one sorted is the newest.
         newest = sorted(glob.glob(os.path.join(_backup_dir(), "db_backup_*.sql.gz*")))
         return (newest[-1], None) if newest else None
-    if not files:
+    if not options.db_file:
         return None
-    return files[0], (files[1] if len(files) > 1 else None)
+    return options.db_file, options.media_file
 
 
 def _migrate_after_restore(compose_cmd):
@@ -1624,13 +1655,14 @@ def _restore_media(compose_cmd, plain_media):
 
 def cmd_restore(args):
     """Restore a database backup (and optionally a media backup) — overwrites current data."""
-    named = _restore_files(args)
+    options = _restore_args(args)
+    named = _restore_files(options)
     if not named:
         print("Usage: ./prod.py restore <db_backup_file> [media_backup_file] | --latest")
         print(f"Backups live in {_backup_dir()}")
         return subprocess.CompletedProcess(args=[], returncode=1)
     db_file, media_file = named
-    if "--latest" in args:
+    if options.latest:
         print(f"Newest database backup: {db_file}")
     for path in filter(None, (db_file, media_file)):
         if not os.path.isfile(path):
@@ -1638,12 +1670,12 @@ def cmd_restore(args):
             return subprocess.CompletedProcess(args=[], returncode=1)
 
     print("⚠️  This OVERWRITES the current database" + (" and media" if media_file else "") + ".")
-    if "--yes" not in args and input("Type 'yes' to continue: ").strip() != "yes":
+    if not options.yes and input("Type 'yes' to continue: ").strip() != "yes":
         print("Restore cancelled.")
         return subprocess.CompletedProcess(args=[], returncode=0)
 
     try:
-        compose_cmd = _compose_cmd(args)
+        compose_cmd = _compose_cmd(options.compose_file)
         passphrase_file = _passphrase_file()
         with tempfile.TemporaryDirectory() as workdir:
             # Check both archives before touching anything, so a bad media file

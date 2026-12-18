@@ -180,6 +180,57 @@ class MediaArchiveChecksTests(BackupFixture):
         self.assertEqual(self.prod._sha256(str(path)), hashlib.sha256(data).hexdigest())
 
 
+class BackupRestoreArgumentsTests(BackupFixture):
+    """restore and backup parse their arguments like any CLI: both --opt forms, no guessing."""
+
+    def parse_error(self, parse, args):
+        """The exit code argparse gives up with; stderr is swallowed."""
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+            parse(args)
+        return caught.exception.code
+
+    def test_compose_file_works_with_a_space_or_an_equals_sign(self):
+        for parse in (self.prod._restore_args, self.prod._backup_args):
+            for args in (["--compose-file", "/srv/a.yml"], ["--compose-file=/srv/a.yml"]):
+                with self.subTest(parse=parse.__name__, args=args):
+                    options = parse(
+                        [*args, "db.sql.gz"] if parse is self.prod._restore_args else args
+                    )
+                    self.assertEqual(
+                        self.prod._compose_cmd(options.compose_file)[-2:], ["-f", "/srv/a.yml"]
+                    )
+
+    def test_without_compose_file_the_default_stack_is_used(self):
+        options = self.prod._restore_args(["db.sql.gz"])
+        self.assertEqual(self.prod._compose_cmd(options.compose_file)[-1], self.prod.COMPOSE_FILE)
+
+    def test_mistakes_stop_before_anything_runs(self):
+        for args in (
+            ["db.sql.gz", "--compose-file"],  # value missing
+            ["--lates"],  # misspelled
+            ["--comp", "/srv/a.yml", "db.sql.gz"],  # abbreviations are not guessed
+            ["-y", "db.sql.gz"],  # a short flag that does not exist
+            ["--latest", "db.sql.gz"],  # the newest backup, or this one?
+            ["a.sql.gz", "b.tar.gz", "c"],  # one database and one media file at most
+        ):
+            with self.subTest(args=args):
+                self.assertEqual(self.parse_error(self.prod._restore_args, args), 2)
+        self.assertEqual(self.parse_error(self.prod._backup_args, ["--yes"]), 2)
+
+    def test_a_file_that_starts_with_a_dash_goes_after_double_dash(self):
+        options = self.prod._restore_args(["--yes", "--", "-odd.sql.gz"])
+        self.assertEqual(self.prod._restore_files(options), ("-odd.sql.gz", None))
+
+    def test_a_bad_restore_argument_touches_nothing(self):
+        with (
+            mock.patch.object(self.prod, "_restore_database") as restore_database,
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit),
+        ):
+            self.prod.cmd_restore(["--compose-file=/srv/a.yml", "--lates", "--yes"])
+        restore_database.assert_not_called()
+
+
 class BackupCommandTests(BackupFixture):
     def test_successful_backup_writes_verified_private_archives(self):
         finals = self._backup()
