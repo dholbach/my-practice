@@ -150,6 +150,36 @@ class BackupFixture(SimpleTestCase):
         return sorted(p.name for p in self.backup_dir.iterdir()) if self.backup_dir.exists() else []
 
 
+class MediaArchiveChecksTests(BackupFixture):
+    """Both media checks read the archive through one helper, with one error."""
+
+    def test_an_unreadable_archive_is_one_backup_error_for_both_checks(self):
+        garbage = self.root / "garbage.tar.gz"
+        garbage.write_bytes(b"not a tarball")
+        for check in (
+            lambda: self.prod._verify_media(str(garbage), 0),
+            lambda: self.prod._verify_media_archive(str(garbage)),
+        ):
+            with self.assertRaisesMessage(self.prod.BackupError, "not a readable tar.gz"):
+                check()
+
+    def test_a_refused_entry_is_reported_as_itself(self):
+        archive = self.root / "bad.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            info = tarfile.TarInfo("other/x.pdf")
+            tar.addfile(info, io.BytesIO(b""))
+        with self.assertRaisesMessage(self.prod.BackupError, "unexpected entry: other/x.pdf"):
+            self.prod._verify_media_archive(str(archive))
+
+    def test_sha256_matches_hashlib_across_chunks(self):
+        import hashlib
+
+        data = os.urandom((1 << 20) + 17)  # more than one chunk
+        path = self.root / "blob"
+        path.write_bytes(data)
+        self.assertEqual(self.prod._sha256(str(path)), hashlib.sha256(data).hexdigest())
+
+
 class BackupCommandTests(BackupFixture):
     def test_successful_backup_writes_verified_private_archives(self):
         finals = self._backup()
