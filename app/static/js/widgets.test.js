@@ -13,6 +13,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const { FakeEvent, FakeClassList } = require("./test_dom.js");
+const { test, assert: assertTrue, assertDeepEqual: assertEquals, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "widgets.js"), "utf8");
 
@@ -142,33 +143,6 @@ function setupPage(options = {}) {
         click: (id) => nodes.get(id).header.dispatchEvent(new FakeEvent("click")),
         saved: (id) => store.get(PREFIX + id) ?? null,
     };
-}
-
-// ---------------------------------------------------------------------------
-// Test framework
-// ---------------------------------------------------------------------------
-
-let failures = 0;
-
-function test(name, fn) {
-    try {
-        fn();
-        console.log(`✓ ${name}`);
-    } catch (error) {
-        failures++;
-        console.error(`✗ ${name}`);
-        console.error(`  ${error.message}`);
-    }
-}
-
-function assertEquals(actual, expected, message) {
-    const a = JSON.stringify(actual);
-    const b = JSON.stringify(expected);
-    if (a !== b) throw new Error(`${message}\n  Expected: ${b}\n  Actual: ${a}`);
-}
-
-function assertTrue(value, message) {
-    if (!value) throw new Error(message);
 }
 
 console.log("\n🧩 Running widgets Tests\n");
@@ -301,8 +275,4 @@ test("loading the script leaves no globals behind", () => {
 
 // ---------------------------------------------------------------------------
 
-if (failures > 0) {
-    console.error(`\n❌ ${failures} test(s) failed\n`);
-    process.exit(1);
-}
-console.log("\n✅ All tests passed!\n");
+done();

@@ -9,6 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { test, assertEqual, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "partial_post.js"), "utf8");
 const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
@@ -89,22 +90,6 @@ async function load({ ok = true, html = "<p>new</p>" } = {}) {
     return { fire, requests, byId, settle };
 }
 
-let failures = 0;
-async function test(name, fn) {
-    try {
-        await fn();
-        console.log(`✓ ${name}`);
-    } catch (err) {
-        failures += 1;
-        console.log(`✗ ${name}\n  ${err.message}`);
-    }
-}
-function assertEqual(actual, expected, label) {
-    if (actual !== expected) throw new Error(`${label}: expected ${expected}, got ${actual}`);
-}
-
-// Failed until the end is reached: a promise that never settles would exit 0.
-process.exitCode = 1;
 (async () => {
     await test("a click posts with CSRF, the partial header and the vals", async () => {
         const { fire, requests, byId, settle } = await load();
@@ -189,10 +174,5 @@ process.exitCode = 1;
         assertEqual(event.defaultPrevented, false, "default kept");
     });
 
-    if (failures) {
-        console.log(`\n${failures} test(s) failed`);
-        process.exit(1);
-    }
-    process.exitCode = 0;
-    console.log("\nAll partial_post tests passed");
+    done();
 })();

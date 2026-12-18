@@ -12,6 +12,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { test, assertEqual, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "ui_actions.js"), "utf8");
 const POST_JSON = fs.readFileSync(path.join(__dirname, "post_json.js"), "utf8");
@@ -134,20 +135,6 @@ function load({ confirmAnswer = true, fields = {} } = {}) {
         return event;
     }
     return { fire, calls, timers };
-}
-
-let failures = 0;
-function test(name, fn) {
-    try {
-        fn();
-        console.log(`✓ ${name}`);
-    } catch (err) {
-        failures += 1;
-        console.log(`✗ ${name}\n  ${err.message}`);
-    }
-}
-function assertEqual(actual, expected, label) {
-    if (actual !== expected) throw new Error(`${label}: expected ${expected}, got ${actual}`);
 }
 
 test("declined confirm on a form cancels the submit", () => {
@@ -305,8 +292,4 @@ test("a prompt chip whose target is missing does nothing", () => {
     assertEqual(event.defaultPrevented, false, "prevented");
 });
 
-if (failures) {
-    console.log(`\n${failures} test(s) failed`);
-    process.exit(1);
-}
-console.log("\nAll ui_actions tests passed");
+done();

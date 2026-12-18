@@ -8,23 +8,9 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const { parseMonth, firstNonZero, ema, monthTick, yearStarts, formatNumber } = require("./charts.js");
+const { test, assertDeepEqual: eq, done } = require("./test_harness.js");
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-let failures = 0;
-function test(name, fn) {
-    try {
-        fn();
-        console.log(`✓ ${name}`);
-    } catch (err) {
-        failures += 1;
-        console.log(`✗ ${name}\n  ${err.message}`);
-    }
-}
-function eq(actual, expected, label) {
-    const a = JSON.stringify(actual);
-    const e = JSON.stringify(expected);
-    if (a !== e) throw new Error(`${label}: expected ${e}, got ${a}`);
-}
 
 test("parseMonth reads MM/YY, YYYY-MM and 'Mon YY'", () => {
     eq(parseMonth("01/25"), { year: 2025, month: 1 }, "MM/YY");
@@ -131,8 +117,4 @@ test("empty replaces the canvas with a note", () => {
     eq(page.canvas.replacement, { className: "chart-empty", textContent: "No data" }, "note");
 });
 
-if (failures) {
-    console.log(`\n${failures} test(s) failed`);
-    process.exit(1);
-}
-console.log("\nAll charts tests passed");
+done();

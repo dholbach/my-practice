@@ -28,6 +28,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const { FakeEvent } = require("./test_dom.js");
+const { test, assert: assertTrue, assertContains, assertDeepEqual: assertEquals, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "bank_review.js"), "utf8");
 
@@ -187,39 +188,6 @@ function setupPage(options = {}) {
             return this.tally();
         },
     };
-}
-
-// ---------------------------------------------------------------------------
-// Test framework (mirrors form_draft_guard.test.js)
-// ---------------------------------------------------------------------------
-
-let failures = 0;
-
-function test(name, fn) {
-    try {
-        fn();
-        console.log(`✓ ${name}`);
-    } catch (error) {
-        failures++;
-        console.error(`✗ ${name}`);
-        console.error(`  ${error.message}`);
-    }
-}
-
-function assertEquals(actual, expected, message) {
-    const a = JSON.stringify(actual);
-    const b = JSON.stringify(expected);
-    if (a !== b) throw new Error(`${message}\n  Expected: ${b}\n  Actual: ${a}`);
-}
-
-function assertTrue(value, message) {
-    if (!value) throw new Error(message);
-}
-
-function assertContains(haystack, needle, message) {
-    if (!String(haystack).includes(needle)) {
-        throw new Error(`${message}\n  Expected to contain: ${needle}\n  Actual: ${haystack}`);
-    }
 }
 
 /** An invoice option: German label for people, dot-decimal data-amount for the script. */
@@ -419,8 +387,4 @@ test("a missing script tag does not throw", () => {
 
 // ---------------------------------------------------------------------------
 
-if (failures > 0) {
-    console.error(`\n❌ ${failures} test(s) failed\n`);
-    process.exit(1);
-}
-console.log("\n✅ All tests passed!\n");
+done();

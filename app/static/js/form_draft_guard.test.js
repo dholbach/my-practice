@@ -18,6 +18,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const { FakeEvent } = require("./test_dom.js");
+const { test, assert: assertTrue, assertDeepEqual: assertEquals, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "form_draft_guard.js"), "utf8");
 
@@ -190,33 +191,6 @@ function setupPage(options = {}) {
             return event;
         },
     };
-}
-
-// ---------------------------------------------------------------------------
-// Test framework (mirrors chart_utils.test.js, but tracks failures)
-// ---------------------------------------------------------------------------
-
-let failures = 0;
-
-function test(name, fn) {
-    try {
-        fn();
-        console.log(`✓ ${name}`);
-    } catch (error) {
-        failures++;
-        console.error(`✗ ${name}`);
-        console.error(`  ${error.message}`);
-    }
-}
-
-function assertEquals(actual, expected, message) {
-    const a = JSON.stringify(actual);
-    const b = JSON.stringify(expected);
-    if (a !== b) throw new Error(`${message}\n  Expected: ${b}\n  Actual: ${a}`);
-}
-
-function assertTrue(value, message) {
-    if (!value) throw new Error(message);
 }
 
 function assertNull(value, message) {
@@ -537,8 +511,4 @@ test("beforeunload stops warning once the form is submitted", () => {
 
 // ---------------------------------------------------------------------------
 
-if (failures > 0) {
-    console.error(`\n❌ ${failures} test(s) failed\n`);
-    process.exit(1);
-}
-console.log("\n✅ All tests passed!\n");
+done();

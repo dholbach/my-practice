@@ -27,6 +27,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const { FakeEvent } = require("./test_dom.js");
+const { test: run, assert, assertEqual, done } = require("./test_harness.js");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "command_palette.js"), "utf8");
 
@@ -330,32 +331,10 @@ function load(dom, { platform = "Linux x86_64" } = {}) {
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 // ---------------------------------------------------------------------------
-// Assertions + runner
+// Runner: async tests are queued and run in order
 // ---------------------------------------------------------------------------
 
-let failures = 0;
 const tests = [];
-
-function assert(condition, message) {
-    if (!condition) {
-        failures += 1;
-        console.error(`  ✗ ${message}`);
-    }
-}
-
-// FakeNode has parentNode/children cycles, so JSON.stringify is not an option
-// for the failure message when a test compares elements (focus handoff does).
-function describe(value) {
-    if (value instanceof FakeNode) return `<${value.tagName.toLowerCase()}#${value.id || "?"}>`;
-    return JSON.stringify(value);
-}
-
-function assertEqual(actual, expected, message) {
-    assert(
-        actual === expected,
-        `${message} (expected ${describe(expected)}, got ${describe(actual)})`
-    );
-}
 
 function test(name, fn) {
     tests.push({ name, fn });
@@ -916,24 +895,7 @@ test("clicking the capture row saves it too, and reopening resets it", async () 
 
 // ---------------------------------------------------------------------------
 
-// Failed until the end is reached: a promise that never settles would exit 0.
-process.exitCode = 1;
 (async () => {
-    for (const { name, fn } of tests) {
-        const before = failures;
-        try {
-            await fn();
-        } catch (error) {
-            failures += 1;
-            console.error(`  ✗ ${name} threw: ${error.stack}`);
-        }
-        console.log(`${failures === before ? "✓" : "✗"} ${name}`);
-    }
-
-    if (failures > 0) {
-        console.error(`\n${failures} assertion(s) failed`);
-        process.exit(1);
-    }
-    process.exitCode = 0;
-    console.log("\nAll command_palette.js tests passed");
+    for (const { name, fn } of tests) await run(name, fn);
+    done();
 })();
