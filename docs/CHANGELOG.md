@@ -2,6 +2,19 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-22 — v0.25.0 minor release
+
+Refactoring review 11 lands: a draft invoice follows its session's length, `backup` and `restore` parse their options properly, and a good deal of duplicated code is gone.
+
+**Upgrading:** download the new `prod.py` **and** `docker-compose.prod.yml` (`./prod.py update` prints the commands), then run `./prod.py update`. It backs up first. No migrations, so going back to v0.24.0 is safe with the old image alone.
+
+- **Fix — draft invoices**: a draft invoice follows its session's length; only an issued one freezes it (ADR-0011, #914).
+- **Fix — backup and restore**: both commands parse their options with argparse. `restore --compose-file=FILE` used to be ignored, so the restore went to the default stack; a missing value raised a traceback; unknown or misspelled options were skipped. They now accept `--opt value` and `--opt=value`, `--help`, and `--` before a file name that starts with a dash, and stop with exit 2 before anything runs on a bad option (#922).
+- **Fix — scripts**: three scripts build their text from DOM nodes instead of `innerHTML` (#916).
+- **Refactor** (no visible change, #913–#920): `Session.is_billed` and `Client.is_empty` replace hand-set attributes and helpers; the capacity widget counts the current month once; the seed data is split by area with one log-entry shape and one ICD catalogue; one salutation rule and one compose block in the time-off notice; protocol session rows share their pieces; `prod.py` reads in one chunk loop with one tar helper, and `smoke --down` makes no secrets.
+- **Tests**: the last nine JS suites run on the shared `test_harness.js`.
+- **Deps**: pypdf 7.4.1, urllib3 2.8.1, google-auth 2.63.7, google-auth-oauthlib 1.6.0, ruff 0.17.8, mypy 2.5.0, a newer PostgreSQL 18 image (CI and all compose files on one digest).
+
 ## 2026-12-15 — v0.24.0 minor release
 
 Security hardening after audit run 8: issued invoices stay fixed on two more paths, backups are encrypted by default, and restore checks what it loads.
