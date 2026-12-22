@@ -182,7 +182,9 @@ def settle_invoices(
 def remove_allocation(allocation: PaymentAllocation) -> None:
     """Delete an allocation; a paid invoice no longer covered goes back to sent."""
     with db_transaction.atomic():
-        invoice = allocation.invoice
+        # Fresh from the database: another allocation of the same transfer may have
+        # reopened this invoice a moment ago.
+        invoice = Invoice.objects.get(pk=allocation.invoice_id)
         allocation.delete()
         if invoice.status == Invoice.Status.PAID and invoice.amount_received < invoice.total:
             invoice.transition_to(Invoice.Status.SENT)
@@ -278,3 +280,22 @@ def apply_credit(invoice: Invoice) -> Decimal:
             if invoice.status != Invoice.Status.SENT:
                 break
     return applied
+
+
+def unmatch_transaction(bank_transaction: BankTransaction) -> None:
+    """Take a transfer back to the review queue, as if it had never been matched.
+
+    Its allocations are removed (an invoice no longer covered is set back to sent),
+    and the invoice link, client and money-on-account flag are cleared. A transfer
+    that settled several invoices only ever linked the first; the others stay paid
+    and have to be reopened by hand.
+    """
+    with db_transaction.atomic():
+        for allocation in list(bank_transaction.allocations.all()):
+            remove_allocation(allocation)
+        bank_transaction.matched_invoice = None
+        bank_transaction.client = None
+        bank_transaction.on_account = False
+        bank_transaction.match_confidence = BankTransaction.Confidence.UNMATCHED
+        bank_transaction.processed = False
+        bank_transaction.save()

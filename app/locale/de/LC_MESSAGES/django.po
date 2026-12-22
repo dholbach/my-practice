@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 12:46+0100\n"
+"POT-Creation-Date: 2026-12-22 13:06+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -30,19 +30,19 @@ msgstr "Zahlungsverwaltung"
 msgid "Welcome to Therapy Practice Management"
 msgstr "Willkommen bei der Praxisverwaltung"
 
-#: my_practice/admin/bank_statement.py:48
+#: my_practice/admin/bank_statement.py:62
 msgid "Transaction Data"
 msgstr "Transaktionsdaten"
 
-#: my_practice/admin/bank_statement.py:60
+#: my_practice/admin/bank_statement.py:74
 msgid "Payment Partner"
 msgstr "Zahlungspartner"
 
-#: my_practice/admin/bank_statement.py:66
+#: my_practice/admin/bank_statement.py:80
 msgid "Matching"
 msgstr "Zuordnung"
 
-#: my_practice/admin/bank_statement.py:77 my_practice/admin/client.py:110
+#: my_practice/admin/bank_statement.py:93 my_practice/admin/client.py:110
 #: my_practice/admin/timeoff.py:43 my_practice/admin/todo.py:50
 #: my_practice/models/calendar.py:147 my_practice/models/case_sheet.py:165
 #: my_practice/models/clinical.py:188 my_practice/models/inquiry.py:131
@@ -65,11 +65,33 @@ msgstr "Zuordnung"
 msgid "Status"
 msgstr "Status"
 
-#: my_practice/admin/bank_statement.py:90
+#: my_practice/admin/bank_statement.py:109
+msgid "Unmatch: back to the review queue, reopen the invoices"
+msgstr "Zuordnung aufheben: zurück in die Prüfung, Rechnungen wieder öffnen"
+
+#: my_practice/admin/bank_statement.py:130
+#, python-format
+msgid "%(count)s transaction is unmatched and back in the review."
+msgid_plural "%(count)s transactions are unmatched and back in the review."
+msgstr[0] "%(count)s Transaktion ist nicht mehr zugeordnet und wieder in der Prüfung."
+msgstr[1] "%(count)s Transaktionen sind nicht mehr zugeordnet und wieder in der Prüfung."
+
+#
+#: my_practice/admin/bank_statement.py:140
+#, python-format
+msgid "%(count)s could not be unmatched. Details are in the server log."
+msgstr "Bei %(count)s konnte die Zuordnung nicht aufgehoben werden. Details stehen im Server-Log."
+
+#: my_practice/admin/bank_statement.py:147
+#, python-format
+msgid "%(count)s had no match to undo."
+msgstr "Bei %(count)s gab es keine Zuordnung zum Aufheben."
+
+#: my_practice/admin/bank_statement.py:151
 msgid "Payer"
 msgstr "Zahler"
 
-#: my_practice/admin/bank_statement.py:97 my_practice/admin/financial.py:114
+#: my_practice/admin/bank_statement.py:158 my_practice/admin/financial.py:114
 #: my_practice/models/bank_statement.py:85
 #: my_practice/models/bank_statement.py:288 my_practice/models/financial.py:60
 #: my_practice/models/financial.py:148
@@ -92,11 +114,11 @@ msgstr "Zahler"
 msgid "Amount"
 msgstr "Betrag"
 
-#: my_practice/admin/bank_statement.py:107
+#: my_practice/admin/bank_statement.py:168
 msgid "Match"
 msgstr "Zuordnung"
 
-#: my_practice/admin/bank_statement.py:130 my_practice/admin/session.py:51
+#: my_practice/admin/bank_statement.py:191 my_practice/admin/session.py:51
 #: my_practice/models/bank_statement.py:283 my_practice/models/invoice.py:200
 #: my_practice/models/invoice.py:471 templates/my_practice/bank_review.html:264
 #: templates/my_practice/bank_review.html:374
@@ -3837,19 +3859,19 @@ msgstr "Die Beträge übersteigen, was von der Überweisung noch übrig ist."
 msgid "Invoice %(number)s has less open than the amount applied."
 msgstr "Bei Rechnung %(number)s ist weniger offen als der zugeordnete Betrag."
 
-#: my_practice/utils/payment_allocation.py:200
+#: my_practice/utils/payment_allocation.py:202
 msgid "Only an incoming transfer can be kept as money on account."
 msgstr "Nur ein Zahlungseingang kann als Guthaben verbucht werden."
 
-#: my_practice/utils/payment_allocation.py:202
+#: my_practice/utils/payment_allocation.py:204
 msgid "The client and the transfer belong to different practices."
 msgstr "Klient:in und Überweisung gehören zu verschiedenen Praxen."
 
-#: my_practice/utils/payment_allocation.py:204
+#: my_practice/utils/payment_allocation.py:206
 msgid "The transfer is already assigned to another client."
 msgstr "Die Überweisung ist bereits einer anderen Klient:in zugeordnet."
 
-#: my_practice/utils/payment_allocation.py:238
+#: my_practice/utils/payment_allocation.py:240
 msgid "Nothing could be applied: no invoice has an open amount."
 msgstr "Es konnte nichts zugeordnet werden: Keine Rechnung hat einen offenen Betrag."
 

@@ -1,13 +1,21 @@
 """Admin configuration for BankTransaction."""
 
-from django.contrib import admin
+import logging
+
+from django.contrib import admin, messages
+from django.core.exceptions import ValidationError
+from django.db.models import Q
 from django.urls import reverse
 from django.utils.html import format_html
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, ngettext
 
 from ..models import BankTransaction
 from ..utils.formatting import format_currency_de
+from ..utils.payment_allocation import unmatch_transaction
 from .badges import label, pill
+
+logger = logging.getLogger(__name__)
 
 
 @admin.register(BankTransaction)
@@ -36,7 +44,13 @@ class BankTransactionAdmin(admin.ModelAdmin):
     ]
     date_hierarchy = "transaction_date"
     ordering = ["-transaction_date", "-imported_at"]
+    # A match is made and undone through the review page and "Unmatch": editing the
+    # link here would leave the invoice paid and its allocation behind, and the
+    # invoice widget's red cross would offer to delete the invoice itself.
     readonly_fields = [
+        "matched_invoice_link",
+        "client",
+        "on_account",
         "imported_at",
         "is_income",
         "is_expense",
@@ -66,7 +80,9 @@ class BankTransactionAdmin(admin.ModelAdmin):
             gettext_lazy("Matching"),
             {
                 "fields": (
-                    "matched_invoice",
+                    "matched_invoice_link",
+                    "client",
+                    "on_account",
                     "match_confidence",
                     "extracted_invoice_number",
                     "notes",
@@ -86,6 +102,51 @@ class BankTransactionAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+    actions = ["unmatch"]
+
+    @admin.action(
+        description=gettext_lazy("Unmatch: back to the review queue, reopen the invoices")
+    )
+    def unmatch(self, request, queryset):
+        """Undo a match: allocations removed, invoices reopened, transfer back in the review."""
+        matched = queryset.filter(
+            Q(matched_invoice__isnull=False) | Q(allocations__isnull=False) | Q(on_account=True)
+        ).distinct()
+        done = failed = 0
+        for transaction in matched:
+            try:
+                unmatch_transaction(transaction)
+            except ValidationError:
+                logger.exception("Unmatching bank transaction %s failed", transaction.pk)
+                failed += 1
+            else:
+                done += 1
+        skipped = queryset.count() - done - failed
+        if done:
+            self.message_user(
+                request,
+                ngettext(
+                    "%(count)s transaction is unmatched and back in the review.",
+                    "%(count)s transactions are unmatched and back in the review.",
+                    done,
+                )
+                % {"count": done},
+                messages.SUCCESS,
+            )
+        if failed:
+            self.message_user(
+                request,
+                _("%(count)s could not be unmatched. Details are in the server log.")
+                % {"count": failed},
+                messages.ERROR,
+            )
+        if skipped:
+            self.message_user(
+                request,
+                _("%(count)s had no match to undo.") % {"count": skipped},
+                messages.WARNING,
+            )
 
     @admin.display(description=gettext_lazy("Payer"), ordering="payer_name")
     def payer_name_display(self, obj):
