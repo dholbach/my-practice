@@ -1,7 +1,7 @@
 # 📋 Projekte - Payments System
 
 **Status**: Production-ready
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-22
 
 ## 🔢 Project Numbering
 
@@ -30,7 +30,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-18 — Review 11 done**: refactoring review 11 (#885) is closed. A draft invoice now follows its session's length and only an issued one freezes it (ADR-0011); one salutation rule for the time-off notice; the seed data split by area with one log-entry shape and one ICD catalogue; every JS suite on the shared test harness, and no `innerHTML` from translated strings; shared read, hash and tar helpers in `prod.py` (#913–#920).
+- **2026-12-22 — P-008 Instalment payments done**: transfers can be split over invoices and kept on account for a client; an invoice is paid once its allocations cover it; revenue counts instalments on the day the money arrives everywhere (ADR-0012); invoice emails and reminders say what already arrived; the review proposes the client of a recognised payer; an Unmatch admin action undoes a wrong match. One migration chain 0030–0032 (#929–#938). Open for the owner: confirm income on receipt with the Steuerberater.
 - **2026-12-22 — v0.25.0**: review 11's refactors, a draft invoice following its session's length, argparse for `backup`/`restore`, and dependency bumps; no migrations (#913–#926).
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
@@ -49,7 +49,6 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 - **P-006 Clinical documentation that stays up to date**: one clinical page (case sheet over sessions, billing in an Admin view), a lighter log form with context, a "for next time" scratchpad, dated and sourced case sheet lines (`ClinicalFact`), a one-line digest after each log, and a cheap review view; six PRs → [docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md](docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md)
 
-- **P-008 Instalment payments**: a client pays a fixed monthly sum that matches no invoice. Plan: `PaymentAllocation` (transfer → invoice, any split), transfers assigned to a client as money on account, invoice paid once allocations cover it, EÜR revenue counted by transfer date; open tax question for the Steuerberater first; 3 PRs, steps 1 and 2 merged (#930, #931), revenue open → [docs/projects/todo/P-008_INSTALMENT_PAYMENTS.md](docs/projects/todo/P-008_INSTALMENT_PAYMENTS.md)
 - **P-122 General Freelance Practice Type**: Phase 1 (free-form invoice items) done — Phase 2 (standard VAT + advance-payment report) deferred until the Kleinunternehmer election is actually dropped → [docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md](docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md)
 - **P-029 Import Old Session Logs**: not built. Plan: an ODT parser and management command that imports old `Behandlung.odt` notes without duplicates → [docs/projects/todo/P-029_IMPORT_SESSION_LOGS.md](docs/projects/todo/P-029_IMPORT_SESSION_LOGS.md). *Approach: start piecemeal via UI for active clients.*
 - **P-023 SMS reminders**: opt-in reminders (queued ahead), cancellation SMS and sick-day broadcast via seven.io; separate consent form with plain-language explanation, number check by code, sender = practice mobile; invisible without an API key; ~3 sessions → [docs/projects/todo/P-023_SMS_REMINDERS.md](docs/projects/todo/P-023_SMS_REMINDERS.md)
