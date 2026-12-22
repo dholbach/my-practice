@@ -14,6 +14,7 @@ from django.core.mail import EmailMessage, mailers
 from ..models import Client
 from ..validators import PLACEHOLDER_RE
 from .formatting import format_currency_de
+from .payment_allocation import client_credit
 
 if TYPE_CHECKING:
     from ..models import Invoice, Practice, TimeOff
@@ -163,6 +164,52 @@ def _build_sessions_intro(invoice: "Invoice", language: str) -> str:
             sentence = f"Anbei die Rechnung für unsere letzten {n} {session_word}."
 
     return sentence + "\n\n"
+
+
+def _received(invoice: "Invoice") -> Decimal:
+    """What bank transfers have paid on ``invoice``; zero for one not saved yet."""
+    return invoice.amount_received if invoice.pk else Decimal("0")
+
+
+def _credit(client: "Client") -> Decimal:
+    """The client's money on account; zero for a client not saved yet."""
+    return client_credit(client) if client.pk else Decimal("0")
+
+
+def _instalment_note(invoice: "Invoice", language: str) -> str:
+    """A short note on what already arrived in instalments (P-008), or "" if nothing did.
+
+    Two facts, each only when above zero: what has been received on this invoice and
+    what is still open on it, and the client's money on account that no invoice has
+    been applied to yet. Amounts are in German format in both languages, like the rest
+    of the mail.
+    """
+    received = _received(invoice)
+    credit = _credit(invoice.client)
+    english = language == Client.Language.EN
+    lines = []
+    if received > 0:
+        still_open = max(invoice.total - received, Decimal("0"))
+        if english:
+            lines.append(
+                f"Received on this invoice so far: {format_currency_de(received)}. "
+                f"Still open: {format_currency_de(still_open)}."
+            )
+        else:
+            lines.append(
+                f"Bisher auf diese Rechnung eingegangen: {format_currency_de(received)}. "
+                f"Noch offen: {format_currency_de(still_open)}."
+            )
+    if credit > 0:
+        if english:
+            lines.append(
+                f"Paid on account so far, not yet applied to an invoice: {format_currency_de(credit)}."
+            )
+        else:
+            lines.append(
+                f"Bisher als Guthaben gezahlt, noch keiner Rechnung zugeordnet: {format_currency_de(credit)}."
+            )
+    return "\n".join(lines)
 
 
 def _with_signature(body: str, practice: "Practice") -> str:
@@ -333,6 +380,10 @@ def get_invoice_email_content(
     # Render templates
     subject = render_email_template(subject_template, context)
     body = render_email_template(body_template, context)
+
+    note = _instalment_note(invoice, language)
+    if note:
+        body = body + "\n\n" + note
 
     # Add custom message if provided
     if custom_message:
@@ -524,7 +575,10 @@ def get_payment_reminder_email_content(
     client: "Client", practice: "Practice", open_invoices: list["Invoice"]
 ) -> tuple[str, str]:
     """Build the default (subject, body) for a payment reminder over open invoices."""
-    total = sum((inv.total for inv in open_invoices), Decimal("0"))
+    # What is owed, not what was billed: instalments may have paid part of an invoice.
+    received = {id(inv): _received(inv) for inv in open_invoices}
+    total = sum((inv.total - received[id(inv)] for inv in open_invoices), Decimal("0"))
+    credit = _credit(client)
     count = len(open_invoices)
     lang = client.language  # 'de' or 'en'
 
@@ -536,7 +590,11 @@ def get_payment_reminder_email_content(
     for inv in open_invoices:
         num = inv.invoice_number.ljust(max_num_len)
         date_str = inv.invoice_date.strftime("%d.%m.%Y")
-        invoice_rows.append(f"  {num}  {date_str}  {format_currency_de(inv.total)}")
+        row = f"  {num}  {date_str}  {format_currency_de(inv.total)}"
+        if received[id(inv)] > 0:
+            paid_word = "paid" if client.language == Client.Language.EN else "davon bezahlt"
+            row += f"  ({paid_word}: {format_currency_de(received[id(inv)])})"
+        invoice_rows.append(row)
 
     if lang == Client.Language.EN:
         invoice_word = "invoice" if count == 1 else "invoices"
@@ -549,6 +607,10 @@ def get_payment_reminder_email_content(
         lines.extend(invoice_rows)
         lines.append("")
         lines.append(f"Total outstanding: {format_currency_de(total)}")
+        if credit > 0:
+            lines.append(
+                f"Paid on account, not yet applied to an invoice: {format_currency_de(credit)}"
+            )
         lines.append("")
         lines.append(
             "I'm happy to re-send if they got lost in transit. "
@@ -571,6 +633,10 @@ def get_payment_reminder_email_content(
         lines.extend(invoice_rows)
         lines.append("")
         lines.append(f"Gesamtbetrag offen: {format_currency_de(total)}")
+        if credit > 0:
+            lines.append(
+                f"Als Guthaben gezahlt, noch keiner Rechnung zugeordnet: {format_currency_de(credit)}"
+            )
         lines.append("")
         lines.append(
             "Ich schicke sie gerne noch einmal, falls sie verloren gegangen sind. "
