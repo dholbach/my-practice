@@ -24,6 +24,7 @@ PRACTICE_PATH = {
     "InvoiceItem": "invoice__practice",
     "Leistungserfassung": "session__client__practice",
     "MarketingPeriod": "practice",
+    "PaymentAllocation": "invoice__practice",
     "PendingCalendarEvent": "practice",
     "PracticeTodo": "practice",
     "ScratchItem": "client__practice",

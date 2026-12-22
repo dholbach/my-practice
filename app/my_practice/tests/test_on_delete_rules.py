@@ -26,6 +26,7 @@ from django.test import SimpleTestCase
 
 # "Model.field": on_delete rule. Changing a rule or adding a key is a decision: edit here.
 ON_DELETE = {
+    "BankTransaction.client": "SET_NULL",
     "BankTransaction.linked_expense": "SET_NULL",
     "BankTransaction.linked_withdrawal": "SET_NULL",
     "BankTransaction.matched_invoice": "SET_NULL",
@@ -54,6 +55,8 @@ ON_DELETE = {
     "Leistungserfassung.session": "PROTECT",
     "Leistungserfassung.ziffer": "PROTECT",
     "MarketingPeriod.practice": "CASCADE",
+    "PaymentAllocation.bank_transaction": "CASCADE",
+    "PaymentAllocation.invoice": "PROTECT",
     "PendingCalendarEvent.matched_client": "SET_NULL",
     "PendingCalendarEvent.practice": "CASCADE",
     "PendingCalendarEvent.session": "SET_NULL",
