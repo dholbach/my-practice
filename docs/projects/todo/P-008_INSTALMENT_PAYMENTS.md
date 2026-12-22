@@ -147,6 +147,18 @@ only through the allocation function.
 
 ---
 
+## Later (small follow-ups)
+
+- **Invoice email note**: when the client has paid instalments, `get_invoice_email_content`
+  (`utils/email_utils.py`) adds a short line saying how much has already been
+  received, for example "Received so far: €300 of €900, open: €600" (from
+  `invoice.amount_received` / `amount_open`, and the client's credit if any). The email
+  builders are bilingual, so the line needs both a German and an English version. The
+  payment reminder (`get_payment_reminder_email_content`) should say the same.
+  Added 2026-12-22 (owner).
+
+---
+
 ## Not in scope
 
 - Automatic standing-order detection beyond proposing a match.
