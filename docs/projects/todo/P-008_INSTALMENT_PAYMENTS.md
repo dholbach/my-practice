@@ -1,6 +1,6 @@
 # P-008: Instalment Payments (money on account)
 
-**Status**: TODO (planned December 2026)
+**Status**: WIP (steps 1 and 2 merged 2026-12-22, step 3 open)
 **Priority**: Medium
 **Estimated effort**: 3 sessions, one PR per step below
 **Created**: 2026-12-22
@@ -94,6 +94,21 @@ so the change stays there:
 - Invoices paid by a single transfer keep working exactly as now, expressed as
   one allocation, so existing figures must not change. A characterisation test
   over the current paid invoices proves that before the switch.
+- **Not every paid invoice has a transfer.** On the owner's data (checked after
+  step 1 was migrated) 180 matched transfers got an allocation, but 642 paid
+  invoices have none: paid by hand, cash, or before bank statements were imported,
+  plus the extra invoices of transfers that paid several at once (only the first was
+  ever recorded). A revenue figure built from transfers alone would drop them. So
+  an invoice with a transfer counts by the transfer's date and amount, and one
+  without keeps counting by `paid_date`; each invoice in exactly one of the two
+  sources. The characterisation test must show no invoice counted twice or not at all.
+- **Transfers that paid several invoices** (the legacy first-invoice-only link) and
+  fuzzy matches a few euros off the total are the places the two sources can
+  disagree: decide per case whether the transfer amount or the invoice total is the
+  income, and record it in the ADR.
+- Money on account counts as income when it arrives (decision 1), whether or not an
+  invoice exists yet, so the revenue query also includes `on_account` transfers that
+  have no allocation.
 
 ### Matching and review
 
@@ -129,15 +144,15 @@ so the change stays there:
 
 ## Steps
 
-1. **Model and allocation function.** `PaymentAllocation`, `BankTransaction.client`,
+1. **Done (#930).** **Model and allocation function.** `PaymentAllocation`, `BankTransaction.client`,
    `amount_received`/`amount_open`, `record_payment` writing allocations, data
    migration creating one allocation per existing matched transaction (amount =
    invoice total, so nothing changes). Tests: sums, constraints, status moves in
    both directions, practice scoping, `KNOWN_UNBOUND_QUERIES` not grown.
-2. **Review UI.** Money on account, apply to invoices, partial display on
+2. **Done (#931).** **Review UI.** Money on account, apply to invoices, partial display on
    invoice list/detail and client page, credit balance on the client page. Full
    i18n (English msgids, German in `django.po`), privacy-mode rules for names.
-3. **Revenue.** `RevenueCalculator` and tax views read transfer/allocation
+3. **Open.** **Revenue.** `RevenueCalculator` and tax views read transfer/allocation
    dates per decision 1; characterisation test first; EÜR export checked
    against a hand-built year.
 
