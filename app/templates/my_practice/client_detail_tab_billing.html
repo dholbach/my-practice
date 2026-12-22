@@ -21,6 +21,13 @@
         </div>
     </div>
 
+    {% if client_credit > 0 %}
+    <div class="inline-note inline-note--info mb-3">
+        <div class="box-title">🏦 {% trans "Money on account" %}: {{ client_credit|currency }}</div>
+        <div class="text-sm">{% trans "Received in instalments and not yet applied to an invoice." %}</div>
+    </div>
+    {% endif %}
+
     {% if pending_sessions %}
     <div class="section-card">
         <h3>📅 {% trans "Pending sessions" %}</h3>

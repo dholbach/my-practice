@@ -271,6 +271,9 @@ class InvoiceDetailView(DetailView):
         """Add calendar pre-flight check for draft/sent invoices (P-013)."""
         context = super().get_context_data(**kwargs)
         invoice = self.object
+        if invoice.status == Invoice.Status.SENT:
+            # Instalments (P-008): what has arrived so far on a still-open invoice.
+            context["amount_received"] = invoice.amount_received
         if invoice.status in (Invoice.Status.DRAFT, Invoice.Status.SENT):
             checker = CalendarPreflightChecker(invoice)
             if checker.has_calendar_events():

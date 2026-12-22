@@ -27,6 +27,7 @@ from .chart_helpers import (
     prepare_monthly_chart_data,
 )
 from .for_next_time import build_for_next_time
+from .payment_allocation import client_credit
 from .questionnaire_content import list_available_questionnaires
 from .revenue_helpers import RevenueCalculator
 from .tag_helpers import sort_tags_by_category
@@ -215,6 +216,7 @@ class ClientDetailContextBuilder:
 
         return {
             "reminder_urgency": reminder_urgency,
+            "client_credit": client_credit(self.client),
             "pending_sessions": pending_sessions,
             "current_draft_invoice": current_draft_invoice,
             "current_month_pending_count": current_month_pending_count,

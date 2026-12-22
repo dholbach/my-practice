@@ -119,6 +119,16 @@ class BankTransaction(models.Model):
         verbose_name=gettext_lazy("Client"),
         help_text=gettext_lazy("Client this transfer was received from"),
     )
+    # Deliberately kept as money on account: whatever of this transfer no invoice
+    # has been allocated is the client's credit. Never set by the importer or by the
+    # "this paid those invoices" path, so a transfer a few euros over an invoice is
+    # not mistaken for credit.
+    on_account = models.BooleanField(
+        default=False,
+        db_default=False,
+        verbose_name=gettext_lazy("Money on account"),
+        help_text=gettext_lazy("The part not applied to an invoice stays as the client's credit"),
+    )
     extracted_invoice_number = models.CharField(
         max_length=20,
         blank=True,

@@ -34,7 +34,13 @@ from ..utils.bank_matching import (
     record_payment,
 )
 from ..utils.bank_review_helpers import annotate_review_rows, review_page_stats
-from ..utils.payment_allocation import InvoiceNotPayableError
+from ..utils.formatting import format_currency_de
+from ..utils.payment_allocation import (
+    AllocationError,
+    InvoiceNotPayableError,
+    apply_transfer,
+    assign_to_client,
+)
 from .crud_mixins import PracticeScopedListView
 
 
@@ -202,6 +208,10 @@ class BankReviewView(FormMixin, PracticeScopedListView):
             return self._handle_auto_match(request, transaction, redirect_url)
         if action == "match":
             return self._handle_match(request, transaction, redirect_url)
+        if action == "part_payment":
+            return self._handle_part_payment(request, transaction, redirect_url)
+        if action == "on_account":
+            return self._handle_on_account(request, transaction, redirect_url)
 
         return redirect(redirect_url)
 
@@ -370,6 +380,13 @@ class BankReviewView(FormMixin, PracticeScopedListView):
         )
         return redirect(redirect_url)
 
+    @staticmethod
+    def _refuse_allocation(request, error: AllocationError, redirect_url):
+        """Show why an allocation was refused. AllocationError texts are our own fixed,
+        translated sentences (see utils/payment_allocation.py), never library text."""
+        messages.error(request, " ".join(error.messages))
+        return redirect(redirect_url)
+
     def _handle_match(self, request, transaction, redirect_url):
 
         form = self.get_form()
@@ -417,6 +434,58 @@ class BankReviewView(FormMixin, PracticeScopedListView):
                 _("Payment successfully assigned to %(count)s invoices: %(numbers)s")
                 % {"count": len(invoice_list), "numbers": invoice_numbers},
             )
+        return redirect(redirect_url)
+
+    def _handle_part_payment(self, request, transaction, redirect_url):
+        """Apply the transfer to the selected invoices, oldest first; the rest stays on account."""
+        form = self.get_form()
+        invoices = list(form.cleaned_data["invoice"]) if form.is_valid() else []
+        if not invoices:
+            messages.error(request, _("Please select at least one invoice."))
+            return redirect(redirect_url)
+        try:
+            paid = apply_transfer(
+                transaction,
+                invoices,
+                confidence=BankTransaction.Confidence.MANUAL,
+                notes=form.cleaned_data.get("notes", ""),
+            )
+        except InvoiceNotPayableError as exc:
+            return self._refuse_unpayable(request, exc, redirect_url)
+        except AllocationError as exc:
+            return self._refuse_allocation(request, exc, redirect_url)
+        self._warn_paid_before_invoice(
+            request, [invoice for invoice in paid if invoice.paid_before_invoice_date]
+        )
+        left = transaction.unallocated_amount
+        messages.success(
+            request,
+            _("Payment applied to %(count)s invoice(s); %(left)s stays on account.")
+            % {"count": transaction.allocations.count(), "left": format_currency_de(left)},
+        )
+        return redirect(redirect_url)
+
+    def _handle_on_account(self, request, transaction, redirect_url):
+        """Keep the transfer as money on account for the chosen client."""
+        form = self.get_form()
+        client = form.cleaned_data.get("client") if form.is_valid() else None
+        if client is None:
+            messages.error(request, _("Please choose a client."))
+            return redirect(redirect_url)
+        try:
+            assign_to_client(
+                transaction,
+                client,
+                confidence=BankTransaction.Confidence.MANUAL,
+                notes=form.cleaned_data.get("notes", ""),
+            )
+        except AllocationError as exc:
+            return self._refuse_allocation(request, exc, redirect_url)
+        messages.success(
+            request,
+            _("%(amount)s kept as money on account for %(code)s.")
+            % {"amount": format_currency_de(transaction.amount), "code": client.client_code},
+        )
         return redirect(redirect_url)
 
     def _maybe_create_alias(self, request, transaction, invoice, context: str) -> None:

@@ -30,6 +30,12 @@
                 {% endif %}
             </div>
         </div>
+        {% if amount_received %}
+        <div class="meta-item p-4 bg-bg-secondary rounded-lg border-l-4 border-l-btn-primary">
+            <div class="meta-label text-text-secondary text-sm uppercase tracking-wide">{% trans "Received so far" %}</div>
+            <div class="meta-value text-lg font-semibold mt-1">{{ amount_received|currency }} / {{ invoice.total|currency }}</div>
+        </div>
+        {% endif %}
         <div class="meta-item p-4 bg-bg-secondary rounded-lg border-l-4 border-l-btn-primary">
             <div class="meta-label text-text-secondary text-sm uppercase tracking-wide">{% trans "Status" %}</div>
             <div class="meta-value text-lg font-semibold mt-1">

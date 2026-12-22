@@ -313,10 +313,30 @@
                         </div>
                         {% endif %}
                     </div>
+                    {% if trans.amount > 0 %}
+                    <!-- Instalment: part of the transfer for the selected invoices, or money on account -->
+                    <div class="inline-note inline-note--info mt-1 mb-2">
+                        <div class="box-title">{% trans "Instalment or part payment?" %}</div>
+                        <div class="text-sm">
+                            {% trans "Select invoices and apply the payment to them, oldest first: each is paid only up to its open amount, and anything left stays on account." %}
+                            {% trans "Without an invoice, choose the client to keep the whole transfer as money on account." %}
+                        </div>
+                        <label class="d-block font-semibold mt-1 mb-1 text-link">{{ form.client.label }}</label>
+                        {{ form.client }}
+                    </div>
+                    {% endif %}
                     <div class="d-flex gap-sm">
                         <button type="submit" name="action" value="match" class="btn btn-primary">
                             ✓ {% trans "Assign manually" %}
                         </button>
+                        {% if trans.amount > 0 %}
+                        <button type="submit" name="action" value="part_payment" class="btn btn-secondary">
+                            ➗ {% trans "Apply as part payment" %}
+                        </button>
+                        <button type="submit" name="action" value="on_account" class="btn btn-secondary">
+                            🏦 {% trans "Keep on account" %}
+                        </button>
+                        {% endif %}
                         <button type="submit" name="action" value="ignore" class="btn btn-secondary">
                             ➖ {% trans "Ignore" %}
                         </button>
