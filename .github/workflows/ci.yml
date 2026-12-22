@@ -42,6 +42,7 @@ jobs:
       # and so the secret scan sees the whole history rather than one commit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Detect docs-only change
@@ -225,6 +226,7 @@ jobs:
       # fetch-depth: 0 so the docs-only diff below can reach the PR base commit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Detect docs-only change
