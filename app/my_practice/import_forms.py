@@ -83,6 +83,15 @@ class TransactionMatchForm(StyledFormMixin, forms.Form):
         widget=InvoiceAmountSelectMultiple(attrs={"size": "10"}),
     )
 
+    client: forms.Field = forms.ModelChoiceField(
+        queryset=None,  # Will be set in __init__
+        label=gettext_lazy("Client"),
+        help_text=gettext_lazy(
+            "Keep the transfer as money on account for this client (e.g. an instalment)"
+        ),
+        required=False,
+    )
+
     notes = forms.CharField(
         label=gettext_lazy("Notes"),
         widget=forms.Textarea(attrs={"rows": 2}),
@@ -92,6 +101,14 @@ class TransactionMatchForm(StyledFormMixin, forms.Form):
 
     def __init__(self, *args, practice=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from .models import Client, scope_to_practice
+
+        client_field = cast(forms.ModelChoiceField, self.fields["client"])
+        client_field.queryset = scope_to_practice(Client.objects.all(), practice).order_by(
+            "client_code"
+        )
+        # Selects show the code only (M-PAT-08).
+        client_field.label_from_instance = lambda client: client.client_code  # type: ignore[assignment,method-assign]
 
         # Only show unpaid invoices from current practice
         if practice:

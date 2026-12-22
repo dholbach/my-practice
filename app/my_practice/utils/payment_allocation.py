@@ -17,9 +17,10 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction as db_transaction
+from django.db.models import Sum
 from django.utils.translation import gettext as _
 
-from ..models import BankTransaction, Invoice, PaymentAllocation
+from ..models import BankTransaction, Client, Invoice, PaymentAllocation
 
 CENT = Decimal("0.01")
 
@@ -73,6 +74,7 @@ def _record(
     pay: Sequence[Invoice],
     confidence: str,
     notes: str,
+    on_account: bool = False,
 ) -> list[Invoice]:
     """Write ``parts`` as allocations and mark ``pay`` paid; all or nothing.
 
@@ -103,6 +105,7 @@ def _record(
         if bank_transaction.matched_invoice_id is None:
             bank_transaction.matched_invoice = involved[0]
         bank_transaction.match_confidence = confidence
+        bank_transaction.on_account = bank_transaction.on_account or on_account
         bank_transaction.processed = True
         if notes:
             bank_transaction.notes = notes
@@ -116,6 +119,7 @@ def allocate_payment(
     *,
     confidence: str,
     notes: str = "",
+    on_account: bool = False,
 ) -> list[Invoice]:
     """Apply parts of an incoming transfer to invoices of one client.
 
@@ -139,7 +143,14 @@ def allocate_payment(
     covered = [
         invoice for invoice, amount in parts if invoice.amount_received + amount >= invoice.total
     ]
-    return _record(bank_transaction, parts, pay=covered, confidence=confidence, notes=notes)
+    return _record(
+        bank_transaction,
+        parts,
+        pay=covered,
+        confidence=confidence,
+        notes=notes,
+        on_account=on_account,
+    )
 
 
 def settle_invoices(
@@ -175,3 +186,95 @@ def remove_allocation(allocation: PaymentAllocation) -> None:
         allocation.delete()
         if invoice.status == Invoice.Status.PAID and invoice.amount_received < invoice.total:
             invoice.transition_to(Invoice.Status.SENT)
+
+
+def assign_to_client(
+    bank_transaction: BankTransaction, client: Client, *, confidence: str, notes: str = ""
+) -> None:
+    """Keep an incoming transfer as money on account for ``client``; no invoice yet.
+
+    The transfer leaves the review queue. Its whole amount is the client's credit
+    until ``apply_transfer`` or ``apply_credit`` allocates it.
+    """
+    if not bank_transaction.is_income:
+        raise AllocationError(_("Only an incoming transfer can be kept as money on account."))
+    if client.practice_id != bank_transaction.practice_id:
+        raise AllocationError(_("The client and the transfer belong to different practices."))
+    if bank_transaction.client_id not in (None, client.pk):
+        raise AllocationError(_("The transfer is already assigned to another client."))
+    bank_transaction.client = client
+    bank_transaction.on_account = True
+    bank_transaction.match_confidence = confidence
+    bank_transaction.processed = True
+    if notes:
+        bank_transaction.notes = notes
+    bank_transaction.save()
+
+
+def _oldest_first(invoices: Sequence[Invoice]) -> list[Invoice]:
+    return sorted(invoices, key=lambda invoice: (invoice.invoice_date, invoice.invoice_number))
+
+
+def apply_transfer(
+    bank_transaction: BankTransaction,
+    invoices: Sequence[Invoice],
+    *,
+    confidence: str,
+    notes: str = "",
+) -> list[Invoice]:
+    """Apply an incoming transfer to ``invoices``, oldest first, each up to what is open.
+
+    What the invoices cannot take stays on the transfer as money on account. Returns
+    the invoices this made paid.
+    """
+    parts: list[tuple[Invoice, Decimal]] = []
+    left = bank_transaction.unallocated_amount
+    for invoice in _oldest_first(invoices):
+        part = min(left, invoice.amount_open)
+        if part > 0:
+            parts.append((invoice, part))
+            left -= part
+    if not parts:
+        raise AllocationError(_("Nothing could be applied: no invoice has an open amount."))
+    return allocate_payment(
+        bank_transaction, parts, confidence=confidence, notes=notes, on_account=True
+    )
+
+
+def client_credit(client: Client) -> Decimal:
+    """What ``client`` has paid on account and not yet had applied to an invoice."""
+    received = BankTransaction.objects.filter(
+        client=client, on_account=True, amount__gt=0
+    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    applied = PaymentAllocation.objects.filter(
+        bank_transaction__client=client, bank_transaction__on_account=True
+    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    return received - applied
+
+
+def apply_credit(invoice: Invoice) -> Decimal:
+    """Pay ``invoice`` from its client's money on account, oldest transfer first.
+
+    Returns what was applied (zero if there is no credit or nothing open).
+    """
+    applied = Decimal("0.00")
+    transfers = BankTransaction.objects.filter(
+        client=invoice.client, on_account=True, amount__gt=0
+    ).order_by("transaction_date", "pk")
+    with db_transaction.atomic():
+        for transfer in transfers:
+            open_now = invoice.amount_open
+            part = min(transfer.unallocated_amount, open_now)
+            if part <= 0:
+                continue
+            allocate_payment(
+                transfer,
+                [(invoice, part)],
+                confidence=transfer.match_confidence,
+                on_account=True,
+            )
+            applied += part
+            invoice.refresh_from_db()
+            if invoice.status != Invoice.Status.SENT:
+                break
+    return applied
