@@ -1,0 +1,167 @@
+# P-008: Instalment Payments (money on account)
+
+**Status**: TODO (planned December 2026)
+**Priority**: Medium
+**Estimated effort**: 3 sessions, one PR per step below
+**Created**: 2026-12-22
+
+---
+
+## Goal
+
+Some clients pay a fixed sum every month (for example while between jobs) that does
+not match any invoice. Today the app can only say "this transfer paid that invoice
+in full". It needs to say:
+
+1. a transfer can be **money on account** for a client, with no invoice named;
+2. money on account (or part of a transfer) is **allocated** to invoices, in any
+   split;
+3. an invoice is **paid** once its allocations cover it, and shows how much has
+   arrived so far;
+4. **revenue is counted when the money arrives**, which is what EÜR requires.
+
+---
+
+## Why the current model cannot do it
+
+| Part | Today | Problem |
+|---|---|---|
+| `Invoice` | binary `status`, one `paid_date`, no paid amount | "€300 of €900" cannot be stored |
+| `BankTransaction.matched_invoice` | one FK | many transfers → one invoice works, one transfer → many invoices keeps only the first (`record_payment` marks all paid but links `invoices[0]`) |
+| Matching | exact or ±5 € | an instalment never matches, so it ends up unmatched or ignored |
+| `RevenueCalculator.build_paid_date_filter` | the whole invoice amount lands in the `paid_date` month | wrong for EÜR once an invoice is paid in several pieces: €900 paid Jan–Mar would all count in March |
+
+The last row is the reason to do this properly: EÜR taxes income in the year it
+flows in (Zuflussprinzip, § 11 EStG), so the figure must come from the transfers,
+not from a single invoice date.
+
+---
+
+## Design
+
+### New model: `PaymentAllocation`
+
+`TimestampedModel` in `models/bank_statement.py` (or `models/financial.py`).
+
+| Field | Notes |
+|---|---|
+| `bank_transaction` | FK, `PROTECT`; income transactions only |
+| `invoice` | FK, `PROTECT` |
+| `amount` | `Decimal`, positive; the part of the transfer applied to this invoice |
+
+Constraints and rules:
+
+- Sum of a transaction's allocations ≤ its `amount`; the remainder is **money on
+  account**.
+- Sum of an invoice's allocations ≤ its total (no overpayment; overpaid money
+  stays on account).
+- Transaction and invoice belong to the same practice (and, for on-account
+  transfers, the same client). Scoped with `scope_to_practice`, fails closed.
+- Allocations are created and removed only through one function in
+  `utils/bank_matching.py` (extending `record_payment`), which also moves the
+  invoice status. Nothing else writes `status`/`paid_date` for bank-paid invoices
+  (see the invoice status table and `transition_to`).
+
+### Transfers without an invoice
+
+`BankTransaction` gets a nullable `client` FK, set when a transfer is assigned
+to a client without naming an invoice. A new confidence value
+`AUTO_INSTALMENT` / `MANUAL` covers it, following the `auto-*` pattern. The
+payer-alias mechanism already maps names to clients, so a recurring instalment
+from a known payer can be proposed automatically.
+
+Client **credit balance** = income transactions assigned to the client minus
+their allocations. A property/query helper, not a stored field, so it cannot
+drift.
+
+### Invoice status
+
+- Allocations total ≥ invoice total → `mark_paid(<date of the transfer that
+  completed it>, bank_dated=True)`. The existing transition table is unchanged.
+- Fewer → stays `sent`; the invoice shows "€300 of €900 received" (a computed
+  `amount_received`, `amount_open`).
+- Removing an allocation that dropped an invoice below its total moves it back
+  to `sent` via `transition_to` (a paid invoice may be set back to sent).
+
+### Revenue (EÜR)
+
+`RevenueCalculator` is the only place that builds paid-date filters (M-PAT-02),
+so the change stays there:
+
+- Income in a period = sum of the client transfers dated in that period (decision 1
+  below). Allocations only decide which invoice a transfer settles, not when the
+  income counts.
+- Invoices paid by a single transfer keep working exactly as now, expressed as
+  one allocation, so existing figures must not change. A characterisation test
+  over the current paid invoices proves that before the switch.
+
+### Matching and review
+
+- Bank review gets a third action next to confirm/ignore: **"Money on account
+  for client"**, and an **"Apply to invoices"** step with the open invoices of
+  that client pre-selected oldest first, amounts editable.
+- Automatic matching stays as is for exact and fuzzy matches. A known instalment
+  payer (alias + fixed amount seen before) is proposed, never applied silently.
+- Applying money on account is a deliberate action, so when a client has credit
+  and a new invoice is issued the invoice shows "€X on account, apply?".
+
+---
+
+## Decisions
+
+1. ~~**Is money on account income when received?**~~ **Decided 2026-12-22 (owner):
+   yes, income = transfer date.** Under EÜR, payments on account for services
+   still to be invoiced are income on receipt, so `RevenueCalculator` sums
+   transfers assigned to clients, and allocations only decide which invoice a
+   transfer settles. This is the owner's reading of the rule, not yet confirmed
+   by the Steuerberater; raise it at the next contact and change step 3 only if
+   they disagree.
+2. **Invoices issued before the instalments started** (the client already owes a
+   large amount) or **instalments first, invoiced later**? The model supports both;
+   the review UI defaults differ.
+3. **Reminders/overdue**: while an instalment plan runs, should the invoice still
+   show as overdue? Suggestion: a per-client "instalment plan" flag that
+   suppresses overdue reminders while the credit is still being paid in.
+4. **Retention**: allocations are financial records; they follow the invoice's
+   retention (`is_protected`).
+
+---
+
+## Steps
+
+1. **Model and allocation function.** `PaymentAllocation`, `BankTransaction.client`,
+   `amount_received`/`amount_open`, `record_payment` writing allocations, data
+   migration creating one allocation per existing matched transaction (amount =
+   invoice total, so nothing changes). Tests: sums, constraints, status moves in
+   both directions, practice scoping, `KNOWN_UNBOUND_QUERIES` not grown.
+2. **Review UI.** Money on account, apply to invoices, partial display on
+   invoice list/detail and client page, credit balance on the client page. Full
+   i18n (English msgids, German in `django.po`), privacy-mode rules for names.
+3. **Revenue.** `RevenueCalculator` and tax views read transfer/allocation
+   dates per decision 1; characterisation test first; EÜR export checked
+   against a hand-built year.
+
+Documentation when done: FEATURES.md line, an ADR for the income-date decision,
+a CODEBASE_STANDARDS note that `status`/`paid_date` for bank-paid invoices change
+only through the allocation function.
+
+---
+
+## Later (small follow-ups)
+
+- **Invoice email note**: when the client has paid instalments, `get_invoice_email_content`
+  (`utils/email_utils.py`) adds a short line saying how much has already been
+  received, for example "Received so far: €300 of €900, open: €600" (from
+  `invoice.amount_received` / `amount_open`, and the client's credit if any). The email
+  builders are bilingual, so the line needs both a German and an English version. The
+  payment reminder (`get_payment_reminder_email_content`) should say the same.
+  Added 2026-12-22 (owner).
+
+---
+
+## Not in scope
+
+- Automatic standing-order detection beyond proposing a match.
+- Refunds of money on account (a negative allocation or a withdrawal; add when
+  it first happens).
+- Interest, late fees, or payment-plan contracts.
