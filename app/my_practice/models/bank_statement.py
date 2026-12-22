@@ -1,13 +1,15 @@
 """Bank statement and transaction models"""
 
+from decimal import Decimal
 from enum import StrEnum
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Sum
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from .base import PracticeScopedManager
+from .base import PracticeScopedManager, TimestampedModel
 
 
 def _normalize_iban(iban: str) -> str:
@@ -105,6 +107,17 @@ class BankTransaction(models.Model):
         choices=CONFIDENCE_CHOICES,
         default=Confidence.UNMATCHED,
         verbose_name=gettext_lazy("Match confidence"),
+    )
+    # Set once the transfer is known to come from this client, with or without an
+    # invoice: an instalment is money on account until allocations apply it.
+    client = models.ForeignKey(
+        "Client",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="bank_transactions",
+        verbose_name=gettext_lazy("Client"),
+        help_text=gettext_lazy("Client this transfer was received from"),
     )
     extracted_invoice_number = models.CharField(
         max_length=20,
@@ -205,6 +218,18 @@ class BankTransaction(models.Model):
         """Check if transaction is matched to an invoice"""
         return self.matched_invoice is not None
 
+    @property
+    def allocated_amount(self) -> Decimal:
+        """Sum of this transfer already applied to invoices."""
+        return self.allocations.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+
+    @property
+    def unallocated_amount(self) -> Decimal:
+        """Part of an income transfer not applied to any invoice (money on account)."""
+        if not self.is_income:
+            return Decimal("0.00")
+        return self.amount - self.allocated_amount
+
     def clean(self) -> None:
         """Validate that account_iban matches the practice's IBAN."""
         if self.account_iban and self.practice_id:
@@ -219,3 +244,52 @@ class BankTransaction(models.Model):
                         % {"csv_iban": self.account_iban, "practice_iban": self.practice.iban}
                     }
                 )
+
+
+class PaymentAllocation(TimestampedModel):
+    """The part of a bank transfer that settles (part of) one invoice.
+
+    A transfer can be split over several invoices, and an invoice can be paid by
+    several transfers (instalments). Whatever part of a transfer has no allocation
+    is money on account for its client. Written and removed only through
+    ``utils/payment_allocation.py``, which keeps the invoice status in step.
+
+    Has no practice of its own: the transfer and the invoice carry it, and the
+    allocation function checks that both belong to the same one.
+    """
+
+    # Deleting a transfer (clearbanktransactions, the admin) takes its allocations
+    # with it, as it always left the invoice's own status alone.
+    bank_transaction = models.ForeignKey(
+        BankTransaction,
+        on_delete=models.CASCADE,
+        related_name="allocations",
+        verbose_name=gettext_lazy("Bank transaction"),
+    )
+    invoice = models.ForeignKey(
+        "Invoice",
+        on_delete=models.PROTECT,
+        related_name="allocations",
+        verbose_name=gettext_lazy("Invoice"),
+    )
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        verbose_name=gettext_lazy("Amount"),
+        help_text=gettext_lazy("Part of the transfer applied to this invoice"),
+    )
+
+    class Meta:
+        verbose_name = gettext_lazy("Payment allocation")
+        verbose_name_plural = gettext_lazy("Payment allocations")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0), name="paymentallocation_amount_positive"
+            ),
+            models.UniqueConstraint(
+                fields=["bank_transaction", "invoice"], name="paymentallocation_uniq"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.amount}€ → {self.invoice_id}"

@@ -23,6 +23,7 @@ from ..models import (
     ExpenseCategoryRule,
     Invoice,
 )
+from .payment_allocation import settle_invoices
 
 # Bank amounts and invoice totals are compared to the cent: a difference below this
 # counts as the same amount, anything from it upwards as a different one.
@@ -742,7 +743,7 @@ class BankStatementImporter:
         )
 
         if matched_invoice:
-            matched_invoice.mark_paid(parsed["transaction_date"], bank_dated=True)
+            settle_invoices(bank_transaction, [matched_invoice], confidence=confidence)
             if matched_invoice.paid_before_invoice_date:
                 self.results["early_payments"].append(matched_invoice.invoice_number)
 

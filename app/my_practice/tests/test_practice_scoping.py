@@ -130,6 +130,7 @@ PRACTICE_OWNED_MODELS = frozenset(
         "CompanyWithdrawal",
         "Invoice",
         "InvoiceItem",
+        "PaymentAllocation",
         "PendingCalendarEvent",
         "PracticeTodo",
         "Session",

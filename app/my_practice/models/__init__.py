@@ -3,7 +3,7 @@ Models package for payments application.
 Split from monolithic models.py into domain-focused modules.
 """
 
-from .bank_statement import BankTransaction
+from .bank_statement import BankTransaction, PaymentAllocation
 from .base import ALL_PRACTICES, TimestampedModel, scope_to_practice
 from .calendar import GoogleCalendarToken, PendingCalendarEvent
 from .case_sheet import CaseReview, ClinicalFact
@@ -92,6 +92,7 @@ __all__ = [
     "TimeOff",
     "PracticeTodo",
     "BankTransaction",
+    "PaymentAllocation",
     "OperationalChecklistCompletion",
     "ChecklistItemPause",
     "TimestampedModel",
