@@ -122,6 +122,14 @@
         </div>
         {% endif %}
 
+        {% if instalment_income %}
+        <div class="subsection">
+            <h3>{% trans "Received in instalments" %}</h3>
+            <p class="section-subtitle">{% trans "Counted on the day the money arrived, not when an invoice was settled." %}</p>
+            {% include "includes/instalment_income_table.html" with receipts=instalment_income %}
+        </div>
+        {% endif %}
+
         <!-- Invoice List -->
         <details>
             <summary>{% blocktrans %}Show all invoices ({{ invoice_count }}){% endblocktrans %}</summary>

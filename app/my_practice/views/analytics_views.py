@@ -2,6 +2,7 @@
 Analytics views for the payments application.
 """
 
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -138,8 +139,16 @@ def revenue_report(request: AuthenticatedRequest) -> HttpResponse:
             same_year_total += inv.total
             same_year_count += 1
 
+    # Instalments count when the money arrives (P-008): their own rows and total.
+    instalment_income = RevenueCalculator.instalment_income(
+        date(selected_year, 1, 1), date(selected_year, 12, 31), practice=request.current_practice
+    )
+    instalment_total = sum((item.amount for item in instalment_income), Decimal(0))
+
     summary: dict[str, Any] = {
-        "total": total,
+        "total": total + instalment_total,
+        "invoice_total": total,
+        "instalment_total": instalment_total,
         "count": len(invoice_list),
         "same_year_count": same_year_count,
         "same_year_total": same_year_total,
@@ -150,6 +159,7 @@ def revenue_report(request: AuthenticatedRequest) -> HttpResponse:
     context.update(
         {
             "invoices": invoice_list,
+            "instalment_income": instalment_income,
             "summary": summary,
         }
     )
