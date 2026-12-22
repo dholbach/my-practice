@@ -219,6 +219,13 @@
     {% include 'includes/inline_post_button.html' with action_url=correct_url button_text=correct_text button_class='btn-secondary' confirm=confirm_correct %}
     {% endif %}
 
+    {% if invoice.status == 'sent' and client_credit > 0 %}
+    {% blocktrans with amount=client_credit|currency asvar confirm_credit %}Apply the money on account ({{ amount }}) to this invoice?{% endblocktrans %}
+    {% url 'invoice_apply_credit' invoice.pk as credit_url %}
+    {% blocktrans with amount=client_credit|currency asvar credit_text %}Apply money on account ({{ amount }}){% endblocktrans %}
+    {% include 'includes/inline_post_button.html' with action_url=credit_url button_text=credit_text button_class='btn-secondary' confirm=confirm_credit %}
+    {% endif %}
+
     {% if not invoice.is_protected %}
     {% trans "Do you really want to delete this invoice? This action cannot be undone." as confirm_delete %}
     <a href="{% url 'invoice_delete' invoice.pk %}" class="btn btn-danger" data-confirm="{{ confirm_delete }}">🗑️ {% trans "Delete" %}</a>

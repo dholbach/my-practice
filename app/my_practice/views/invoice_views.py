@@ -30,8 +30,10 @@ from ..utils.billing_helpers import (
 )
 from ..utils.calendar_preflight import CalendarPreflightChecker
 from ..utils.case_sheet import working_diagnosis
+from ..utils.formatting import format_currency_de
 from ..utils.gebueh_helpers import build_gebueh_blocks, gebueh_total_for_blocks
 from ..utils.invoice_filter_helper import InvoiceFilterHelper
+from ..utils.payment_allocation import apply_credit, client_credit
 from ..utils.view_helpers import get_year_from_request, safe_next
 from .crud_mixins import (
     InvoiceFormsetMixin,
@@ -272,8 +274,10 @@ class InvoiceDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         invoice = self.object
         if invoice.status == Invoice.Status.SENT:
-            # Instalments (P-008): what has arrived so far on a still-open invoice.
+            # Instalments (P-008): what has arrived so far on a still-open invoice, and
+            # the client's money on account that could pay it.
             context["amount_received"] = invoice.amount_received
+            context["client_credit"] = client_credit(invoice.client)
         if invoice.status in (Invoice.Status.DRAFT, Invoice.Status.SENT):
             checker = CalendarPreflightChecker(invoice)
             if checker.has_calendar_events():
@@ -463,6 +467,43 @@ def invoice_cancel_and_correct(request, pk):
         % {"old": invoice.invoice_number, "new": correction.invoice_number},
     )
     return redirect("invoice_edit", pk=correction.pk)
+
+
+@require_POST
+def invoice_apply_credit(request, pk):
+    """Pay a sent invoice from its client's money on account (P-008)."""
+    invoice = get_object_or_404(
+        Invoice.objects.for_current_practice(request).select_related("client"), pk=pk
+    )
+    if invoice.status != Invoice.Status.SENT:
+        messages.error(request, _("Only a sent invoice can be paid from money on account."))
+        return redirect("invoice_detail", pk=invoice.pk)
+
+    try:
+        applied = apply_credit(invoice)
+    except ValidationError:
+        logger.exception("Applying credit to invoice %s failed", invoice.pk)
+        messages.error(
+            request, _("The credit could not be applied. Details are in the server log.")
+        )
+        return redirect("invoice_detail", pk=invoice.pk)
+
+    if applied <= 0:
+        messages.warning(request, _("There is no money on account to apply to this invoice."))
+    else:
+        invoice.refresh_from_db()
+        messages.success(
+            request,
+            _("%(amount)s of the money on account was applied to invoice %(number)s.")
+            % {"amount": format_currency_de(applied), "number": invoice.invoice_number},
+        )
+        if invoice.status == Invoice.Status.SENT:
+            messages.info(
+                request,
+                _("%(open)s is still open on this invoice.")
+                % {"open": format_currency_de(invoice.amount_open)},
+            )
+    return redirect("invoice_detail", pk=invoice.pk)
 
 
 def add_sessions_to_invoice(request, pk):
