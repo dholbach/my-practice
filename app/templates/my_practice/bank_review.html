@@ -321,6 +321,17 @@
                             {% trans "Select invoices and apply the payment to them, oldest first: each is paid only up to its open amount, and anything left stays on account." %}
                             {% trans "Without an invoice, choose the client to keep the whole transfer as money on account." %}
                         </div>
+                        {% if trans.instalment_client %}
+                        <input type="hidden" name="proposed_client_id" value="{{ trans.instalment_client.pk }}">
+                        <div class="auto-match-box mt-1 mb-1">
+                            <div class="text-sm">
+                                {% blocktrans with code=trans.instalment_client.client_code %}Earlier transfers from this account were kept on account for <strong>{{ code }}</strong>.{% endblocktrans %}
+                            </div>
+                            <button type="submit" name="action" value="on_account_proposed" class="btn btn-success mt-1">
+                                🏦 {% blocktrans with code=trans.instalment_client.client_code %}Keep on account for {{ code }}{% endblocktrans %}
+                            </button>
+                        </div>
+                        {% endif %}
                         <label class="d-block font-semibold mt-1 mb-1 text-link">{{ form.client.label }}</label>
                         {{ form.client }}
                     </div>

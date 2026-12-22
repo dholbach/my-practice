@@ -19,9 +19,11 @@ from django.views.generic.edit import FormMixin
 from ..import_forms import BankStatementUploadForm, TransactionMatchForm
 from ..models import (
     BankTransaction,
+    Client,
     CompanyExpense,
     ExpenseCategoryRule,
     Invoice,
+    scope_to_practice,
 )
 from ..typed_request import AuthenticatedRequest
 from ..utils import BankStatementImporter, build_counterparty_key
@@ -212,6 +214,8 @@ class BankReviewView(FormMixin, PracticeScopedListView):
             return self._handle_part_payment(request, transaction, redirect_url)
         if action == "on_account":
             return self._handle_on_account(request, transaction, redirect_url)
+        if action == "on_account_proposed":
+            return self._handle_on_account_proposed(request, transaction, redirect_url)
 
         return redirect(redirect_url)
 
@@ -469,6 +473,22 @@ class BankReviewView(FormMixin, PracticeScopedListView):
         """Keep the transfer as money on account for the chosen client."""
         form = self.get_form()
         client = form.cleaned_data.get("client") if form.is_valid() else None
+        return self._keep_on_account(request, transaction, client, form, redirect_url)
+
+    def _handle_on_account_proposed(self, request, transaction, redirect_url):
+        """Keep the transfer on account for the client the review page proposed.
+
+        The proposal comes from a hidden field, so it is checked against the clients of
+        this practice before anything is recorded.
+        """
+        form = self.get_form()
+        client = None
+        if form.is_valid():
+            clients = scope_to_practice(Client.objects.all(), request.current_practice)
+            client = clients.filter(pk=request.POST.get("proposed_client_id") or 0).first()
+        return self._keep_on_account(request, transaction, client, form, redirect_url)
+
+    def _keep_on_account(self, request, transaction, client, form, redirect_url):
         if client is None:
             messages.error(request, _("Please choose a client."))
             return redirect(redirect_url)
