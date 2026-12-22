@@ -107,15 +107,15 @@ so the change stays there:
 
 ---
 
-## Open decisions (owner / tax adviser)
+## Decisions
 
-1. **Is money on account income when received?** Under EÜR, payments on account
-   for services still to be invoiced are normally income on receipt, so the
-   revenue figure would count the transfer date, not the allocation. This changes
-   what `RevenueCalculator` sums (transfers assigned to clients, not allocations).
-   Ask the Steuerberater before building step 3; the plan below assumes
-   **income = transfer date**, with allocations only deciding which invoice is
-   settled.
+1. ~~**Is money on account income when received?**~~ **Decided 2026-12-22 (owner):
+   yes, income = transfer date.** Under EÜR, payments on account for services
+   still to be invoiced are income on receipt, so `RevenueCalculator` sums
+   transfers assigned to clients, and allocations only decide which invoice a
+   transfer settles. This is the owner's reading of the rule, not yet confirmed
+   by the Steuerberater; raise it at the next contact and change step 3 only if
+   they disagree.
 2. **Invoices issued before the instalments started** (the client already owes a
    large amount) or **instalments first, invoiced later**? The model supports both;
    the review UI defaults differ.
