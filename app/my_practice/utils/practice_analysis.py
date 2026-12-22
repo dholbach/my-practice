@@ -5,6 +5,7 @@ Provides analysis tools for practice planning, capacity management,
 and client overview for a given time period.
 """
 
+from collections import defaultdict
 from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
@@ -167,6 +168,7 @@ class PracticeAnalyzer:
                 client=OuterRef("pk"),
                 status=Invoice.Status.PAID,
             )
+            .exclude(RevenueCalculator.PAID_IN_INSTALMENTS)
             .values("client")
             .annotate(total=Sum("total"))
             .values("total")[:1]
@@ -188,6 +190,15 @@ class PracticeAnalyzer:
             .values("total")[:1]
         )
 
+        # What instalments brought in during the period, by client (P-008): those
+        # invoices are left out of the subquery above, their money is the transfers'.
+        self._instalments_by_client: dict[int, Decimal] = defaultdict(Decimal)
+        for income in RevenueCalculator.instalment_income(
+            self.start_date, self.end_date, practice=self.practice
+        ):
+            if income.client is not None:
+                self._instalments_by_client[income.client.pk] += income.amount
+
         return clients.annotate(
             _revenue_in_period=Subquery(paid_revenue_subquery),
             _invoices_count_in_period=Subquery(invoice_count_subquery),
@@ -207,7 +218,9 @@ class PracticeAnalyzer:
 
         # Classify and gather data
         classification = self._classify_client(sessions_in_period, total_sessions_ever)
-        revenue_in_period = client._revenue_in_period or Decimal("0")
+        revenue_in_period = (
+            client._revenue_in_period or Decimal("0")
+        ) + self._instalments_by_client[client.pk]
         invoices_count = client._invoices_count_in_period or 0
 
         return {

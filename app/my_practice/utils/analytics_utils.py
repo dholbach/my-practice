@@ -495,7 +495,8 @@ class ClientAnalyzer:
         """
         # Get clients with revenue aggregation
         clients_qs = Client.objects.annotate(
-            total_revenue=Sum("invoices__total", filter=Q(invoices__status=Invoice.Status.PAID)),
+            # The subquery, not a join: instalment income (P-008) is not on the invoices.
+            total_revenue=RevenueCalculator.get_client_revenue_subquery(),
             invoice_count=Count(
                 "invoices", filter=Q(invoices__status=Invoice.Status.PAID), distinct=True
             ),

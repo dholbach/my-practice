@@ -13,7 +13,9 @@ from django.db.models import (
     Avg,
     Case,
     Count,
+    DecimalField,
     Exists,
+    Expression,
     F,
     FloatField,
     OuterRef,
@@ -21,9 +23,10 @@ from django.db.models import (
     QuerySet,
     Subquery,
     Sum,
+    Value,
     When,
 )
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce, NullIf
 
 if TYPE_CHECKING:
     from ..models import Client
@@ -67,13 +70,18 @@ class RevenueCalculator:
 
     @staticmethod
     def instalment_income(
-        start_date: date, end_date: date, *, practice: PracticeScope
+        start_date: date,
+        end_date: date,
+        *,
+        practice: PracticeScope,
+        client: "Client | None" = None,
     ) -> list[InstalmentIncome]:
         """The instalment receipts dated in the range, oldest first.
 
         Two kinds, which never overlap: transfers kept on account (the whole transfer,
         applied or not), and parts of an ordinary transfer that settled an invoice
-        which instalments had already started to pay.
+        which instalments had already started to pay. ``client`` narrows both to one
+        client.
         """
         transfers = scope_to_practice(
             BankTransaction.objects.filter(
@@ -83,6 +91,8 @@ class RevenueCalculator:
             ),
             practice,
         ).select_related("client")
+        if client is not None:
+            transfers = transfers.filter(client=client)
         items = [InstalmentIncome(t.transaction_date, t.amount, t.client) for t in transfers]
 
         started_by_instalments = Exists(
@@ -99,6 +109,8 @@ class RevenueCalculator:
             practice,
             "invoice__practice",
         ).select_related("bank_transaction", "invoice__client")
+        if client is not None:
+            settling = settling.filter(invoice__client=client)
         items += [
             InstalmentIncome(
                 a.bank_transaction.transaction_date,
@@ -112,17 +124,39 @@ class RevenueCalculator:
 
     @staticmethod
     def instalment_income_total(
-        start_date: date, end_date: date, *, practice: PracticeScope
+        start_date: date,
+        end_date: date,
+        *,
+        practice: PracticeScope,
+        client: "Client | None" = None,
     ) -> Decimal:
         """Sum of ``instalment_income`` over the range."""
         return sum(
             (
                 i.amount
                 for i in RevenueCalculator.instalment_income(
-                    start_date, end_date, practice=practice
+                    start_date, end_date, practice=practice, client=client
                 )
             ),
             Decimal("0"),
+        )
+
+    @staticmethod
+    def _instalments_for_filters(
+        filters: dict[str, Any] | None, *, practice: PracticeScope
+    ) -> Decimal:
+        """Instalment income matching the invoice ``filters`` the all-time figures take.
+
+        Understands ``client`` and ``paid_date__year`` (the filters callers pass);
+        a key it does not know leaves the instalment part out rather than guessing.
+        """
+        filters = filters or {}
+        if set(filters) - {"client", "paid_date__year"}:
+            return Decimal("0")
+        year = filters.get("paid_date__year")
+        start, end = (date(year, 1, 1), date(year, 12, 31)) if year else (date.min, date.max)
+        return RevenueCalculator.instalment_income_total(
+            start, end, practice=practice, client=filters.get("client")
         )
 
     @staticmethod
@@ -234,7 +268,7 @@ class RevenueCalculator:
         return sorted(years, reverse=True)
 
     @staticmethod
-    def get_client_revenue_subquery() -> Subquery:
+    def get_client_revenue_subquery() -> Expression:
         """
         Get a Subquery for safely aggregating client revenue.
 
@@ -254,12 +288,41 @@ class RevenueCalculator:
             - docs/BUGFIX_CLIENT_REVENUE_2026-01-06.md for background
             - get_client_sessions_subquery() for session counting
         """
-        paid_invoice_subquery = Invoice.objects.filter(
+        paid_invoices = Invoice.objects.filter(
             client=OuterRef("pk"), status=Invoice.Status.PAID
+        ).exclude(RevenueCalculator.PAID_IN_INSTALMENTS)
+        invoice_part = paid_invoices.values("client").annotate(total=Sum("total")).values("total")
+        transfer_part = (
+            BankTransaction.objects.filter(client=OuterRef("pk"), on_account=True, amount__gt=0)
+            .values("client")
+            .annotate(total=Sum("amount"))
+            .values("total")
         )
-        return Subquery(
-            paid_invoice_subquery.values("client").annotate(total=Sum("total")).values("total")[:1]
+        # The part of an ordinary transfer that completed an invoice instalments had begun.
+        settling_part = (
+            PaymentAllocation.objects.filter(
+                Exists(
+                    PaymentAllocation.objects.filter(
+                        invoice=OuterRef("invoice"), bank_transaction__on_account=True
+                    )
+                ),
+                invoice__client=OuterRef("pk"),
+                bank_transaction__on_account=False,
+            )
+            .values("invoice__client")
+            .annotate(total=Sum("amount"))
+            .values("total")
         )
+        zero = Value(Decimal("0"), output_field=DecimalField(max_digits=12, decimal_places=2))
+        total = sum(
+            (
+                Coalesce(Subquery(part[:1]), zero)
+                for part in (invoice_part, transfer_part, settling_part)
+            ),
+            zero,
+        )
+        # A client with no income at all stays None, as before (the list shows a dash).
+        return NullIf(total, zero)
 
     @staticmethod
     def get_client_sessions_subquery(exclude_cancellations: bool = True) -> Subquery:
@@ -362,11 +425,15 @@ class RevenueCalculator:
             >>> RevenueCalculator.get_total_revenue({'paid_date__year': 2025}, practice=practice)
             Decimal('4200.00')
         """
-        qs = scope_to_practice(Invoice.objects.filter(status=Invoice.Status.PAID), practice)
+        qs = scope_to_practice(
+            Invoice.objects.filter(status=Invoice.Status.PAID), practice
+        ).exclude(RevenueCalculator.PAID_IN_INSTALMENTS)
         if filters:
             qs = qs.filter(**filters)
         result = qs.aggregate(revenue_total=Sum("total"))["revenue_total"]
-        return result if result is not None else Decimal("0")
+        return RevenueCalculator._zero_if_none(result) + RevenueCalculator._instalments_for_filters(
+            filters, practice=practice
+        )
 
     @staticmethod
     def get_revenue_stats(
@@ -392,11 +459,15 @@ class RevenueCalculator:
             >>> RevenueCalculator.get_revenue_stats({'client': client}, practice=practice)
             {'total': Decimal('2800.00'), 'count': 14, 'avg': Decimal('200.00')}
         """
-        qs = scope_to_practice(Invoice.objects.filter(status=Invoice.Status.PAID), practice)
+        qs = scope_to_practice(
+            Invoice.objects.filter(status=Invoice.Status.PAID), practice
+        ).exclude(RevenueCalculator.PAID_IN_INSTALMENTS)
         if filters:
             qs = qs.filter(**filters)
 
-        return RevenueCalculator._aggregate_stats(qs)
+        stats = RevenueCalculator._aggregate_stats(qs)
+        instalments = RevenueCalculator._instalments_for_filters(filters, practice=practice)
+        return {**stats, "total": stats["total"] + instalments}
 
     @staticmethod
     def get_year_revenue(year: int, *, practice: PracticeScope) -> dict[str, Any]:
@@ -623,9 +694,21 @@ class RevenueCalculator:
         )
         if clean_filters:
             qs_paid_date = qs_paid_date.filter(**clean_filters)
-        stats_by_paid_date = qs_paid_date.aggregate(
+        stats_by_paid_date = qs_paid_date.exclude(RevenueCalculator.PAID_IN_INSTALMENTS).aggregate(
             paid_count=Count("id"),
             paid_total=Sum("total"),
+        )
+        # Invoices instalments paid stay counted as paid; their money is the transfers'.
+        stats_by_paid_date["paid_count"] += (
+            qs_paid_date.filter(RevenueCalculator.PAID_IN_INSTALMENTS).distinct().count()
+        )
+        stats_by_paid_date["paid_total"] = RevenueCalculator._zero_if_none(
+            stats_by_paid_date["paid_total"]
+        ) + RevenueCalculator.instalment_income_total(
+            date(year, 1, 1),
+            date(year, 12, 31),
+            practice=practice,
+            client=(clean_filters or {}).get("client"),
         )
 
         return {
@@ -648,15 +731,23 @@ class RevenueCalculator:
             draft_total=Sum(Case(When(status=Invoice.Status.DRAFT, then="total"))),
             sent_count=Count(Case(When(status=Invoice.Status.SENT, then=1))),
             sent_total=Sum(Case(When(status=Invoice.Status.SENT, then="total"))),
-            paid_count=Count(Case(When(status=Invoice.Status.PAID, then=1))),
-            paid_total=Sum(Case(When(status=Invoice.Status.PAID, then="total"))),
             cancelled_count=Count(Case(When(status=Invoice.Status.CANCELLED, then=1))),
             cancelled_total=Sum(Case(When(status=Invoice.Status.CANCELLED, then="total"))),
         )
 
+        # Paid is worked out apart from the aggregate above: filtering on allocations
+        # there would repeat an invoice once per allocation.
+        paid = qs.filter(status=Invoice.Status.PAID)
+        paid_total = paid.exclude(RevenueCalculator.PAID_IN_INSTALMENTS).aggregate(t=Sum("total"))[
+            "t"
+        ]
         return {
             "draft": RevenueCalculator._status_entry(stats, "draft"),
             "sent": RevenueCalculator._status_entry(stats, "sent"),
-            "paid": RevenueCalculator._status_entry(stats, "paid"),
+            "paid": {
+                "count": paid.count(),
+                "total": RevenueCalculator._zero_if_none(paid_total)
+                + RevenueCalculator._instalments_for_filters(filters, practice=practice),
+            },
             "cancelled": RevenueCalculator._status_entry(stats, "cancelled"),
         }
