@@ -43,9 +43,9 @@ Steuerberater had not confirmed it when this was written):
   it in a table of its own (date, client, settled invoice, amount).
 - Invoice counts and averages stay about invoices; `get_year_revenue` and
   `get_month_revenue` return the instalment part separately as `instalments`.
-- Not yet through `RevenueCalculator`'s instalment rule (they still count an
-  instalment-paid invoice by its paid date): the all-time total, a client's own
-  revenue figure and the per-client revenue in the practice analysis. Listed in
-  P-008 as follow-ups.
+- The all-time figures follow the same rule: the dashboard total, a client's own
+  revenue and the client list, the status breakdown, the top-clients ranking and the
+  practice analysis. `get_total_revenue` / `get_revenue_stats` add instalment income
+  for the `client` and `paid_date__year` filters only; another filter key leaves it out.
 - If the Steuerberater disagrees, the change is local: `instalment_income` and the
   exclusion in `RevenueCalculator`.

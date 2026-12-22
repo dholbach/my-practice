@@ -172,11 +172,13 @@ only through the allocation function.
 
 ---
 
-- **Revenue figures still on the old rule** (they count an instalment-paid invoice at
-  its paid date): `RevenueCalculator.get_total_revenue` (dashboard all-time),
-  `get_client_revenue` and the client-list revenue subquery, the status breakdown, and
-  the per-client revenue in `practice_analysis.py`. Move them to the instalment rule
-  (ADR-0012) when an instalment client shows up in them.
+- ~~**Revenue figures still on the old rule**~~ done: the dashboard all-time total,
+  a client's own revenue, the client-list subquery, the status breakdown (all-time and
+  per year), the top-clients ranking and the per-client revenue in `practice_analysis.py`
+  all use the instalment rule (ADR-0012). The paid count stays a count of paid
+  invoices; its total is what was received. `get_total_revenue` and
+  `get_revenue_stats` understand the `client` and `paid_date__year` filters; any
+  other filter key leaves the instalment part out.
 - ~~`apply_credit` button on the invoice page~~ done: a sent invoice shows "Apply money on account" when its client has credit. Still open: the importer proposing the client
   for a recognised instalment payer (IBAN of an earlier on-account transfer).
 
