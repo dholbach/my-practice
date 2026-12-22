@@ -5,7 +5,7 @@ from datetime import date
 
 from ..models import BankTransaction, Client, ClientAlias, Invoice
 from ..models.base import PracticeScope, scope_to_practice
-from .bank_import import amounts_match
+from .bank_import import BankStatementImporter, amounts_match
 
 
 def fetch_invoice_maps(
@@ -71,6 +71,29 @@ def _invoice_numbers(transactions: list[BankTransaction]) -> set[str]:
     return {t.extracted_invoice_number for t in transactions if t.extracted_invoice_number}
 
 
+def instalment_payers(*, practice: PracticeScope) -> dict[str, Client]:
+    """The client each paying account has kept money on account for, by normalised IBAN.
+
+    Built from earlier transfers that were deliberately kept on account (P-008); where
+    one account was used for several clients, the most recent one wins.
+    """
+    earlier = (
+        scope_to_practice(
+            BankTransaction.objects.filter(on_account=True, client__isnull=False).exclude(
+                payer_iban=""
+            ),
+            practice,
+        )
+        .select_related("client")
+        .order_by("transaction_date", "pk")
+    )
+    return {
+        BankStatementImporter._normalize_iban(transaction.payer_iban): transaction.client
+        for transaction in earlier
+        if transaction.client is not None
+    }
+
+
 def annotate_review_rows(
     transactions: list[BankTransaction], *, practice: PracticeScope
 ) -> list[BankTransaction]:
@@ -79,15 +102,23 @@ def annotate_review_rows(
     - ``matching_paid_invoice``: a paid invoice with the extracted number and amount
     - ``matching_unpaid_invoice``: a sent invoice with the extracted number and amount
     - ``payer_name_known``: the payer already resolves to a client or alias
+    - ``instalment_client``: for an incoming transfer, the client whose earlier transfers
+      from the same account were kept on account; only a proposal, nothing is applied
     """
     maps = fetch_invoice_maps(_invoice_numbers(transactions), ["paid", "sent"], practice=practice)
     known_names = known_payer_names(practice=practice)
+    payers = instalment_payers(practice=practice) if any(t.amount > 0 for t in transactions) else {}
     for transaction in transactions:
         # Display-only attributes for the review template, not model fields.
         transaction.matching_paid_invoice = _invoice_for_amount(transaction, maps["paid"])  # type: ignore[attr-defined]
         transaction.matching_unpaid_invoice = _invoice_for_amount(transaction, maps["sent"])  # type: ignore[attr-defined]
         transaction.payer_name_known = bool(  # type: ignore[attr-defined]
             transaction.payer_name and transaction.payer_name.lower().strip() in known_names
+        )
+        transaction.instalment_client = (  # type: ignore[attr-defined]
+            payers.get(BankStatementImporter._normalize_iban(transaction.payer_iban))
+            if transaction.amount > 0 and transaction.payer_iban
+            else None
         )
     return transactions
 

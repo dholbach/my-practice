@@ -179,8 +179,16 @@ only through the allocation function.
   invoices; its total is what was received. `get_total_revenue` and
   `get_revenue_stats` understand the `client` and `paid_date__year` filters; any
   other filter key leaves the instalment part out.
-- ~~`apply_credit` button on the invoice page~~ done: a sent invoice shows "Apply money on account" when its client has credit. Still open: the importer proposing the client
-  for a recognised instalment payer (IBAN of an earlier on-account transfer).
+- ~~`apply_credit` button on the invoice page~~ done: a sent invoice shows "Apply money on account" when its client has credit.
+- ~~Importer proposing the client~~ done: in `/bank/review`, an incoming transfer whose
+  paying IBAN (spaces and case ignored) was used for an earlier transfer kept on account
+  shows "Keep on account for XX-1". It is a proposal behind a button, never applied
+  silently; where one account served several clients the most recent wins. The CSV
+  importer itself does not change.
+
+Nothing in the plan is left open. What remains is on the owner: try the flow on the
+real client, check the tax summary's "Received in instalments" table, and have the
+Steuerberater confirm income on receipt (ADR-0012).
 
 ---
 

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 13:15+0100\n"
+"POT-Creation-Date: 2026-12-22 15:48+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -121,7 +121,7 @@ msgstr "Zuordnung"
 #: my_practice/admin/bank_statement.py:191 my_practice/admin/session.py:51
 #: my_practice/models/bank_statement.py:283 my_practice/models/invoice.py:200
 #: my_practice/models/invoice.py:471 templates/my_practice/bank_review.html:264
-#: templates/my_practice/bank_review.html:374
+#: templates/my_practice/bank_review.html:385
 #: templates/my_practice/billing_open_overview.html:63
 #: templates/my_practice/invoice_detail.html:6
 #: templates/my_practice/invoice_detail.html:9
@@ -2545,7 +2545,7 @@ msgstr "Gesamtbetrag"
 #: templates/my_practice/analytics_tab_clients.html:16
 #: templates/my_practice/analytics_tab_clients.html:66
 #: templates/my_practice/bank_review.html:23
-#: templates/my_practice/bank_review.html:375
+#: templates/my_practice/bank_review.html:386
 #: templates/my_practice/invoice_list.html:5
 #: templates/my_practice/invoice_list.html:8
 msgid "Invoices"
@@ -4013,181 +4013,181 @@ msgstr "Die Zwei-Faktor-Anmeldung ist jetzt aktiv."
 msgid "Two-factor sign-in is now off."
 msgstr "Die Zwei-Faktor-Anmeldung ist jetzt ausgeschaltet."
 
-#: my_practice/views/bank_import_views.py:97
+#: my_practice/views/bank_import_views.py:99
 #, python-format
 msgid "%(count)s automatically matched"
 msgstr "%(count)s automatisch zugeordnet"
 
-#: my_practice/views/bank_import_views.py:98
+#: my_practice/views/bank_import_views.py:100
 #, python-format
 msgid "%(count)s require manual review"
 msgstr "%(count)s benötigen manuelle Prüfung"
 
-#: my_practice/views/bank_import_views.py:102
+#: my_practice/views/bank_import_views.py:104
 #, python-format
 msgid "%(count)s expenses detected automatically"
 msgstr "%(count)s Ausgaben automatisch erkannt"
 
-#: my_practice/views/bank_import_views.py:104
+#: my_practice/views/bank_import_views.py:106
 #, python-format
 msgid "%(count)s ignored"
 msgstr "%(count)s ignoriert"
 
-#: my_practice/views/bank_import_views.py:107
+#: my_practice/views/bank_import_views.py:109
 #, python-format
 msgid "Import complete: %(details)s."
 msgstr "Import abgeschlossen: %(details)s."
 
-#: my_practice/views/bank_import_views.py:114
+#: my_practice/views/bank_import_views.py:116
 #, python-format
 msgid "Payment date is before the invoice date for: %(numbers)s. Please check that this is correct."
 msgstr "Das Zahlungsdatum liegt vor dem Rechnungsdatum bei: %(numbers)s. Bitte prüfen, ob das korrekt ist."
 
-#: my_practice/views/bank_import_views.py:194
+#: my_practice/views/bank_import_views.py:196
 msgid "No transaction selected."
 msgstr "Keine Transaktion ausgewählt."
 
-#: my_practice/views/bank_import_views.py:246
+#: my_practice/views/bank_import_views.py:250
 #, python-format
 msgid "✅ %(count)s transaction with already-paid invoice ignored."
 msgid_plural "✅ %(count)s transactions with already-paid invoices ignored."
 msgstr[0] "✅ %(count)s Transaktion mit bereits bezahlter Rechnung ignoriert."
 msgstr[1] "✅ %(count)s Transaktionen mit bereits bezahlten Rechnungen ignoriert."
 
-#: my_practice/views/bank_import_views.py:253
+#: my_practice/views/bank_import_views.py:257
 msgid "No matching transactions to ignore."
 msgstr "Keine passenden Transaktionen zum Ignorieren gefunden."
 
-#: my_practice/views/bank_import_views.py:261
+#: my_practice/views/bank_import_views.py:265
 #, python-format
 msgid "%(count)s expense ignored."
 msgid_plural "%(count)s expenses ignored."
 msgstr[0] "%(count)s Ausgabe ignoriert."
 msgstr[1] "%(count)s Ausgaben ignoriert."
 
-#: my_practice/views/bank_import_views.py:274
-#: my_practice/views/bank_import_views.py:716
+#: my_practice/views/bank_import_views.py:278
+#: my_practice/views/bank_import_views.py:736
 #, python-format
 msgid "%(count)s transaction ignored."
 msgid_plural "%(count)s transactions ignored."
 msgstr[0] "%(count)s Transaktion ignoriert."
 msgstr[1] "%(count)s Transaktionen ignoriert."
 
-#: my_practice/views/bank_import_views.py:288
+#: my_practice/views/bank_import_views.py:292
 msgid "Transaction ignored."
 msgstr "Transaktion ignoriert."
 
-#: my_practice/views/bank_import_views.py:312
+#: my_practice/views/bank_import_views.py:316
 #, python-format
 msgid "Transaction linked to %(number)s (already paid)."
 msgstr "Transaktion mit %(number)s verknüpft (bereits bezahlt)."
 
-#: my_practice/views/bank_import_views.py:316
+#: my_practice/views/bank_import_views.py:320
 msgid "Transaction confirmed (invoice already paid)."
 msgstr "Transaktion bestätigt (Rechnung bereits bezahlt)."
 
-#: my_practice/views/bank_import_views.py:322
+#: my_practice/views/bank_import_views.py:326
 msgid "No invoice specified."
 msgstr "Keine Rechnung angegeben."
 
-#: my_practice/views/bank_import_views.py:337
+#: my_practice/views/bank_import_views.py:341
 #, python-format
 msgid "The amount does not match invoice %(number)s."
 msgstr "Der Betrag passt nicht zu Rechnung %(number)s."
 
-#: my_practice/views/bank_import_views.py:352
+#: my_practice/views/bank_import_views.py:356
 #, python-format
 msgid "Transaction automatically linked to %(number)s and marked as paid."
 msgstr "Transaktion automatisch mit %(number)s verknüpft und als bezahlt markiert."
 
-#: my_practice/views/bank_import_views.py:364
+#: my_practice/views/bank_import_views.py:368
 #, python-format
 msgid "Payment date (%(paid)s) is before the invoice date (%(issued)s) of invoice %(number)s. Please check that this is correct."
 msgstr "Das Zahlungsdatum (%(paid)s) liegt vor dem Rechnungsdatum (%(issued)s) von Rechnung %(number)s. Bitte prüfen, ob das korrekt ist."
 
-#: my_practice/views/bank_import_views.py:378
+#: my_practice/views/bank_import_views.py:382
 #, python-format
 msgid "Invoice %(number)s could not be marked as paid: %(error)s"
 msgstr "Rechnung %(number)s konnte nicht als bezahlt markiert werden: %(error)s"
 
-#: my_practice/views/bank_import_views.py:394
+#: my_practice/views/bank_import_views.py:398
 msgid "Error processing form."
 msgstr "Fehler beim Verarbeiten des Formulars."
 
-#: my_practice/views/bank_import_views.py:399
-#: my_practice/views/bank_import_views.py:444
+#: my_practice/views/bank_import_views.py:403
+#: my_practice/views/bank_import_views.py:448
 msgid "Please select at least one invoice."
 msgstr "Bitte wählen Sie mindestens eine Rechnung aus."
 
-#: my_practice/views/bank_import_views.py:410
+#: my_practice/views/bank_import_views.py:414
 #, python-format
 msgid "Combined payment for: %(numbers)s"
 msgstr "Sammelzahlung für: %(numbers)s"
 
-#: my_practice/views/bank_import_views.py:427
+#: my_practice/views/bank_import_views.py:431
 #, python-format
 msgid "Payment successfully assigned to invoice %(number)s."
 msgstr "Zahlung erfolgreich der Rechnung %(number)s zugeordnet."
 
-#: my_practice/views/bank_import_views.py:434
+#: my_practice/views/bank_import_views.py:438
 #, python-format
 msgid "Payment successfully assigned to %(count)s invoices: %(numbers)s"
 msgstr "Zahlung erfolgreich %(count)s Rechnungen zugeordnet: %(numbers)s"
 
-#: my_practice/views/bank_import_views.py:463
+#: my_practice/views/bank_import_views.py:467
 #, python-format
 msgid "Payment applied to %(count)s invoice(s); %(left)s stays on account."
 msgstr "Zahlung auf %(count)s Rechnung(en) angerechnet; %(left)s bleiben als Guthaben."
 
-#: my_practice/views/bank_import_views.py:473
+#: my_practice/views/bank_import_views.py:493
 msgid "Please choose a client."
 msgstr "Bitte wähle eine Klient:in aus."
 
-#: my_practice/views/bank_import_views.py:486
+#: my_practice/views/bank_import_views.py:506
 #, python-format
 msgid "%(amount)s kept as money on account for %(code)s."
 msgstr "%(amount)s als Guthaben für %(code)s verbucht."
 
-#: my_practice/views/bank_import_views.py:497
+#: my_practice/views/bank_import_views.py:517
 #, python-format
 msgid "Created automatically on confirming the payment of %(date)s"
 msgstr "Automatisch angelegt beim Bestätigen der Zahlung vom %(date)s"
 
-#: my_practice/views/bank_import_views.py:502
+#: my_practice/views/bank_import_views.py:522
 #, python-format
 msgid "📌 Alias '%(name)s' for %(code)s saved."
 msgstr "📌 Alias '%(name)s' für %(code)s gespeichert."
 
-#: my_practice/views/bank_import_views.py:506
+#: my_practice/views/bank_import_views.py:526
 #, python-format
 msgid "Created during the bank import of %(date)s"
 msgstr "Angelegt beim Bankimport vom %(date)s"
 
-#: my_practice/views/bank_import_views.py:511
+#: my_practice/views/bank_import_views.py:531
 #, python-format
 msgid "Alias '%(name)s' for %(code)s saved."
 msgstr "Alias '%(name)s' für %(code)s gespeichert."
 
-#: my_practice/views/bank_import_views.py:534
+#: my_practice/views/bank_import_views.py:554
 msgid "Bank Import - Assign Expenses"
 msgstr "Bank Import - Ausgaben zuordnen"
 
-#: my_practice/views/bank_import_views.py:541
+#: my_practice/views/bank_import_views.py:561
 #, python-format
 msgid "%(count)s transaction successfully grouped into expense: %(amount)s €"
 msgid_plural "%(count)s transactions successfully grouped into expense: %(amount)s €"
 msgstr[0] "%(count)s Transaktion erfolgreich zu Ausgabe zusammengefasst: %(amount)s €"
 msgstr[1] "%(count)s Transaktionen erfolgreich zu Ausgabe zusammengefasst: %(amount)s €"
 
-#: my_practice/views/bank_import_views.py:615
+#: my_practice/views/bank_import_views.py:635
 msgid "Please select at least one transaction."
 msgstr "Bitte wähle mindestens eine Transaktion aus."
 
-#: my_practice/views/bank_import_views.py:642
+#: my_practice/views/bank_import_views.py:662
 msgid "No transactions found."
 msgstr "Keine Transaktionen gefunden."
 
-#: my_practice/views/bank_import_views.py:647
+#: my_practice/views/bank_import_views.py:667
 msgid "Invalid category."
 msgstr "Ungültige Kategorie."
 
@@ -6361,7 +6361,7 @@ msgstr "Wird automatisch generiert, wenn leer"
 #: templates/my_practice/bank_financial_review.html:52
 #: templates/my_practice/bank_review.html:274
 #: templates/my_practice/bank_review.html:291
-#: templates/my_practice/bank_review.html:342
+#: templates/my_practice/bank_review.html:353
 #: templates/my_practice/client_detail_tab_billing.html:57
 msgid "Ignore"
 msgstr "Ignorieren"
@@ -6591,31 +6591,41 @@ msgstr "Wähle Rechnungen aus und rechne die Zahlung der Reihe nach auf sie an, 
 msgid "Without an invoice, choose the client to keep the whole transfer as money on account."
 msgstr "Ohne Rechnung wähle die Klient:in, um die ganze Überweisung als Guthaben zu verbuchen."
 
-#: templates/my_practice/bank_review.html:331
+#: templates/my_practice/bank_review.html:329
+#, python-format
+msgid "Earlier transfers from this account were kept on account for <strong>%(code)s</strong>."
+msgstr "Frühere Überweisungen von diesem Konto wurden für <strong>%(code)s</strong> als Guthaben verbucht."
+
+#: templates/my_practice/bank_review.html:332
+#, python-format
+msgid "Keep on account for %(code)s"
+msgstr "Für %(code)s als Guthaben verbuchen"
+
+#: templates/my_practice/bank_review.html:342
 msgid "Assign manually"
 msgstr "Manuell zuordnen"
 
-#: templates/my_practice/bank_review.html:335
+#: templates/my_practice/bank_review.html:346
 msgid "Apply as part payment"
 msgstr "Als Teilzahlung anrechnen"
 
-#: templates/my_practice/bank_review.html:338
+#: templates/my_practice/bank_review.html:349
 msgid "Keep on account"
 msgstr "Als Guthaben verbuchen"
 
-#: templates/my_practice/bank_review.html:358
+#: templates/my_practice/bank_review.html:369
 msgid "All transactions are matched!"
 msgstr "Alle Transaktionen sind zugeordnet!"
 
-#: templates/my_practice/bank_review.html:359
+#: templates/my_practice/bank_review.html:370
 msgid "No open transactions remaining."
 msgstr "Keine offenen Transaktionen mehr vorhanden."
 
-#: templates/my_practice/bank_review.html:372
+#: templates/my_practice/bank_review.html:383
 msgid "matches the transaction"
 msgstr "passt zur Transaktion"
 
-#: templates/my_practice/bank_review.html:373
+#: templates/my_practice/bank_review.html:384
 msgid "Difference:"
 msgstr "Differenz:"
 
