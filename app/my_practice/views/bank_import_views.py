@@ -27,7 +27,6 @@ from ..typed_request import AuthenticatedRequest
 from ..utils import BankStatementImporter, build_counterparty_key
 from ..utils.bank_import import amounts_match
 from ..utils.bank_matching import (
-    InvoiceNotPayableError,
     create_payer_alias,
     ignore_already_paid,
     ignore_unmatched,
@@ -35,6 +34,7 @@ from ..utils.bank_matching import (
     record_payment,
 )
 from ..utils.bank_review_helpers import annotate_review_rows, review_page_stats
+from ..utils.payment_allocation import InvoiceNotPayableError
 from .crud_mixins import PracticeScopedListView
 
 

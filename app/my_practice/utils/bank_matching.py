@@ -2,23 +2,13 @@
 
 from collections.abc import Sequence
 
-from django.core.exceptions import ValidationError
-from django.db import transaction as db_transaction
 from django.db.models import QuerySet
 from django.utils.translation import gettext as _
 
 from ..models import BankTransaction, ClientAlias, Invoice
 from ..models.base import PracticeScope, scope_to_practice
 from .bank_review_helpers import paid_invoice_matches
-
-
-class InvoiceNotPayableError(Exception):
-    """An invoice failed validation when it was marked as paid."""
-
-    def __init__(self, invoice: Invoice, reasons: list[str]) -> None:
-        self.invoice = invoice
-        self.reasons = reasons
-        super().__init__(f"{invoice.invoice_number}: {' '.join(reasons)}")
+from .payment_allocation import settle_invoices
 
 
 def record_payment(
@@ -39,22 +29,8 @@ def record_payment(
     revenue is grouped by it). Those invoices are returned so the caller can ask the
     user to double-check them.
     """
-    if not invoices:
-        raise ValueError("record_payment needs at least one invoice")
-    with db_transaction.atomic():
-        for invoice in invoices:
-            try:
-                invoice.mark_paid(bank_transaction.transaction_date, bank_dated=True)
-            except ValidationError as exc:
-                raise InvoiceNotPayableError(invoice, exc.messages) from exc
-
-        bank_transaction.matched_invoice = invoices[0]
-        bank_transaction.match_confidence = confidence
-        bank_transaction.processed = True
-        if notes:
-            bank_transaction.notes = notes
-        bank_transaction.save()
-    return [invoice for invoice in invoices if invoice.paid_before_invoice_date]
+    paid = settle_invoices(bank_transaction, invoices, confidence=confidence, notes=notes)
+    return [invoice for invoice in paid if invoice.paid_before_invoice_date]
 
 
 def payer_needs_alias(bank_transaction: BankTransaction, invoice: Invoice) -> bool:

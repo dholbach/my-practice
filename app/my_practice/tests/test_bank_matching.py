@@ -16,11 +16,11 @@ from ..models import (
     allow_issued_invoice_writes,
 )
 from ..utils.bank_matching import (
-    InvoiceNotPayableError,
     create_payer_alias,
     payer_needs_alias,
     record_payment,
 )
+from ..utils.payment_allocation import InvoiceNotPayableError
 from .test_helpers import create_test_practice, mark_paid_fails_for
 
 

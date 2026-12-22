@@ -1,0 +1,177 @@
+"""Applying bank transfers to invoices: allocations, and the invoice status that follows.
+
+A transfer is split over invoices with ``allocate_payment``; an invoice becomes
+paid once its allocations cover its total, on the date of the transfer that
+completed it. ``settle_invoices`` is the older "this transfer paid these invoices"
+decision, which accepts a transfer a few euros off the total. Both go through
+``_record``, so nothing else writes allocations or moves a bank-paid invoice's
+status. ``remove_allocation`` undoes one and sets the invoice back to sent when it
+is no longer covered.
+
+Income for EÜR is counted from the transfers themselves, not from allocations:
+an allocation only says which invoice a transfer settles.
+"""
+
+from collections.abc import Sequence
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.db import transaction as db_transaction
+from django.utils.translation import gettext as _
+
+from ..models import BankTransaction, Invoice, PaymentAllocation
+
+CENT = Decimal("0.01")
+
+
+class InvoiceNotPayableError(ValidationError):
+    """An invoice failed validation when it was marked as paid."""
+
+    def __init__(self, invoice: Invoice, reasons: list[str]) -> None:
+        self.invoice = invoice
+        self.reasons = reasons
+        super().__init__(f"{invoice.invoice_number}: {' '.join(reasons)}")
+
+
+class AllocationError(ValidationError):
+    """A requested allocation breaks one of the rules; nothing was written."""
+
+
+def _check_parts(bank_transaction: BankTransaction, parts: Sequence[tuple[Invoice, Decimal]]):
+    """Raise AllocationError unless every (invoice, amount) may be applied to the transfer."""
+    if not bank_transaction.is_income:
+        raise AllocationError(_("Only an incoming transfer can be applied to invoices."))
+    seen: set[int] = set()
+    for invoice, amount in parts:
+        if amount <= 0 or amount != amount.quantize(CENT):
+            raise AllocationError(_("An allocated amount must be positive, in whole cents."))
+        if invoice.pk in seen:
+            raise AllocationError(
+                _("Invoice %(number)s appears twice.") % {"number": invoice.invoice_number}
+            )
+        seen.add(invoice.pk)
+        if invoice.practice_id != bank_transaction.practice_id:
+            raise AllocationError(_("The invoice and the transfer belong to different practices."))
+        if bank_transaction.client_id and invoice.client_id != bank_transaction.client_id:
+            raise AllocationError(
+                _("Invoice %(number)s belongs to a different client than the transfer.")
+                % {"number": invoice.invoice_number}
+            )
+        if invoice.status != Invoice.Status.SENT:
+            raise AllocationError(
+                _("Invoice %(number)s is not open for payment.")
+                % {"number": invoice.invoice_number}
+            )
+    if len({invoice.client_id for invoice, _amount in parts}) > 1:
+        raise AllocationError(_("One transfer can only be applied to one client's invoices."))
+
+
+def _record(
+    bank_transaction: BankTransaction,
+    parts: Sequence[tuple[Invoice, Decimal]],
+    *,
+    pay: Sequence[Invoice],
+    confidence: str,
+    notes: str,
+) -> list[Invoice]:
+    """Write ``parts`` as allocations and mark ``pay`` paid; all or nothing.
+
+    Returns the invoices marked paid.
+    """
+    with db_transaction.atomic():
+        # Lock the transfer so two allocations cannot both spend its last euro.
+        BankTransaction.objects.select_for_update().get(pk=bank_transaction.pk)
+        for invoice, amount in parts:
+            allocation, created = PaymentAllocation.objects.get_or_create(
+                bank_transaction=bank_transaction, invoice=invoice, defaults={"amount": amount}
+            )
+            if not created:
+                allocation.amount += amount
+                allocation.save(update_fields=["amount", "updated_at"])
+        paid = []
+        for invoice in pay:
+            try:
+                invoice.mark_paid(bank_transaction.transaction_date, bank_dated=True)
+            except ValidationError as exc:
+                raise InvoiceNotPayableError(invoice, exc.messages) from exc
+            paid.append(invoice)
+
+        involved = [invoice for invoice, _amount in parts] + list(pay)
+        clients = {invoice.client_id for invoice in involved}
+        if bank_transaction.client_id is None and len(clients) == 1:
+            bank_transaction.client_id = clients.pop()
+        if bank_transaction.matched_invoice_id is None:
+            bank_transaction.matched_invoice = involved[0]
+        bank_transaction.match_confidence = confidence
+        bank_transaction.processed = True
+        if notes:
+            bank_transaction.notes = notes
+        bank_transaction.save()
+    return paid
+
+
+def allocate_payment(
+    bank_transaction: BankTransaction,
+    parts: Sequence[tuple[Invoice, Decimal]],
+    *,
+    confidence: str,
+    notes: str = "",
+) -> list[Invoice]:
+    """Apply parts of an incoming transfer to invoices of one client.
+
+    ``parts`` is a list of ``(invoice, amount)``. The amounts must fit what is left
+    of the transfer and what is still open on each invoice. An invoice whose
+    allocations now cover its total is marked paid on the transfer's date; the
+    others stay sent and show what has arrived. Returns the invoices marked paid.
+    """
+    if not parts:
+        raise ValueError("allocate_payment needs at least one invoice")
+    _check_parts(bank_transaction, parts)
+    if sum(amount for _inv, amount in parts) > bank_transaction.unallocated_amount:
+        raise AllocationError(_("The amounts exceed what is left of the transfer."))
+    for invoice, amount in parts:
+        if amount > invoice.amount_open:
+            raise AllocationError(
+                _("Invoice %(number)s has less open than the amount applied.")
+                % {"number": invoice.invoice_number}
+            )
+
+    covered = [
+        invoice for invoice, amount in parts if invoice.amount_received + amount >= invoice.total
+    ]
+    return _record(bank_transaction, parts, pay=covered, confidence=confidence, notes=notes)
+
+
+def settle_invoices(
+    bank_transaction: BankTransaction,
+    invoices: Sequence[Invoice],
+    *,
+    confidence: str,
+    notes: str = "",
+) -> list[Invoice]:
+    """Record that this transfer paid ``invoices`` in full, as the owner decided.
+
+    The transfer may be a few euros off an invoice's total (the fuzzy match), so
+    invoices are marked paid whatever the allocations add up to. Each invoice gets
+    an allocation of what is left on the transfer, capped at its open amount, in
+    the order given; an invoice the transfer no longer reaches gets none.
+    """
+    if not invoices:
+        raise ValueError("settle_invoices needs at least one invoice")
+    parts: list[tuple[Invoice, Decimal]] = []
+    left = bank_transaction.unallocated_amount
+    for invoice in invoices:
+        part = min(left, invoice.amount_open)
+        if part > 0:
+            parts.append((invoice, part))
+            left -= part
+    return _record(bank_transaction, parts, pay=list(invoices), confidence=confidence, notes=notes)
+
+
+def remove_allocation(allocation: PaymentAllocation) -> None:
+    """Delete an allocation; a paid invoice no longer covered goes back to sent."""
+    with db_transaction.atomic():
+        invoice = allocation.invoice
+        allocation.delete()
+        if invoice.status == Invoice.Status.PAID and invoice.amount_received < invoice.total:
+            invoice.transition_to(Invoice.Status.SENT)

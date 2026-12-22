@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, Self
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -338,6 +339,18 @@ class Invoice(TimestampedModel):
             self.save()
         finally:
             self._payment_date_from_bank = False
+
+    @property
+    def amount_received(self) -> Decimal:
+        """Sum of the bank transfers allocated to this invoice."""
+        return self.allocations.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+
+    @property
+    def amount_open(self) -> Decimal:
+        """What is still owed on a sent invoice; zero in every other status."""
+        if self.status != Invoice.Status.SENT:
+            return Decimal("0.00")
+        return max(self.total - self.amount_received, Decimal("0.00"))
 
     @property
     def is_locked(self) -> bool:
