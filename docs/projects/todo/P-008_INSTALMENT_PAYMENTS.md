@@ -164,13 +164,11 @@ only through the allocation function.
 
 ## Later (small follow-ups)
 
-- **Invoice email note**: when the client has paid instalments, `get_invoice_email_content`
-  (`utils/email_utils.py`) adds a short line saying how much has already been
-  received, for example "Received so far: €300 of €900, open: €600" (from
-  `invoice.amount_received` / `amount_open`, and the client's credit if any). The email
-  builders are bilingual, so the line needs both a German and an English version. The
-  payment reminder (`get_payment_reminder_email_content`) should say the same.
-  Added 2026-12-22 (owner).
+- ~~**Invoice email note**~~ done: `get_invoice_email_content` appends what has been
+  received on the invoice and what is still open, and the client's money on account,
+  each only when above zero, in the client's language. The payment reminder lists
+  what was paid per invoice, counts only what is still owed in "total outstanding",
+  and shows the money on account under it.
 
 ---
 
