@@ -41,6 +41,12 @@
     </div>
 </div>
 
+{% if instalment_income %}
+<h3 class="mb-4">🏦 {% trans "Received in instalments" %}</h3>
+<p class="text-sm text-text-secondary mb-2">{% trans "Counted on the day the money arrived, not when an invoice was settled." %} ({{ summary.instalment_total|currency }})</p>
+{% include "includes/instalment_income_table.html" with receipts=instalment_income %}
+
+{% endif %}
 <h3 class="mb-4">📋 {% trans "Detailed invoice list" %}</h3>
 <div class="table-container table-container--wide">
     <table class="invoice-table">

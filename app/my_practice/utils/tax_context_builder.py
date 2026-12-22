@@ -3,6 +3,7 @@ Builder for the tax year summary view context.
 """
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -102,8 +103,26 @@ class TaxYearContextBuilder:
             monthly_revenue[month_key]["amount"] += invoice.total
             monthly_revenue[month_key]["count"] += 1
 
+        # Instalments count when the money arrives, so they have rows of their own and
+        # add to the months (year_stats["total"] already includes them).
+        instalment_income = RevenueCalculator.instalment_income(
+            date(self.year, 1, 1), date(self.year, 12, 31), practice=self.practice
+        )
+        for receipt in instalment_income:
+            month_key = format_month_key(receipt.date)
+            entry = monthly_revenue.setdefault(
+                month_key,
+                {
+                    "month": format_month_label(month_key, "long"),
+                    "amount": Decimal("0"),
+                    "count": 0,
+                },
+            )
+            entry["amount"] += receipt.amount
+
         return {
             "paid_invoices": paid_invoices,
+            "instalment_income": instalment_income,
             "total_revenue": year_stats["total"],
             "invoice_count": year_stats["count"],
             "monthly_revenue": [monthly_revenue[k] for k in sorted(monthly_revenue)],

@@ -1,0 +1,27 @@
+{% load i18n payment_tags %}
+{% comment %}
+Instalment receipts (P-008): money a client paid in instalments, counted on the day it
+arrived. Context: ``receipts`` (RevenueCalculator.instalment_income).
+{% endcomment %}
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>{% trans "Received on" %}</th>
+                <th>{% trans "Client" %}</th>
+                <th>{% trans "Settled invoice" %}</th>
+                <th class="text-right">{% trans "Amount" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for receipt in receipts %}
+            <tr>
+                <td>{{ receipt.date|date:"d.m.Y" }}</td>
+                <td>{{ receipt.client.client_code }} <span class="sensitive-data">{{ receipt.client.full_name }}</span></td>
+                <td>{{ receipt.invoice_number|default:"–" }}</td>
+                <td class="text-right">{{ receipt.amount|currency }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

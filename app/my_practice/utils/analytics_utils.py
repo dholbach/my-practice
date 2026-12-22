@@ -162,6 +162,7 @@ class RevenueAnalyzer:
 
         qs = (
             Invoice.objects.filter(status=Invoice.Status.PAID)
+            .exclude(RevenueCalculator.PAID_IN_INSTALMENTS)
             .annotate(effective_date=Coalesce("paid_date", "invoice_date"))
             .filter(effective_date__gte=start_date, effective_date__lte=end_date)
         )
@@ -175,6 +176,10 @@ class RevenueAnalyzer:
         monthly_totals = {
             format_month_key(row["month"]): row["total"] for row in rows if row["month"]
         }
+        # Instalments (P-008) count in the month the money arrived.
+        for receipt in RevenueCalculator.instalment_income(start_date, end_date, practice=practice):
+            key = format_month_key(receipt.date)
+            monthly_totals[key] = monthly_totals.get(key, Decimal("0")) + receipt.amount
 
         return _build_monthly_series(monthly_totals, start_date, end_date, value_key="revenue")
 
