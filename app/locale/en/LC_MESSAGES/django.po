@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 13:06+0100\n"
+"POT-Creation-Date: 2026-12-22 13:15+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -3425,7 +3425,7 @@ msgstr ""
 msgid "Sign-in throttles"
 msgstr ""
 
-#: my_practice/signals.py:42 my_practice/views/invoice_views.py:309
+#: my_practice/signals.py:42 my_practice/views/invoice_views.py:313
 #, python-format
 msgid "Invoice %(number)s has been issued and can no longer be changed. Cancel it and create a corrected copy instead."
 msgstr ""
@@ -3435,7 +3435,7 @@ msgstr ""
 msgid "Invoice %(number)s cannot go from %(from)s to %(to)s."
 msgstr ""
 
-#: my_practice/signals.py:101 my_practice/views/invoice_views.py:395
+#: my_practice/signals.py:101 my_practice/views/invoice_views.py:399
 #, python-format
 msgid "Invoice %(number)s has been issued and must be kept until the end of %(year)s. Cancel it instead of deleting it."
 msgstr ""
@@ -4604,70 +4604,93 @@ msgstr ""
 msgid "Client %(name)s (%(code)s) created successfully."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:228
+#: my_practice/views/invoice_views.py:230
 #, python-format
 msgid "Error creating invoice: %(error)s"
 msgstr "Error creating invoice: %(error)s"
 
-#: my_practice/views/invoice_views.py:235
+#: my_practice/views/invoice_views.py:237
 msgid "Error creating invoice. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:241
+#: my_practice/views/invoice_views.py:243
 #, python-format
 msgid "Invoice %(num)s created successfully!"
 msgstr ""
 
-#: my_practice/views/invoice_views.py:296
+#: my_practice/views/invoice_views.py:300
 #, python-brace-format
 msgid "Invoice {obj.invoice_number} updated successfully!"
 msgstr ""
 
-#: my_practice/views/invoice_views.py:371
+#: my_practice/views/invoice_views.py:375
 #, python-format
 msgid "Error updating invoice: %(error)s"
 msgstr "Error updating invoice: %(error)s"
 
-#: my_practice/views/invoice_views.py:378
+#: my_practice/views/invoice_views.py:382
 msgid "Error updating invoice. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:412
+#: my_practice/views/invoice_views.py:416
 #, python-format
 msgid "Invoice %(num)s for %(code)s was deleted successfully."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:439
+#: my_practice/views/invoice_views.py:443
 msgid "Only a sent invoice can be cancelled and corrected."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:450
+#: my_practice/views/invoice_views.py:454
 #, python-format
 msgid "Corrects invoice %(number)s."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:460
+#: my_practice/views/invoice_views.py:464
 #, python-format
 msgid "Invoice %(old)s was cancelled. %(new)s is an editable copy — correct it and send it as usual."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:478
-#: my_practice/views/invoice_views.py:524
+#: my_practice/views/invoice_views.py:479
+msgid "Only a sent invoice can be paid from money on account."
+msgstr ""
+
+#
+#: my_practice/views/invoice_views.py:487
+msgid "The credit could not be applied. Details are in the server log."
+msgstr ""
+
+#: my_practice/views/invoice_views.py:492
+msgid "There is no money on account to apply to this invoice."
+msgstr ""
+
+#: my_practice/views/invoice_views.py:497
+#, python-format
+msgid "%(amount)s of the money on account was applied to invoice %(number)s."
+msgstr ""
+
+#: my_practice/views/invoice_views.py:503
+#, python-format
+msgid "%(open)s is still open on this invoice."
+msgstr ""
+
+#: my_practice/views/invoice_views.py:519
+#: my_practice/views/invoice_views.py:565
 msgid "No sessions specified."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:494
+#: my_practice/views/invoice_views.py:535
 #, python-format
 msgid "%(count)s session added to %(invoice)s."
 msgid_plural "%(count)s sessions added to %(invoice)s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/views/invoice_views.py:501
+#: my_practice/views/invoice_views.py:542
 msgid "No new sessions added (already billed?)."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:539
+#: my_practice/views/invoice_views.py:580
 msgid "Invoice <a href=\"{}\">{}</a> with {} session created."
 msgid_plural "Invoice <a href=\"{}\">{}</a> with {} sessions created."
 msgstr[0] ""
@@ -5592,7 +5615,7 @@ msgstr ""
 #: templates/my_practice/inquiry_list.html:31
 #: templates/my_practice/inquiry_list.html:229
 #: templates/my_practice/inquiry_list.html:277
-#: templates/my_practice/invoice_detail.html:224
+#: templates/my_practice/invoice_detail.html:231
 #: templates/my_practice/invoice_edit.html:90
 #: templates/my_practice/invoice_form.html:81
 #: templates/my_practice/practice_form.html:302
@@ -8450,18 +8473,28 @@ msgid "Cancel & correct"
 msgstr ""
 
 #: templates/my_practice/invoice_detail.html:223
-msgid "Do you really want to delete this invoice? This action cannot be undone."
+#, python-format
+msgid "Apply the money on account (%(amount)s) to this invoice?"
+msgstr ""
+
+#: templates/my_practice/invoice_detail.html:225
+#, python-format
+msgid "Apply money on account (%(amount)s)"
 msgstr ""
 
 #: templates/my_practice/invoice_detail.html:230
-msgid "Issued invoices are kept unchanged. To fix a mistake, cancel the invoice and correct a copy."
+msgid "Do you really want to delete this invoice? This action cannot be undone."
 msgstr ""
 
 #: templates/my_practice/invoice_detail.html:237
+msgid "Issued invoices are kept unchanged. To fix a mistake, cancel the invoice and correct a copy."
+msgstr ""
+
+#: templates/my_practice/invoice_detail.html:244
 msgid "Status changed to:"
 msgstr ""
 
-#: templates/my_practice/invoice_detail.html:238
+#: templates/my_practice/invoice_detail.html:245
 msgid "Error changing status"
 msgstr ""
 

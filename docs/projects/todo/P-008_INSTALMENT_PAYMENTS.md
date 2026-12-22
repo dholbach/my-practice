@@ -179,7 +179,7 @@ only through the allocation function.
   `get_client_revenue` and the client-list revenue subquery, the status breakdown, and
   the per-client revenue in `practice_analysis.py`. Move them to the instalment rule
   (ADR-0012) when an instalment client shows up in them.
-- **`apply_credit` button** on the invoice page, and the importer proposing the client
+- ~~`apply_credit` button on the invoice page~~ done: a sent invoice shows "Apply money on account" when its client has credit. Still open: the importer proposing the client
   for a recognised instalment payer (IBAN of an earlier on-account transfer).
 
 ---

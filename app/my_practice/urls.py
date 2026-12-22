@@ -83,6 +83,11 @@ urlpatterns = [
         views.invoice_cancel_and_correct,
         name="invoice_cancel_and_correct",
     ),
+    path(
+        "invoices/<int:pk>/apply-credit/",
+        views.invoice_apply_credit,
+        name="invoice_apply_credit",
+    ),
     path("invoices/<int:pk>/pdf/", views.invoice_pdf, name="invoice_pdf"),
     path("clients/<int:pk>/contract-pdf/", views.contract_pdf, name="contract_pdf"),
     path(
