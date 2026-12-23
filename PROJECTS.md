@@ -30,7 +30,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-23 — Payment allocation race**: two requests at once could apply the same bank transfer twice or overpay an invoice; the rows are now locked before the amounts are read. Money on account can no longer settle another client's invoice.
+- **2026-12-23 — Payment allocation race**: two requests at once could apply the same bank transfer twice or overpay an invoice; the rows are now locked before the amounts are read. Money on account can no longer settle another client's invoice. The same goes for cancel-and-correct, billing a session and grouping bank expenses: a form sent twice no longer bills or books twice.
 - **2026-12-23 — Cancellation fees from the calendar**: an entry renamed to "(cancel)" lists its fee with the unbilled sessions, to bill or waive; entries deleted or renamed on the day are noticed. Migration 0033.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
