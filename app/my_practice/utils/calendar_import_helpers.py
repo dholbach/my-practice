@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from ..models import Client, Invoice, InvoiceItem, PendingCalendarEvent, ServiceType, Session
-from .billing_helpers import is_session_already_billed, resolve_session_rate
+from .billing_helpers import is_session_already_billed, lock_sessions, resolve_session_rate
 from .invoice_helpers import get_next_invoice_number
 from .tag_helpers import sync_no_next_session_tag
 
@@ -407,16 +407,15 @@ def bill_session(session: "Session", practice) -> tuple[bool, str]:
     if isinstance(rate, Refusal):
         return False, _("No hourly rate set for %(code)s.") % {"code": client.client_code}
 
-    # Guard: already billed
-    if is_session_already_billed(session):
-        return False, _("Session is already billed.")
-
     from datetime import datetime as dt
 
     session_dt = dt.combine(session.session_date, session.session_time or dt.min.time())
 
     try:
         with transaction.atomic():
+            lock_sessions([session])
+            if is_session_already_billed(session):
+                return False, _("Session is already billed.")
             invoice = get_or_create_invoice_for_month(client, session_dt)
 
             InvoiceItem.objects.create(

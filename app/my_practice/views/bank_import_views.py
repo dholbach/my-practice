@@ -557,9 +557,8 @@ class BankExpenseReviewView(PracticeScopedListView):
     redirect_name = "bank_expense_review"
     page_title = gettext_lazy("Bank Import - Assign Expenses")
     default_category = "other"
-    # Data strings, not UI: written into the expense's description / the
-    # transaction's notes, so they are deliberately not passed through i18n.
-    record_label = "Ausgabe"
+    # Data, not UI: written into the transaction's notes, so it is deliberately
+    # not passed through i18n.
     grouped_note_prefix = "Zu Ausgabe zusammengefasst"
     group_success_message = ngettext_lazy(
         "%(count)s transaction successfully grouped into expense: %(amount)s €",
@@ -660,55 +659,23 @@ class BankExpenseReviewView(PracticeScopedListView):
         ).delete()
 
     def _handle_group(self, request):
-        transactions = self._selected_transactions(request)
-        if transactions is None or not transactions.exists():
-            if transactions is not None:
-                messages.error(request, _("No transactions found."))
+        selected = self._selected_transactions(request)
+        if selected is None:
             return redirect(self.redirect_name)
 
         category = request.POST.get("category", self.default_category)
         if category not in dict(CompanyExpense.CATEGORY_CHOICES):
             messages.error(request, _("Invalid category."))
             return redirect(self.redirect_name)
-        description = request.POST.get("description", "")
-        total_amount = sum(abs(trans.amount) for trans in transactions)
-        dates = [trans.transaction_date for trans in transactions]
-        min_date, max_date = min(dates), max(dates)
 
-        if not description:
-            count = transactions.count()
-            if count == 1:
-                description = transactions.first().reference
-            else:
-                label = dict(CompanyExpense.CATEGORY_CHOICES).get(category, self.record_label)
-                description = f"{count}x {label} ({min_date.strftime('%d.%m.%Y')} – {max_date.strftime('%d.%m.%Y')})"
-
-        # Collected before the grouped record exists so it can never be in the list.
-        orphan_ids = self._orphan_record_ids(transactions)
-
-        # Evaluated now: the loop below takes every row out of the page's
-        # queryset, which would leave a lazy queryset empty.
-        transactions = list(transactions)
         with db_transaction.atomic():
-            record = CompanyExpense.objects.create(
-                practice=request.current_practice,
-                date=max_date,
-                amount=total_amount,
-                description=description,
-                category=category,
-                **self.record_fields(request),
-            )
-
-            notes = f"{self.grouped_note_prefix}: {record} (ID: {record.id})"
-            for trans in transactions:
-                trans.match_confidence = BankTransaction.Confidence.IGNORED
-                trans.linked_expense = record
-                trans.notes = notes
-                trans.processed = True
-                trans.save()
-
-            self.after_group(request, transactions, category)
-            self._delete_orphans(orphan_ids)
+            # Locked, so a form sent twice books one expense: the second request waits
+            # here and then no longer finds the transactions unprocessed.
+            transactions = list(selected.select_for_update(of=("self",)).order_by("pk"))
+            if not transactions:
+                messages.error(request, _("No transactions found."))
+                return redirect(self.redirect_name)
+            total_amount = self._group(request, transactions, category)
 
         messages.success(
             request,
@@ -716,6 +683,45 @@ class BankExpenseReviewView(PracticeScopedListView):
             % {"count": len(transactions), "amount": f"{total_amount:.2f}"},
         )
         return redirect(self.redirect_name)
+
+    def _group(self, request, transactions: list[BankTransaction], category: str) -> Decimal:
+        """Book the locked transactions as one expense; returns its amount."""
+        description = request.POST.get("description", "")
+        total_amount = sum((abs(trans.amount) for trans in transactions), Decimal("0"))
+        dates = [trans.transaction_date for trans in transactions]
+        min_date, max_date = min(dates), max(dates)
+
+        if not description:
+            count = len(transactions)
+            if count == 1:
+                description = transactions[0].reference
+            else:
+                label = dict(CompanyExpense.CATEGORY_CHOICES)[CompanyExpense.Category(category)]
+                description = f"{count}x {label} ({min_date.strftime('%d.%m.%Y')} – {max_date.strftime('%d.%m.%Y')})"
+
+        # Collected before the grouped record exists so it can never be in the list.
+        orphan_ids = self._orphan_record_ids(transactions)
+
+        record = CompanyExpense.objects.create(
+            practice=request.current_practice,
+            date=max_date,
+            amount=total_amount,
+            description=description,
+            category=category,
+            **self.record_fields(request),
+        )
+
+        notes = f"{self.grouped_note_prefix}: {record} (ID: {record.id})"
+        for trans in transactions:
+            trans.match_confidence = BankTransaction.Confidence.IGNORED
+            trans.linked_expense = record
+            trans.notes = notes
+            trans.processed = True
+            trans.save()
+
+        self.after_group(request, transactions, category)
+        self._delete_orphans(orphan_ids)
+        return total_amount
 
     def _handle_ignore(self, request):
         transactions = self._selected_transactions(request)

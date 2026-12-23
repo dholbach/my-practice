@@ -26,6 +26,8 @@ from ..utils import RevenueCalculator, get_next_invoice_number
 from ..utils.billing_helpers import (
     bill_sessions_on_invoice,
     build_service_type_maps,
+    is_session_already_billed,
+    lock_sessions,
     session_fee,
 )
 from ..utils.calendar_preflight import CalendarPreflightChecker
@@ -436,14 +438,19 @@ def invoice_cancel_and_correct(request, pk):
     Limited to SENT — a paid invoice has money against it, and a cancelled or
     written-off one is already closed.
     """
-    invoice = get_object_or_404(
-        Invoice.objects.for_current_practice(request).select_related("client"), pk=pk
-    )
-    if invoice.status != Invoice.Status.SENT:
-        messages.error(request, _("Only a sent invoice can be cancelled and corrected."))
-        return redirect("invoice_detail", pk=invoice.pk)
-
     with transaction.atomic():
+        # Locked before the check: a double click would otherwise make two corrections,
+        # each billing the same sessions.
+        invoice = get_object_or_404(
+            Invoice.objects.for_current_practice(request)
+            .select_related("client")
+            .select_for_update(of=("self",)),
+            pk=pk,
+        )
+        if invoice.status != Invoice.Status.SENT:
+            messages.error(request, _("Only a sent invoice can be cancelled and corrected."))
+            return redirect("invoice_detail", pk=invoice.pk)
+
         invoice.transition_to(Invoice.Status.CANCELLED)
 
         correction = Invoice.objects.create(
@@ -560,6 +567,12 @@ def create_invoice_with_sessions(request):
         return redirect(safe_next(request, fallback=reverse("invoice_list")))
 
     with transaction.atomic():
+        # Before the invoice is created, so that no empty one is left behind.
+        lock_sessions(sessions)
+        sessions = [session for session in sessions if not is_session_already_billed(session)]
+        if not sessions:
+            messages.warning(request, _("No new sessions added (already billed?)."))
+            return redirect(safe_next(request, fallback=reverse("invoice_list")))
         invoice = Invoice.objects.create(
             practice=practice,
             client=client,

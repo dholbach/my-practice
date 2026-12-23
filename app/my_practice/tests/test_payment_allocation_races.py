@@ -1,28 +1,12 @@
 """Two requests applying bank transfers at once must not spend or cover the same euro twice.
 
-These need two connections that see each other's commits, so TestCase's wrapping
-transaction is out. The main thread holds a row lock, lets a worker run into it, commits
-a competing change and then looks at what the worker did with it.
+See ``race_helpers`` for how two requests are made to collide.
 """
 
-import threading
-import time
 from datetime import date
 from decimal import Decimal
 
-from django.db import connection, transaction
-from django.test import TransactionTestCase
-
-from ..models import (
-    BankTransaction,
-    Client,
-    Invoice,
-    InvoiceItem,
-    PaymentAllocation,
-    Practice,
-    ServiceType,
-    Session,
-)
+from ..models import BankTransaction, Invoice
 from ..utils.payment_allocation import (
     AllocationError,
     InvoiceNotPayableError,
@@ -31,75 +15,12 @@ from ..utils.payment_allocation import (
     apply_transfer,
     settle_invoices,
 )
+from .race_helpers import RaceTestCase
 from .test_bank_matching import BankMatchingFixtures
 
-WAIT_SECONDS = 10
 
-
-class PaymentAllocationRaceTests(BankMatchingFixtures, TransactionTestCase):
+class PaymentAllocationRaceTests(BankMatchingFixtures, RaceTestCase):
     """make_invoice builds a 90.00 invoice; make_transaction a 90.00 transfer."""
-
-    def _fixture_teardown(self):
-        """Delete this test's rows instead of flushing every table.
-
-        A flush would also empty what migrations put there (the GebüH catalogue), for
-        the tests that run after this one and for later runs with --keepdb. Raw deletes,
-        because the signals refuse to delete an issued invoice.
-        """
-        for rows in (
-            PaymentAllocation.objects.filter(invoice__practice=self.practice),
-            BankTransaction.objects.filter(practice=self.practice),
-            InvoiceItem.objects.filter(invoice__practice=self.practice),
-            Session.objects.filter(client__practice=self.practice),
-            Invoice.objects.filter(practice=self.practice),
-            Client.objects.filter(practice=self.practice),
-            ServiceType.objects.filter(practice=self.practice),
-            Practice.objects.filter(pk=self.practice.pk),
-        ):
-            rows._raw_delete(rows.db)
-
-    def _wait_until_blocked(self, worker, pid):
-        """Return once the worker waits for a lock (or has finished without needing one)."""
-        deadline = time.monotonic() + WAIT_SECONDS
-        while worker.is_alive() and time.monotonic() < deadline:
-            if pid:
-                with connection.cursor() as cursor:
-                    cursor.execute("SELECT cardinality(pg_blocking_pids(%s))", [pid[0]])
-                    if cursor.fetchone()[0]:
-                        return
-            time.sleep(0.01)
-        if worker.is_alive():
-            self.fail("the worker neither finished nor waited for a lock")
-
-    def race(self, locked, competing, action):
-        """Run ``action`` in a second connection while ``competing`` is being committed.
-
-        ``locked`` is the row the main thread holds until then. Returns the exception
-        the action raised, or None.
-        """
-        pid: list[int] = []
-        errors: list[Exception] = []
-
-        def work():
-            try:
-                with connection.cursor() as cursor:
-                    cursor.execute("SELECT pg_backend_pid()")
-                    pid.append(cursor.fetchone()[0])
-                action()
-            except Exception as exc:  # handed to the test, which asserts on it
-                errors.append(exc)
-            finally:
-                connection.close()
-
-        worker = threading.Thread(target=work, daemon=True)
-        with transaction.atomic():
-            type(locked).objects.select_for_update().get(pk=locked.pk)
-            worker.start()
-            self._wait_until_blocked(worker, pid)
-            competing()
-        worker.join(WAIT_SECONDS)
-        self.assertFalse(worker.is_alive(), "the worker is stuck")
-        return errors[0] if errors else None
 
     def allocate(self, transfer, invoice, amount):
         """The competing request's allocation, on instances of its own."""

@@ -14,9 +14,10 @@ Keeping this logic in one place means bugs fixed here fix all four.
 from decimal import Decimal
 from typing import NamedTuple
 
+from django.db import transaction
 from django.db.models import F, Q
 
-from ..models import ALL_PRACTICES, Invoice, InvoiceItem, ServiceType
+from ..models import ALL_PRACTICES, Invoice, InvoiceItem, ServiceType, Session
 from ..models.base import PracticeScope
 
 
@@ -170,6 +171,17 @@ def session_fee(client, session, maps: ServiceTypeMaps) -> Decimal:
     )
 
 
+def lock_sessions(sessions) -> None:
+    """Hold the sessions' rows until the surrounding transaction ends.
+
+    Take this before asking whether a session is billed and keep it until the item is
+    written, or two requests both see it unbilled and both bill it. By primary key, so
+    two requests with the same sessions wait for each other instead of deadlocking.
+    """
+    pks = [session.pk for session in sessions]
+    list(Session.objects.select_for_update().filter(pk__in=pks).order_by("pk"))
+
+
 def is_session_already_billed(session) -> bool:
     """
     Return True if the session is attached to any non-cancelled InvoiceItem.
@@ -270,12 +282,15 @@ def bill_sessions_on_invoice(invoice, sessions, practice) -> int:
     Sessions that are already billed or have no resolvable service type are
     skipped. Does NOT call Invoice.recalculate_and_save — the caller does that.
     """
+    sessions = list(sessions)
     maps = build_service_type_maps(practice)
     cancellation_type = cancellation_service_type(practice)
     added = 0
-    for session in sessions:
-        if create_invoice_item_for_session(
-            invoice, session, maps.for_session(session), cancellation_type
-        ):
-            added += 1
+    with transaction.atomic():
+        lock_sessions(sessions)
+        for session in sessions:
+            if create_invoice_item_for_session(
+                invoice, session, maps.for_session(session), cancellation_type
+            ):
+                added += 1
     return added
