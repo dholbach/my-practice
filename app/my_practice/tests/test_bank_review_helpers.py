@@ -24,7 +24,7 @@ from ..utils.bank_review_helpers import (
     paid_invoice_matches,
     review_page_stats,
 )
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_bank_transaction, create_test_practice
 
 
 class AmountsMatchTests(TestCase):
@@ -74,19 +74,13 @@ class BankReviewHelperBase(TestCase):
     def make_transaction(self, number="", amount="90.00", payer="Jemand"):
         # The unique key includes the reference, so every row needs its own.
         self._transactions = getattr(self, "_transactions", 0) + 1
-        return BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=date(2026, 1, 15),
-            value_date=date(2026, 1, 15),
+        return create_test_bank_transaction(
+            self.practice,
+            amount,
             payer_name=payer,
-            payer_iban="",
             reference=f"{number} #{self._transactions}",
             extracted_invoice_number=number,
-            amount=Decimal(amount),
-            balance_after=Decimal("1000.00"),
             account_iban="DE89370400440532013000",
-            match_confidence="unmatched",
-            processed=False,
         )
 
 

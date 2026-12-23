@@ -22,7 +22,6 @@ from django.test import Client as TestClient
 from django.test import TestCase
 
 from ..models import (
-    BankTransaction,
     ClientDocument,
     ClientInquiry,
     ClientNote,
@@ -41,6 +40,7 @@ from ..utils.case_sheet import add_line
 from .model_registry import PRACTICE_PATH
 from .route_walk import plain_routes
 from .test_helpers import (
+    create_test_bank_transaction,
     create_test_client,
     create_test_invoice,
     create_test_practice,
@@ -152,14 +152,11 @@ def _rows_of(practice, tag: str = "B") -> dict[str, int]:
         ),
         "CompanyExpense": expense,
         "ExpenseReceipt": ExpenseReceipt.objects.create(expense=expense, file="receipts/x.pdf"),
-        "BankTransaction": BankTransaction.objects.create(
-            practice=practice,
-            transaction_date=date(2026, 1, 15),
-            value_date=date(2026, 1, 15),
+        "BankTransaction": create_test_bank_transaction(
+            practice,
+            "-100.00",
             payer_name="Vermieter",
-            payer_iban="",
             reference="rent",
-            amount=Decimal("-100.00"),
             balance_after=Decimal("900.00"),
             account_iban="DE89370400440532013000",
         ),

@@ -14,10 +14,14 @@ from my_practice.models import Client as ClientModel
 from my_practice.models import (
     CompanyExpense,
     CompanyWithdrawal,
-    UserPractice,
 )
 
-from .test_helpers import create_test_practice, create_test_user, select_practice
+from .test_helpers import (
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+    select_practice,
+)
 
 User = get_user_model()
 
@@ -33,9 +37,7 @@ class ExpenseWithdrawalEdgeCasesTest(TestCase):
         self.client = Client()
 
         # Link user to practice
-        UserPractice.objects.get_or_create(
-            user=self.user, practice=self.practice, defaults={"is_owner": True}
-        )
+        link_user_to_practice(self.user, self.practice)
 
         self.client.login(username="testuser", password="12345")
 

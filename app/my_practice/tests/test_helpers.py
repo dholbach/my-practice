@@ -18,7 +18,7 @@ from django.test import Client as TestClient
 from django.test import RequestFactory, TestCase
 from django.test.utils import CaptureQueriesContext
 
-from ..models import Client, Invoice, Practice, UserPractice
+from ..models import BankTransaction, Client, Invoice, Practice, UserPractice
 from ..utils.heatmap_utils import get_heatmap_data
 
 User = get_user_model()
@@ -353,7 +353,7 @@ def create_test_user(practice, username="testuser", password="testpass123", **us
         User instance
     """
     user = User.objects.create_user(username=username, password=password, **user_fields)
-    UserPractice.objects.create(user=user, practice=practice, is_owner=True)
+    link_user_to_practice(user, practice)
     return user
 
 
@@ -414,6 +414,36 @@ def create_test_invoice(
     }
     fields.update(overrides)
     return Invoice.objects.create(**fields)
+
+
+def create_test_bank_transaction(
+    practice, amount="90.00", day=date(2026, 1, 15), reference="Test", **overrides
+):
+    """
+    Create an unmatched line of ``practice``'s bank statement.
+
+    Args:
+        practice: The Practice whose account it is
+        amount: Positive for money received, negative for money spent
+        day: Booking and value date
+        reference: Payment reference. Practice, day, amount, reference and payer_iban
+            together must be unique, so vary it for otherwise equal lines.
+        **overrides: Any other BankTransaction field, replacing the default
+
+    Returns:
+        BankTransaction instance
+    """
+    fields = {
+        "practice": practice,
+        "transaction_date": day,
+        "value_date": day,
+        "payer_name": "Max Mustermann",
+        "reference": reference,
+        "amount": Decimal(amount),
+        "balance_after": Decimal("1000.00"),
+    }
+    fields.update(overrides)
+    return BankTransaction.objects.create(**fields)
 
 
 def heatmap_month_clients(month_date, *, practice) -> dict[str, float]:

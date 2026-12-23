@@ -26,7 +26,12 @@ from ..models import (
     Practice,
     Session,
 )
-from .test_helpers import create_test_practice, create_test_user, make_pdf_bytes
+from .test_helpers import (
+    create_test_bank_transaction,
+    create_test_practice,
+    create_test_user,
+    make_pdf_bytes,
+)
 
 
 class ClientOnboardingStepTest(TestCase):
@@ -379,16 +384,13 @@ class ClientGdprDeleteTest(TestCase):
 
     @patch("my_practice.utils.email_utils.EmailMessage.send")
     def test_delete_keeps_bank_transactions_and_says_so(self, mock_send):
-        BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=self.old_date,
-            value_date=self.old_date,
-            payer_name="Max Mustermann",
+        create_test_bank_transaction(
+            self.practice,
+            "80.00",
+            day=self.old_date,
             payer_iban="DE00123456789",
             reference="INV-001",
-            amount=Decimal("80.00"),
             balance_after=Decimal("900.00"),
-            account_iban="",
         )
         confirm = self.http.get(
             reverse("client_gdpr_delete_confirm", kwargs={"pk": self.eligible_client.pk})

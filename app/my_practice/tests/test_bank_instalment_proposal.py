@@ -14,7 +14,7 @@ from ..utils.bank_review_helpers import annotate_review_rows, instalment_payers
 from ..utils.payment_allocation import assign_to_client, client_credit
 from .bank_import_helpers import PRACTICE_IBAN
 from .test_bank_review_views import BankReviewViewBase
-from .test_helpers import create_test_client, create_test_practice
+from .test_helpers import create_test_bank_transaction, create_test_client, create_test_practice
 
 PAYER_IBAN = "DE02 1203 0000 0000 2020 51"
 
@@ -26,17 +26,13 @@ class InstalmentProposalTests(BankReviewViewBase):
         self.client_obj = create_test_client(self.practice, code="AA", full_name="Max Mustermann")
 
     def transfer(self, day, iban=PAYER_IBAN, amount="100.00", processed=False):
-        return BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=day,
-            value_date=day,
-            payer_name="Max Mustermann",
+        return create_test_bank_transaction(
+            self.practice,
+            amount,
+            day=day,
             payer_iban=iban,
             reference=f"monthly {day}",
-            amount=Decimal(amount),
-            balance_after=Decimal("1000.00"),
             account_iban=PRACTICE_IBAN,
-            match_confidence="unmatched",
             processed=processed,
         )
 
@@ -83,17 +79,13 @@ class InstalmentProposalTests(BankReviewViewBase):
     def test_another_practices_transfers_do_not_propose(self):
         other_practice = create_test_practice(slug="proposal-other")
         other_client = create_test_client(other_practice, code="ZZ", full_name="Anna Schmidt")
-        foreign = BankTransaction.objects.create(
-            practice=other_practice,
-            transaction_date=date(2026, 1, 15),
-            value_date=date(2026, 1, 15),
+        foreign = create_test_bank_transaction(
+            other_practice,
+            "100.00",
             payer_name="Anna Schmidt",
             payer_iban=PAYER_IBAN,
             reference="x",
-            amount=Decimal("100.00"),
-            balance_after=Decimal("1000.00"),
             account_iban="DE00 0000 0000 0000 0000 99",
-            match_confidence="unmatched",
         )
         assign_to_client(foreign, other_client, confidence="manual")
         mine = self.transfer(date(2026, 2, 15))

@@ -9,7 +9,6 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from ..models import (
-    BankTransaction,
     Invoice,
     InvoiceItem,
     OperationalChecklistCompletion,
@@ -20,7 +19,7 @@ from ..models import (
     allow_issued_invoice_writes,
 )
 from .bases import TEST_FERNET_KEY
-from .test_helpers import create_test_client, create_test_practice
+from .test_helpers import create_test_bank_transaction, create_test_client, create_test_practice
 
 
 def _period_start(checklist_type: str) -> date:
@@ -345,21 +344,8 @@ class SyncBankUnmatchedTests(TestCase):
     def setUp(self):
         self.practice = create_test_practice(title="Testtherapeutin")
 
-    def _transaction(self, *, amount="90.00", reference="Test", **overrides):
-        fields = {
-            "practice": self.practice,
-            "transaction_date": date(2026, 1, 15),
-            "value_date": date(2026, 1, 15),
-            "payer_name": "Max Mustermann",
-            "payer_iban": "",
-            "reference": reference,
-            "amount": Decimal(amount),
-            "balance_after": Decimal("1000.00"),
-            "match_confidence": "unmatched",
-            "processed": False,
-        }
-        fields.update(overrides)
-        return BankTransaction.objects.create(**fields)
+    def _transaction(self, **overrides):
+        return create_test_bank_transaction(self.practice, **overrides)
 
     def _task(self):
         return PracticeTodo.objects.filter(

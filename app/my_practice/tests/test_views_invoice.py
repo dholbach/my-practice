@@ -10,8 +10,8 @@ from django.test import Client as TestClient
 from django.test import TestCase
 from django.urls import reverse
 
-from ..models import Client, Invoice, InvoiceItem, ServiceType, Session, UserPractice
-from .test_helpers import create_test_practice
+from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
+from .test_helpers import create_test_practice, link_user_to_practice
 
 
 class InvoiceListViewTest(TestCase):
@@ -26,7 +26,7 @@ class InvoiceListViewTest(TestCase):
         self.client_instance = TestClient()
 
         # Link user to practice
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
 
         self.client_instance.login(username="testuser", password="testpass123")
 
@@ -159,7 +159,7 @@ class InvoiceDetailViewTest(TestCase):
         self.client_instance = TestClient()
         self.client_instance.login(username="testuser", password="testpass123")
 
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
 
         self.service_type = ServiceType.objects.create(
             code="individual",
@@ -251,7 +251,7 @@ class InvoiceCreateViewTest(TestCase):
         self.client_instance = TestClient()
         self.client_instance.login(username="testuser", password="testpass123")
 
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
 
         self.test_client = Client.objects.create(
             client_code="TC",

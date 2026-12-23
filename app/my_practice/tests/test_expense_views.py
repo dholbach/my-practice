@@ -12,14 +12,17 @@ from django.test import TestCase
 from django.urls import reverse
 
 from my_practice.models import (
-    BankTransaction,
     CompanyExpense,
     ExpenseCategoryRule,
     ExpenseReceipt,
     Practice,
-    UserPractice,
 )
-from my_practice.tests.test_helpers import make_pdf_bytes, select_practice
+from my_practice.tests.test_helpers import (
+    create_test_bank_transaction,
+    link_user_to_practice,
+    make_pdf_bytes,
+    select_practice,
+)
 
 from .test_helpers import create_test_practice, create_test_user
 
@@ -242,19 +245,15 @@ class ExpenseUpdateViewTest(TestCase):
 
     def test_category_change_on_bank_linked_expense_learns_rule(self):
         """Correcting a bank-sourced expense's category should learn the counterparty mapping."""
-        BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=date(2025, 1, 15),
-            value_date=date(2025, 1, 15),
+        create_test_bank_transaction(
+            self.practice,
+            "-100.00",
+            day=date(2025, 1, 15),
             payer_name="Vermieter GmbH",
-            payer_iban="",
             reference="Miete",
-            amount=Decimal("-100.00"),
             balance_after=Decimal("900.00"),
-            account_iban="",
             match_confidence="auto-expense",
             linked_expense=self.expense,
-            processed=False,
         )
         data = {
             "date": "2025-01-20",
@@ -271,19 +270,15 @@ class ExpenseUpdateViewTest(TestCase):
 
     def test_update_without_category_change_does_not_create_rule(self):
         """Saving the form without actually changing category shouldn't churn a rule."""
-        BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=date(2025, 1, 15),
-            value_date=date(2025, 1, 15),
+        create_test_bank_transaction(
+            self.practice,
+            "-100.00",
+            day=date(2025, 1, 15),
             payer_name="Vermieter GmbH",
-            payer_iban="",
             reference="Miete",
-            amount=Decimal("-100.00"),
             balance_after=Decimal("900.00"),
-            account_iban="",
             match_confidence="auto-expense",
             linked_expense=self.expense,
-            processed=False,
         )
         data = {
             "date": "2025-01-20",
@@ -456,7 +451,7 @@ class ExpenseListRenderingTest(TestCase):
         self.practice = create_test_practice(name="Test Practice", slug="views_expense-1")
 
         # Link user to practice
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
 
         self.client_instance.login(username="testuser", password="12345")
 
@@ -514,7 +509,7 @@ class ExpenseCreateFieldsTest(TestCase):
 
         self.user = User.objects.create_user(username="testuser", password="12345")
         self.client_instance = TestClient()
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
         self.client_instance.login(username="testuser", password="12345")
         select_practice(self.client_instance, self.practice)
 
@@ -560,9 +555,7 @@ class ExpenseUpdateFieldsTest(TestCase):
         self.client_instance = TestClient()
 
         # Link user to practice
-        UserPractice.objects.get_or_create(
-            user=self.user, practice=self.practice, defaults={"is_owner": True}
-        )
+        link_user_to_practice(self.user, self.practice)
 
         self.client_instance.login(username="testuser", password="12345")
 
@@ -615,9 +608,7 @@ class ExpenseDeleteConfirmationTest(TestCase):
         self.user = User.objects.create_user(username="testuser", password="12345")
         self.client_instance = TestClient()
 
-        UserPractice.objects.get_or_create(
-            user=self.user, practice=self.practice, defaults={"is_owner": True}
-        )
+        link_user_to_practice(self.user, self.practice)
 
         self.client_instance.login(username="testuser", password="12345")
 
@@ -654,7 +645,7 @@ class ExpenseMergeViewTest(TestCase):
             email="merge@example.com",
             iban="DE89370400440532013000",
         )
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
         self.client_instance = TestClient()
         self.client_instance.login(username="mergeuser", password="pass")
 
@@ -668,12 +659,10 @@ class ExpenseMergeViewTest(TestCase):
         )
 
     def _transaction(self, expense, amount):
-        return BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=date(2026, 1, 1),
-            value_date=date(2026, 1, 1),
-            amount=Decimal(amount),
-            balance_after=Decimal("1000.00"),
+        return create_test_bank_transaction(
+            self.practice,
+            amount,
+            day=date(2026, 1, 1),
             payer_name="Test",
             reference="ref",
             linked_expense=expense,
@@ -742,7 +731,7 @@ class ExpenseTransactionLinkTest(TestCase):
             email="link@example.com",
             iban="DE89370400440532013000",
         )
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
         self.http = TestClient()
         self.http.login(username="linkuser", password="pass")
         self.expense = CompanyExpense.objects.create(
@@ -754,12 +743,10 @@ class ExpenseTransactionLinkTest(TestCase):
         )
 
     def _transaction(self, amount, **kwargs):
-        return BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=date(2026, 1, 1),
-            value_date=date(2026, 1, 1),
-            amount=Decimal(amount),
-            balance_after=Decimal("1000.00"),
+        return create_test_bank_transaction(
+            self.practice,
+            amount,
+            day=date(2026, 1, 1),
             payer_name="Test",
             reference="ref",
             **kwargs,

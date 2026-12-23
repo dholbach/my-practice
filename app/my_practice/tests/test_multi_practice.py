@@ -16,7 +16,7 @@ from ..models import (
     ServiceType,
     UserPractice,
 )
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_practice, create_test_user, link_user_to_practice
 
 
 class PracticeModelTest(TestCase):
@@ -243,7 +243,7 @@ class MultiPracticeWorkflowTest(TestCase):
 
         # Create user
         self.user = create_test_user(self.therapy, username="practitioner", password="test123")
-        UserPractice.objects.create(user=self.user, practice=self.coaching, is_owner=False)
+        link_user_to_practice(self.user, self.coaching, is_owner=False)
 
     def test_user_has_access_to_multiple_practices(self):
         """Test user can access both practices"""

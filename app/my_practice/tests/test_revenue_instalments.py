@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from ..models import BankTransaction, Client
+from ..models import Client
 from ..utils.payment_allocation import (
     allocate_payment,
     apply_transfer,
@@ -19,7 +19,7 @@ from ..utils.payment_allocation import (
 )
 from ..utils.revenue_helpers import RevenueCalculator
 from ..utils.tax_context_builder import TaxYearContextBuilder
-from .test_helpers import create_test_invoice, create_test_user
+from .test_helpers import create_test_bank_transaction, create_test_invoice, create_test_user
 from .test_revenue_characterisation import RevenueCharacterisationBase
 
 
@@ -28,15 +28,8 @@ class InstalmentRevenueBase(RevenueCharacterisationBase):
 
     def transfer(self, amount, day):
         self._rows += 1
-        return BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=day,
-            value_date=day,
-            payer_name="Max Mustermann",
-            reference=f"instalment {self._rows}",
-            amount=Decimal(amount),
-            balance_after=Decimal("1000.00"),
-            match_confidence="unmatched",
+        return create_test_bank_transaction(
+            self.practice, amount, day=day, reference=f"instalment {self._rows}"
         )
 
     def make_instalment_invoice(self, total="300.00", number="INV-20"):

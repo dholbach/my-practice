@@ -13,8 +13,9 @@ from my_practice.models import (
     CompanyWithdrawal,
     Invoice,
     Practice,
-    UserPractice,
 )
+
+from .test_helpers import link_user_to_practice
 
 
 class PracticeIsolationTestCase(TestCase):
@@ -235,7 +236,7 @@ class TagEndpointIsolationTestCase(TestCase):
         self.practice_b = Practice.objects.create(
             name="Practice B", slug="tag-iso-b", email="b@example.com"
         )
-        UserPractice.objects.create(user=self.user, practice=self.practice_a, is_owner=True)
+        link_user_to_practice(self.user, self.practice_a)
         self.http.login(username="taguser", password="pw")
 
         self.client_a = Client.objects.create(
@@ -290,7 +291,7 @@ class SessionToggleIsolationTestCase(TestCase):
         self.practice_b = Practice.objects.create(
             name="Practice B", slug="tog-iso-b", email="b@example.com"
         )
-        UserPractice.objects.create(user=self.user, practice=self.practice_a, is_owner=True)
+        link_user_to_practice(self.user, self.practice_a)
         self.http.login(username="toggleuser", password="pw")
 
         self.client_b = Client.objects.create(
@@ -324,7 +325,7 @@ class InvoiceEmailIsolationTestCase(TestCase):
         self.practice_b = Practice.objects.create(
             name="Practice B", slug="email-iso-b", email="b@example.com"
         )
-        UserPractice.objects.create(user=self.user, practice=self.practice_a, is_owner=True)
+        link_user_to_practice(self.user, self.practice_a)
         self.http.login(username="emailisouser", password="pw")
 
         client_b = Client.objects.create(

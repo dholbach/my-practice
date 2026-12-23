@@ -24,7 +24,6 @@ from django.test import TestCase
 
 from ..models import (
     ALL_PRACTICES,
-    BankTransaction,
     Invoice,
     allow_issued_invoice_writes,
 )
@@ -32,6 +31,7 @@ from ..utils.payment_allocation import settle_invoices
 from ..utils.revenue_helpers import RevenueCalculator
 from ..utils.tax_context_builder import TaxYearContextBuilder
 from .test_helpers import (
+    create_test_bank_transaction,
     create_test_client,
     create_test_invoice,
     create_test_practice,
@@ -82,15 +82,8 @@ class RevenueCharacterisationBase(TestCase):
 
     def settle(self, numbers, amount, day, confidence="exact"):
         self._rows += 1
-        transaction = BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=day,
-            value_date=day,
-            payer_name="Max Mustermann",
-            reference=f"char {self._rows}",
-            amount=Decimal(amount),
-            balance_after=Decimal("1000.00"),
-            match_confidence="unmatched",
+        transaction = create_test_bank_transaction(
+            self.practice, amount, day=day, reference=f"char {self._rows}"
         )
         invoices = [Invoice.objects.get(invoice_number=n) for n in numbers]
         settle_invoices(transaction, invoices, confidence=confidence)

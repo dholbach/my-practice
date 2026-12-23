@@ -16,23 +16,17 @@ from ..models import (
     Invoice,
 )
 from .bank_import_helpers import PRACTICE_IBAN, BankImportViewBase, make_invoice_item
-from .test_helpers import mark_paid_fails_for
+from .test_helpers import create_test_bank_transaction, mark_paid_fails_for
 
 
 class BankReviewViewBase(BankImportViewBase):
     def _make_unmatched(self, ref="Test Ref", amount="90,00", payer="Jemand"):
-        return BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=date(2026, 1, 15),
-            value_date=date(2026, 1, 15),
+        return create_test_bank_transaction(
+            self.practice,
+            amount.replace(",", "."),
             payer_name=payer,
-            payer_iban="",
             reference=ref,
-            amount=Decimal(amount.replace(",", ".")),
-            balance_after=Decimal("1000.00"),
             account_iban=PRACTICE_IBAN,
-            match_confidence="unmatched",
-            processed=False,
         )
 
     def _make_invoice(
@@ -64,14 +58,12 @@ class BankReviewViewGetTest(BankReviewViewBase):
     def test_shows_only_unmatched(self):
         self._make_unmatched(ref="Unmatched One")
         # Also create a processed transaction (should not appear)
-        BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=date(2026, 1, 16),
-            value_date=date(2026, 1, 16),
+        create_test_bank_transaction(
+            self.practice,
+            "50.00",
+            day=date(2026, 1, 16),
             payer_name="Done",
-            payer_iban="",
             reference="Already done",
-            amount=Decimal("50.00"),
             balance_after=Decimal("950.00"),
             account_iban=PRACTICE_IBAN,
             match_confidence="manual",

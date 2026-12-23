@@ -12,10 +12,9 @@ from ..models import (
     Practice,
     ServiceType,
     Session,
-    UserPractice,
     allow_issued_invoice_writes,
 )
-from .test_helpers import select_practice
+from .test_helpers import link_user_to_practice, select_practice
 
 PRACTICE_IBAN = "DE89370400440532013000"
 
@@ -78,7 +77,7 @@ class BankImportViewBase(TestCase):
             email="test@example.com",
             iban=PRACTICE_IBAN,
         )
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
 
         self.http = TestClient()
         self.http.login(username="bankuser", password="pass")

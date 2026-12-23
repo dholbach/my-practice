@@ -6,11 +6,10 @@ from decimal import Decimal
 from django.conf import settings
 from django.urls import reverse
 
-from ..models import BankTransaction
 from ..utils.payment_allocation import assign_to_client, client_credit
 from .bank_import_helpers import PRACTICE_IBAN
 from .test_bank_review_views import BankReviewViewBase
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_bank_transaction, create_test_practice
 
 
 class ApplyCreditViewTests(BankReviewViewBase):
@@ -20,17 +19,12 @@ class ApplyCreditViewTests(BankReviewViewBase):
         self.http.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
 
     def give_credit(self, client, amount, day=date(2026, 2, 1)):
-        transfer = BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=day,
-            value_date=day,
-            payer_name="Max Mustermann",
-            payer_iban="",
+        transfer = create_test_bank_transaction(
+            self.practice,
+            amount,
+            day=day,
             reference=f"credit {amount} {day}",
-            amount=Decimal(amount),
-            balance_after=Decimal("1000.00"),
             account_iban=PRACTICE_IBAN,
-            match_confidence="unmatched",
         )
         assign_to_client(transfer, client, confidence="manual")
         return transfer

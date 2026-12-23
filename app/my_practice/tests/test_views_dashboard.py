@@ -18,9 +18,8 @@ from ..models import (
     InvoiceItem,
     ServiceType,
     Session,
-    UserPractice,
 )
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_practice, create_test_user, link_user_to_practice
 
 
 class DashboardViewTest(TestCase):
@@ -208,7 +207,7 @@ class DashboardViewTest(TestCase):
         """Practice switcher revenue must count paid invoices with a null paid_date
         (falling back to invoice_date), same as the single-practice stats above."""
         second_practice = create_test_practice(name="Second Practice", slug="views_dashboard-2")
-        UserPractice.objects.create(user=self.user, practice=second_practice, is_owner=True)
+        link_user_to_practice(self.user, second_practice)
 
         other_client = Client.objects.create(
             client_code="OP",

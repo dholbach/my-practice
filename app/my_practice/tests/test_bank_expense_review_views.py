@@ -9,28 +9,23 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from ..models import (
-    BankTransaction,
     CompanyExpense,
     ExpenseCategoryRule,
     ExpenseReceipt,
 )
 from .bank_import_helpers import PRACTICE_IBAN, BankImportViewBase
+from .test_helpers import create_test_bank_transaction
 
 
 class BankExpenseReviewViewTest(BankImportViewBase):
     def _make_expense_transaction(self, ref="Ausgabe Ref"):
-        return BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=date(2026, 1, 15),
-            value_date=date(2026, 1, 15),
+        return create_test_bank_transaction(
+            self.practice,
+            "-120.00",
             payer_name="Vermieter",
-            payer_iban="",
             reference=ref,
-            amount=Decimal("-120.00"),
             balance_after=Decimal("880.00"),
             account_iban=PRACTICE_IBAN,
-            match_confidence="unmatched",
-            processed=False,
         )
 
     def test_get_loads(self):
@@ -177,18 +172,14 @@ class BankExpenseReviewViewTest(BankImportViewBase):
 
     def test_group_learns_one_rule_per_distinct_counterparty(self):
         trans_a = self._make_expense_transaction(ref="Miete Jan")
-        trans_b = BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=date(2026, 1, 20),
-            value_date=date(2026, 1, 20),
+        trans_b = create_test_bank_transaction(
+            self.practice,
+            "-120.00",
+            day=date(2026, 1, 20),
             payer_name="Anderer Vermieter",
-            payer_iban="",
             reference="Miete Feb",
-            amount=Decimal("-120.00"),
             balance_after=Decimal("760.00"),
             account_iban=PRACTICE_IBAN,
-            match_confidence="unmatched",
-            processed=False,
         )
         self.http.post(
             reverse("bank_expense_review"),
