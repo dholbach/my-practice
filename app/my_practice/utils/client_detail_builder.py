@@ -265,21 +265,13 @@ class ClientDetailContextBuilder:
         }
 
     def _intake_steps_done(self) -> int:
-        """How many of the 4 intake steps (dates on Client) are done.
+        """How many of the 4 intake steps (Client.ONBOARDING_STEP_FIELDS) are done.
 
         The overview shows "N of 4" while the intake process is open; the checklist itself is
         in the admin mode.
         """
-        return sum(
-            1
-            for step_date in (
-                self.client.intake_sent_date,
-                self.client.contract_signed_date,
-                self.client.questionnaire_sent_date,
-                self.client.onboarding_complete_date,
-            )
-            if step_date
-        )
+        fields = self.client.ONBOARDING_STEP_FIELDS.values()
+        return sum(1 for field in fields if getattr(self.client, field))
 
     def _sessions_needing_log(self) -> tuple[set[int], set[int]]:
         """``(recent sessions without a log, cancelled sessions that need none)``, as pks."""
