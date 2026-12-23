@@ -557,9 +557,8 @@ class BankExpenseReviewView(PracticeScopedListView):
     redirect_name = "bank_expense_review"
     page_title = gettext_lazy("Bank Import - Assign Expenses")
     default_category = "other"
-    # Data strings, not UI: written into the expense's description / the
-    # transaction's notes, so they are deliberately not passed through i18n.
-    record_label = "Ausgabe"
+    # Data, not UI: written into the transaction's notes, so it is deliberately
+    # not passed through i18n.
     grouped_note_prefix = "Zu Ausgabe zusammengefasst"
     group_success_message = ngettext_lazy(
         "%(count)s transaction successfully grouped into expense: %(amount)s €",
@@ -697,7 +696,7 @@ class BankExpenseReviewView(PracticeScopedListView):
             if count == 1:
                 description = transactions[0].reference
             else:
-                label = dict(CompanyExpense.CATEGORY_CHOICES).get(category, self.record_label)
+                label = dict(CompanyExpense.CATEGORY_CHOICES)[CompanyExpense.Category(category)]
                 description = f"{count}x {label} ({min_date.strftime('%d.%m.%Y')} – {max_date.strftime('%d.%m.%Y')})"
 
         # Collected before the grouped record exists so it can never be in the list.
