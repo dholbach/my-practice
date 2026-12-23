@@ -4,7 +4,10 @@ GebüH billing helpers shared between the PDF API view and the invoice detail vi
 
 from decimal import Decimal
 
+from django.db.models import Prefetch
+
 from ..models import Invoice
+from ..models.gebueh import Leistungserfassung
 
 
 def build_gebueh_blocks(invoice: Invoice) -> list[dict]:
@@ -23,18 +26,15 @@ def build_gebueh_blocks(invoice: Invoice) -> list[dict]:
     """
     blocks = []
     items = invoice.items.select_related("session", "service_type").prefetch_related(
-        "session__gebueh_leistungen__ziffer"
+        Prefetch(
+            "session__gebueh_leistungen",
+            queryset=Leistungserfassung.objects.select_related("ziffer").order_by(
+                "ziffer__sort_order"
+            ),
+        )
     )
     for item in items:
-        leistungen = (
-            list(
-                item.session.gebueh_leistungen.select_related("ziffer").order_by(
-                    "ziffer__sort_order"
-                )
-            )
-            if item.session is not None
-            else []
-        )
+        leistungen = list(item.session.gebueh_leistungen.all()) if item.session else []
         gebueh_sum = sum((le.betrag for le in leistungen), Decimal("0"))
         vereinbarter_betrag = item.total
         restbetrag = max(Decimal("0"), vereinbarter_betrag - gebueh_sum)

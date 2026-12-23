@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-23 — Refactoring review 12**: a rest paid by hand counts as income and the sent total shows what is still owed (#942); a small cleanup batch; bank payment references are blurred in privacy mode.
 - **2026-12-22 — P-008 Instalment payments done**: transfers can be split over invoices and kept on account for a client; an invoice is paid once its allocations cover it; revenue counts instalments on the day the money arrives everywhere (ADR-0012); invoice emails and reminders say what already arrived; the review proposes the client of a recognised payer; an Unmatch admin action undoes a wrong match. One migration chain 0030–0032 (#929–#938). Open for the owner: confirm income on receipt with the Steuerberater.
-- **2026-12-22 — v0.25.0**: review 11's refactors, a draft invoice following its session's length, argparse for `backup`/`restore`, and dependency bumps; no migrations (#913–#926).
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
@@ -60,6 +60,7 @@ Alle erledigten Projekte: [docs/CHANGELOG.md](docs/CHANGELOG.md) und [docs/proje
 
 | Projekt | Beschreibung | Abgeschlossen |
 | ------- | ------------ | ------------- |
+| P-008 | Instalment payments: transfers split over invoices, money on account per client, income counted on the day it arrives (ADR-0012) | Dec 2026 |
 | P-007 | Functional guardrails: route walks (sign-in, GET writes nothing), model registry, `on_delete` table with retained records (incl. bank statements), cross-practice id walk, money and clock/email scans, and one invoice status table (`Invoice.ALLOWED_STATUS_CHANGES`, `transition_to`) | Dec 2026 |
 | P-047 | Command Palette (⌘K): server-rendered palette with search + 21 jump-to destinations + 8 quick-create actions; nav stripped to four links, `global-search.js` retired | Sep 2026 |
 | P-050 | Focus Queue: unified `Task` model (extends `PracticeTodo` with `task_type`, `snoozed_until`, generic `related_object`), `sync_focus_queue_tasks` materializes derived signals (missing session log, unpaid/unsent invoices, checklists) as real rows; new `/focus/` page replaces `/todos/` and the dashboard's "Braucht Aktion" pane | Jul 2026 |

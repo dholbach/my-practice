@@ -272,6 +272,20 @@ def run_django_tests(test_args):
     return run_docker_command(serial_args)
 
 
+def _test_summary(title, results):
+    """Print (name, exit code) pairs; a result that fails if any of them did."""
+    print("\n" + "=" * 50)
+    print(title)
+    print("=" * 50)
+    for test_type, code in results:
+        status = "✓ PASSED" if code == 0 else "✗ FAILED"
+        print(f"{test_type:12} {status}")
+    print("=" * 50)
+
+    failed = any(code != 0 for _, code in results)
+    return subprocess.CompletedProcess(args=[], returncode=1 if failed else 0)
+
+
 def cmd_test(args):
     """Run Django tests and JavaScript tests
 
@@ -355,18 +369,7 @@ def cmd_test(args):
         js_result = cmd_test_js([])
         results.append(("JavaScript", js_result.returncode))
 
-    # Print summary
-    print("\n" + "=" * 50)
-    print("Test Summary:")
-    print("=" * 50)
-    for test_type, code in results:
-        status = "✓ PASSED" if code == 0 else "✗ FAILED"
-        print(f"{test_type:12} {status}")
-    print("=" * 50)
-
-    # Return non-zero if any test failed
-    failed = any(code != 0 for _, code in results if code is not None)
-    return subprocess.CompletedProcess(args=[], returncode=1 if failed else 0)
+    return _test_summary("Test Summary:", results)
 
 
 def cmd_test_js(args):
@@ -387,16 +390,7 @@ def cmd_test_js(args):
         result = run_docker_command(["node", f"/app/static/js/{suite}"])
         results.append((f"JS {stem}", result.returncode))
 
-    print("\n" + "=" * 50)
-    print("Node.js Test Summary:")
-    print("=" * 50)
-    for test_type, code in results:
-        status = "✓ PASSED" if code == 0 else "✗ FAILED"
-        print(f"{test_type:12} {status}")
-    print("=" * 50)
-
-    failed = any(code != 0 for _, code in results)
-    return subprocess.CompletedProcess(args=[], returncode=1 if failed else 0)
+    return _test_summary("Node.js Test Summary:", results)
 
 
 def cmd_manage(args):
@@ -723,6 +717,11 @@ def _quality_sync_checks(steps):
     steps.start("Requirements pins (requirements.txt ↔ requirements-dev.txt)")
     code = subprocess.run([sys.executable, "scripts/check_requirements_sync.py"]).returncode
     steps.record("Requirements sync", code, "Runtime pins in sync", "❌ Runtime pins have drifted")
+    steps.start("Python and container image pins")
+    code = 0
+    for script in ("check_python_pins.py", "check_image_digests.py"):
+        code = subprocess.run([sys.executable, f"scripts/{script}"]).returncode or code
+    steps.record("Version pins", code, "Version pins agree", "❌ Version pins have drifted")
 
 
 def _quality_css(steps):

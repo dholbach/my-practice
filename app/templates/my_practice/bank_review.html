@@ -210,7 +210,7 @@
 
             <div class="mb-3">
                 <div class="field-label">{% trans "Payment reference" %}</div>
-                <div class="monospace-ref">{{ trans.reference }}</div>
+                <div class="monospace-ref sensitive-data">{{ trans.reference }}</div>
                 {% if trans.extracted_invoice_number %}
                 <div class="text-info mt-1">
                     💡 {% trans "Extracted invoice number:" %} <strong>{{ trans.extracted_invoice_number }}</strong>

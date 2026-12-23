@@ -1,6 +1,6 @@
 # my_practice — Code Structure
 
-**Last updated: 2026-09-12**
+**Last updated: 2026-12-23**
 
 ## Overview
 
@@ -17,7 +17,7 @@ app/
 └── ...
 
 app/my_practice/
-├── admin/                       # Admin package (18 modules), mirrors models/ 1:1
+├── admin/                       # Admin package, mirrors models/ 1:1
 │   ├── __init__.py             # Imports every submodule (registers @admin.register) + re-exports
 │   ├── bank_statement.py       # BankTransactionAdmin
 │   ├── calendar.py             # PendingCalendarEventAdmin
@@ -37,10 +37,10 @@ app/my_practice/
 │   ├── timeoff.py              # TimeOffAdmin
 │   └── todo.py                 # PracticeTodoAdmin
 │
-├── models/                     # Domain models package (20 modules)
+├── models/                     # Domain models package
 │   ├── __init__.py            # Package exports with __all__
 │   ├── base.py                # TimestampedModel base class, PracticeScopedManager
-│   ├── bank_statement.py      # BankTransaction
+│   ├── bank_statement.py      # BankTransaction, PaymentAllocation (instalments, P-008)
 │   ├── calendar.py            # GoogleCalendarToken, PendingCalendarEvent
 │   ├── client.py              # Client management
 │   ├── client_alias.py        # ClientAlias / search name
@@ -92,7 +92,7 @@ app/my_practice/
 │   ├── todo_views.py          # Practice todo list
 │   └── withdrawal_views.py    # Withdrawal CRUD + list
 │
-├── utils/                      # Utility functions (36 modules)
+├── utils/                      # Utility functions
 │   ├── __init__.py            # Central exports
 │   ├── aggregation_helpers.py      # Reusable DB aggregation patterns
 │   ├── analytics_dashboard_builder.py  # AnalyticsDashboardBuilder
@@ -136,6 +136,7 @@ app/my_practice/
 │   ├── invoice_helpers.py          # get_next_invoice_number()
 │   ├── login_throttle.py           # Failed-attempt counters for the sign-in and second-factor steps
 │   ├── name_search.py              # search_name(): German full-text name match + rank, shared by every search box
+│   ├── payment_allocation.py       # Bank transfers applied to invoices, money on account (P-008)
 │   ├── pdf_generation.py           # Invoice/contract/intake/questionnaire PDFs as bytes (WeasyPrint)
 │   ├── practice_analysis.py        # PracticeAnalyzer
 │   ├── practice_days.py            # PracticeDayCalculator (Fahrtkosten), HomeOfficeDayCalculator
@@ -171,8 +172,9 @@ app/my_practice/
 ```
 app/static/
 ├── js/
-│   ├── charts/                # Modular vanilla-JS chart system (10 modules)
-│   └── tests/                 # JavaScript test suite
+│   ├── *.js                    # One flat folder: a script per page or behaviour
+│   ├── charts.js               # MPChart, the Chart.js wrapper (M-PAT-03)
+│   └── *.test.js               # Node test suites on test_harness.js
 └── css/
     ├── tailwind.css            # Single CSS source — all styles live here
     └── tailwind.out.css        # Compiled output (gitignored)
@@ -187,14 +189,17 @@ Views with more than trivial context preparation delegate to builder classes:
 ```python
 # Dashboard
 from my_practice.utils import DashboardContextAssembler
+
 context = DashboardContextAssembler(request).build()
 
 # Tax year summary
 from my_practice.utils import TaxYearContextBuilder
+
 context = TaxYearContextBuilder(year, practice, user).build(expense_sort="date")
 
 # Analytics
 from my_practice.utils import AnalyticsDashboardBuilder
+
 context = AnalyticsDashboardBuilder(start_date, end_date).build_context()
 ```
 
@@ -255,7 +260,7 @@ Weekly capacity is no longer hard-coded at 2023-08-01. The `CapacityPeriod` mode
 | `case_sheet_views.py` | Case sheet lines | Thin: validate, call `utils/case_sheet.py`; nothing is deleted, lines are superseded |
 | `scratch_views.py` | "For next time" reminders | `clean_reminder()` in `utils/for_next_time.py` |
 | `calendar_views.py` | Google Calendar OAuth + event approval | `CalendarImportProcessor`; `resolve_session_rate` |
-| `email_views.py` | Email compose + send | `BaseClientEmailView` base class; 5 concrete views |
+| `email_views.py` | Email compose + send | `BaseClientEmailView` base class for the mails to a client |
 | `bank_import_views.py` | CSV import + manual review | `utils/bank_review_helpers.py` (invoice matches per transaction); stored `total` |
 | `tax_views.py` | Tax summary, quarters, workday audit | `TaxYearContextBuilder`; `available_data_years()` |
 | `analytics_views.py` | Revenue & session analytics | `AnalyticsDashboardBuilder` |

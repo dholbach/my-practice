@@ -13,7 +13,7 @@ from ..models import (
     SessionLog,
 )
 from ..models.gebueh import GebuhZiffer, Leistungserfassung
-from ..signals import locked_message
+from ..models.invoice import locked_message
 from ..utils.session_log_helpers import (
     duration_change_messages,
     parse_duration,

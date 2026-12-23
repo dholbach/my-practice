@@ -46,7 +46,7 @@ both a versioned tag and `:latest`. The build refuses a tag whose commit is not 
 
 ## PostgreSQL 17 to 18 upgrade
 
-The first release with PostgreSQL 18 changes the data volume (`postgres_data` → `postgres18_data`, mounted at `/var/lib/postgresql`), so it is a dump/restore move, not an image pull. Cut it as its own release and put this warning on the release page. Until it ships, `main` must keep working for both: the start guard (`dev.py` / `prod.py`) refuses to start an empty PostgreSQL 18 beside an old volume.
+Only for an installation still on a release before v0.18.0. That release changed the data volume (`postgres_data` → `postgres18_data`, mounted at `/var/lib/postgresql`), so it is a dump/restore move, not an image pull. The start guard (`dev.py` / `prod.py`) refuses to start an empty PostgreSQL 18 beside an old volume.
 
 Rehearse first: `./dev.py restore-test` restores the newest backup into a throwaway stack on the new image (done 2026-12-03, 134 clients / 840 invoices intact). Then, with the old stack still running:
 

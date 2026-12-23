@@ -23,6 +23,7 @@ from ..models import (
     ExpenseCategoryRule,
     Invoice,
 )
+from ..models.bank_statement import normalize_iban
 from .payment_allocation import settle_invoices
 
 # Bank amounts and invoice totals are compared to the cent: a difference below this
@@ -91,10 +92,8 @@ class BankStatementImporter:
         "ausgleich",
     ]
 
-    @staticmethod
-    def _normalize_iban(iban: str) -> str:
-        """Normalize IBAN by removing spaces and uppercasing."""
-        return iban.replace(" ", "").upper()
+    # For a non-CSV source, which compares account IBANs the way the importer does.
+    _normalize_iban = staticmethod(normalize_iban)
 
     def _is_private_account(self, payer_iban: str, reference: str) -> bool:
         """True if the practice's private account is the payer or is named in the reference.
@@ -105,8 +104,8 @@ class BankStatementImporter:
         return bool(
             self.private_iban
             and (
-                self._normalize_iban(payer_iban) == self.private_iban
-                or self.private_iban in self._normalize_iban(reference)
+                normalize_iban(payer_iban) == self.private_iban
+                or self.private_iban in normalize_iban(reference)
             )
         )
 
@@ -136,7 +135,7 @@ class BankStatementImporter:
             An importer with only the source-agnostic half wired up.
         """
         importer = cls(None, practice)
-        importer.account_iban = cls._normalize_iban(account_iban)
+        importer.account_iban = normalize_iban(account_iban)
         return importer
 
     def __init__(self, csv_file, practice):
@@ -153,9 +152,7 @@ class BankStatementImporter:
         self.practice = practice
         # Normalized private IBAN for withdrawal/contribution detection
         self.private_iban = (
-            self._normalize_iban(practice.private_bank_account)
-            if practice.private_bank_account
-            else ""
+            normalize_iban(practice.private_bank_account) if practice.private_bank_account else ""
         )
         # IBAN of the source account from the CSV (populated during process())
         self.account_iban: str = ""
@@ -445,8 +442,8 @@ class BankStatementImporter:
         # A short row has no value for the column at all (None, not "").
         csv_account_iban = (rows[0].get(self.practice.csv_column_account_iban) or "").strip()
         self.account_iban = csv_account_iban
-        practice_iban_norm = self._normalize_iban(self.practice.iban)
-        csv_iban_norm = self._normalize_iban(csv_account_iban)
+        practice_iban_norm = normalize_iban(self.practice.iban)
+        csv_iban_norm = normalize_iban(csv_account_iban)
         if csv_iban_norm and practice_iban_norm and csv_iban_norm != practice_iban_norm:
             self.results["errors"].append(
                 _(
@@ -470,7 +467,7 @@ class BankStatementImporter:
         counts as a match, so a row seen once through a source that leaves the
         IBAN out and once through one that fills it in is not stored twice.
         """
-        payer_iban = self._normalize_iban(parsed["payer_iban"])
+        payer_iban = normalize_iban(parsed["payer_iban"])
         stored_ibans = (
             BankTransaction.objects.for_practice(self.practice)
             .filter(
@@ -481,7 +478,7 @@ class BankStatementImporter:
             .values_list("payer_iban", flat=True)
         )
         return any(
-            not payer_iban or not stored or self._normalize_iban(stored) == payer_iban
+            not payer_iban or not stored or normalize_iban(stored) == payer_iban
             for stored in stored_ibans
         )
 
@@ -759,7 +756,7 @@ def build_counterparty_key(payer_iban: str, payer_name: str) -> str | None:
     statements); falls back to the normalized payer name. Returns None when
     neither is available.
     """
-    normalized_iban = BankStatementImporter._normalize_iban(payer_iban) if payer_iban else ""
+    normalized_iban = normalize_iban(payer_iban) if payer_iban else ""
     if normalized_iban:
         return f"iban:{normalized_iban}"
     # Capped to fit ExpenseCategoryRule.match_key (max_length=200); payer_name

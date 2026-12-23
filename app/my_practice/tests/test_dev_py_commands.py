@@ -93,12 +93,12 @@ class QualityCommandTests(DevCommandTestBase):
     def test_steps_are_numbered_once_each_in_order(self):
         code, output = self.run_command("cmd_quality")
         self.assertEqual(code, 0)
-        self.assertEqual(self.step_numbers(output), [1, 2, 3, 4, 5, 6])
+        self.assertEqual(self.step_numbers(output), [1, 2, 3, 4, 5, 6, 7])
 
     def test_skipped_tests_still_get_their_own_number(self):
         _code, output = self.run_command("cmd_quality", "--no-tests")
-        self.assertEqual(self.step_numbers(output), [1, 2, 3, 4, 5, 6])
-        self.assertIn("6. Django tests", output)
+        self.assertEqual(self.step_numbers(output), [1, 2, 3, 4, 5, 6, 7])
+        self.assertIn("7. Django tests", output)
         self.assertIn("Skipped (--no-tests flag)", output)
         self.assertNotIn("Tests ", output.split("Quality Check Summary:")[1])
 

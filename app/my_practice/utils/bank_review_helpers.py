@@ -4,8 +4,9 @@ from collections import Counter
 from datetime import date
 
 from ..models import BankTransaction, Client, ClientAlias, Invoice
+from ..models.bank_statement import normalize_iban
 from ..models.base import PracticeScope, scope_to_practice
-from .bank_import import BankStatementImporter, amounts_match
+from .bank_import import amounts_match
 
 
 def fetch_invoice_maps(
@@ -88,7 +89,7 @@ def instalment_payers(*, practice: PracticeScope) -> dict[str, Client]:
         .order_by("transaction_date", "pk")
     )
     return {
-        BankStatementImporter._normalize_iban(transaction.payer_iban): transaction.client
+        normalize_iban(transaction.payer_iban): transaction.client
         for transaction in earlier
         if transaction.client is not None
     }
@@ -116,7 +117,7 @@ def annotate_review_rows(
             transaction.payer_name and transaction.payer_name.lower().strip() in known_names
         )
         transaction.instalment_client = (  # type: ignore[attr-defined]
-            payers.get(BankStatementImporter._normalize_iban(transaction.payer_iban))
+            payers.get(normalize_iban(transaction.payer_iban))
             if transaction.amount > 0 and transaction.payer_iban
             else None
         )

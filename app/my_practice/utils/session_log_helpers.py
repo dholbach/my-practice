@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 
 from ..models import Client, ClinicalFact, Invoice, ScratchItem, Session, SessionLog
 from ..models.case_sheet import ROWS_BY_KIND
-from ..signals import locked_message
+from ..models.invoice import locked_message
 from ..type_aliases import StrOrPromise
 from .billing_helpers import follow_session_on_drafts
 from .case_sheet import lines_to_markdown

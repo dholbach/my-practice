@@ -46,6 +46,17 @@ LOCKED_INVOICE_FIELDS = (
     "total",
 )
 
+# What an issued invoice prints from its sessions, frozen with it.
+LOCKED_SESSION_FIELDS = ("session_date", "duration", "client_id")
+
+
+def locked_message(number: str) -> str:
+    """Why a change to an issued invoice, or to what it prints, was refused."""
+    return _(
+        "Invoice %(number)s has been issued and can no longer be changed. "
+        "Cancel it and create a corrected copy instead."
+    ) % {"number": number}
+
 
 _issued_invoice_writes_allowed: ContextVar[bool] = ContextVar(
     "issued_invoice_writes_allowed", default=False

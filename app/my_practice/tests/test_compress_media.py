@@ -13,16 +13,7 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from PIL import Image
 
-
-def _make_pdf_bytes(num_pages=1, rotate=0) -> bytes:
-    writer = pypdf.PdfWriter()
-    for _ in range(num_pages):
-        page = writer.add_blank_page(width=200, height=200)
-        if rotate:
-            page.rotate(rotate)
-    buf = io.BytesIO()
-    writer.write(buf)
-    return buf.getvalue()
+from .test_helpers import make_pdf_bytes
 
 
 class CompressMediaTest(TestCase):
@@ -44,7 +35,7 @@ class CompressMediaTest(TestCase):
         return out.getvalue()
 
     def test_run_reports_what_it_scanned_and_skipped(self):
-        self._write("a.pdf", _make_pdf_bytes())  # tiny: under the size threshold
+        self._write("a.pdf", make_pdf_bytes())  # tiny: under the size threshold
         output = self._run()
         self.assertIn("a.pdf", output)
         self.assertIn("under", output)  # "under N KB threshold"
@@ -105,7 +96,7 @@ class CompressMediaTest(TestCase):
         self.assertNotIn("other.jpg", output)
 
     def test_rotate_pages_dry_run_does_not_modify(self):
-        path = self._write("clients/ab-1/scan.pdf", _make_pdf_bytes())
+        path = self._write("clients/ab-1/scan.pdf", make_pdf_bytes())
         original_bytes = Path(path).read_bytes()
 
         output = self._run("--dry-run", "--rotate-pages", "180")
@@ -114,7 +105,7 @@ class CompressMediaTest(TestCase):
         self.assertEqual(Path(path).read_bytes(), original_bytes)
 
     def test_rotate_pages_sets_rotation_on_pdf(self):
-        path = self._write("clients/ab-1/scan.pdf", _make_pdf_bytes())
+        path = self._write("clients/ab-1/scan.pdf", make_pdf_bytes())
 
         self._run("--rotate-pages", "180")
 

@@ -12,7 +12,7 @@ from django.utils.translation import gettext_lazy
 from .base import PracticeScopedManager, TimestampedModel
 
 
-def _normalize_iban(iban: str) -> str:
+def normalize_iban(iban: str) -> str:
     """Remove spaces and uppercase for IBAN comparison."""
     return iban.replace(" ", "").upper()
 
@@ -243,8 +243,8 @@ class BankTransaction(models.Model):
     def clean(self) -> None:
         """Validate that account_iban matches the practice's IBAN."""
         if self.account_iban and self.practice_id:
-            practice_iban = _normalize_iban(self.practice.iban)
-            csv_iban = _normalize_iban(self.account_iban)
+            practice_iban = normalize_iban(self.practice.iban)
+            csv_iban = normalize_iban(self.account_iban)
             if practice_iban and csv_iban != practice_iban:
                 raise ValidationError(
                     {

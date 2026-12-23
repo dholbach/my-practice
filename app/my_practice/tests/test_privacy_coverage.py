@@ -56,6 +56,7 @@ PII_FIELDS = (
     "cost_carrier",
     "working_diagnosis",
     "payer_name",
+    "reference",  # bank payment reference: clients write their name in it
 )
 PII_RE = re.compile(r"\b([\w.]+)\.(" + "|".join(PII_FIELDS) + r")\b")
 
