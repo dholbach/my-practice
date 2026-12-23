@@ -23,7 +23,9 @@ from ..utils.payment_allocation import InvoiceNotPayableError
 from .test_helpers import create_test_bank_transaction, create_test_practice, mark_paid_fails_for
 
 
-class BankMatchingBase(TestCase):
+class BankMatchingFixtures:
+    """The practice, invoices and transfers; test_payment_allocation_races commits them."""
+
     def setUp(self):
         self.practice = create_test_practice(slug="bank-matching-1")
         self._rows = 0
@@ -67,6 +69,10 @@ class BankMatchingBase(TestCase):
         )
 
 
+class BankMatchingBase(BankMatchingFixtures, TestCase):
+    pass
+
+
 class RecordPaymentTests(BankMatchingBase):
     def test_marks_invoices_paid_on_the_transaction_date_and_links_the_first(self):
         first = self.make_invoice("AA-1")
@@ -88,6 +94,7 @@ class RecordPaymentTests(BankMatchingBase):
         invoice = self.make_invoice("AA-1")
         transaction = self.make_transaction()
         transaction.notes = "from the import"
+        transaction.save()
         record_payment(transaction, [invoice], confidence="exact")
         transaction.refresh_from_db()
         self.assertEqual(transaction.notes, "from the import")

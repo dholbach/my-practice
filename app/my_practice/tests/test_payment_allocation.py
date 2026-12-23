@@ -122,6 +122,7 @@ class AllocatePaymentTests(BankMatchingBase):
 
         foreign = create_test_practice(slug="payment-allocation-other")
         transaction.practice = foreign
+        transaction.save()
         with self.subTest("other practice"), self.assertRaises(AllocationError):
             allocate_payment(transaction, [(first, Decimal("10.00"))], confidence="manual")
 
