@@ -167,6 +167,9 @@ TIME_ZONE = os.getenv("DJANGO_TIME_ZONE", "Europe/Berlin")
 USE_I18N = True
 USE_TZ = True
 
+# Resets the active language after each test; only loaded by `manage.py test`.
+TEST_RUNNER = "my_practice.tests.runner.PracticeTestRunner"
+
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
