@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Install deps first so this layer is cached unless package.json/lock changes
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 
 # Only the files Tailwind's @source directives scan
 COPY static/css/tailwind.css static/css/tailwind.css
@@ -110,7 +110,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     postgresql-client \
     && curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
     && apt-get install -y --no-install-recommends nodejs
-RUN --mount=type=cache,target=/root/.npm npm install
+RUN --mount=type=cache,target=/root/.npm npm install --ignore-scripts
 
 # Dev Python dependencies (requirements-dev.txt already present from COPY . .).
 # This layer sits above the app source, so any code change reruns it; the cache
