@@ -46,6 +46,6 @@ Steuerberater had not confirmed it when this was written):
 - The all-time figures follow the same rule: the dashboard total, a client's own
   revenue and the client list, the status breakdown, the top-clients ranking and the
   practice analysis. `get_total_revenue` / `get_revenue_stats` add instalment income
-  for the `client` and `paid_date__year` filters only; another filter key leaves it out.
+  for the `client`, year and `invoice_date` bound filters; any other filter key raises `ValueError`, so a figure is never silently too low.
 - If the Steuerberater disagrees, the change is local: `instalment_income` and the
   exclusion in `RevenueCalculator`.

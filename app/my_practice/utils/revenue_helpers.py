@@ -68,6 +68,20 @@ class RevenueCalculator:
     # An invoice that money on account was applied to: its income is the transfers'.
     PAID_IN_INSTALMENTS = Q(allocations__bank_transaction__on_account=True)
 
+    # The one invoice-year filter name the figures here interpret besides applying it.
+    INVOICE_YEAR_KEY = "invoice_date__year"
+
+    # The invoice filters the all-time figures can add instalment income for.
+    INSTALMENT_FILTER_KEYS = frozenset(
+        {
+            "client",
+            "paid_date__year",
+            INVOICE_YEAR_KEY,
+            "invoice_date__gte",
+            "invoice_date__lte",
+        }
+    )
+
     @staticmethod
     def instalment_income(
         start_date: date,
@@ -147,14 +161,25 @@ class RevenueCalculator:
     ) -> Decimal:
         """Instalment income matching the invoice ``filters`` the all-time figures take.
 
-        Understands ``client`` and ``paid_date__year`` (the filters callers pass);
-        a key it does not know leaves the instalment part out rather than guessing.
+        Understands ``client``, ``paid_date__year`` and the invoice year filter (the year of the
+        transfers) and the ``invoice_date__gte`` /
+        ``invoice_date__lte`` bounds ``get_client_revenue`` passes; the bounds, applied
+        to the transfer dates, are the range of the instalments. Any other key raises
+        ``ValueError``: leaving instalments out silently would make the figure too low.
         """
         filters = filters or {}
-        if set(filters) - {"client", "paid_date__year"}:
-            return Decimal("0")
-        year = filters.get("paid_date__year")
-        start, end = (date(year, 1, 1), date(year, 12, 31)) if year else (date.min, date.max)
+        unknown = set(filters) - RevenueCalculator.INSTALMENT_FILTER_KEYS
+        if unknown:
+            raise ValueError(
+                f"Revenue filter {sorted(unknown)} has no instalment rule; "
+                "teach RevenueCalculator._instalments_for_filters about it."
+            )
+        year = filters.get("paid_date__year") or filters.get(RevenueCalculator.INVOICE_YEAR_KEY)
+        if year:
+            start, end = date(year, 1, 1), date(year, 12, 31)
+        else:
+            start = filters.get("invoice_date__gte", date.min)
+            end = filters.get("invoice_date__lte", date.max)
         return RevenueCalculator.instalment_income_total(
             start, end, practice=practice, client=filters.get("client")
         )
@@ -666,7 +691,7 @@ class RevenueCalculator:
     def _without_year_filter(filters: dict | None) -> dict:
         if not filters:
             return {}
-        return {k: v for k, v in filters.items() if k != "invoice_date__year"}
+        return {k: v for k, v in filters.items() if k != RevenueCalculator.INVOICE_YEAR_KEY}
 
     @staticmethod
     def _status_breakdown_for_year(

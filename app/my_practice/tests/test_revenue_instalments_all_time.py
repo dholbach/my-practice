@@ -103,3 +103,23 @@ class AllTimeInstalmentFigures(InstalmentRevenueBase):
         row = analysis._analyze_client(client, {client.id: 1.0})
         revenue = {row["client_code"]: row["revenue_in_period"]}
         self.assertEqual(revenue[self.client_obj.client_code], Decimal("100.00"))
+
+
+class InstalmentFilterKeyTests(InstalmentRevenueBase):
+    def setUp(self):
+        super().setUp()
+        self.pay_in_instalments(self.make_instalment_invoice(), DAYS)
+
+    def test_an_unknown_filter_key_raises_instead_of_understating(self):
+        with self.assertRaisesMessage(ValueError, "invoice_number"):
+            RevenueCalculator.get_total_revenue({"invoice_number": "INV-1"}, practice=self.practice)
+        with self.assertRaises(ValueError):
+            RevenueCalculator.get_revenue_stats({"total__gt": 0}, practice=self.practice)
+
+    def test_a_client_date_range_counts_the_instalments_inside_it(self):
+        june = RevenueCalculator.get_client_revenue(
+            self.client_obj, start_date=date(2026, 6, 1), end_date=date(2026, 6, 30)
+        )
+        everything = RevenueCalculator.get_client_revenue(self.client_obj)
+        self.assertGreaterEqual(everything["total"] - june["total"], Decimal("200.00"))
+        self.assertGreaterEqual(june["total"], Decimal("100.00"))
