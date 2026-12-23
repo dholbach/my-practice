@@ -13,6 +13,7 @@ from ..utils.payment_allocation import (
     apply_transfer,
     assign_to_client,
     client_credit,
+    settle_invoices,
 )
 from .test_bank_matching import BankMatchingBase
 from .test_bank_review_views import BankReviewViewBase
@@ -48,6 +49,29 @@ class InstalmentHelperTests(BankMatchingBase):
         with self.subTest("another client"), self.assertRaises(AllocationError):
             assign_to_client(taken, other, confidence="manual")
 
+    def test_money_on_account_cannot_settle_another_clients_invoice(self):
+        mine, other = self.make_invoice("AA-1"), self.make_invoice("BB-2")
+        transaction = self.transfer("120.00")
+        assign_to_client(transaction, mine.client, confidence="manual")
+
+        with self.assertRaises(AllocationError):
+            settle_invoices(transaction, [other], confidence="manual")
+
+        other.refresh_from_db()
+        self.assertEqual((other.status, other.allocations.count()), ("sent", 0))
+        self.assertEqual(client_credit(mine.client), Decimal("120.00"))
+
+    def test_a_transfer_that_paid_two_clients_cannot_be_kept_on_account(self):
+        first, second = self.make_invoice("AA-1"), self.make_invoice("BB-2")
+        transaction = self.transfer("200.00")
+        settle_invoices(transaction, [first, second], confidence="manual")
+
+        with self.assertRaises(AllocationError):
+            assign_to_client(transaction, first.client, confidence="manual")
+
+        transaction.refresh_from_db()
+        self.assertFalse(transaction.on_account)
+
     def test_apply_transfer_fills_the_oldest_invoice_first_and_keeps_the_rest(self):
         older = self.make_invoice("AA-1", invoice_date=date(2026, 1, 1))
         newer = self.make_invoice("AB-2", invoice_date=date(2026, 1, 10))
@@ -79,8 +103,6 @@ class InstalmentHelperTests(BankMatchingBase):
     def test_a_transfer_paid_a_few_euros_over_is_not_credit(self):
         invoice = self.make_invoice("AA-1")
         transaction = self.transfer("93.00")
-        from ..utils.payment_allocation import settle_invoices
-
         settle_invoices(transaction, [invoice], confidence="fuzzy")
         self.assertEqual(client_credit(invoice.client), Decimal("0.00"))
 
@@ -182,6 +204,24 @@ class InstalmentReviewViewTests(BankReviewViewBase):
         )
         transaction.refresh_from_db()
         self.assertIsNone(transaction.client)
+
+    def test_a_stale_page_cannot_match_money_on_account_to_another_client(self):
+        mine = self._make_invoice(number="IN-1", payer="Max Mustermann")
+        other = self._make_invoice(number="IO-1", payer="Anna Schmidt")
+        transaction = self._make_unmatched(amount=str(other.total).replace(".", ","))
+        assign_to_client(transaction, mine.client, confidence="manual")
+
+        for data in (
+            {"action": "match", "invoice": [other.id]},
+            {"action": "auto_match", "suggested_invoice_id": other.id},
+        ):
+            with self.subTest(data["action"]):
+                response = self.http.post(
+                    reverse("bank_review"), {"transaction_id": transaction.id, **data}
+                )
+                self.assertEqual(response.status_code, 302)
+                other.refresh_from_db()
+                self.assertEqual(other.status, "sent")
 
     def test_an_outgoing_transfer_offers_no_instalment_buttons(self):
         self._make_unmatched(amount="-40,00")

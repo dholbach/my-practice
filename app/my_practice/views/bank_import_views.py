@@ -349,6 +349,8 @@ class BankReviewView(FormMixin, PracticeScopedListView):
             )
         except InvoiceNotPayableError as exc:
             return self._refuse_unpayable(request, exc, redirect_url)
+        except AllocationError as exc:
+            return self._refuse_allocation(request, exc, redirect_url)
         self._warn_paid_before_invoice(request, early)
 
         messages.success(
@@ -420,6 +422,8 @@ class BankReviewView(FormMixin, PracticeScopedListView):
             )
         except InvoiceNotPayableError as exc:
             return self._refuse_unpayable(request, exc, redirect_url)
+        except AllocationError as exc:
+            return self._refuse_allocation(request, exc, redirect_url)
         self._warn_paid_before_invoice(request, early)
 
         if create_alias and transaction.payer_name and first_invoice:

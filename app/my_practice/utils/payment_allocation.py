@@ -90,6 +90,18 @@ def _check_parts(bank_transaction: BankTransaction, parts: Sequence[tuple[Invoic
         raise AllocationError(_("One transfer can only be applied to one client's invoices."))
 
 
+def _check_on_account_client(bank_transaction: BankTransaction, client_ids: set[int]) -> None:
+    """Raise AllocationError if money on account would pay for more than its one client.
+
+    The whole transfer is that client's credit and income, so neither ``client_ids`` nor
+    the clients of what it already paid may include another. An ordinary transfer may
+    settle invoices of several clients.
+    """
+    paid_for = set(bank_transaction.allocations.values_list("invoice__client", flat=True))
+    if (client_ids | paid_for) - {bank_transaction.client_id}:
+        raise AllocationError(_("Money on account can only pay invoices of its own client."))
+
+
 def _record(
     bank_transaction: BankTransaction,
     parts: Sequence[tuple[Invoice, Decimal]],
@@ -128,6 +140,8 @@ def _record(
             bank_transaction.matched_invoice = involved[0]
         bank_transaction.match_confidence = confidence
         bank_transaction.on_account = bank_transaction.on_account or on_account
+        if bank_transaction.on_account:
+            _check_on_account_client(bank_transaction, clients)
         bank_transaction.processed = True
         if notes:
             bank_transaction.notes = notes
@@ -244,6 +258,7 @@ def assign_to_client(
         if bank_transaction.client_id not in (None, client.pk):
             raise AllocationError(_("The transfer is already assigned to another client."))
         bank_transaction.client = client
+        _check_on_account_client(bank_transaction, {client.pk})
         bank_transaction.on_account = True
         bank_transaction.match_confidence = confidence
         bank_transaction.processed = True
