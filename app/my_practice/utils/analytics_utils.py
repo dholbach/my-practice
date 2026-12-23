@@ -161,12 +161,12 @@ class RevenueAnalyzer:
         )
 
         qs = (
-            Invoice.objects.filter(status=Invoice.Status.PAID)
-            .exclude(RevenueCalculator.PAID_IN_INSTALMENTS)
+            RevenueCalculator.paid_without_instalments(
+                scope_to_practice(Invoice.objects.all(), practice)
+            )
             .annotate(effective_date=Coalesce("paid_date", "invoice_date"))
             .filter(effective_date__gte=start_date, effective_date__lte=end_date)
         )
-        qs = scope_to_practice(qs, practice)
 
         rows = (
             qs.annotate(month=TruncMonth("effective_date"))

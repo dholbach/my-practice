@@ -163,12 +163,10 @@ class PracticeAnalyzer:
         (RevenueCalculator); the invoice count is the invoices issued in the period.
         """
         paid_revenue_subquery = (
-            Invoice.objects.filter(
-                RevenueCalculator.build_paid_date_range_filter(self.start_date, self.end_date),
-                client=OuterRef("pk"),
-                status=Invoice.Status.PAID,
+            RevenueCalculator.paid_without_instalments(
+                Invoice.objects.filter(client=OuterRef("pk"))
             )
-            .exclude(RevenueCalculator.PAID_IN_INSTALMENTS)
+            .filter(RevenueCalculator.build_paid_date_range_filter(self.start_date, self.end_date))
             .values("client")
             .annotate(total=Sum("total"))
             .values("total")[:1]
