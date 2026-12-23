@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from ..models import BankTransaction
+from ..models import BankTransaction, Client
 from ..utils.payment_allocation import (
     allocate_payment,
     apply_transfer,
@@ -182,6 +182,63 @@ class InstalmentRevenueTests(InstalmentRevenueBase):
             self.transfer("50.00", date(2027, 2, 1)), self.client_obj, confidence="manual"
         )
         self.assertIn(2027, RevenueCalculator.paid_years(practice=self.practice))
+
+
+class HandPaidRestTests(InstalmentRevenueBase):
+    """A 300.00 invoice instalments began to pay, and the owner marked paid by hand."""
+
+    def setUp(self):
+        super().setUp()
+        self.invoice = self.make_instalment_invoice()
+        self.pay_in_instalments(self.invoice, [date(2026, 5, 20)])
+        self.invoice.refresh_from_db()
+
+    def year_total(self, year=2026):
+        return RevenueCalculator.get_year_revenue(year, practice=self.practice)["total"]
+
+    def test_the_rest_counts_on_the_day_it_was_marked_paid(self):
+        self.invoice.mark_paid(date(2026, 7, 1))
+        self.assertEqual(self.year_total(), Decimal("830.00"))
+        july = RevenueCalculator.get_month_revenue(2026, 7, practice=self.practice)
+        self.assertEqual(july["instalments"], Decimal("200.00"))
+
+    def test_the_rest_counts_in_the_year_it_was_paid(self):
+        self.invoice.mark_paid(date(2027, 1, 5))
+        self.assertEqual(self.year_total(), Decimal("630.00"))
+        self.assertEqual(self.year_total(2027), Decimal("200.00"))
+
+    def test_nothing_is_added_while_the_invoice_is_open(self):
+        self.assertEqual(self.year_total(), Decimal("630.00"))
+
+    def test_the_shortfall_of_a_final_transfer_is_not_income(self):
+        settle_invoices(
+            self.transfer("197.00", date(2026, 7, 20)), [self.invoice], confidence="fuzzy"
+        )
+        self.assertEqual(self.year_total(), Decimal("827.00"))
+
+    def test_the_client_figures_include_the_rest(self):
+        before = RevenueCalculator.get_client_revenue(self.client_obj)["total"]
+        self.invoice.mark_paid(date(2026, 7, 1))
+        after = RevenueCalculator.get_client_revenue(self.client_obj)["total"]
+        self.assertEqual(after - before, Decimal("200.00"))
+        listed = Client.objects.annotate(
+            revenue=RevenueCalculator.get_client_revenue_subquery()
+        ).get(pk=self.client_obj.pk)
+        self.assertEqual(listed.revenue, after)
+
+
+class SentTotalTests(InstalmentRevenueBase):
+    def test_the_sent_total_is_what_is_still_owed(self):
+        for year in (None, 2026):
+            with self.subTest(year=year):
+                invoice = self.make_instalment_invoice(number=f"INV-3{year or 0}")
+                before = RevenueCalculator.get_status_breakdown(year=year, practice=self.practice)
+                self.pay_in_instalments(invoice, [date(2026, 5, 20)])
+                after = RevenueCalculator.get_status_breakdown(year=year, practice=self.practice)
+                self.assertEqual(
+                    before["sent"]["total"] - after["sent"]["total"], Decimal("100.00")
+                )
+                self.assertEqual(before["sent"]["count"], after["sent"]["count"])
 
 
 class InstalmentRevenuePagesTests(InstalmentRevenueBase):

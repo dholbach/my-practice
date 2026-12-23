@@ -81,14 +81,17 @@ class AllTimeInstalmentFigures(InstalmentRevenueBase):
         )
 
     def test_a_part_paid_sent_invoice_is_not_repeated_in_the_breakdown(self):
-        """Two allocations on a sent invoice must not double its row in the aggregate."""
+        """Two allocations on a sent invoice must not double its row in the aggregate.
+
+        500 billed, two instalments of 100 received: 300 is still owed.
+        """
         sent = self.make_instalment_invoice(total="500.00", number="INV-21")
         for day in DAYS[:2]:
             self.pay_in_instalments(sent, [day])
         status = RevenueCalculator.get_status_breakdown(practice=self.practice)
         self.assertEqual(status["sent"]["count"], self.before["status"]["sent"]["count"] + 1)
         self.assertEqual(
-            status["sent"]["total"], self.before["status"]["sent"]["total"] + Decimal("500.00")
+            status["sent"]["total"], self.before["status"]["sent"]["total"] + Decimal("300.00")
         )
 
     def test_top_clients_rank_by_what_was_received(self):

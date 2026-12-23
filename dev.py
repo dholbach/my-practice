@@ -329,9 +329,12 @@ def cmd_test(args):
     # Note: Using --keepdb to reuse test database between runs
     # This avoids the need for cleanup and speeds up tests
 
-    # Determine if specific Django tests were specified
+    # Determine if specific Django tests were specified. A bare number is the value of
+    # a flag (--parallel 4), not a test name.
     has_specific_tests = (
-        args and "--all" not in args and any(not arg.startswith("--") for arg in args)
+        args
+        and "--all" not in args
+        and any(not arg.startswith("--") and not arg.isdigit() for arg in args)
     )
 
     # Run Django tests

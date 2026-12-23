@@ -912,9 +912,8 @@ def _warn_if_proxy_bypassable():
     With SECURE_SSL_REDIRECT=true Django trusts X-Forwarded-Proto, which a
     client talking to port 8000 directly can set itself.
     """
-    env = _read_env()
-    address = env.get(BIND_ADDRESS_KEY, "127.0.0.1")
-    if env.get("SECURE_SSL_REDIRECT", "").lower() == "true" and not _is_loopback(address):
+    address = _setting(BIND_ADDRESS_KEY, "127.0.0.1")
+    if _setting("SECURE_SSL_REDIRECT").lower() == "true" and not _is_loopback(address):
         print(f"  ⚠  SECURE_SSL_REDIRECT=true but {BIND_ADDRESS_KEY}={address}: clients can")
         print("     reach port 8000 without going through the proxy and claim HTTPS.")
         print(f"     Set {BIND_ADDRESS_KEY}=127.0.0.1 if the proxy runs on this machine.")

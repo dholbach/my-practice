@@ -9,6 +9,7 @@ setup that leaves the port open beside the proxy is called out.
 import contextlib
 import importlib.util
 import io
+import os
 import re
 import tempfile
 from pathlib import Path
@@ -103,11 +104,24 @@ class EnsureBindAddressTests(ProdNetworkTestBase):
 class ProxyBypassWarningTests(ProdNetworkTestBase):
     def warning(self, env):
         self.env_file.write_text(env)
-        return self.run_quietly(self.prod._warn_if_proxy_bypassable)[1]
+        # The container running the tests may set these itself; .env is what is tested.
+        inherited = {
+            name: value
+            for name, value in os.environ.items()
+            if name not in ("SECURE_SSL_REDIRECT", "MY_PRACTICE_BIND_ADDRESS")
+        }
+        with mock.patch.dict(os.environ, inherited, clear=True):
+            return self.run_quietly(self.prod._warn_if_proxy_bypassable)[1]
 
     def test_warns_when_https_is_trusted_and_port_is_open(self):
         out = self.warning("SECURE_SSL_REDIRECT=true\nMY_PRACTICE_BIND_ADDRESS=0.0.0.0\n")
         self.assertIn("claim HTTPS", out)
+
+    def test_inline_comments_do_not_hide_the_problem(self):
+        out = self.warning(
+            "SECURE_SSL_REDIRECT=true  # behind nginx\nMY_PRACTICE_BIND_ADDRESS=0.0.0.0  # all\n"
+        )
+        self.assertIn("MY_PRACTICE_BIND_ADDRESS=0.0.0.0:", out)
 
     def test_silent_behind_a_proxy_on_loopback(self):
         self.assertEqual(
