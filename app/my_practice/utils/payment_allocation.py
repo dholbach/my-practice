@@ -8,6 +8,11 @@ decision, which accepts a transfer a few euros off the total. Both go through
 status. ``remove_allocation`` undoes one and sets the invoice back to sent when it
 is no longer covered.
 
+What is left of a transfer and open on an invoice is computed, so each function here
+takes the row locks (``_lock``) before it reads those amounts, and holds them until its
+allocations are written. Always the transfers first, then the invoices by primary key:
+two requests that lock in the same order cannot deadlock.
+
 Income for EÜR is counted from the transfers themselves, not from allocations:
 an allocation only says which invoice a transfer settles.
 """
@@ -36,6 +41,24 @@ class InvoiceNotPayableError(ValidationError):
 
 class AllocationError(ValidationError):
     """A requested allocation breaks one of the rules; nothing was written."""
+
+
+def _lock(bank_transaction: BankTransaction, invoices: Sequence[Invoice] = ()) -> None:
+    """Lock the transfer and the invoices until the surrounding transaction ends.
+
+    The instances are reloaded, so whatever another request committed while this one
+    waited (an allocation, a paid invoice) counts in the checks that follow. Unsaved
+    changes on them are lost.
+    """
+    bank_transaction.refresh_from_db(
+        from_queryset=BankTransaction.objects.select_for_update().filter(pk=bank_transaction.pk)
+    )
+    for invoice in sorted(invoices, key=lambda invoice: invoice.pk):
+        _lock_invoice(invoice)
+
+
+def _lock_invoice(invoice: Invoice) -> None:
+    invoice.refresh_from_db(from_queryset=Invoice.objects.select_for_update().filter(pk=invoice.pk))
 
 
 def _check_parts(bank_transaction: BankTransaction, parts: Sequence[tuple[Invoice, Decimal]]):
@@ -78,11 +101,10 @@ def _record(
 ) -> list[Invoice]:
     """Write ``parts`` as allocations and mark ``pay`` paid; all or nothing.
 
+    The caller holds the locks (``_lock``) since before it worked out the amounts.
     Returns the invoices marked paid.
     """
     with db_transaction.atomic():
-        # Lock the transfer so two allocations cannot both spend its last euro.
-        BankTransaction.objects.select_for_update().get(pk=bank_transaction.pk)
         for invoice, amount in parts:
             allocation, created = PaymentAllocation.objects.get_or_create(
                 bank_transaction=bank_transaction, invoice=invoice, defaults={"amount": amount}
@@ -130,27 +152,31 @@ def allocate_payment(
     """
     if not parts:
         raise ValueError("allocate_payment needs at least one invoice")
-    _check_parts(bank_transaction, parts)
-    if sum(amount for _inv, amount in parts) > bank_transaction.unallocated_amount:
-        raise AllocationError(_("The amounts exceed what is left of the transfer."))
-    for invoice, amount in parts:
-        if amount > invoice.amount_open:
-            raise AllocationError(
-                _("Invoice %(number)s has less open than the amount applied.")
-                % {"number": invoice.invoice_number}
-            )
+    with db_transaction.atomic():
+        _lock(bank_transaction, [invoice for invoice, _amount in parts])
+        _check_parts(bank_transaction, parts)
+        if sum(amount for _inv, amount in parts) > bank_transaction.unallocated_amount:
+            raise AllocationError(_("The amounts exceed what is left of the transfer."))
+        for invoice, amount in parts:
+            if amount > invoice.amount_open:
+                raise AllocationError(
+                    _("Invoice %(number)s has less open than the amount applied.")
+                    % {"number": invoice.invoice_number}
+                )
 
-    covered = [
-        invoice for invoice, amount in parts if invoice.amount_received + amount >= invoice.total
-    ]
-    return _record(
-        bank_transaction,
-        parts,
-        pay=covered,
-        confidence=confidence,
-        notes=notes,
-        on_account=on_account,
-    )
+        covered = [
+            invoice
+            for invoice, amount in parts
+            if invoice.amount_received + amount >= invoice.total
+        ]
+        return _record(
+            bank_transaction,
+            parts,
+            pay=covered,
+            confidence=confidence,
+            notes=notes,
+            on_account=on_account,
+        )
 
 
 def settle_invoices(
@@ -170,21 +196,26 @@ def settle_invoices(
     if not invoices:
         raise ValueError("settle_invoices needs at least one invoice")
     parts: list[tuple[Invoice, Decimal]] = []
-    left = bank_transaction.unallocated_amount
-    for invoice in invoices:
-        part = min(left, invoice.amount_open)
-        if part > 0:
-            parts.append((invoice, part))
-            left -= part
-    return _record(bank_transaction, parts, pay=list(invoices), confidence=confidence, notes=notes)
+    with db_transaction.atomic():
+        _lock(bank_transaction, invoices)
+        left = bank_transaction.unallocated_amount
+        for invoice in invoices:
+            part = min(left, invoice.amount_open)
+            if part > 0:
+                parts.append((invoice, part))
+                left -= part
+        return _record(
+            bank_transaction, parts, pay=list(invoices), confidence=confidence, notes=notes
+        )
 
 
 def remove_allocation(allocation: PaymentAllocation) -> None:
     """Delete an allocation; a paid invoice no longer covered goes back to sent."""
     with db_transaction.atomic():
-        # Fresh from the database: another allocation of the same transfer may have
-        # reopened this invoice a moment ago.
-        invoice = Invoice.objects.get(pk=allocation.invoice_id)
+        # The lock reloads the invoice: another allocation of the same transfer may
+        # have reopened it a moment ago.
+        invoice = allocation.invoice
+        _lock(allocation.bank_transaction, [invoice])
         allocation.delete()
         if invoice.status == Invoice.Status.PAID and invoice.amount_received < invoice.total:
             invoice.transition_to(Invoice.Status.SENT)
@@ -202,15 +233,17 @@ def assign_to_client(
         raise AllocationError(_("Only an incoming transfer can be kept as money on account."))
     if client.practice_id != bank_transaction.practice_id:
         raise AllocationError(_("The client and the transfer belong to different practices."))
-    if bank_transaction.client_id not in (None, client.pk):
-        raise AllocationError(_("The transfer is already assigned to another client."))
-    bank_transaction.client = client
-    bank_transaction.on_account = True
-    bank_transaction.match_confidence = confidence
-    bank_transaction.processed = True
-    if notes:
-        bank_transaction.notes = notes
-    bank_transaction.save()
+    with db_transaction.atomic():
+        _lock(bank_transaction)
+        if bank_transaction.client_id not in (None, client.pk):
+            raise AllocationError(_("The transfer is already assigned to another client."))
+        bank_transaction.client = client
+        bank_transaction.on_account = True
+        bank_transaction.match_confidence = confidence
+        bank_transaction.processed = True
+        if notes:
+            bank_transaction.notes = notes
+        bank_transaction.save()
 
 
 def _oldest_first(invoices: Sequence[Invoice]) -> list[Invoice]:
@@ -230,17 +263,19 @@ def apply_transfer(
     the invoices this made paid.
     """
     parts: list[tuple[Invoice, Decimal]] = []
-    left = bank_transaction.unallocated_amount
-    for invoice in _oldest_first(invoices):
-        part = min(left, invoice.amount_open)
-        if part > 0:
-            parts.append((invoice, part))
-            left -= part
-    if not parts:
-        raise AllocationError(_("Nothing could be applied: no invoice has an open amount."))
-    return allocate_payment(
-        bank_transaction, parts, confidence=confidence, notes=notes, on_account=True
-    )
+    with db_transaction.atomic():
+        _lock(bank_transaction, invoices)
+        left = bank_transaction.unallocated_amount
+        for invoice in _oldest_first(invoices):
+            part = min(left, invoice.amount_open)
+            if part > 0:
+                parts.append((invoice, part))
+                left -= part
+        if not parts:
+            raise AllocationError(_("Nothing could be applied: no invoice has an open amount."))
+        return allocate_payment(
+            bank_transaction, parts, confidence=confidence, notes=notes, on_account=True
+        )
 
 
 def client_credit(client: Client) -> Decimal:
@@ -260,10 +295,15 @@ def apply_credit(invoice: Invoice) -> Decimal:
     Returns what was applied (zero if there is no credit or nothing open).
     """
     applied = Decimal("0.00")
-    transfers = BankTransaction.objects.filter(
-        client=invoice.client, on_account=True, amount__gt=0
-    ).order_by("transaction_date", "pk")
     with db_transaction.atomic():
+        # All transfers before the invoice, or a request holding a later transfer and
+        # waiting for the invoice would deadlock with this one.
+        transfers = list(
+            BankTransaction.objects.select_for_update()
+            .filter(client=invoice.client, on_account=True, amount__gt=0)
+            .order_by("transaction_date", "pk")
+        )
+        _lock_invoice(invoice)
         for transfer in transfers:
             open_now = invoice.amount_open
             part = min(transfer.unallocated_amount, open_now)
@@ -291,7 +331,11 @@ def unmatch_transaction(bank_transaction: BankTransaction) -> None:
     and have to be reopened by hand.
     """
     with db_transaction.atomic():
-        for allocation in list(bank_transaction.allocations.all()):
+        _lock(bank_transaction)
+        allocations = list(
+            bank_transaction.allocations.select_related("invoice").order_by("invoice_id")
+        )
+        for allocation in allocations:
             remove_allocation(allocation)
         bank_transaction.matched_invoice = None
         bank_transaction.client = None

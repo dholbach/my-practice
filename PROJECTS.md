@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-23 — Payment allocation race**: two requests at once could apply the same bank transfer twice or overpay an invoice; the rows are now locked before the amounts are read.
 - **2026-12-23 — Cancellation fees from the calendar**: an entry renamed to "(cancel)" lists its fee with the unbilled sessions, to bill or waive; entries deleted or renamed on the day are noticed. Migration 0033.
-- **2026-12-23 — Refactoring review 12**: a rest paid by hand counts as income and the sent total shows what is still owed (#942); a small cleanup batch; bank payment references are blurred in privacy mode.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
