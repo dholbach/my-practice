@@ -519,11 +519,7 @@ def add_sessions_to_invoice(request, pk):
         messages.warning(request, _("No sessions specified."))
         return redirect("invoice_detail", pk=pk)
 
-    sessions = Session.objects.filter(
-        pk__in=session_ids,
-        client=invoice.client,
-        cancelled=False,
-    )
+    sessions = Session.objects.chargeable().filter(pk__in=session_ids, client=invoice.client)
 
     added = bill_sessions_on_invoice(invoice, sessions, practice)
 
@@ -555,11 +551,9 @@ def create_invoice_with_sessions(request):
 
     session_ids = request.POST.getlist("session_ids")
     sessions = list(
-        Session.objects.filter(
-            pk__in=session_ids,
-            client=client,
-            cancelled=False,
-        ).order_by("session_date")
+        Session.objects.chargeable()
+        .filter(pk__in=session_ids, client=client)
+        .order_by("session_date")
     )
     if not sessions:
         messages.warning(request, _("No sessions specified."))

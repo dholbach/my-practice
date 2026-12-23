@@ -8,10 +8,11 @@ to a new Google event id, which supersede_moved_events() re-binds first.
 """
 
 import logging
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from ...models import (
@@ -22,7 +23,12 @@ from ...models import (
     Session,
 )
 from ...models.invoice import LOCKED_SESSION_FIELDS
-from ...utils.billing_helpers import follow_session_on_drafts, is_session_already_billed
+from ...utils.billing_helpers import (
+    FREE_SERVICE_CODES,
+    cancellation_service_type,
+    follow_session_on_drafts,
+    is_session_already_billed,
+)
 from ...utils.date_helpers import DateRangeHelper
 from ...utils.google_calendar import (
     CalendarEventParser,
@@ -38,6 +44,9 @@ from ...utils.tag_helpers import sync_no_next_session_tag
 logger = logging.getLogger(__name__)
 
 OVERLAP_HOURS = 2  # Re-fetch this many hours of overlap to catch late additions
+# Every run looks at least this far back, so an entry renamed to "(cancel)" or
+# deleted on the day itself or shortly after is still noticed.
+LOOKBACK_DAYS = 7
 # Bounds the one-by-one lookups of past flagged events per practice and run.
 MAX_MISSING_LOOKUPS = 25
 FIRST_RUN_DAYS = 30  # How far back to go on the very first run per practice
@@ -207,7 +216,14 @@ class Command(BaseCommand):
         self._report_fetch_summary(dry_run, cancelled_count, flagged_count, moved_count, counts)
         # After the list call above succeeded, so the calendar is reachable and
         # a 404 from a lookup is about the event, not the calendar.
-        self.resolve_past_missing_events(service, calendar_id, practice, dry_run, affected_clients)
+        self.resolve_past_missing_events(
+            service,
+            calendar_id,
+            practice,
+            dry_run,
+            affected_clients,
+            fetched=(start_dt.date(), live_ids),
+        )
 
         if not dry_run:
             self.sync_no_next_session_tags(affected_clients)
@@ -315,7 +331,10 @@ class Command(BaseCommand):
                 .first()
             )
             start_dt = (
-                last_fetch - timedelta(hours=OVERLAP_HOURS)
+                min(
+                    last_fetch - timedelta(hours=OVERLAP_HOURS),
+                    now - timedelta(days=LOOKBACK_DAYS),
+                )
                 if last_fetch
                 else now - timedelta(days=FIRST_RUN_DAYS)
             )
@@ -517,7 +536,14 @@ class Command(BaseCommand):
         return cancelled, flagged
 
     def resolve_past_missing_events(
-        self, service, calendar_id: str, practice, dry_run: bool, affected_clients: set | None
+        self,
+        service,
+        calendar_id: str,
+        practice,
+        dry_run: bool,
+        affected_clients: set | None,
+        *,
+        fetched: tuple[date, set] | None = None,
     ) -> dict[str, int]:
         """Settle pending events flagged missing whose date has passed (#750).
 
@@ -528,13 +554,22 @@ class Command(BaseCommand):
         lookup without a definite answer (network, auth, quota, server error)
         changes nothing and stops the pass, so an outage never counts as a
         cancellation; the next run tries again.
+
+        `fetched` is this run's window start and the event ids it returned. An
+        event of today or earlier inside that window that was not returned was
+        deleted on the day or later, too late for a flag, and is looked up too.
         """
         counts = {"cancelled": 0, "cleared": 0, "unresolved": 0}
+        missing = Q(missing_since__isnull=False)
+        if fetched:
+            window_start, live_ids = fetched
+            # The first day is only partly inside the window.
+            missing |= Q(event_date__gt=window_start) & ~Q(google_event_id__in=live_ids)
         flagged = (
             PendingCalendarEvent.objects.filter(
+                missing,
                 practice=practice,
                 status=PendingCalendarEvent.Status.PENDING,
-                missing_since__isnull=False,
                 event_date__lte=timezone.localdate(),
             )
             .select_related("matched_client")
@@ -556,7 +591,12 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"  🚫 Cancelled (gone from calendar): {code} on {db_event.event_date}"
             )
-            self._cancel_row(db_event, affected_clients, dry_run)
+            self._cancel_row(
+                db_event,
+                affected_clients,
+                dry_run,
+                in_title=result == EventLookup.CANCELLED,
+            )
         counts["unresolved"] = remaining
         if any(counts.values()):
             self.stdout.write(
@@ -603,7 +643,7 @@ class Command(BaseCommand):
             return "created"
 
         if status == PendingCalendarEvent.Status.CANCELLED:
-            self._cancel_row(obj, affected_clients, dry_run=False)
+            self._cancel_row(obj, affected_clients, dry_run=False, in_title=True)
             return "skipped"
 
         if obj.status == PendingCalendarEvent.Status.CANCELLED:
@@ -631,7 +671,12 @@ class Command(BaseCommand):
         )
 
     def _cancel_row(
-        self, db_event: "PendingCalendarEvent", affected_clients: set | None, dry_run: bool
+        self,
+        db_event: "PendingCalendarEvent",
+        affected_clients: set | None,
+        dry_run: bool,
+        *,
+        in_title: bool = False,
     ) -> None:
         """Cancel a pending row and its session, unless the session is already billed.
 
@@ -639,12 +684,19 @@ class Command(BaseCommand):
         looked up by id) cancels an event, so the PENDING guard, the billed-session
         rule and the tag resync can't drift apart. The billed warning prints in a
         dry run too: it is what the real run would leave for the owner.
+
+        `in_title` means the entry is still there, renamed to "(cancel)": a
+        no-show or short notice, so a cancellation fee is due. An entry that is
+        gone was called off in time and costs nothing.
         """
         if not dry_run:
             PendingCalendarEvent.objects.filter(
                 pk=db_event.pk, status=PendingCalendarEvent.Status.PENDING
             ).update(status=PendingCalendarEvent.Status.CANCELLED)
-            if self._cancel_unbilled_session(db_event) and affected_clients is not None:
+            fee_due = in_title and self._cancellation_costs_a_fee(
+                db_event.practice, db_event.duration_minutes
+            )
+            if self._cancel_unbilled_session(db_event, fee_due) and affected_clients is not None:
                 affected_clients.add(db_event.matched_client)
         self._warn_if_billed(db_event)
 
@@ -652,8 +704,21 @@ class Command(BaseCommand):
     def _session_is_billed(obj: "PendingCalendarEvent") -> bool:
         return bool(obj.session_id) and is_session_already_billed(obj.session_id)
 
+    @staticmethod
+    def _cancellation_costs_a_fee(practice, minutes: int) -> bool:
+        """Whether a cancelled event of this length can be billed as a fee: the
+        practice has a cancellation type, and the session itself isn't free."""
+        service_type, _ = CalendarEventParser.map_duration_to_service_type(
+            minutes, practice=practice
+        )
+        return (
+            service_type is not None
+            and service_type.code not in FREE_SERVICE_CODES
+            and cancellation_service_type(practice) is not None
+        )
+
     @classmethod
-    def _cancel_unbilled_session(cls, obj: "PendingCalendarEvent") -> bool:
+    def _cancel_unbilled_session(cls, obj: "PendingCalendarEvent", fee_due: bool = False) -> bool:
         """Mark the event's session cancelled, unless it is already on an invoice.
 
         A calendar entry deleted or cancelled after the session was billed must
@@ -663,15 +728,21 @@ class Command(BaseCommand):
         """
         if not obj.session_id or cls._session_is_billed(obj):
             return False
-        Session.objects.filter(pk=obj.session_id).update(cancelled=True)
+        # Only ever set here: the row of an entry that was replaced by a renamed
+        # one is cancelled later, and must not take the fee back.
+        fee = {"cancellation_fee_due": True} if fee_due else {}
+        Session.objects.filter(pk=obj.session_id).update(cancelled=True, **fee)
         return obj.matched_client is not None
 
     def _warn_if_billed(self, obj: "PendingCalendarEvent") -> None:
-        if self._session_is_billed(obj):
+        # Billed as a cancellation fee is what a cancelled entry should end up as.
+        if not obj.session_id:
+            return
+        if Session.objects.filter(pk=obj.session_id, cancelled=False).billed().exists():
             code = _code(obj.matched_client)
             self.stdout.write(
                 self.style.WARNING(
-                    f"  ⚠️  {code} on {obj.event_date} is gone from the calendar but its "
+                    f"  ⚠️  {code} on {obj.event_date} is cancelled in the calendar but its "
                     "session is already invoiced; left the session as it is"
                 )
             )
@@ -703,6 +774,7 @@ class Command(BaseCommand):
             self._update_session(
                 obj,
                 cancelled=False,
+                cancellation_fee_due=False,
                 session_date=event_date,
                 session_time=event_time,
                 duration=new_duration,
@@ -843,7 +915,11 @@ class Command(BaseCommand):
         return PendingCalendarEvent.Status.PENDING
 
     def auto_create_session(self, event, event_id, event_date, event_time, status):
-        """Create a Session for a matched event; return its client (or None)."""
+        """Create a Session for a matched event; return its client (or None).
+
+        An event first seen as "(cancel)" gets a cancelled one, if its
+        cancellation costs a fee; without a fee there is nothing to keep.
+        """
         matched_client = event.get("matched_client")
         if not matched_client:
             return None
@@ -853,20 +929,25 @@ class Command(BaseCommand):
             # pending event for the owner to approve instead of booking a
             # session for that client on its own.
             return None
-        if status not in (
-            PendingCalendarEvent.Status.PENDING,
-            PendingCalendarEvent.Status.SKIPPED,
+        fee_due = status == PendingCalendarEvent.Status.CANCELLED
+        if fee_due and not self._cancellation_costs_a_fee(
+            matched_client.practice, event.get("duration_minutes", 0)
         ):
             return None
-        session, _ = Session.objects.get_or_create(
+        session, created = Session.objects.get_or_create(
             client=matched_client,
             session_date=event_date,
             session_time=event_time,
             defaults={
                 "duration": event.get("duration_minutes", 60),
                 "calendar_event_id": event_id,
+                "cancelled": fee_due,
+                "cancellation_fee_due": fee_due,
             },
         )
+        if fee_due and not created and not is_session_already_billed(session):
+            # The slot was deleted and entered again as "(cancel)".
+            Session.objects.filter(pk=session.pk).update(cancelled=True, cancellation_fee_due=True)
         if not PendingCalendarEvent.objects.filter(session=session).exists():
             # matched_client comes from the practice's own clients, so its
             # practice is the one whose row this is.

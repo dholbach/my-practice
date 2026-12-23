@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, Self
 
 from django.db import models
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.utils.translation import gettext_lazy as _
 
 from .client import Client
@@ -24,18 +24,25 @@ class SessionQuerySet(models.QuerySet):
         """Sessions with an item on an invoice that is not cancelled."""
         return self.filter(self._on_live_invoice())
 
-    def unbilled(self) -> Self:
-        """Billable work not on a live invoice yet.
+    def chargeable(self) -> Self:
+        """Sessions that took place or cost a cancellation fee."""
+        return self.filter(Q(cancelled=False) | Q(cancellation_fee_due=True))
 
-        Not cancelled, marked billable, longer than MIN_BILLABLE_MINUTES, and
-        with no item on a non-cancelled invoice: a session on a cancelled
-        invoice counts as unbilled again.
+    def unbilled(self) -> Self:
+        """Billable work not on a live invoice yet, cancellation fees included.
+
+        Chargeable, marked billable (a waived fee is not), longer than
+        MIN_BILLABLE_MINUTES, and with no item on a non-cancelled invoice: a
+        session on a cancelled invoice counts as unbilled again.
         """
-        return self.filter(
-            cancelled=False,
-            billable=True,
-            duration__gt=Session.MIN_BILLABLE_MINUTES,
-        ).exclude(self._on_live_invoice())
+        return (
+            self.chargeable()
+            .filter(
+                billable=True,
+                duration__gt=Session.MIN_BILLABLE_MINUTES,
+            )
+            .exclude(self._on_live_invoice())
+        )
 
 
 class Session(models.Model):
@@ -74,6 +81,15 @@ class Session(models.Model):
         verbose_name=_("Cancelled"),
         help_text=_("Session was cancelled (no-show)"),
         db_index=True,
+    )
+    cancellation_fee_due = models.BooleanField(
+        default=False,
+        db_default=False,
+        verbose_name=_("Cancellation fee due"),
+        help_text=_(
+            'The calendar entry was renamed to "(cancel)": the session did not take place, '
+            "but it is billed as a cancellation fee"
+        ),
     )
     group_size = models.PositiveSmallIntegerField(
         default=1,

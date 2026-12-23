@@ -1,7 +1,7 @@
 # 📋 Projekte - Payments System
 
 **Status**: Production-ready
-**Last Updated**: 2026-12-22
+**Last Updated**: 2026-12-23
 
 ## 🔢 Project Numbering
 
@@ -30,8 +30,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-23 — Cancellation fees from the calendar**: an entry renamed to "(cancel)" lists its fee with the unbilled sessions, to bill or waive; entries deleted or renamed on the day are noticed. Migration 0033.
 - **2026-12-23 — Refactoring review 12**: a rest paid by hand counts as income and the sent total shows what is still owed (#942); a small cleanup batch; bank payment references are blurred in privacy mode.
-- **2026-12-22 — P-008 Instalment payments done**: transfers can be split over invoices and kept on account for a client; an invoice is paid once its allocations cover it; revenue counts instalments on the day the money arrives everywhere (ADR-0012); invoice emails and reminders say what already arrived; the review proposes the client of a recognised payer; an Unmatch admin action undoes a wrong match. One migration chain 0030–0032 (#929–#938). Open for the owner: confirm income on receipt with the Steuerberater.
 
 > Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
@@ -43,6 +43,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 - **P-010 Emergency Access Plan**: earlier crisis-field implementation was rolled back (too partial, was blocking other work) — redo needed → [docs/projects/todo/P-010_EMERGENCY_ACCESS_PLAN.md](docs/projects/todo/P-010_EMERGENCY_ACCESS_PLAN.md)
 - **P-011 operational remainder**: install the backup timer on the production host (`sudo bash scripts/install-system-jobs.sh`, #508) and rotate secrets (`FERNET_KEY` via `manage.py encryption rotate`, #500) — the tooling exists now; see `memory/PERSONAL_TODO.md`
+- **P-008 follow-up**: confirm income on receipt (ADR-0012) with the Steuerberater.
 - **Session date typos on issued invoices**: a session's date can't be edited anywhere but Django admin (the log form shows it read-only), and a session on an issued invoice is now frozen, so the fix for a plain date typo is cancel-and-reissue. A lighter correction path may be worth adding.
 
 ### Concept / Mid-term

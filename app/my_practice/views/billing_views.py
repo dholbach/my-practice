@@ -63,6 +63,7 @@ def _build_client_rows(
                 "billed_session_count": billed_session_count,
                 "unbilled_sessions": unbilled_sessions,
                 "unbilled_count": unbilled_count,
+                "unbilled_fees": [s for s in unbilled_sessions if s.cancelled],
                 "pending_count": pending_count,
                 "cancelled_billed_count": cancelled_billed_count,
                 "invoices": client_invoices,
@@ -203,8 +204,8 @@ def _gather_billing_data(practice, year, month_num):
         cid = pending_row["matched_client_id"]
         pending_by_client[cid] = pending_by_client.get(cid, 0) + 1
 
-    # Invoice items on unpaid invoices this month that reference a cancelled session —
-    # need manual cleanup before the invoice can be sent. Paid invoices are excluded
+    # Invoice items on unpaid invoices this month that bill a cancelled session as if it
+    # had taken place (a cancellation fee is fine) — need manual cleanup before the invoice can be sent. Paid invoices are excluded
     # because they can no longer be edited and the warning would not be actionable.
     cancelled_billed_by_client: dict[int, int] = {}
     for cancelled_row in (
@@ -213,6 +214,7 @@ def _gather_billing_data(practice, year, month_num):
             session__cancelled=True,
         )
         .exclude(invoice__status=Invoice.Status.PAID)
+        .exclude(service_type__code__icontains="cancel")
         .values("invoice__client_id")
     ):
         cid = cancelled_row["invoice__client_id"]

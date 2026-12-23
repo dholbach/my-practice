@@ -9,7 +9,7 @@ from enum import StrEnum
 from typing import cast
 
 from django.conf import settings
-from django.db.models import F, Q, QuerySet
+from django.db.models import QuerySet
 from django.utils import timezone
 from google.auth.exceptions import RefreshError
 from google.oauth2.credentials import Credentials
@@ -17,9 +17,14 @@ from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
-from ..models import ALL_PRACTICES, Client, GoogleCalendarToken, ServiceType
+from ..models import Client, GoogleCalendarToken, ServiceType
 from ..models.base import PracticeScope
-from .billing_helpers import FREE_SERVICE_CODES, build_service_type_map, service_type_for_minutes
+from .billing_helpers import (
+    FREE_SERVICE_CODES,
+    build_service_type_map,
+    cancellation_service_type,
+    service_type_for_minutes,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -226,19 +231,6 @@ class GoogleCalendarOAuth:
         return build("calendar", "v3", credentials=_credentials(token))
 
 
-def _service_types(practice: PracticeScope):
-    """
-    The service types a practice's events may be matched to: its own plus the
-    global ones (practice=NULL), its own first so a practice can override a
-    global type. None gives only the globals; ALL_PRACTICES gives every row.
-    """
-    qs = ServiceType.objects.all()
-    if practice is not ALL_PRACTICES:
-        global_types = Q(practice__isnull=True)
-        qs = qs.filter(global_types | Q(practice=practice) if practice else global_types)
-    return qs.order_by(F("practice").asc(nulls_last=True), "code")
-
-
 class CalendarEventParser:
     """Parse Google Calendar events into structured data."""
 
@@ -443,7 +435,7 @@ class CalendarEventParser:
 
         # Override for cancellations - try to find "cancel" service type
         if is_cancelled:
-            cancel_service = _service_types(practice).filter(code__icontains="cancel").first()
+            cancel_service = cancellation_service_type(practice)
             if cancel_service:
                 service_type_obj = cancel_service
                 description = "Ausgefallener Termin"
