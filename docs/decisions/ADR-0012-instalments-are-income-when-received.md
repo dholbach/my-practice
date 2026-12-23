@@ -22,7 +22,7 @@ Steuerberater had not confirmed it when this was written):
   (`BankTransaction.on_account`) counts on its transfer date at its full amount,
   whether or not an invoice has been applied to it yet.
 - **An invoice that such a transfer paid is not counted again.**
-  `RevenueCalculator.PAID_IN_INSTALMENTS` removes it from every invoice-based sum,
+  `RevenueCalculator.paid_without_instalments` removes it from every invoice-based sum,
   so nothing is counted twice. The part of an ordinary transfer that completed such
   an invoice counts at its transfer date.
 - **A rest paid by hand is income too** (added 2026-12-23). When instalments began to
