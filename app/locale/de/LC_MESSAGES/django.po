@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 15:03+0100\n"
+"POT-Creation-Date: 2026-12-23 21:55+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -3776,7 +3776,7 @@ msgid "Decision"
 msgstr "Entscheidung"
 
 #: my_practice/utils/inquiry_analytics.py:123
-#: templates/my_practice/client_detail_tab_billing.html:169
+#: templates/my_practice/client_detail_tab_billing.html:166
 msgid "Intake"
 msgstr "Aufnahme"
 
@@ -3828,59 +3828,63 @@ msgstr "Freundliche Absage (kein Match)"
 msgid "Closing — unreachable"
 msgstr "Abschluss — nicht erreichbar"
 
-#: my_practice/utils/payment_allocation.py:44
+#: my_practice/utils/payment_allocation.py:67
 msgid "Only an incoming transfer can be applied to invoices."
 msgstr "Nur ein Zahlungseingang kann Rechnungen zugeordnet werden."
 
-#: my_practice/utils/payment_allocation.py:48
+#: my_practice/utils/payment_allocation.py:71
 msgid "An allocated amount must be positive, in whole cents."
 msgstr "Ein zugeordneter Betrag muss positiv sein und auf den Cent genau."
 
-#: my_practice/utils/payment_allocation.py:51
+#: my_practice/utils/payment_allocation.py:74
 #, python-format
 msgid "Invoice %(number)s appears twice."
 msgstr "Rechnung %(number)s kommt doppelt vor."
 
-#: my_practice/utils/payment_allocation.py:55
+#: my_practice/utils/payment_allocation.py:78
 msgid "The invoice and the transfer belong to different practices."
 msgstr "Rechnung und Überweisung gehören zu verschiedenen Praxen."
 
-#: my_practice/utils/payment_allocation.py:58
+#: my_practice/utils/payment_allocation.py:81
 #, python-format
 msgid "Invoice %(number)s belongs to a different client than the transfer."
 msgstr "Rechnung %(number)s gehört zu einer anderen Klientin bzw. einem anderen Klienten als die Überweisung."
 
-#: my_practice/utils/payment_allocation.py:63
+#: my_practice/utils/payment_allocation.py:86
 #, python-format
 msgid "Invoice %(number)s is not open for payment."
 msgstr "Rechnung %(number)s ist nicht zur Zahlung offen."
 
-#: my_practice/utils/payment_allocation.py:67
+#: my_practice/utils/payment_allocation.py:90
 msgid "One transfer can only be applied to one client's invoices."
 msgstr "Eine Überweisung kann nur Rechnungen einer Klientin bzw. eines Klienten zugeordnet werden."
 
-#: my_practice/utils/payment_allocation.py:135
+#: my_practice/utils/payment_allocation.py:159
 msgid "The amounts exceed what is left of the transfer."
 msgstr "Die Beträge übersteigen, was von der Überweisung noch übrig ist."
 
-#: my_practice/utils/payment_allocation.py:139
+#: my_practice/utils/payment_allocation.py:163
 #, python-format
 msgid "Invoice %(number)s has less open than the amount applied."
 msgstr "Bei Rechnung %(number)s ist weniger offen als der zugeordnete Betrag."
 
-#: my_practice/utils/payment_allocation.py:202
+#: my_practice/utils/payment_allocation.py:206
+msgid "The invoice is not open for payment."
+msgstr "Die Rechnung ist nicht zur Zahlung offen."
+
+#: my_practice/utils/payment_allocation.py:239
 msgid "Only an incoming transfer can be kept as money on account."
 msgstr "Nur ein Zahlungseingang kann als Guthaben verbucht werden."
 
-#: my_practice/utils/payment_allocation.py:204
+#: my_practice/utils/payment_allocation.py:241
 msgid "The client and the transfer belong to different practices."
 msgstr "Klient:in und Überweisung gehören zu verschiedenen Praxen."
 
-#: my_practice/utils/payment_allocation.py:206
+#: my_practice/utils/payment_allocation.py:245
 msgid "The transfer is already assigned to another client."
 msgstr "Die Überweisung ist bereits einer anderen Klient:in zugeordnet."
 
-#: my_practice/utils/payment_allocation.py:240
+#: my_practice/utils/payment_allocation.py:281
 msgid "Nothing could be applied: no invoice has an open amount."
 msgstr "Es konnte nichts zugeordnet werden: Keine Rechnung hat einen offenen Betrag."
 
@@ -5754,6 +5758,24 @@ msgstr "GESENDET →"
 msgid "Preview (saved state)"
 msgstr "Vorschau (gespeicherter Stand)"
 
+#: templates/includes/onboarding_step.html:15
+msgid "undo"
+msgstr "rückgängig"
+
+#: templates/includes/onboarding_step.html:16
+msgid "✓ Done"
+msgstr "✓ Erledigt"
+
+#: templates/includes/onboarding_step.html:26
+#: templates/my_practice/client_detail_tab_protocol.html:273
+#: templates/my_practice/send_contract_email.html:62
+#: templates/my_practice/send_intake_form_email.html:62
+#: templates/my_practice/send_invoice_email.html:69
+#: templates/my_practice/send_questionnaire_email.html:59
+#: templates/my_practice/send_questionnaire_pdf_email.html:62
+msgid "Send"
+msgstr "Senden"
+
 #: templates/includes/pagination.html:17
 msgid "← Previous"
 msgstr "← Zurück"
@@ -7411,88 +7433,63 @@ msgstr "✅ Aufnahmeprozess abgeschlossen am %(date)s"
 msgid "Intake process"
 msgstr "Aufnahmeprozess"
 
-#: templates/my_practice/client_detail_tab_billing.html:170
+#: templates/my_practice/client_detail_tab_billing.html:167
 #, python-format
 msgid "Handed out on %(date)s"
 msgstr "Ausgehändigt am %(date)s"
 
-#: templates/my_practice/client_detail_tab_billing.html:171
+#: templates/my_practice/client_detail_tab_billing.html:168
 msgid "Send by email or download the PDF and hand it out"
 msgstr "Per E-Mail senden oder PDF herunterladen und aushändigen"
 
-#: templates/my_practice/client_detail_tab_billing.html:174
-#: templates/my_practice/client_detail_tab_billing.html:191
-#: templates/my_practice/client_detail_tab_billing.html:208
-#: templates/my_practice/client_detail_tab_protocol.html:273
-#: templates/my_practice/send_contract_email.html:62
-#: templates/my_practice/send_intake_form_email.html:62
-#: templates/my_practice/send_invoice_email.html:69
-#: templates/my_practice/send_questionnaire_email.html:59
-#: templates/my_practice/send_questionnaire_pdf_email.html:62
-msgid "Send"
-msgstr "Senden"
-
-#: templates/my_practice/client_detail_tab_billing.html:176
-#: templates/my_practice/client_detail_tab_billing.html:193
-#: templates/my_practice/client_detail_tab_billing.html:210
-#: templates/my_practice/client_detail_tab_billing.html:225
-msgid "undo"
-msgstr "rückgängig"
-
-#: templates/my_practice/client_detail_tab_billing.html:177
-#: templates/my_practice/client_detail_tab_billing.html:194
-#: templates/my_practice/client_detail_tab_billing.html:211
-msgid "✓ Done"
-msgstr "✓ Erledigt"
-
-#: templates/my_practice/client_detail_tab_billing.html:186
+#: templates/my_practice/client_detail_tab_billing.html:173
 msgid "Contract"
 msgstr "Behandlungsvertrag"
 
-#: templates/my_practice/client_detail_tab_billing.html:187
+#: templates/my_practice/client_detail_tab_billing.html:174
 #, python-format
 msgid "Signed on %(date)s"
 msgstr "Unterzeichnet am %(date)s"
 
-#: templates/my_practice/client_detail_tab_billing.html:188
+#: templates/my_practice/client_detail_tab_billing.html:175
 msgid "Send contract by email, receive signed copy back"
 msgstr "Vertrag per E-Mail zusenden, unterschrieben zurückerhalten"
 
-#: templates/my_practice/client_detail_tab_billing.html:203
+#: templates/my_practice/client_detail_tab_billing.html:180
 msgid "Anamnesis"
 msgstr "Anamnese"
 
-#: templates/my_practice/client_detail_tab_billing.html:204
+#: templates/my_practice/client_detail_tab_billing.html:181
 #, python-format
 msgid "Sent on %(date)s"
 msgstr "Gesendet am %(date)s"
 
-#: templates/my_practice/client_detail_tab_billing.html:205
+#: templates/my_practice/client_detail_tab_billing.html:182
 msgid "Send questionnaire by email"
 msgstr "Fragebogen per E-Mail zusenden"
 
-#: templates/my_practice/client_detail_tab_billing.html:209
+#: templates/my_practice/client_detail_tab_billing.html:184
 msgid "no email"
 msgstr "keine E-Mail"
 
-#: templates/my_practice/client_detail_tab_billing.html:220
+#: templates/my_practice/client_detail_tab_billing.html:187
 msgid "Intake complete"
 msgstr "Aufnahme abgeschlossen"
 
-#: templates/my_practice/client_detail_tab_billing.html:221
+#: templates/my_practice/client_detail_tab_billing.html:188
 #, python-format
 msgid "Completed on %(date)s"
 msgstr "Abgeschlossen am %(date)s"
 
-#: templates/my_practice/client_detail_tab_billing.html:222
+#: templates/my_practice/client_detail_tab_billing.html:189
 msgid "All documents complete — finalise intake"
 msgstr "Alle Unterlagen vollständig — Aufnahme abschließen"
 
-#: templates/my_practice/client_detail_tab_billing.html:226
+#: templates/my_practice/client_detail_tab_billing.html:190
 msgid "✓ Finalise"
 msgstr "✓ Abschließen"
 
-#: templates/my_practice/client_detail_tab_billing.html:238
+#: templates/my_practice/client_detail_tab_billing.html:198
 msgid "Source inquiry"
 msgstr "Anfragequelle"
 

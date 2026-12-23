@@ -192,12 +192,18 @@ def settle_invoices(
     invoices are marked paid whatever the allocations add up to. Each invoice gets
     an allocation of what is left on the transfer, capped at its open amount, in
     the order given; an invoice the transfer no longer reaches gets none.
+
+    Only sent invoices: one that another transfer paid in the meantime keeps its paid
+    date (its income is counted there), and InvoiceNotPayableError is raised.
     """
     if not invoices:
         raise ValueError("settle_invoices needs at least one invoice")
     parts: list[tuple[Invoice, Decimal]] = []
     with db_transaction.atomic():
         _lock(bank_transaction, invoices)
+        for invoice in invoices:
+            if invoice.status != Invoice.Status.SENT:
+                raise InvoiceNotPayableError(invoice, [_("The invoice is not open for payment.")])
         left = bank_transaction.unallocated_amount
         for invoice in invoices:
             part = min(left, invoice.amount_open)
