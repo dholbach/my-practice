@@ -28,7 +28,7 @@ from ..views.billing_views import (
     _determine_client_billing_status,
     _parse_billing_month,
 )
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_client, create_test_practice, create_test_user
 
 
 class ParseBillingMonthTests(TestCase):
@@ -108,7 +108,7 @@ class BuildClientRowsTests(TestCase):
             [self.client_a, self.client_b],
             invoices_by_client={},
             billed_session_count_by_client={},
-            unbilled_sessions_by_client={self.client_a.pk: ["session-placeholder"]},
+            unbilled_sessions_by_client={self.client_a.pk: [Session()]},
             pending_by_client={},
             cancelled_billed_by_client={},
             skip_ok=True,
@@ -794,3 +794,72 @@ class MonthlyBillingOverviewTests(TestCase):
         self.assertEqual(banner["amount"], Decimal("135.00"))
         self.assertEqual(banner["amount"], overview["total_unbilled_fees"])
         self.assertEqual(banner["client_count"], 1)
+
+
+class CancellationFeeBillingTests(TestCase):
+    """A fee due from the calendar goes through the same screens as an unbilled session."""
+
+    def setUp(self):
+        self.practice = create_test_practice(name="Fee Practice", slug="fee-practice")
+        self.user = create_test_user(self.practice, username="feeuser", password="testpass123")
+        self.http = TestClient()
+        self.http.login(username="feeuser", password="testpass123")
+        self.client_obj = create_test_client(self.practice, "FE", hourly_rate_60=Decimal("80.00"))
+        ServiceType.objects.create(
+            code="therapy_60", name="60 Min", default_duration=60, practice=self.practice
+        )
+        self.cancellation = ServiceType.objects.create(
+            code="cancellation", name="Cancellation", default_duration=0, practice=self.practice
+        )
+        self.session = Session.objects.create(
+            client=self.client_obj,
+            session_date=date(2026, 11, 2),
+            duration=60,
+            cancelled=True,
+            cancellation_fee_due=True,
+        )
+        self.overview = reverse("monthly_billing_overview", args=["2026-11"])
+
+    def _bill(self):
+        self.http.post(
+            reverse("invoice_create_with_sessions"),
+            {"client_id": self.client_obj.pk, "session_ids": [self.session.pk]},
+        )
+        return InvoiceItem.objects.get()
+
+    def test_overview_lists_the_fee_and_offers_to_waive_it(self):
+        response = self.http.get(self.overview)
+        self.assertEqual(response.context["unbilled_estimate"], Decimal("80.00"))
+        self.assertEqual(response.context["rows"][0]["unbilled_fees"], [self.session])
+        waive = reverse("session_toggle_billable", args=[self.client_obj.pk, self.session.pk])
+        self.assertContains(response, waive)
+        self.http.post(waive, {"next": self.overview})
+        self.assertEqual(self.http.get(self.overview).context["rows"], [])
+
+    def test_billed_as_a_cancellation_at_the_session_price(self):
+        item = self._bill()
+        self.assertEqual(item.service_type, self.cancellation)
+        self.assertEqual(item.rate, Decimal("80.00"))
+        self.session.refresh_from_db()
+        self.assertTrue(self.session.cancelled)
+
+    def test_a_billed_fee_is_not_flagged_as_a_cancelled_session_on_an_invoice(self):
+        self._bill()
+        Invoice.objects.update(invoice_date=date(2026, 11, 2))
+        row = self.http.get(self.overview).context["rows"][0]
+        self.assertEqual(row["cancelled_billed_count"], 0)
+        self.assertEqual(row["status"], "draft")
+
+    def test_removing_the_item_makes_the_fee_due_again(self):
+        self._bill().delete()
+        self.session.refresh_from_db()
+        self.assertTrue(self.session.cancelled)
+        self.assertQuerySetEqual(Session.objects.unbilled(), [self.session])
+
+    def test_a_session_cancelled_without_a_fee_cannot_be_billed(self):
+        Session.objects.update(cancellation_fee_due=False)
+        self.http.post(
+            reverse("invoice_create_with_sessions"),
+            {"client_id": self.client_obj.pk, "session_ids": [self.session.pk]},
+        )
+        self.assertFalse(InvoiceItem.objects.exists())

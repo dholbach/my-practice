@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from ..management.commands.fetch_calendar_events import (
     FIRST_RUN_DAYS,
+    LOOKBACK_DAYS,
     MAX_MISSING_LOOKUPS,
     OVERLAP_HOURS,
     Command,
@@ -32,7 +33,7 @@ from ..models import (
     Session,
 )
 from ..utils.google_calendar import CalendarUnreachable, EventLookup
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_invoice, create_test_practice
 
 
 def _make_command() -> Command:
@@ -340,6 +341,22 @@ class DetermineFetchWindowTest(TestCase):
         now = timezone.now()
         self.assertAlmostEqual((now - start).total_seconds(), FIRST_RUN_DAYS * 86400, delta=60)
 
+    def test_a_recent_fetch_still_looks_back_a_week(self):
+        """Else an entry renamed or deleted on the day is out of sight."""
+        PendingCalendarEvent.objects.create(
+            practice=self.practice,
+            google_event_id="evt-1",
+            summary="Termin",
+            event_date=date.today(),
+            duration_minutes=60,
+        )
+        start, _end = self.cmd.determine_fetch_window(
+            self.practice, forced_days=None, future_days=1
+        )
+        self.assertAlmostEqual(
+            (timezone.now() - start).total_seconds(), LOOKBACK_DAYS * 86400, delta=60
+        )
+
     def test_subsequent_run_uses_overlap_from_last_fetch(self):
         PendingCalendarEvent.objects.create(
             practice=self.practice,
@@ -347,6 +364,9 @@ class DetermineFetchWindowTest(TestCase):
             summary="Termin",
             event_date=date.today(),
             duration_minutes=60,
+        )
+        PendingCalendarEvent.objects.update(
+            fetched_at=timezone.now() - timedelta(days=LOOKBACK_DAYS + 3)
         )
         start, _end = self.cmd.determine_fetch_window(
             self.practice, forced_days=None, future_days=1
@@ -1437,6 +1457,34 @@ class ResolvePastMissingEventsTest(TestCase):
         _, calls = self._run({})
         self.assertEqual(calls, [])
 
+    def test_deleted_on_the_day_is_looked_up_without_a_flag(self):
+        """Deleted on the day or later, the entry never got a missing flag and
+        its session stayed billable."""
+        window_start = date.today() - timedelta(days=7)
+        for event_id, day in (
+            ("today", date.today()),
+            ("listed", date.today()),
+            ("too-old", window_start),
+        ):
+            self._flagged(event_id, event_date=day)
+        PendingCalendarEvent.objects.update(missing_since=None)
+        with patch(
+            "my_practice.management.commands.fetch_calendar_events.lookup_event",
+            return_value=EventLookup.GONE,
+        ) as lookup:
+            self.cmd.resolve_past_missing_events(
+                MagicMock(),
+                "cal-1",
+                self.practice,
+                False,
+                set(),
+                fetched=(window_start, {"listed"}),
+            )
+        self.assertEqual([call.args[2] for call in lookup.call_args_list], ["today"])
+        session = PendingCalendarEvent.objects.get(google_event_id="today").session
+        self.assertTrue(session.cancelled)
+        self.assertFalse(session.cancellation_fee_due)
+
     def test_dry_run_changes_nothing(self):
         gone = self._flagged("gone", event_date=self.past - timedelta(days=1))
         live = self._flagged("live")
@@ -1457,6 +1505,91 @@ class ResolvePastMissingEventsTest(TestCase):
         )
         self.assertEqual(len(calls), MAX_MISSING_LOOKUPS)
         self.assertEqual(counts["unresolved"], 2)
+
+
+class CancellationFeeTest(UpsertEventTestBase):
+    """An entry renamed to "XY (cancel)" is a no-show or short notice: it costs a fee."""
+
+    def setUp(self):
+        super().setUp()
+        self.st60 = ServiceType.objects.create(
+            code="therapy_60", name="60 Min", default_duration=60, practice=self.practice
+        )
+        self.cancellation = ServiceType.objects.create(
+            code="cancellation", name="Cancellation", default_duration=0, practice=self.practice
+        )
+
+    def _upsert(self, **overrides):
+        self.cmd.upsert_event(self._event(**overrides), self.practice, dry_run=False)
+        return Session.objects.filter(client=self.test_client).first()
+
+    def test_renaming_makes_the_fee_due(self):
+        self._upsert()
+        session = self._upsert(is_cancelled=True)
+        self.assertTrue(session.cancelled)
+        self.assertTrue(session.cancellation_fee_due)
+        self.assertQuerySetEqual(Session.objects.unbilled(), [session])
+
+    def test_renaming_back_takes_the_fee_back(self):
+        self._upsert()
+        self._upsert(is_cancelled=True)
+        session = self._upsert()
+        self.assertFalse(session.cancelled)
+        self.assertFalse(session.cancellation_fee_due)
+
+    def test_first_seen_as_cancelled_keeps_a_session_for_the_fee(self):
+        session = self._upsert(is_cancelled=True)
+        self.assertTrue(session.cancelled)
+        self.assertTrue(session.cancellation_fee_due)
+        self.assertEqual(session.pending_calendar_event.google_event_id, "evt-1")
+
+    def test_a_replacement_entry_marks_the_existing_session(self):
+        self._upsert()
+        session = self._upsert(id="evt-2", is_cancelled=True)
+        self.assertEqual(Session.objects.count(), 1)
+        self.assertTrue(session.cancellation_fee_due)
+        # The old entry is cancelled as missing later on; the fee stays.
+        self.cmd._cancel_row(
+            PendingCalendarEvent.objects.get(google_event_id="evt-1"), set(), dry_run=False
+        )
+        session.refresh_from_db()
+        self.assertTrue(session.cancellation_fee_due)
+
+    def test_a_deleted_entry_costs_nothing(self):
+        session = self._upsert()
+        self.cmd._cancel_row(PendingCalendarEvent.objects.get(), set(), dry_run=False)
+        session.refresh_from_db()
+        self.assertTrue(session.cancelled)
+        self.assertFalse(session.cancellation_fee_due)
+
+    def test_a_free_intro_call_costs_nothing(self):
+        ServiceType.objects.create(
+            code="initial_consultation", name="Intro", default_duration=30, practice=self.practice
+        )
+        self._upsert(duration_minutes=30)
+        session = self._upsert(duration_minutes=30, is_cancelled=True)
+        self.assertTrue(session.cancelled)
+        self.assertFalse(session.cancellation_fee_due)
+
+    def test_no_cancellation_type_means_no_fee(self):
+        self.cancellation.delete()
+        self._upsert()
+        session = self._upsert(is_cancelled=True)
+        self.assertTrue(session.cancelled)
+        self.assertFalse(session.cancellation_fee_due)
+
+    def test_a_billed_fee_is_left_alone_without_a_warning(self):
+        self._upsert()
+        session = self._upsert(is_cancelled=True)
+        InvoiceItem.objects.create(
+            invoice=create_test_invoice(self.test_client, "TC-1"),
+            session=session,
+            service_type=self.cancellation,
+            rate=80,
+        )
+        self._upsert(is_cancelled=True)
+        self.assertNotIn("already invoiced", self.cmd.stdout.getvalue())
+        self.assertFalse(Session.objects.unbilled().exists())
 
 
 def _bill_on_issued_invoice(session, status=Invoice.Status.SENT) -> Invoice:

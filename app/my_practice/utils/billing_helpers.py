@@ -50,6 +50,17 @@ def build_service_type_map(
     }
 
 
+def cancellation_service_type(practice: PracticeScope) -> ServiceType | None:
+    """The type a cancellation fee is billed as; the practice's own beats a global one."""
+    service_types = ServiceType.objects.filter(code__icontains="cancel")
+    if practice is not ALL_PRACTICES:
+        global_types = Q(practice__isnull=True)
+        service_types = service_types.filter(
+            global_types | Q(practice=practice) if practice else global_types
+        )
+    return service_types.order_by(F("practice").asc(nulls_last=True), "code").first()
+
+
 FREE_SERVICE_CODES = frozenset({ServiceType.INITIAL_CONSULTATION})
 
 
@@ -170,10 +181,16 @@ def is_session_already_billed(session) -> bool:
 
 
 def create_invoice_item_for_session(
-    invoice, session, service_type_map: dict[int, ServiceType]
+    invoice,
+    session,
+    service_type_map: dict[int, ServiceType],
+    cancellation_type: ServiceType | None = None,
 ) -> InvoiceItem | None:
     """
     Create an InvoiceItem for a session on a draft invoice.
+
+    A cancelled session becomes a cancellation fee: `cancellation_type`, at the
+    price the session would have had.
 
     Returns the created InvoiceItem, or None when:
     - the session is already billed on a non-cancelled invoice, or
@@ -192,6 +209,10 @@ def create_invoice_item_for_session(
     rate = resolve_session_rate(
         invoice.client, service_type, minutes=session.duration, group_size=session.group_size
     )
+    if session.cancelled:
+        if cancellation_type is None:
+            return None
+        service_type = cancellation_type
     return InvoiceItem.objects.create(
         invoice=invoice,
         session=session,
@@ -250,8 +271,11 @@ def bill_sessions_on_invoice(invoice, sessions, practice) -> int:
     skipped. Does NOT call Invoice.recalculate_and_save — the caller does that.
     """
     maps = build_service_type_maps(practice)
+    cancellation_type = cancellation_service_type(practice)
     added = 0
     for session in sessions:
-        if create_invoice_item_for_session(invoice, session, maps.for_session(session)):
+        if create_invoice_item_for_session(
+            invoice, session, maps.for_session(session), cancellation_type
+        ):
             added += 1
     return added

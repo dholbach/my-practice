@@ -23,6 +23,9 @@
         <span class="text-muted">–</span>
         {% endif %}
         {% endwith %}
+        {% if row.unbilled_fees %}
+        <span class="badge badge-warning ms-1" title="{% trans 'Cancellation fee due' %}: {% for session in row.unbilled_fees %}{{ session.session_date|date:'d.m.Y' }}{% if not forloop.last %}, {% endif %}{% endfor %}">🚫 {{ row.unbilled_fees|length }}</span>
+        {% endif %}
     </td>
     <td class="text-center">
         {% with total=row.billed_session_count|add:row.unbilled_count %}
@@ -89,6 +92,15 @@
         <a href="{% url 'invoice_create' %}?client={{ row.client.pk }}" class="action-link" title="{% trans 'Create draft' %}">➕</a>
         {% endif %}
         {% endif %}
+        {% for session in row.unbilled_fees %}
+        <form method="post" action="{% url 'session_toggle_billable' row.client.pk session.pk %}" class="action-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="action-link action-link--button"
+                    title="{% blocktrans with date=session.session_date|date:'d.m.Y' %}Waive the cancellation fee for {{ date }}{% endblocktrans %}"
+                    data-confirm="{% blocktrans with date=session.session_date|date:'d.m.Y' %}Waive the cancellation fee for {{ date }}?{% endblocktrans %}">🚷</button>
+        </form>
+        {% endfor %}
         {% if show_write_off and row.primary_invoice and row.primary_invoice.status == 'sent' %}
         <form method="post" action="{% url 'update_invoice_status' row.primary_invoice.pk %}" class="action-form">
             {% csrf_token %}

@@ -267,6 +267,8 @@ chronological record; this document only tracks current state.
 - ✅ Automatic client matching via client codes
 - ✅ Service type mapping based on duration (15/20/60/90 min)
 - ✅ Cancellation detection with "(cancel)" keyword
+- ✅ Cancellation fee due: renaming a calendar entry to "XY (cancel)" cancels the session and lists its fee with the unbilled sessions, at the price the session would have had. It is billed as the practice's cancellation service type (without one, no fee) or waived from the billing overview (🚷); deleting or moving an entry costs nothing, nor does a cancelled intro call
+- ✅ Entries deleted or renamed on the day or up to a week later are still noticed: each fetch looks back at least 7 days
 - ✅ Reinstatement: un-cancelling an event in Google Calendar restores the Session on next fetch, refreshing its date/time/duration in the same step
 - ✅ Two-miss cancellation debounce: a session is only auto-cancelled after its calendar event is missing on two consecutive fetches, avoiding false cancellations from transient Google API gaps
 - ✅ Missing events whose date has passed are looked up by id in Google Calendar: deleted or cancelled ones are cancelled, ones still there lose their flag, and a failed lookup (network, auth, quota) changes nothing until the next run

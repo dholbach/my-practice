@@ -278,14 +278,17 @@ def sync_session_fields(item: InvoiceItem) -> None:
 
 def _resync_session(session_id: int) -> None:
     """Recompute and persist cancelled + group_size for a Session from its InvoiceItems."""
-    from django.db.models import Max
+    from django.db.models import F, Max
 
     from .models import Session
 
     sibling_items = InvoiceItem.objects.filter(session_id=session_id)
     if not sibling_items.exists():
-        # No items left — reset to clean defaults
-        Session.objects.filter(id=session_id).update(cancelled=False, group_size=1)
+        # No items left — reset to clean defaults. A session cancelled in the
+        # calendar stays cancelled: its fee is open again, not a session held.
+        Session.objects.filter(id=session_id).update(
+            cancelled=F("cancellation_fee_due"), group_size=1
+        )
         return
 
     is_cancelled = sibling_items.filter(service_type__code__icontains="cancel").exists()

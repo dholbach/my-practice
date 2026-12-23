@@ -56,6 +56,13 @@ class SessionQuerySetTests(TestCase):
         self.session(billable=False)
         self.assertFalse(Session.objects.unbilled().exists())
 
+    def test_a_cancellation_fee_is_unbilled_work_until_waived(self):
+        session = self.session(cancelled=True, cancellation_fee_due=True)
+        self.assertQuerySetEqual(Session.objects.unbilled(), [session])
+        session.billable = False
+        session.save()
+        self.assertFalse(Session.objects.unbilled().exists())
+
     def test_just_over_the_floor_is_unbilled_work(self):
         session = self.session(duration=Session.MIN_BILLABLE_MINUTES + 1)
         self.assertQuerySetEqual(Session.objects.unbilled(), [session])
