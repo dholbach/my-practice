@@ -141,7 +141,7 @@
             <div class="bank-tx-row bank-tx-row--linked">
                 <span class="bank-tx-date">{{ tx.transaction_date|date:"d.m.Y" }}</span>
                 <span class="bank-tx-payer">{{ tx.payer_name }}</span>
-                <span class="bank-tx-ref">{{ tx.reference|truncatechars:60 }}</span>
+                <span class="bank-tx-ref sensitive-data">{{ tx.reference|truncatechars:60 }}</span>
                 <span class="bank-tx-amount bank-tx-amount--negative">{{ tx.amount }} €</span>
                 <form method="post"
                       action="{% url 'expense_unlink_transaction' expense.pk tx.pk %}"
@@ -178,7 +178,7 @@
                 <div class="bank-tx-row bank-tx-row--available">
                     <span class="bank-tx-date">{{ tx.transaction_date|date:"d.m.Y" }}</span>
                     <span class="bank-tx-payer">{{ tx.payer_name }}</span>
-                    <span class="bank-tx-ref">{{ tx.reference|truncatechars:60 }}</span>
+                    <span class="bank-tx-ref sensitive-data">{{ tx.reference|truncatechars:60 }}</span>
                     <span class="bank-tx-amount bank-tx-amount--negative">{{ tx.amount }} €</span>
                     <form method="post"
                           action="{% url 'expense_link_transaction' expense.pk %}"

@@ -8,7 +8,6 @@ every verification step is exercised without containers.
 import ast
 import contextlib
 import gzip
-import importlib.util
 import io
 import os
 import shutil
@@ -27,6 +26,7 @@ from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
 from .test_helpers import BaseTestCase
+from .test_prod_network import _load_prod
 from .test_release_guardrails import REPO_ROOT
 
 FAKE_DOCKER = """#!{python}
@@ -63,13 +63,6 @@ elif args[0] == "sh":
     script = args[2].replace("/app/media", os.path.join(os.environ["FAKE_RESTORE_DIR"], "media"))
     sys.exit(subprocess.call(["sh", "-c", script]))
 """
-
-
-def _load_prod():
-    spec = importlib.util.spec_from_file_location("prod_under_test", REPO_ROOT / "prod.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 class BackupFixture(SimpleTestCase):

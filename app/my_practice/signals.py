@@ -34,14 +34,12 @@ from .models import (
     Session,
 )
 from .models.gebueh import Leistungserfassung
-from .models.invoice import LOCKED_INVOICE_FIELDS, issued_invoice_writes_allowed
-
-
-def locked_message(number: str) -> str:
-    return _(
-        "Invoice %(number)s has been issued and can no longer be changed. "
-        "Cancel it and create a corrected copy instead."
-    ) % {"number": number}
+from .models.invoice import (
+    LOCKED_INVOICE_FIELDS,
+    LOCKED_SESSION_FIELDS,
+    issued_invoice_writes_allowed,
+    locked_message,
+)
 
 
 @receiver(pre_save, sender=Invoice)
@@ -126,9 +124,6 @@ def guard_items_of_issued_invoice(
             InvoiceItem.objects.filter(pk=instance.pk).values_list("invoice_id", flat=True)
         )
     _raise_if_protected(invoice_ids)
-
-
-LOCKED_SESSION_FIELDS = ("session_date", "duration", "client_id")
 
 
 @receiver(pre_save, sender=Session)

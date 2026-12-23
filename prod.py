@@ -1726,7 +1726,11 @@ def print_help():
     print()
     print("Flags:")
     print("  --yes               setup, update: don't ask before pulling on a metered connection")
+    print("                      restore: don't ask before overwriting the current data")
     print("  --skip-backup       update: don't back up first")
+    print("  --latest            restore: pick the newest database backup")
+    print("  --compose-file FILE backup, restore: the stack's compose file (default:")
+    print("                      docker-compose.prod.yml)")
     print(
         "  --migrate-postgres  setup, start, update: start an empty PostgreSQL 18 to restore into"
     )
@@ -1742,6 +1746,7 @@ def print_help():
     print("  ./prod.py manage migrate                # apply database migrations")
     print("  ./prod.py shell                         # Django shell")
     print("  ./prod.py backup                        # back up now (schedule it daily)")
+    print("  ./prod.py backup-key                    # encrypt backups from now on")
     print("  ./prod.py restore <db.sql.gz> [media]   # restore from a backup")
     print("  ./prod.py restore --latest              # restore the newest database backup")
 

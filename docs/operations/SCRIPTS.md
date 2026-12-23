@@ -47,8 +47,8 @@ production stack), else `docker-compose.yml`.
 ### Example Output:
 ```
 📦 Backing up to /path/to/your/my-practice-data/backups
-✅ db_backup_20251215_103000.sql.gz (245 KB)
-✅ media_backup_20251215_103000.tar.gz (87 KB)
+✅ db_backup_20251215_103000.sql.gz.gpg (245 KB)
+✅ media_backup_20251215_103000.tar.gz.gpg (87 KB)
 ✨ Backup complete; archives older than 30 days pruned.
 ```
 
@@ -61,6 +61,8 @@ production stack), else `docker-compose.yml`.
 # With a specific file:
 ./scripts/restore.sh $MY_PRACTICE_DATA_DIR/backups/db_backup_20251215_103000.sql.gz
 ```
+
+An encrypted archive (`….gpg`) is opened with `BACKUP_PASSPHRASE_FILE` from `.env`.
 
 Or with media files:
 ```bash
@@ -252,11 +254,15 @@ external cloud services.
 
 In an emergency (e.g. data loss):
 
-1. **Stop containers**: `docker compose down`
-2. **Fresh start**: `docker compose up -d`
-3. **Restore latest backup**: `./scripts/restore.sh $MY_PRACTICE_DATA_DIR/backups/db_backup_LATEST.sql.gz $MY_PRACTICE_DATA_DIR/backups/media_backup_LATEST.tar.gz`
-4. **Restart Django**: `docker compose restart django`
-5. **Verify**: `./dev.py manage encryption check` confirms `FERNET_KEY` opens the restored data, then open http://localhost:8000 and check it
+On a new machine, first copy `.env` (its `FERNET_KEY` opens the clinical notes) and the
+backup passphrase file into place. On an installation without a git checkout, use
+`./prod.py start`, `./prod.py restore` and `./prod.py manage` for the same steps.
+
+1. **Start the stack**: `./dev.py start` (it creates the database and the app's own database user)
+2. **Restore the newest database backup**: `./scripts/restore.sh --latest`, or name the database
+   and media backups to bring the files back too:
+   `./scripts/restore.sh <db_backup_file> <media_backup_file>`
+3. **Verify**: `./dev.py manage encryption check` confirms `FERNET_KEY` opens the restored data, then open http://localhost:8000 and check it
 
 ## 💡 Tips
 

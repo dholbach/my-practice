@@ -4,8 +4,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client as TestClient
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from ..models import Invoice, InvoiceItem, ServiceType, Session, UserPractice
@@ -326,6 +328,27 @@ class GebuhPdfBlocksTest(TestCase):
             quantity=Decimal("1"),
             total=Decimal("90.00"),
         )
+
+    def test_more_items_cost_no_more_queries(self):
+        self._record_leistung()
+        with CaptureQueriesContext(connection) as one:
+            self._build(self.invoice)
+        for days in (1, 2):
+            session = Session.objects.create(
+                client=self.client_obj,
+                session_date=date.today() - timedelta(days=days),
+                duration=60,
+            )
+            InvoiceItem.objects.create(
+                invoice=self.invoice,
+                service_type=self.service_type,
+                session=session,
+                rate=Decimal("90.00"),
+                quantity=Decimal("1"),
+                total=Decimal("90.00"),
+            )
+        with self.assertNumQueries(len(one)):
+            self.assertEqual(len(self._build(self.invoice)), 3)
 
     def _record_leistung(self, ziffer=None):
         z = ziffer or self.ziffer

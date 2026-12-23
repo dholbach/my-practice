@@ -21,7 +21,7 @@ from ...models import (
     ServiceType,
     Session,
 )
-from ...signals import LOCKED_SESSION_FIELDS
+from ...models.invoice import LOCKED_SESSION_FIELDS
 from ...utils.billing_helpers import follow_session_on_drafts, is_session_already_billed
 from ...utils.date_helpers import DateRangeHelper
 from ...utils.google_calendar import (

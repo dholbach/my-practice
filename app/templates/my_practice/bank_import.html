@@ -94,7 +94,7 @@
                             <td>{{ trans.transaction_date|date:"d.m.Y" }}</td>
                             <td><span class="sensitive-data">{{ trans.payer_name }}</span></td>
                             <td class="td-reference">
-                                {{ trans.reference }}
+                                <span class="sensitive-data">{{ trans.reference }}</span>
                             </td>
                             <td class="td-amount {% if trans.amount > 0 %}text-success{% else %}text-secondary{% endif %}">
                                 {{ trans.amount|currency }}
