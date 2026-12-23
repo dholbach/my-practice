@@ -25,6 +25,7 @@ from ..models import (
 )
 from ..utils.payment_allocation import (
     AllocationError,
+    InvoiceNotPayableError,
     allocate_payment,
     apply_credit,
     apply_transfer,
@@ -164,6 +165,24 @@ class PaymentAllocationRaceTests(BankMatchingFixtures, TransactionTestCase):
 
         self.assertIsNone(error)
         self.assertEqual(transfer.allocated_amount, Decimal("90.00"))
+
+    def test_a_second_transfer_does_not_settle_an_invoice_that_was_just_paid(self):
+        invoice = self.make_invoice("AA-1")
+        first = self.make_transaction()
+        second = self.make_transaction(day=date(2026, 2, 1))
+
+        error = self.race(
+            invoice,
+            lambda: self.allocate(first, invoice, "90.00"),
+            lambda: settle_invoices(second, [invoice], confidence="manual"),
+        )
+
+        self.assertIsInstance(error, InvoiceNotPayableError)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.paid_date, first.transaction_date)
+        second.refresh_from_db()
+        self.assertIsNone(second.matched_invoice)
+        self.assertFalse(second.processed)
 
     def test_apply_credit_twice_applies_it_once(self):
         invoice = self.make_invoice("AA-1")
