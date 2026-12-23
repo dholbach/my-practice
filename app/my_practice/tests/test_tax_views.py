@@ -24,7 +24,7 @@ from my_practice.models import (
     allow_issued_invoice_writes,
 )
 
-from .test_helpers import create_test_practice, select_practice
+from .test_helpers import create_test_bank_transaction, create_test_practice, select_practice
 
 
 class TaxYearSummaryViewTest(TestCase):
@@ -750,15 +750,12 @@ class UnreviewedAutoExpenseNoticeTest(TestCase):
             category="supplies",
             practice=practice,
         )
-        return BankTransaction.objects.create(
-            practice=practice,
-            transaction_date=day,
-            value_date=day,
+        return create_test_bank_transaction(
+            practice,
+            "-20.00",
+            day=day,
             payer_name="Test GmbH",
-            payer_iban="",
             reference=f"Rechnung {self._count}",
-            amount=Decimal("-20.00"),
-            balance_after=Decimal("1000.00"),
             account_iban="DE89370400440532013000",
             match_confidence=BankTransaction.Confidence.AUTO_EXPENSE,
             linked_expense=expense,

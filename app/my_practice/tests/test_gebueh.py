@@ -10,10 +10,15 @@ from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from ..models import Invoice, InvoiceItem, ServiceType, Session, UserPractice
+from ..models import Invoice, InvoiceItem, ServiceType, Session
 from ..models.gebueh import GebuhZiffer, Leistungserfassung
 from .bases import TEST_FERNET_KEY
-from .test_helpers import create_test_client, create_test_practice, create_test_user
+from .test_helpers import (
+    create_test_client,
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+)
 
 
 def _make_practice(slug="gebueh-test"):
@@ -102,7 +107,7 @@ class GebuhLeistungViewTest(TestCase):
     def setUp(self):
         self.practice = _make_practice(slug="gebueh-view-test")
         self.user = User.objects.create_user(username="doc", password="secret")
-        UserPractice.objects.create(user=self.user, practice=self.practice)
+        link_user_to_practice(self.user, self.practice, is_owner=False)
         self.http = TestClient()
         self.http.login(username="doc", password="secret")
         session_cookie = self.http.session

@@ -19,13 +19,13 @@ from ..models import (
     Practice,
     ServiceType,
     Session,
-    UserPractice,
     allow_issued_invoice_writes,
 )
 from .test_helpers import (
     create_test_client,
     create_test_practice,
     create_test_user,
+    link_user_to_practice,
     select_practice,
 )
 
@@ -130,7 +130,7 @@ class ClientDetailViewTest(TestCase):
         self.client_instance = TestClient()
         self.client_instance.login(username="testuser", password="testpass123")
 
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
 
         self.service_type = ServiceType.objects.create(
             code="individual",
@@ -238,7 +238,7 @@ class ClientCreateViewTest(TestCase):
 
         self.user = User.objects.create_user(username="testuser", password="testpass123")
         self.client_instance = TestClient()
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
         self.client_instance.login(username="testuser", password="testpass123")
         select_practice(self.client_instance, self.practice)
 
@@ -334,7 +334,7 @@ class SuggestClientCodeTest(TestCase):
             city="Berlin",
         )
         self.user = User.objects.create_user("suggest_user", password="pw")
-        UserPractice.objects.create(user=self.user, practice=self.practice)
+        link_user_to_practice(self.user, self.practice, is_owner=False)
         self.client_browser = TestClient()
         self.client_browser.login(username="suggest_user", password="pw")
         select_practice(self.client_browser, self.practice)

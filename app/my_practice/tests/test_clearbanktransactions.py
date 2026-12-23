@@ -15,7 +15,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 
 from ..models import BankTransaction, CompanyExpense, CompanyWithdrawal
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_bank_transaction, create_test_practice
 
 PRACTICE_IBAN = "DE89370400440532013000"
 
@@ -24,21 +24,8 @@ def _make_practice(slug="cmd-test"):
     return create_test_practice(slug=slug, iban=PRACTICE_IBAN)
 
 
-def _make_transaction(practice, **kwargs):
-    defaults = {
-        "transaction_date": date(2026, 1, 15),
-        "value_date": date(2026, 1, 15),
-        "payer_name": "Test Zahler",
-        "payer_iban": "",
-        "reference": "Test Überweisung",
-        "amount": Decimal("90.00"),
-        "balance_after": Decimal("1090.00"),
-        "account_iban": PRACTICE_IBAN,
-        "match_confidence": "unmatched",
-        "processed": False,
-    }
-    defaults.update(kwargs)
-    return BankTransaction.objects.create(practice=practice, **defaults)
+def _make_transaction(practice, **overrides):
+    return create_test_bank_transaction(practice, **{"account_iban": PRACTICE_IBAN, **overrides})
 
 
 def _run(practice, *args):

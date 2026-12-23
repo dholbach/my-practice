@@ -6,7 +6,6 @@ from decimal import Decimal
 from django.test import TestCase
 
 from ..models import (
-    BankTransaction,
     Client,
     ClientAlias,
     Invoice,
@@ -21,7 +20,7 @@ from ..utils.bank_matching import (
     record_payment,
 )
 from ..utils.payment_allocation import InvoiceNotPayableError
-from .test_helpers import create_test_practice, mark_paid_fails_for
+from .test_helpers import create_test_bank_transaction, create_test_practice, mark_paid_fails_for
 
 
 class BankMatchingBase(TestCase):
@@ -58,18 +57,13 @@ class BankMatchingBase(TestCase):
 
     def make_transaction(self, payer="Jemand", day=date(2026, 1, 15)):
         self._rows += 1
-        return BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=day,
-            value_date=day,
+        return create_test_bank_transaction(
+            self.practice,
+            "90.00",
+            day=day,
             payer_name=payer,
-            payer_iban="",
             reference=f"ref {self._rows}",
-            amount=Decimal("90.00"),
-            balance_after=Decimal("1000.00"),
             account_iban="DE89370400440532013000",
-            match_confidence="unmatched",
-            processed=False,
         )
 
 

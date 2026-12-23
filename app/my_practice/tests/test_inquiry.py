@@ -16,11 +16,15 @@ from my_practice.models import (
     InquiryStatus,
     MarketingPeriod,
     Practice,
-    UserPractice,
 )
 from my_practice.utils.inquiry_analytics import monthly_chart, open_inquiry_ageing
 
-from .test_helpers import create_test_practice, create_test_user, select_practice
+from .test_helpers import (
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+    select_practice,
+)
 
 
 def _make_user_and_practice(username="testuser"):
@@ -30,7 +34,7 @@ def _make_user_and_practice(username="testuser"):
         slug=f"test-praxis-{username}",
         email=f"{username}@example.com",
     )
-    UserPractice.objects.create(user=user, practice=practice, is_owner=True)
+    link_user_to_practice(user, practice)
     return user, practice
 
 

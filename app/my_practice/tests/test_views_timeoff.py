@@ -12,9 +12,14 @@ from django.test import Client as TestClient
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from ..models import Client, Session, TimeOff, UserPractice
+from ..models import Client, Session, TimeOff
 from ..utils.email_utils import render_with_marked_salutation
-from .test_helpers import create_test_practice, create_test_user, select_practice
+from .test_helpers import (
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+    select_practice,
+)
 
 
 class TimeOffCrudViewTest(TestCase):
@@ -25,9 +30,7 @@ class TimeOffCrudViewTest(TestCase):
         self.client_instance = TestClient()
 
         self.practice = create_test_practice(name="Test Practice", slug="views_timeoff-1")
-        UserPractice.objects.get_or_create(
-            user=self.user, practice=self.practice, defaults={"is_owner": True}
-        )
+        link_user_to_practice(self.user, self.practice)
         self.client_instance.login(username="timeoffuser", password="12345")
 
         select_practice(self.client_instance, self.practice)

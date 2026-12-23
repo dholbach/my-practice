@@ -10,8 +10,8 @@ from django.contrib.auth import get_user_model
 from django.test import Client as TestClient
 from django.test import RequestFactory, TestCase
 
-from ..models import Client, Invoice, Practice, UserPractice, allow_issued_invoice_writes
-from .test_helpers import create_test_practice, create_test_user
+from ..models import Client, Invoice, Practice, allow_issued_invoice_writes
+from .test_helpers import create_test_practice, create_test_user, link_user_to_practice
 
 User = get_user_model()
 
@@ -59,7 +59,7 @@ class BuilderTestBase(TestCase):
     def make_practice(self, name, slug, link_user=True):
         practice = Practice.objects.create(name=name, slug=slug, city="Berlin")
         if link_user:
-            UserPractice.objects.create(user=self.user, practice=practice, is_owner=True)
+            link_user_to_practice(self.user, practice)
         return practice
 
     def make_request(self, practice=None):

@@ -1,10 +1,10 @@
-"""New tests build invoices and clients with the shared helpers, not by hand.
+"""New tests build common rows with the shared helpers, not by hand.
 
-``create_test_invoice`` and ``create_test_client`` (test_helpers.py) fill the
-fields a valid row needs — practice, number, rates — so a model change touches
-one helper instead of hundreds of hand-built fixtures. Refactoring review 8
-counted 232 ``Invoice.objects.create(`` and 264 ``Client.objects.create(`` calls
-against 33 helper calls.
+``create_test_invoice``, ``create_test_client``, ``create_test_bank_transaction`` and
+``link_user_to_practice`` (test_helpers.py) fill the fields a valid row needs, such as
+practice, number and rates, so a model change touches one helper instead of hundreds of
+hand-built fixtures. Refactoring review 8 counted 232 ``Invoice.objects.create(`` and 264
+``Client.objects.create(`` calls against 33 helper calls.
 
 A ratchet, like the other guardrails: the counts may fall, never rise. When a
 change brings one down, lower its ceiling here in the same commit.
@@ -26,6 +26,9 @@ SKIPPED = {"test_helpers.py", "bases.py", Path(__file__).name}
 CEILINGS = {
     "Invoice.objects.create(": 231,
     "Client.objects.create(": 263,
+    "BankTransaction.objects.create(": 0,
+    # The model's own tests in test_multi_practice.py.
+    "UserPractice.objects.create(": 7,
 }
 
 
@@ -46,5 +49,5 @@ class FixtureRatchetTests(SimpleTestCase):
                     count,
                     ceiling,
                     f"{count} hand-built {needle}...) calls (ceiling {ceiling}): use "
-                    "create_test_invoice / create_test_client from test_helpers.py",
+                    "the matching helper from test_helpers.py",
                 )

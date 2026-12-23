@@ -7,9 +7,9 @@ from django.test import Client as TestClient
 from django.test import TestCase
 from django.urls import reverse
 
-from my_practice.models import Client, UserPractice
+from my_practice.models import Client
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_practice, link_user_to_practice
 
 
 class ClientPracticeAssignmentTest(TestCase):
@@ -24,7 +24,7 @@ class ClientPracticeAssignmentTest(TestCase):
         self.client_instance.login(username="testuser", password="testpass123")
 
         # Link user to practice
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
 
     def test_new_client_gets_practice_assigned(self):
         """Test that creating a new client via keyboard shortcut (c → n) assigns practice."""

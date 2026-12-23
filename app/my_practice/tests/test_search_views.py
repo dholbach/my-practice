@@ -13,9 +13,8 @@ from ..models import (
     InquirySource,
     InquiryStatus,
     Practice,
-    UserPractice,
 )
-from .test_helpers import create_test_client, create_test_invoice
+from .test_helpers import create_test_client, create_test_invoice, link_user_to_practice
 
 
 def _display(result):
@@ -31,7 +30,7 @@ def _display(result):
 def _setup_practice(slug, username):
     user = User.objects.create_user(username=username, password="pass")
     practice = Practice.objects.create(name=f"Praxis {slug}", slug=slug)
-    UserPractice.objects.create(user=user, practice=practice, is_owner=True)
+    link_user_to_practice(user, practice)
     return user, practice
 
 

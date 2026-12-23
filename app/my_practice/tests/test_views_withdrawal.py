@@ -10,7 +10,7 @@ from django.test import Client as TestClient
 from django.test import TestCase
 from django.urls import reverse
 
-from ..models import CompanyWithdrawal, UserPractice
+from ..models import CompanyWithdrawal
 from .test_helpers import create_test_practice, link_user_to_practice, select_practice
 
 
@@ -25,9 +25,7 @@ class WithdrawalListViewTest(TestCase):
         self.practice = create_test_practice(name="Test Practice", slug="views_withdrawal-1")
 
         # Link user to practice
-        UserPractice.objects.get_or_create(
-            user=self.user, practice=self.practice, defaults={"is_owner": True}
-        )
+        link_user_to_practice(self.user, self.practice)
 
         self.client_instance.login(username="testuser", password="12345")
 
@@ -94,7 +92,7 @@ class WithdrawalCreateViewTest(TestCase):
 
         self.user = User.objects.create_user(username="testuser", password="12345")
         self.client_instance = TestClient()
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
         self.client_instance.login(username="testuser", password="12345")
         select_practice(self.client_instance, self.practice)
 
@@ -182,9 +180,7 @@ class WithdrawalUpdateViewTest(TestCase):
         self.client_instance = TestClient()
 
         # Link user to practice
-        UserPractice.objects.get_or_create(
-            user=self.user, practice=self.practice, defaults={"is_owner": True}
-        )
+        link_user_to_practice(self.user, self.practice)
 
         self.client_instance.login(username="testuser", password="12345")
 
@@ -240,9 +236,7 @@ class WithdrawalDeleteViewTest(TestCase):
         self.user = User.objects.create_user(username="testuser", password="12345")
         self.client_instance = TestClient()
 
-        UserPractice.objects.get_or_create(
-            user=self.user, practice=self.practice, defaults={"is_owner": True}
-        )
+        link_user_to_practice(self.user, self.practice)
 
         self.client_instance.login(username="testuser", password="12345")
 
@@ -332,7 +326,7 @@ class WithdrawalCreateNextRedirectTest(TestCase):
         self.practice = create_test_practice(
             name="Test Practice", slug="views_withdrawal-next", email="test@practice.example"
         )
-        UserPractice.objects.create(user=self.user, practice=self.practice, is_owner=True)
+        link_user_to_practice(self.user, self.practice)
         self.client_instance.login(username="wd_next", password="12345")
         select_practice(self.client_instance, self.practice)
         self.back = f"{reverse('tax_quarter_overview')}?year=2026"

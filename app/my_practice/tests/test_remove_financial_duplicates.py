@@ -10,8 +10,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase
 
-from ..models import BankTransaction, CompanyExpense, CompanyWithdrawal, ExpenseReceipt
-from .test_helpers import create_test_practice
+from ..models import CompanyExpense, CompanyWithdrawal, ExpenseReceipt
+from .test_helpers import create_test_bank_transaction, create_test_practice
 
 
 class RemoveFinancialDuplicatesTest(TestCase):
@@ -131,15 +131,13 @@ class RemoveFinancialDuplicatesKeepsBookingsTest(RemoveFinancialDuplicatesTest):
     """A record linked to a bank transaction or carrying receipts is a booking, not a copy."""
 
     def _link(self, expense, payer_iban):
-        return BankTransaction.objects.create(
-            practice=self.practice,
-            transaction_date=expense.date,
-            value_date=expense.date,
+        return create_test_bank_transaction(
+            self.practice,
+            -expense.amount,
+            day=expense.date,
             payer_name="Test GmbH",
             payer_iban=payer_iban,
             reference=expense.description,
-            amount=-expense.amount,
-            balance_after=Decimal("1000.00"),
             match_confidence="auto-expense",
             linked_expense=expense,
         )
