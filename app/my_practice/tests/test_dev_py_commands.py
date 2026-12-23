@@ -89,6 +89,22 @@ class NpmNoticeTests(DevCommandTestBase):
             self.assertEqual(kwargs.get("container_env"), self.dev.NPM_QUIET_ENV)
 
 
+class TestCommandTests(DevCommandTestBase):
+    """`dev.py test` runs the JS suites too, unless particular Django tests are named."""
+
+    def test_a_process_count_is_not_a_test_name(self):
+        for args in ([], ["--parallel"], ["--parallel", "4"], ["--fast"]):
+            with self.subTest(args=args):
+                _code, output = self.run_command("cmd_test", *args)
+                self.assertIn("JavaScript", output)
+
+    def test_a_named_test_leaves_the_js_suites_out(self):
+        for args in (["my_practice.tests.test_x"], ["--parallel", "4", "my_practice.tests.test_x"]):
+            with self.subTest(args=args):
+                _code, output = self.run_command("cmd_test", *args)
+                self.assertNotIn("JavaScript", output)
+
+
 class QualityCommandTests(DevCommandTestBase):
     def test_steps_are_numbered_once_each_in_order(self):
         code, output = self.run_command("cmd_quality")

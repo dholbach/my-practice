@@ -37,7 +37,8 @@ from ..models.base import PracticeScope, scope_to_practice
 
 @dataclass(frozen=True)
 class InstalmentIncome:
-    """One receipt of money paid in instalments: a transfer, or the part of one.
+    """One receipt of money paid in instalments: a transfer, the part of one, or the
+    rest of an invoice the owner marked paid by hand (cash, say).
 
     EÜR counts income when it arrives (decided 2026-12-22), so an instalment is income
     on the day of its transfer, whether or not an invoice has been applied to it yet.
@@ -46,7 +47,8 @@ class InstalmentIncome:
     date: date
     amount: Decimal
     client: "Client | None"
-    # The invoice a part of a regular transfer settled; None for money on account.
+    # The invoice this settled (part of a regular transfer, or a rest paid by hand);
+    # None for money on account.
     invoice_number: str | None = None
 
 
@@ -83,6 +85,29 @@ class RevenueCalculator:
     )
 
     @staticmethod
+    def _rests_paid_by_hand(invoices: QuerySet[Invoice]) -> QuerySet[Any]:
+        """Those of ``invoices`` that instalments began to pay and the owner marked paid.
+
+        Annotated with ``rest``, what no transfer covers, and ``income_date``, the day it
+        counts. An invoice an ordinary transfer settled is left out: that transfer may be
+        a few euros short, and the shortfall was never received.
+        """
+        allocations = PaymentAllocation.objects.filter(invoice=OuterRef("pk"))
+        received = allocations.values("invoice").annotate(total=Sum("amount")).values("total")
+        return (
+            invoices.filter(
+                Exists(allocations.filter(bank_transaction__on_account=True)),
+                ~Exists(allocations.filter(bank_transaction__on_account=False)),
+                status=Invoice.Status.PAID,
+            )
+            .annotate(
+                rest=F("total") - Subquery(received),
+                income_date=Coalesce("paid_date", "invoice_date"),
+            )
+            .filter(rest__gt=0)
+        )
+
+    @staticmethod
     def instalment_income(
         start_date: date,
         end_date: date,
@@ -92,10 +117,10 @@ class RevenueCalculator:
     ) -> list[InstalmentIncome]:
         """The instalment receipts dated in the range, oldest first.
 
-        Two kinds, which never overlap: transfers kept on account (the whole transfer,
-        applied or not), and parts of an ordinary transfer that settled an invoice
-        which instalments had already started to pay. ``client`` narrows both to one
-        client.
+        Three kinds, which never overlap: transfers kept on account (the whole transfer,
+        applied or not), parts of an ordinary transfer that settled an invoice which
+        instalments had already started to pay, and the rest of such an invoice when it
+        was marked paid by hand. ``client`` narrows all three to one client.
         """
         transfers = scope_to_practice(
             BankTransaction.objects.filter(
@@ -133,6 +158,16 @@ class RevenueCalculator:
                 a.invoice.invoice_number,
             )
             for a in settling
+        ]
+
+        by_hand = RevenueCalculator._rests_paid_by_hand(
+            scope_to_practice(Invoice.objects.all(), practice)
+        ).filter(income_date__range=(start_date, end_date))
+        if client is not None:
+            by_hand = by_hand.filter(client=client)
+        items += [
+            InstalmentIncome(i.income_date, i.rest, i.client, i.invoice_number)
+            for i in by_hand.select_related("client")
         ]
         return sorted(items, key=lambda item: item.date)
 
@@ -338,11 +373,17 @@ class RevenueCalculator:
             .annotate(total=Sum("amount"))
             .values("total")
         )
+        by_hand_part = (
+            RevenueCalculator._rests_paid_by_hand(Invoice.objects.filter(client=OuterRef("pk")))
+            .values("client")
+            .annotate(sum_of_rests=Sum("rest"))
+            .values("sum_of_rests")
+        )
         zero = Value(Decimal("0"), output_field=DecimalField(max_digits=12, decimal_places=2))
         total = sum(
             (
                 Coalesce(Subquery(part[:1]), zero)
-                for part in (invoice_part, transfer_part, settling_part)
+                for part in (invoice_part, transfer_part, settling_part, by_hand_part)
             ),
             zero,
         )
@@ -620,7 +661,8 @@ class RevenueCalculator:
 
         Uses conditional aggregation for performance. When a year is specified,
         draft/sent/cancelled are filtered by invoice_date, but paid invoices
-        are filtered by paid_date (when they were actually paid).
+        are filtered by paid_date (when they were actually paid). The sent total is
+        what is still owed: instalments already received on an invoice are taken off.
 
         Args:
             filters: dict of additional filter kwargs (applied to all statuses)
@@ -688,6 +730,13 @@ class RevenueCalculator:
         }
 
     @staticmethod
+    def _received_on_sent(invoices: QuerySet[Invoice]) -> Decimal:
+        """What instalments have already paid on the sent ones of ``invoices``."""
+        sent = invoices.filter(status=Invoice.Status.SENT)
+        received = PaymentAllocation.objects.filter(invoice__in=sent).aggregate(t=Sum("amount"))
+        return RevenueCalculator._zero_if_none(received["t"])
+
+    @staticmethod
     def _without_year_filter(filters: dict | None) -> dict:
         if not filters:
             return {}
@@ -714,6 +763,9 @@ class RevenueCalculator:
             cancelled_total=Sum(Case(When(status=Invoice.Status.CANCELLED, then="total"))),
         )
 
+        sent = RevenueCalculator._status_entry(stats_by_invoice_date, "sent")
+        sent["total"] -= RevenueCalculator._received_on_sent(qs_invoice_date)
+
         qs_paid_date = scope_to_practice(
             Invoice.objects.filter(status=Invoice.Status.PAID, paid_date__year=year), practice
         )
@@ -738,7 +790,7 @@ class RevenueCalculator:
 
         return {
             "draft": RevenueCalculator._status_entry(stats_by_invoice_date, "draft"),
-            "sent": RevenueCalculator._status_entry(stats_by_invoice_date, "sent"),
+            "sent": sent,
             "paid": RevenueCalculator._status_entry(stats_by_paid_date, "paid"),
             "cancelled": RevenueCalculator._status_entry(stats_by_invoice_date, "cancelled"),
         }
@@ -760,6 +812,9 @@ class RevenueCalculator:
             cancelled_total=Sum(Case(When(status=Invoice.Status.CANCELLED, then="total"))),
         )
 
+        sent = RevenueCalculator._status_entry(stats, "sent")
+        sent["total"] -= RevenueCalculator._received_on_sent(qs)
+
         # Paid is worked out apart from the aggregate above: filtering on allocations
         # there would repeat an invoice once per allocation.
         paid = qs.filter(status=Invoice.Status.PAID)
@@ -768,7 +823,7 @@ class RevenueCalculator:
         ]
         return {
             "draft": RevenueCalculator._status_entry(stats, "draft"),
-            "sent": RevenueCalculator._status_entry(stats, "sent"),
+            "sent": sent,
             "paid": {
                 "count": paid.count(),
                 "total": RevenueCalculator._zero_if_none(paid_total)

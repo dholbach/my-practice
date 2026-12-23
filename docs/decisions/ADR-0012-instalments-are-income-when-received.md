@@ -25,6 +25,10 @@ Steuerberater had not confirmed it when this was written):
   `RevenueCalculator.PAID_IN_INSTALMENTS` removes it from every invoice-based sum,
   so nothing is counted twice. The part of an ordinary transfer that completed such
   an invoice counts at its transfer date.
+- **A rest paid by hand is income too** (added 2026-12-23). When instalments began to
+  pay an invoice and the owner then marks it paid by hand (the client brought the rest
+  in cash), what no transfer covers counts on the paid date. When an ordinary transfer
+  settled it a few euros short, the shortfall was never received and does not count.
 - **Everything else is unchanged.** An invoice paid the usual way counts at its
   paid date (invoice date if there is none) for its full total, exactly as before.
   `test_revenue_characterisation` pins this.
@@ -47,5 +51,9 @@ Steuerberater had not confirmed it when this was written):
   revenue and the client list, the status breakdown, the top-clients ranking and the
   practice analysis. `get_total_revenue` / `get_revenue_stats` add instalment income
   for the `client`, year and `invoice_date` bound filters; any other filter key raises `ValueError`, so a figure is never silently too low.
+- The "sent" total (dashboard, invoice list) is what is still owed: instalments already
+  received on an open invoice are taken off, since they are in the revenue already.
+- Marking an invoice paid by hand while the client still has unapplied money on account
+  counts both. Apply the credit instead (the button on the invoice).
 - If the Steuerberater disagrees, the change is local: `instalment_income` and the
   exclusion in `RevenueCalculator`.
