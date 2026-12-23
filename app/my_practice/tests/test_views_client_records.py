@@ -2,6 +2,7 @@
 Tests for the client record actions: onboarding steps, documents and GDPR erasure.
 """
 
+import re
 from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
@@ -48,6 +49,22 @@ class ClientOnboardingStepTest(TestCase):
             reverse("client_onboarding_step", kwargs={"pk": self.test_client.pk})
         )
         self.assertEqual(response.status_code, 405)
+
+    def test_the_checklist_offers_each_step_and_undo_for_a_finished_one(self):
+        """Every step posts its own name; only a finished one is sent with ``reset``."""
+        self.test_client.contract_signed_date = date(2026, 3, 1)
+        self.test_client.save()
+        html = self.http.get(reverse("client_detail", args=[self.test_client.pk])).content.decode()
+        start = html.index('<ul class="onboarding-steps">')
+        items = html[start : html.index("</ul>", start)].split("<li ")[1:]
+
+        offered = {
+            re.search(r'name="step" value="(\w+)"', i)[1]: 'name="reset"' in i for i in items
+        }
+        self.assertEqual(
+            offered, {step: step == "contract" for step in Client.ONBOARDING_STEP_FIELDS}
+        )
+        self.assertIn("01.03.2026", items[1])
 
     def test_marks_intake_step_complete(self):
         response = self.http.post(

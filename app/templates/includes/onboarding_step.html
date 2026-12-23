@@ -1,0 +1,32 @@
+{% load i18n %}
+{% comment %}
+One step of the intake checklist on the client's billing tab.
+Context: ``client``, plus
+  step         its name in Client.ONBOARDING_STEP_FIELDS, posted by the buttons
+  title        heading
+  done         the step's date, empty while it is open
+  done_text    shown when done, with the date
+  hint         shown on hover while it is open
+  send_url     optional: mail it (only offered when the client has an address)
+  pdf_url      optional: download it
+  no_email     optional: shown instead of the mail button for a client without an address
+  done_icon, finish_text, finish_class   optional: replace ✅, "✓ Done" and btn-done
+{% endcomment %}
+{% trans "undo" as lbl_undo %}
+{% trans "✓ Done" as lbl_done %}
+{% url 'client_onboarding_step' client.pk as onboarding_url %}
+<li class="onboarding-step {% if done %}step-done{% else %}step-pending{% endif %}">
+    <span class="step-icon">{% if done %}{{ done_icon|default:"✅" }}{% else %}○{% endif %}</span>
+    <div class="step-body">
+        <div class="step-title">{{ title }}</div>
+        {% if done %}<div class="step-date">{{ done_text }}</div>
+        {% else %}<div class="step-pending-hint">{{ hint }}</div>{% endif %}
+    </div>
+    <div class="step-actions">
+        {% if send_url and client.email %}<a href="{{ send_url }}" class="btn btn-secondary btn-sm">📧 {% trans "Send" %}</a>
+        {% elif no_email %}<span class="text-muted no-email-hint">{{ no_email }}</span>{% endif %}
+        {% if pdf_url %}<a href="{{ pdf_url }}" class="btn btn-secondary btn-sm">📄 PDF</a>{% endif %}
+        {% if done %}{% include 'includes/inline_post_button.html' with action_url=onboarding_url button_text=lbl_undo button_class='btn-undo' reset='1' %}
+        {% else %}{% firstof finish_text lbl_done as button_text %}{% firstof finish_class 'btn-done' as button_kind %}{% include 'includes/inline_post_button.html' with action_url=onboarding_url button_class='btn btn-sm '|add:button_kind %}{% endif %}
+    </div>
+</li>
