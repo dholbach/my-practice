@@ -1,4 +1,4 @@
-# 📋 Projekte - Payments System
+# 📋 Projects
 
 **Status**: Production-ready
 **Last Updated**: 2026-12-23
@@ -7,17 +7,9 @@
 
 **Next number = the lowest unused `P-XXX`, and never a GitHub issue/PR number.**
 
-Project numbers are pure identifiers — they carry no chronological meaning (the
-"Abgeschlossen" table below is date-ordered and runs P-050, P-039, P-121, P-046 …
-all in the same month), so reusing a gap costs nothing.
-
-Gaps exist because P-094 and P-117 were each named after the GitHub issue they came
-from (#94 "client detail — Überblick tab", #117 "dashboard redesign — two-pane
-console"), and the sequence then carried on from those inflated values
-(P-095–P-100, P-118–P-122). That skipped 63 numbers. **Don't renumber the past** to
-close the gaps — those numbers are cross-referenced from `docs/FEATURES.md`,
-`docs/CHANGELOG.md`, `docs/architecture/CODE_STRUCTURE.md` and code comments. Fill
-from the bottom instead.
+The numbers carry no order, and gaps are there to be filled from the bottom (P-094 and P-117
+were named after GitHub issues, and the sequence ran on from there). Never renumber an old
+project: docs, the changelog and code comments refer to it.
 
 To find the unused numbers and re-check one before claiming it:
 
@@ -33,7 +25,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 - **2026-12-23 — Payment allocation race**: two requests at once could apply the same bank transfer twice or overpay an invoice; the rows are now locked before the amounts are read. Money on account can no longer settle another client's invoice. The same goes for cancel-and-correct, billing a session and grouping bank expenses: a form sent twice no longer bills or books twice.
 - **2026-12-23 — Cancellation fees from the calendar**: an entry renamed to "(cancel)" lists its fee with the unbilled sessions, to bill or waive; entries deleted or renamed on the day are noticed. Migration 0033.
 
-> Ältere Einträge: [docs/CHANGELOG.md](docs/CHANGELOG.md)
+> Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
 ---
 
@@ -53,60 +45,60 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 - **P-122 General Freelance Practice Type**: Phase 1 (free-form invoice items) done — Phase 2 (standard VAT + advance-payment report) deferred until the Kleinunternehmer election is actually dropped → [docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md](docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md)
 - **P-029 Import Old Session Logs**: not built. Plan: an ODT parser and management command that imports old `Behandlung.odt` notes without duplicates → [docs/projects/todo/P-029_IMPORT_SESSION_LOGS.md](docs/projects/todo/P-029_IMPORT_SESSION_LOGS.md). *Approach: start piecemeal via UI for active clients.*
 - **P-023 SMS reminders**: opt-in reminders (queued ahead), cancellation SMS and sick-day broadcast via seven.io; separate consent form with plain-language explanation, number check by code, sender = practice mobile; invisible without an API key; ~3 sessions → [docs/projects/todo/P-023_SMS_REMINDERS.md](docs/projects/todo/P-023_SMS_REMINDERS.md)
-- **OSS follow-ups** (post P-024): ~~extend CI beyond lint (pytest)~~ done 2026-08-21 (#8); GitHub Discussions + responsible-disclosure policy
+- **OSS follow-ups** (post P-024): GitHub Discussions + responsible-disclosure policy
 
-### ✅ Abgeschlossen
+### ✅ Done
 
-Alle erledigten Projekte: [docs/CHANGELOG.md](docs/CHANGELOG.md) und [docs/projects/done/](docs/projects/done/).
+Details: [docs/CHANGELOG.md](docs/CHANGELOG.md) and [docs/projects/done/](docs/projects/done/).
 
-| Projekt | Beschreibung | Abgeschlossen |
-| ------- | ------------ | ------------- |
-| P-008 | Instalment payments: transfers split over invoices, money on account per client, income counted on the day it arrives (ADR-0012) | Dec 2026 |
-| P-007 | Functional guardrails: route walks (sign-in, GET writes nothing), model registry, `on_delete` table with retained records (incl. bank statements), cross-practice id walk, money and clock/email scans, and one invoice status table (`Invoice.ALLOWED_STATUS_CHANGES`, `transition_to`) | Dec 2026 |
-| P-047 | Command Palette (⌘K): server-rendered palette with search + 21 jump-to destinations + 8 quick-create actions; nav stripped to four links, `global-search.js` retired | Sep 2026 |
-| P-050 | Focus Queue: unified `Task` model (extends `PracticeTodo` with `task_type`, `snoozed_until`, generic `related_object`), `sync_focus_queue_tasks` materializes derived signals (missing session log, unpaid/unsent invoices, checklists) as real rows; new `/focus/` page replaces `/todos/` and the dashboard's "Braucht Aktion" pane | Jul 2026 |
-| P-039 | Django i18n: dedicated 6-phase sweep — every template, Python view/form/util, model, `admin.py`, JS-string surface wrapped (English msgids, German `.po` translations); guardrail test as a ratchet | Jul 2026 |
-| P-121 | Time-off CRUD (`/timeoff/`, previously admin-only) + multi-period client heads-up email with date-only bilingual content and a scannable recipient table | Jul 2026 |
-| P-046 | GebüH-Abrechnung: Ziffern catalogue + `Leistungserfassung` per session, GebüH-compliant invoice PDF (headline + collapsed detail lines), Restbetrag decomposition, invoice-detail tightening | Jul 2026 |
-| P-120 | Questionnaire multi-instrument wiring: page-break fix for long grids, Docker volume mount for instance-local content, dynamic "Assessments" card (no hardcoded instrument names in committed code) | Jul 2026 |
-| P-119 | Questionnaire PDFs: checklist + freetext block types, dual-scale grids (`column_groups`), per-section field-name prefixing to avoid collisions, unrecognized section types now raise instead of silently dropping | Jul 2026 |
-| P-118 | Clinical Questionnaire PDFs (pilot): GAD-7 branded fillable PDF, content/template separation for future licensed instruments, send flow via new "Assessments" card | Jul 2026 |
-| P-117 | Dashboard Redesign: stats strip, two-pane console (Heute / Braucht Aktion), ActionQueueBuilder with grouped rows, charts → Analytics, heatmap → Analytics Clients tab | Jul 2026 |
-| P-024 | OSS Release: repo public (AGPL-3.0, `v0.1.0`), orphan push without private history, topics/description set; post-release onramp (CONTRIBUTING, CoC, issue/PR templates, lint CI, compliance prominence) | Jun 2026 |
-| P-045 | Tailwind CSS: full migration — 29 per-page CSS files deleted, `common.css` merged, `@theme` token system, zero hardcoded hex in templates, dark mode everywhere | Jun 2026 |
-| P-044 | Alpine.js: CDN drop-in, `inline-handlers.js` + `email_card.js` deleted, all inline event handlers migrated across 16 templates | Jun 2026 |
-| P-100 | Complexity reduction: all 7 radon hotspots → extracted builders, processors, topic methods | Mai 2026 |
-| P-043 | Bank Statement Import (CSV): GLS CSV parser, transaction matching, auto-reconciliation with invoices | Feb 2026 |
-| P-042 | Multi-practice Pauschale split calculator + TaxYearNote + WorkdayAuditCalculator | Apr 2026 |
-| P-032 | Project rename `payments_app` → `my_practice` (Ph-A–D+F done; Ph-E deferred into P-024) | Apr 2026 |
-| P-040 | Sample Data (`seed_sample_data`): 45 Tolkien/Le Guin/Greek chars, 2-yr seasonality, invoices, inquiries | Apr 2026 |
-| P-041 | Monatsabrechnung (`/invoices/batch/`): month picker, client cards, bulk draft creation; auto-skip free sessions | Apr 2026 |
-| P-038 | Language EN cleanup (URL slugs, Python comments, all docs) | Apr 2026 |
-| P-037 | Geführter Anfragen-Workflow (Ph-1–3: Notizfeld, Erstgespräch-Guide, Stage-E-Mail-Vorlagen) | Apr 2026 |
-| P-028 | Dashboard WeeklyFocus Widget (is_focus-Toggle, ☐-Complete-Button im Widget) | Apr 2026 |
-| P-034 | Anfragen-Analytics + Milestone-Dates (`contacted_date`, `intro_date`, `intake_date`, `converted_date`); Funnel + Ø Wartezeit + Quellen-Panel auf `/inquiries/` | Apr 2026 |
-| P-036 | Calendar→Session decoupled flow (Phasen 1–3: auto-Session, 1-click billing, import filter) | Apr 2026 |
-| P-035 | Session-Centric Calculations (Session.cancelled + group_size; alle Analytics/Capacity auf Session-Queries umgestellt) | Apr 2026 |
-| P-033 | E-Mail-Textbausteine (`/tools/boilerplate/`, 6 DE/EN-Karten, Copy-Button) | Apr 2026 |
-| P-030 | Session List Collapse auf Klientendetail (erste 10 sichtbar, Rest toggle) | Apr 2026 |
-| P-031 | Client Inquiries / Lead Tracking | März 2026 |
-| P-027 | Fahrtkosten / Entfernungspauschale | März 2026 |
-| P-026 | Klientendokument-Upload | März 2026 |
-| P-025 | InvoiceItem-Normalisierung | März 2026 |
-| P-022 | Media + Backups außerhalb Repo | März 2026 |
-| P-021 | Git-History-Bereinigung | März 2026 |
-| P-020 | Belegverwaltung | März 2026 |
-| P-019 | Zweisprachige PDFs | März 2026 |
-| P-018 | Aufnahmeprozess-Workflow | März 2026 |
-| P-017 | Behandlungsvertrag PDF | März 2026 |
-| P-016 | Stack Modernisation (M-01–M-14; M-04/M-11Ph2/M-12 Won't Do) | Apr 2026 |
-| P-015 | Steuer-PDF-Sammeldownload | Feb 2026 |
-| P-014 | Zahlungserinnerung per E-Mail | Feb 2026 |
-| P-013 | Workflow Dashboard (Phasen 1–3) | Feb 2026 |
-| P-012 | Operational Checklist + Pause | Feb 2026 |
-| P-011 | Security Foundation (LUKS + Yubikey + DPIA) | Feb 2026 |
-| P-009 | Client Documentation System: encrypted `ClientProfile`/`SessionLog`/`SupervisionItem`/`ClientNote`, triage summary, supervision queue | Feb 2026 |
-| P-005 | PostgreSQL 17 Upgrade | März 2026 |
-| P-004 | Analytics Consolidation | Feb 2026 |
-| P-003 | Workflow-Driven Dashboard | Feb 2026 |
-| P-002 | Language Consistency | Feb 2026 |
+| Project | What | Done |
+| --- | --- | --- |
+| P-008 | Instalment payments and money on account (ADR-0012) | Dec 2026 |
+| P-007 | Functional guardrails: route walks, model registry, `on_delete` table, invoice status table | Dec 2026 |
+| P-047 | Command palette (⌘K) | Sep 2026 |
+| P-050 | Focus Queue: one `Task` list for manual tasks and derived signals | Jul 2026 |
+| P-039 | Django i18n: every string wrapped, German catalog | Jul 2026 |
+| P-121 | Time-off CRUD and client heads-up email | Jul 2026 |
+| P-046 | GebüH billing: Ziffern catalogue, `Leistungserfassung`, invoice PDF | Jul 2026 |
+| P-120 | Questionnaires: several instruments, dynamic Assessments card | Jul 2026 |
+| P-119 | Questionnaire PDFs: checklist, freetext and dual-scale blocks | Jul 2026 |
+| P-118 | Clinical questionnaire PDFs (GAD-7 pilot) | Jul 2026 |
+| P-117 | Dashboard redesign | Jul 2026 |
+| P-024 | Open-source release (AGPL-3.0, v0.1.0) | Jun 2026 |
+| P-045 | Tailwind CSS migration, token system, dark mode | Jun 2026 |
+| P-044 | Alpine.js migration | Jun 2026 |
+| P-100 | Complexity reduction: seven radon hotspots | May 2026 |
+| P-043 | Bank statement import (CSV) with invoice matching | Feb 2026 |
+| P-042 | Multi-practice Pauschale split, `TaxYearNote`, workday audit | Apr 2026 |
+| P-032 | Rename `payments_app` → `my_practice` | Apr 2026 |
+| P-040 | Sample data (`seed_sample_data`) | Apr 2026 |
+| P-041 | Monthly batch invoicing (`/invoices/batch/`) | Apr 2026 |
+| P-038 | English codebase: slugs, comments, docs | Apr 2026 |
+| P-037 | Guided inquiry workflow and stage emails | Apr 2026 |
+| P-028 | Dashboard weekly focus widget | Apr 2026 |
+| P-034 | Inquiry analytics and milestone dates | Apr 2026 |
+| P-036 | Calendar → session flow, decoupled from billing | Apr 2026 |
+| P-035 | Session-centric calculations | Apr 2026 |
+| P-033 | Email boilerplate page (`/tools/boilerplate/`) | Apr 2026 |
+| P-030 | Collapsible session list on client detail | Apr 2026 |
+| P-031 | Client inquiries / lead tracking | Mar 2026 |
+| P-027 | Travel costs / commuter allowance | Mar 2026 |
+| P-026 | Client document upload | Mar 2026 |
+| P-025 | `InvoiceItem` normalisation | Mar 2026 |
+| P-022 | Media and backups outside the repo | Mar 2026 |
+| P-021 | Git history cleanup | Mar 2026 |
+| P-020 | Receipt management | Mar 2026 |
+| P-019 | Bilingual PDFs | Mar 2026 |
+| P-018 | Intake workflow | Mar 2026 |
+| P-017 | Treatment contract PDF | Mar 2026 |
+| P-016 | Stack modernisation | Apr 2026 |
+| P-015 | Tax PDF bulk download | Feb 2026 |
+| P-014 | Payment reminder by email | Feb 2026 |
+| P-013 | Workflow dashboard | Feb 2026 |
+| P-012 | Operational checklist with pause | Feb 2026 |
+| P-011 | Security foundation (LUKS, Yubikey, DPIA) | Feb 2026 |
+| P-009 | Client documentation: encrypted notes, supervision queue | Feb 2026 |
+| P-005 | PostgreSQL 17 upgrade | Mar 2026 |
+| P-004 | Analytics consolidation | Feb 2026 |
+| P-003 | Workflow-driven dashboard | Feb 2026 |
+| P-002 | Language consistency | Feb 2026 |

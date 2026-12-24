@@ -11,12 +11,12 @@ This document is the exhaustive reference — every feature that's shipped, grou
 If you just want the highlights, the README's "What it does" section is shorter and a
 better starting point. Jump to a section:
 
-- [Core Features](#core-features) — clinical documentation, client management, invoicing, GebüH billing, sessions
-- [Analytics & Reporting](#analytics--reporting) — dashboard, analytics tabs, tax reports, inquiry pipeline
-- [Financial Management](#financial-management) — withdrawals, expenses, time off
-- [Data Import & Integration](#data-import--integration) — CSV import, Google Calendar
-- [Technical Features](#technical-features) — UI/UX, performance, security, testing, DevOps
-- [Self-hosting](#self-hosting) — Docker image, update checks
+- [Core Features](#-core-features) — clinical documentation, client management, invoicing, GebüH billing, sessions
+- [Analytics & Reporting](#-analytics--reporting) — dashboard, analytics tabs, tax reports, inquiry pipeline
+- [Financial Management](#-financial-management) — withdrawals, expenses, time off
+- [Data Import & Integration](#-data-import--integration) — CSV import, Google Calendar
+- [Technical Features](#-technical-features) — UI/UX, security, DevOps
+- [Self-hosting](#-self-hosting) — Docker image, update checks
 
 For what's changed recently, see [CHANGELOG.md](CHANGELOG.md) — that's the dated,
 chronological record; this document only tracks current state.
@@ -219,6 +219,7 @@ chronological record; this document only tracks current state.
 - ✅ CSV import support
 
 ### Company Expenses
+- ✅ [Multi-practice tax allocation](projects/done/P-042_TAX_MULTI_PRACTICE_ALLOCATION.md) (P-042) — guide + in-app split calculator for splitting daily Pauschalen across multiple EÜR
 - ✅ Business expense tracking (17 categories)
 - ✅ Tax deductible flag
 - ✅ Receipt management (PDF, images, DOC and DOCX)
@@ -301,24 +302,11 @@ chronological record; this document only tracks current state.
 - ✅ Privacy mode (blur sensitive data) — client names, contact details and diagnoses blur on toggle, while client codes, invoice numbers and form labels stay legible; inquiries keep their initials visible so a record is still tellable apart. Coverage is enforced by a guardrail test in both directions (M-PAT-08)
 - ✅ Works in a narrow window — the UI holds together down to a 768px viewport, so a half-screen laptop window (invoices on one side, something else on the other) lays out properly: button rows wrap instead of running off the card edge, and wide tables scroll inside their own container instead of crushing their columns. Enforced by a guardrail test (M-PAT-09). Phones are deliberately out of scope
 - ✅ Interactive charts
-- ✅ Toast notifications
-- ✅ Modal dialogs
-- ✅ Dropdown menus
-- ✅ Form validation
-- ✅ Loading states
 - ✅ E-Mail-Textbausteine (`/tools/boilerplate/`) — 6 copyable DE/EN templates for common practice email scenarios
 - ✅ Quick-add forms return where you started them — adding a tax prepayment from the quarterly overview, a tag from a client's tag picker, or a task from the Focus Queue comes back to that page with its year/filter intact
 - ✅ Draft autosave + unsaved-changes warning on long-text forms (session logs, client case notes) — protects against accidental back/forward navigation wiping out typed content
 - ✅ Command palette (P-047) — `⌘K` / `Ctrl+K` / `/`, or the header 🔍 button, opens a palette combining **search** (clients, open inquiries, invoices — with `c:`/`i:` prefixes), **Springe zu** (21 destinations) and **Aktionen** (8 quick-create shortcuts); type to filter, `↑`/`↓` to move, `↵` to open, `esc` to close. The nav bar is four links — Übersicht, Klienten, Rechnungen, Focus Queue — with everything else in the palette
 - ✅ Quick reminder capture in the command palette (P-006): `note XX-1 ask about sleep` offers one row that saves a "For next time" reminder for that client on `↵` (or click) without leaving the page; unknown codes and empty text save nothing
-
-### Performance
-- ✅ N+1 query elimination (73-94% reduction)
-- ✅ Database indexing
-- ✅ Select/prefetch_related optimizations
-- ✅ Aggregation at DB level
-- ✅ Query result caching
-- ✅ Lazy loading strategies
 
 ### Security
 - ✅ Environment-based configuration
@@ -346,18 +334,8 @@ chronological record; this document only tracks current state.
 - ✅ Upload validation — client documents and expense receipts must parse as a real PDF or image; a file that only claims the extension is rejected, and an image over 40 megapixels is refused before it is decoded
 - ✅ Scanned PDFs keep their orientation through compression — Ghostscript applies `/Rotate` rather than stripping it, so nothing re-applies it afterwards
 
-### Testing
-- ✅ ~2,000 automated tests
-- ✅ Model tests
-- ✅ View tests
-- ✅ Utility tests
-- ✅ Integration tests
-- ✅ Analytics tests
-- ✅ Reconciliation tests
-
 ### DevOps
 - ✅ Docker containerization
-- ✅ Docker Compose setup
 - ✅ PostgreSQL database
 - ✅ Automated backups and hourly scheduled jobs (systemd timers, installed with `sudo bash scripts/install-system-jobs.sh`)
 - ✅ Backup/Restore scripts
@@ -369,33 +347,7 @@ chronological record; this document only tracks current state.
 - ✅ `./prod.py restore --latest` restores the newest database backup; the start guard sends an install that still holds a PostgreSQL 17 volume through backup, `--migrate-postgres` and restore (#768)
 - ✅ `backup` and `restore` parse their options like any CLI: `--opt value` and `--opt=value`, `--help`, `--` before a file name that starts with a dash; an unknown, misspelled or abbreviated option, or `--latest` together with a file, stops before anything runs
 - ✅ Dashboard warns when the newest backup is older than 48 hours (`BACKUP_MAX_AGE_HOURS`) — catches a backup timer that failed, stopped or was never installed
-- ✅ Development scripts
-- ✅ Management commands
 - ✅ Release smoke test (`./dev.py smoke [vX.Y.Z]`) — boots a released GHCR image with a throwaway DB in an isolated compose project, verifies version + login page, tears down without a trace
-
----
-
-## 📝 Documentation
-
-### User Documentation
-- ✅ README.md with setup instructions
-- ✅ EMAIL_IMPLEMENTATION.md
-- ✅ BACKUP_SETUP.md
-- ✅ SECURITY.md
-- ✅ [P-042 Multi-practice tax allocation](projects/done/P-042_TAX_MULTI_PRACTICE_ALLOCATION.md) — guide + in-app split calculator for splitting daily pauschalen across multiple EÜR
-
-### Developer Documentation
-- ✅ CHANGELOG.md (comprehensive)
-- ✅ CODE_STRUCTURE.md
-- ✅ PERFORMANCE.md
-- ✅ SCRIPTS.md
-- ✅ FEATURES.md (this document)
-
-### Code Documentation
-- ✅ Docstrings on all functions
-- ✅ Inline comments for complex logic
-- ✅ Type hints (partial)
-- ✅ Example usage in docstrings
 
 ---
 
@@ -419,5 +371,3 @@ For planned and in-progress work see [PROJECTS.md](../PROJECTS.md) and [docs/pro
 - ✅ `docker-compose.prod.yml` — production compose file; downloaded automatically by `prod.py setup`
 - ✅ Version-pinned: `prod.py` and `docker-compose.prod.yml` always match; `update` notifies when a newer `prod.py` is available
 - ✅ In-app update banner — checks GitHub releases once per day; shows a dismissible banner when a newer release is available; an unusable answer counts as a failed check and is retried after 15 minutes; opt-out via `UPDATE_CHECK_DISABLED=true`
-
-Last Updated: 14 October 2026

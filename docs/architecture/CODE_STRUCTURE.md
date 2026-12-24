@@ -17,25 +17,7 @@ app/
 └── ...
 
 app/my_practice/
-├── admin/                       # Admin package, mirrors models/ 1:1
-│   ├── __init__.py             # Imports every submodule (registers @admin.register) + re-exports
-│   ├── bank_statement.py       # BankTransactionAdmin
-│   ├── calendar.py             # PendingCalendarEventAdmin
-│   ├── client.py               # ClientAdmin
-│   ├── client_alias.py         # ClientAliasAdmin
-│   ├── clinical.py             # SessionLogAdmin, SupervisionItemAdmin, ClientNoteAdmin
-│   ├── expense_category_rule.py # ExpenseCategoryRuleAdmin
-│   ├── financial.py            # CompanyWithdrawalAdmin, CompanyExpenseAdmin
-│   ├── gebueh.py               # GebuhZifferAdmin, LeistungserfassungAdmin
-│   ├── inquiry.py              # ClientInquiryAdmin, MarketingPeriodAdmin
-│   ├── invoice.py              # InvoiceAdmin, InvoiceItemAdmin
-│   ├── operational.py          # OperationalChecklistCompletionAdmin, ChecklistItemPauseAdmin
-│   ├── practice.py             # PracticeAdmin
-│   ├── service.py              # ServiceTypeAdmin
-│   ├── session.py              # SessionAdmin
-│   ├── tag.py                  # ClientTagAdmin
-│   ├── timeoff.py              # TimeOffAdmin
-│   └── todo.py                 # PracticeTodoAdmin
+├── admin/                       # One module per models/ module; badges.py holds the list colours
 │
 ├── models/                     # Domain models package
 │   ├── __init__.py            # Package exports with __all__
@@ -156,9 +138,8 @@ app/my_practice/
 │   └── workday_audit.py            # WorkdayAuditCalculator: the tax year day by day (P-042)
 │
 ├── templatetags/
-│   ├── payment_tags.py        # Custom template tags/filters (query_string, etc.)
-│   ├── markdown_filters.py    # Markdown rendering for clinical notes (P-009)
-│   └── number_filters.py      # Number formatting filters
+│   ├── payment_tags.py        # Template tags/filters: currency, privacy_name, query_string, doc_field, …
+│   └── markdown_filters.py    # Markdown rendering for clinical notes (P-009)
 │
 ├── management/
 │   └── commands/              # Management commands (see docs/operations/SCRIPTS.md)
@@ -184,30 +165,16 @@ app/static/
 
 ### Builder classes for complex context
 
-Views with more than trivial context preparation delegate to builder classes:
+Views with more than trivial context preparation delegate to a builder class in `utils/`
+(`DashboardContextAssembler`, `TaxYearContextBuilder`, `AnalyticsDashboardBuilder`,
+`ClientDetailContextBuilder`, `FinancialListContextBuilder`).
 
-```python
-# Dashboard
-from my_practice.utils import DashboardContextAssembler
+### Dashboard
 
-context = DashboardContextAssembler(request).build()
-
-# Tax year summary
-from my_practice.utils import TaxYearContextBuilder
-
-context = TaxYearContextBuilder(year, practice, user).build(expense_sort="date")
-
-# Analytics
-from my_practice.utils import AnalyticsDashboardBuilder
-
-context = AnalyticsDashboardBuilder(start_date, end_date).build_context()
-```
-
-### Dashboard architecture (as of v0.2.7 P-117 redesign)
-
-`dashboard_views.py` is a thin dispatcher (22 lines). All data preparation lives in:
-- `DashboardContextAssembler` (`dashboard_context_builder.py`) — orchestrates widget builders
-- Four widget builders: three in `dashboard_widgets.py` (`InvoiceActionsWidgetBuilder`, `ChecklistWidgetBuilder`, `CapacityMonitoringWidgetBuilder`), plus `WeeklyFocusWidgetBuilder` (`weekly_focus_widget.py`) — `ClientAttentionWidgetBuilder`, `TaxQuarterWidgetBuilder`, `BankImportReminderWidgetBuilder`, `AgendaWidgetBuilder`, and `ActionQueueBuilder` were removed with the P-050 phase-4 "Needs Action" pane retirement
+`dashboard_views.py` only dispatches to `DashboardContextAssembler`, which runs four widget
+builders: `InvoiceActionsWidgetBuilder`, `ChecklistWidgetBuilder` and
+`CapacityMonitoringWidgetBuilder` (`dashboard_widgets.py`), and `WeeklyFocusWidgetBuilder`
+(`weekly_focus_widget.py`).
 
 ### Session billing helpers (`utils/billing_helpers.py`)
 
@@ -224,7 +191,7 @@ class ExpenseCreateView(PracticeScopedCreateView):
     model = CompanyExpense
     form_class = CompanyExpenseForm
     success_url = reverse_lazy("expense_list")
-    success_message = "Ausgabe vom {obj.date:%d.%m.%Y} erfolgreich erstellt."
+    success_message = gettext_lazy("Expense from {obj.date:%d.%m.%Y} created successfully.")
 ```
 
 `PracticeScopedUpdateView`, `PracticeScopedDeleteView`, `PracticeScopedListView` follow the same pattern.
@@ -232,44 +199,15 @@ class ExpenseCreateView(PracticeScopedCreateView):
 `get_success_url()` honors `?next=`, falling back to `success_url`, and exposes the raw value to
 templates as `context["next"]`. `InvoiceFormsetMixin` handles inline `InvoiceItemFormSet` context.
 
-### Centralized calculations
+### Shared calculations
 
-| Helper | Location | Use for |
-|--------|----------|---------|
-| `RevenueCalculator` | `revenue_helpers.py` | All revenue queries — always use this, never filter manually |
-| `DateRangeHelper` | `date_helpers.py` | Month/quarter/year ranges, working-day counts |
-| `available_data_years(practice)` | `tax_context_builder.py` | Year-selector dropdowns in tax views |
-| `count_sessions(items)` | `calculations.py` | Session count with duration normalization |
-| `get_next_invoice_number(client)` | `invoice_helpers.py` | Invoice number generation |
+Which helper to use for what: [CODEBASE_STANDARDS.md](../guides/CODEBASE_STANDARDS.md#queries--data-access).
+Two that table leaves out: `available_data_years(practice)` (`tax_context_builder.py`) fills the
+year selectors in the tax views, and `get_next_invoice_number(client)` (`invoice_helpers.py`)
+numbers invoices.
 
-### Capacity periods (v0.2.9)
+### Capacity periods
 
-Weekly capacity is no longer hard-coded at 2023-08-01. The `CapacityPeriod` model holds one row per change, editable in Practice Settings. `capacity_helpers.get_weekly_capacity_for_date(date)` returns the correct hours per week for any date. All utilisation calculations in `analytics_utils.py` and `practice_days.py` consume it.
-
-## Views Quick Reference
-
-| Module | Responsibility | Notable patterns |
-|--------|---------------|-----------------|
-| `dashboard_views.py` | Dashboard home | Pure dispatcher; delegates to `DashboardContextAssembler` |
-| `billing_views.py` | Billing overview + monthly batch billing | `billing_helpers` for session items |
-| `invoice_views.py` | Invoice CRUD | `InvoiceFormsetMixin`; `billing_helpers` for session items |
-| `client_views.py` | Client list + intake | `PracticeScopedListView` |
-| `clinical_views.py` | SessionLog create/edit, Notes, triage | Fernet encryption for notes/sessions |
-| `session_views.py` | One session: duration, billing, no-show, delete, GebüH entries | `session_log_helpers` (frozen once billed) |
-| `supervision_views.py` | Supervision items + queue | |
-| `case_sheet_views.py` | Case sheet lines | Thin: validate, call `utils/case_sheet.py`; nothing is deleted, lines are superseded |
-| `scratch_views.py` | "For next time" reminders | `clean_reminder()` in `utils/for_next_time.py` |
-| `calendar_views.py` | Google Calendar OAuth + event approval | `CalendarImportProcessor`; `resolve_session_rate` |
-| `email_views.py` | Email compose + send | `BaseClientEmailView` base class for the mails to a client |
-| `bank_import_views.py` | CSV import + manual review | `utils/bank_review_helpers.py` (invoice matches per transaction); stored `total` |
-| `tax_views.py` | Tax summary, quarters, workday audit | `TaxYearContextBuilder`; `available_data_years()` |
-| `analytics_views.py` | Revenue & session analytics | `AnalyticsDashboardBuilder` |
-| `inquiry_views.py` | Lead pipeline | Inquiry list, convert flow, email templates (funnel analytics: `utils/inquiry_analytics.py`) |
-
-## Support
-
-For questions about code structure or extensions:
-1. Identify the relevant module from the directory tree above
-2. Check docstrings in the module
-3. For performance patterns: see [PERFORMANCE.md](PERFORMANCE.md)
-4. For canonical patterns and which helper to use: see [CODEBASE_STANDARDS.md](../guides/CODEBASE_STANDARDS.md)
+`CapacityPeriod` holds one row per change of weekly capacity, editable in Practice Settings.
+`capacity_helpers.get_weekly_capacity_for_date(date)` returns the hours per week for any date, and
+every utilisation figure goes through it.

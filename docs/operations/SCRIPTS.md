@@ -44,13 +44,7 @@ Both run the same code: `scripts/backup.sh` is a thin wrapper around
 from `.env` (set `COMPOSE_FILE=docker-compose.prod.yml` in a checkout that runs the
 production stack), else `docker-compose.yml`.
 
-### Example Output:
-```
-📦 Backing up to /path/to/your/my-practice-data/backups
-✅ db_backup_20251215_103000.sql.gz.gpg (245 KB)
-✅ media_backup_20251215_103000.tar.gz.gpg (87 KB)
-✨ Backup complete; archives older than 30 days pruned.
-```
+Take one by hand before migrations and other major changes.
 
 ## 🔄 Restoring from Backup
 
@@ -88,7 +82,7 @@ Or with media files:
 ./dev.py restore-test --offline --dir <dir>    # type the passphrase and FERNET_KEY yourself
 ```
 
-Unlike `restore`, this never touches the real data. It restores into a throwaway stack
+Run it monthly. Unlike `restore`, this never touches the real data. It restores into a throwaway stack
 (`docker-compose.restore-test.yml`: database and media in memory, no network access) with
 the same code `restore` uses, migrates it to this checkout's schema, and then:
 
@@ -166,9 +160,6 @@ journalctl -u my-practice-scheduled-jobs.service -n 50
 systemctl status my-practice-app.service --no-pager
 ```
 
-The dashboard also warns when the newest backup is older than `BACKUP_MAX_AGE_HOURS`, which
-catches a timer that stopped or was never installed.
-
 ### Stop, disable, re-enable
 
 Enable or disable the **timers**, never the oneshot `.service` units they trigger.
@@ -241,15 +232,6 @@ From there they are manually copied to external media (external disk, NAS).
 **Note**: For data protection reasons, backups containing client data are not uploaded to
 external cloud services.
 
-## 📋 Checklist
-
-- [x] Make `backup.sh` and `restore.sh` executable: `chmod +x scripts/*.sh`
-- [x] Create first test backup: `./scripts/backup.sh`
-- [x] Perform test restore (on test data!)
-- [x] Set up automatic backups via systemd
-- [x] External backup configured (manual sync to external disk/NAS)
-- [ ] Calendar reminder: perform restore test monthly
-
 ## 🚨 Disaster Recovery
 
 In an emergency (e.g. data loss):
@@ -263,11 +245,3 @@ backup passphrase file into place. On an installation without a git checkout, us
    and media backups to bring the files back too:
    `./scripts/restore.sh <db_backup_file> <media_backup_file>`
 3. **Verify**: `./dev.py manage encryption check` confirms `FERNET_KEY` opens the restored data, then open http://localhost:8000 and check it
-
-## 💡 Tips
-
-- **Before major changes**: Always run `./scripts/backup.sh` manually
-- **Before Django migrations**: Create a backup
-- **Test regularly**: `./dev.py restore-test` monthly (see Testing a Backup)
-- **Monitoring**: `journalctl -u my-practice-backup.service` for the timer's runs; the dashboard warns when the newest backup is too old
-- **Retention**: 30 days, `BACKUP_RETENTION_DAYS` in `prod.py`
