@@ -91,9 +91,6 @@ Left unset (the default), the app assumes plain HTTP and none of the above apply
 ### Database Constraints
 
 - ✅ **Invoice Number Uniqueness**: DB-level constraint prevents duplicates
-  - Model: `unique=True` on `invoice_number`
-  - DB: `UniqueConstraint` for additional safety
-  - Error: German error text on violation (UI language is German)
 
 ### Additional Security Measures
 
@@ -267,7 +264,7 @@ No HTTPS needed (DEBUG=True disables HTTPS enforcing).
 ### Production
 1. **SSL certificate**: Use Let's Encrypt (free, automatic)
 2. **Reverse proxy**: Nginx/Caddy terminates HTTPS
-3. **Django**: HSTS is set automatically when DEBUG=False
+3. **Django**: set `SECURE_SSL_REDIRECT=true`, which also turns on HSTS and secure cookies
 
 ### Reverse Proxy Example (Nginx)
 ```nginx

@@ -375,30 +375,11 @@ link between docs with relative links. A new project takes the **lowest unused
 P-number** (there are gaps — see PROJECTS.md § Project Numbering), never the number
 of the GitHub issue it came from.
 
-### Code-Level Documentation (Docstrings)
-**Use for**: Function/class behavior, parameters, return values
-```python
-def calculate_revenue(invoice_items, year=None):
-    """
-    Calculate total revenue from invoice items.
+### Docstrings and comments
 
-    Args:
-        invoice_items: QuerySet or list of InvoiceItem objects
-        year: Optional year filter (int)
-
-    Returns:
-        Decimal: Total revenue amount
-    """
-```
-
-### Inline Comments
-**Use sparingly for**:
-- Non-obvious business rules
-- Edge case handling
-- Workarounds (with ticket references)
-**Avoid for**:
-- Obvious code explanations
-- Outdated information (delete instead)
+Docstrings say what a function does, plus arguments and return value where the signature doesn't
+make them clear. Inline comments are for business rules, edge cases and workarounds (with the
+issue number) that the code can't show. Delete an outdated comment.
 
 ### Anti-patterns to flag
 
@@ -481,10 +462,11 @@ Use consistent error handling based on context:
 ```python
 # Form Views: Use messages.error() + form_invalid()
 from django.contrib import messages
+from django.utils.translation import gettext as _
 
 class MyUpdateView(UpdateView):
     def form_invalid(self, form):
-        messages.error(self.request, "Bitte korrigieren Sie die Fehler im Formular.")
+        messages.error(self.request, _("Please correct the errors in the form."))
         for field, errors in form.errors.items():
             for error in errors:
                 messages.error(self.request, f"{field}: {error}")
@@ -584,16 +566,7 @@ Long-text forms (session logs, case notes) lose typed content if the user accide
 - Warns via the native `beforeunload` dialog while the form is dirty and unsubmitted
 - Clears the draft on successful submit
 - The three `data-draft-*` label strings are reused verbatim across forms (see `session_log_form.html`, `client_detail.html`) — reuse the same msgids rather than minting new ones
-- Emits a bubbling `draftguard:dirty` CustomEvent on the form whenever its dirty state flips, with `event.detail.dirty` as a boolean. Use it when the form can be scrolled or tabbed out of view, since `beforeunload` alone can't tell the user *where* the unsaved edit is. `client_detail.html` listens for it and toggles `.page-tab-btn--dirty` (a dot indicator, `tailwind.css`) plus a "Unsaved changes" `title` on the button of the owning mode:
-
-```javascript
-document.addEventListener('draftguard:dirty', function (e) {
-    const content = e.target.closest('.page-tab-content');
-    if (!content) return;
-    const btn = document.querySelector('.page-tab-btn[data-mode="' + content.dataset.mode + '"]');
-    if (btn) btn.classList.toggle('page-tab-btn--dirty', e.detail.dirty);
-});
-```
+- Emits a bubbling `draftguard:dirty` CustomEvent on the form whenever its dirty state flips, with `event.detail.dirty` as a boolean. Use it when the form can be scrolled or tabbed out of view, since `beforeunload` alone can't tell the user *where* the unsaved edit is. `client_detail_tabs.js` listens for it and marks the owning tab button.
 
 ### Working-Day Calculations (M-PAT-05)
 
@@ -749,6 +722,7 @@ grow them.
 | `test_on_delete_rules.py` | P-007: `ON_DELETE` pins the rule of every foreign key between the app's models (a new key or a changed rule fails until the table says so); a retained record (`Invoice`, `Session`, expenses, withdrawals, `Leistungserfassung`) never has a `CASCADE` key. Bank statement rows (`BankTransaction`) are retained too |
 | `test_cross_practice_ids.py` | P-007: as a member of practice A, a GET and an empty POST on every route that takes an id, with the ids of B's rows, never answer 200 and change no row; `ROUTE_PARAMETERS` names the model of each id and a route missing from it (or from `NOT_PRACTICE_ROUTES`) fails. `MixedParentChildTests` repeats the walk with A's own client or expense and B's child ids (A's client, B's session), with a control that the same routes find the rows when every id is A's |
 | `test_money_invariants.py` | P-007: for rates, quantities and tax rates with awkward cents, an item's total is rate × quantity to the cent, the subtotal is the sum of the items, the tax is within half a cent of exact, the total is subtotal + tax, and recalculating or removing an item keeps it so. A view that computes its own figure is not seen |
+| `test_invoice_lock.py` | An issued invoice is frozen; deletion respects retention |
 | `test_invoice_status_transitions.py` | P-007: `Invoice.ALLOWED_STATUS_CHANGES` is the decided table, every one of the 25 status pairs is tried through a real save, and an AST scan flags `<invoice>.status =` / `.update(status=…)` outside `models/invoice.py` (`KNOWN_STATUS_WRITES` lists the one staging write in the invoice form views). Change a status with `invoice.transition_to()` |
 | `test_code_language_policy.py` | English identifiers and comments (P-038) |
 | `test_responsive_layout.py` | Button groups wrap; tables scroll instead of crushing (M-PAT-09) |
@@ -780,23 +754,6 @@ Do the change in two releases: expand first (add the column nullable or with a
 sees operations, not `RunPython` bodies, and it cannot tell whether a `# contract:`
 claim is true.
 
-### Functional expectations (P-007)
-
-What the app promises, with the test that enforces each line. A line with no test is a
-known gap, and goes in the backlog in [PROJECTS.md](../../PROJECTS.md).
-
-| Promise | Enforced by |
-| --- | --- |
-| Nothing is reachable without signing in unless `PUBLIC_ROUTES` says so, with the reason | `test_route_contracts.py` |
-| Every page without an id renders; a GET writes nothing | `test_route_contracts.py` |
-| No route serves, changes or deletes another practice's row, whatever its id | `test_cross_practice_ids.py` |
-| Every model is practice-owned (with its lookup), shared on purpose, or infrastructure | `test_model_registry.py` |
-| What a delete takes with it is a decision; retained records are never cascaded away | `test_on_delete_rules.py` |
-| An invoice's figures add up; amounts are never `float` | `test_money_invariants.py`, `test_functional_guardrails.py` |
-| The clock is read through `timezone`; a client email is built by `build_email` | `test_functional_guardrails.py` |
-| An issued invoice is frozen; deletion respects retention | `test_invoice_lock.py` |
-| Which status changes an invoice may make: one table, `Invoice.ALLOWED_STATUS_CHANGES`, enforced on every save | `test_invoice_status_transitions.py` |
-
 ### What CI checks that a local run does not
 
 - `gitleaks detect` over the full git history.
@@ -816,102 +773,41 @@ known gap, and goes in the backlog in [PROJECTS.md](../../PROJECTS.md).
 
 ---
 
-## Scan Checklist (use alongside `./dev.py review`)
+## Periodic Review
 
-Copy this block when starting a manual review pass:
+`./dev.py review` monthly (~45 min), `--full` quarterly (~2-3 h). It runs the automated checks and
+prints the manual checklist.
 
-```
-Queries & data access
-[ ] Any inline Revenue/Invoice filter logic that should use a helper?
-[ ] N+1 queries? (look for loops calling .all() on a related manager)
-[ ] Missing select_related / prefetch_related?
-[ ] Working-day calc using 5/7 approximation?
+**Scan checklist**: walk the "Anti-patterns to flag" list of every section above against the code
+changed since the last review.
 
-Views
-[ ] New views bypassing PracticeScopedXxxView mixins?
-[ ] edit/delete views missing next= support?
-[ ] Absolute imports (my_practice.X) in view files?
-
-Models
-[ ] New model missing TimestampedModel?
-[ ] Old-style type hints (Optional, List, Dict)?
-
-Templates & CSS
-[ ] Bare <style> blocks in non-PDF templates?
-[ ] Hardcoded colours or inline styles?
-[ ] Privacy-mode coverage — now automated by `test_privacy_coverage.py` (M-PAT-08)
-
-Language
-[ ] German names/comments in touched files?
-[ ] Mixed-language file (half migrated)?
-
-Documentation
-[ ] Completed project doc still in todo/?
-[ ] PROJECTS.md > 2 Recent Activity entries?
-[ ] CODE_STRUCTURE.md still accurate?
-[ ] New public functions missing docstrings?
-```
-
----
-
-## Periodic Review Cadence
-
-Larger-scale health checks to keep the codebase fresh and consolidated.
-Run `./dev.py review` for the automated parts, then work through the manual checklist.
-The scan checklist below is the manual half.
-
-### Monthly (~45 min)
-
-**Automated** (`./dev.py review`):
-- Dead code: unused imports, functions, variables (vulture + ruff F401/F841)
-- Dependency security: known CVEs (pip-audit)
-- Outdated packages: patch/minor version drift (pip list --outdated)
-- Test coverage: uncovered lines in views and models (coverage report)
-
-**Manual**:
-- [ ] Scan git log for repeated fixes in the same area — sign of a design problem
-- [ ] Check for German comments/identifiers in recently touched files (P-038)
-- [ ] GH issues: close stale items older than ~2 months with no activity
-- [ ] Any new views bypassing mixins/builders? Consolidate if so
-
-### Quarterly (~2-3h)
-
-**Automated** (`./dev.py review --full`):
-- Everything in the monthly run, plus:
-- Complexity hotspots: functions over 50 lines or cyclomatic complexity > 10 (radon)
-- Long files: every app/test/template/JS file of 500+ lines (`scripts/codebase_metrics.py --largest`; run the script without arguments for the month-by-month trend)
-- Dead CSS selectors: `npx purgecss --css app/static/css/tailwind.out.css --content "app/templates/**/*.html" "app/static/js/**/*.js" --output /tmp/purged/` then diff vs `/tmp/purged/tailwind.out.css`. Watch for false positives from dynamically-built class names (e.g. `class="billing-row--{{ row.status }}"` — those classes are real even if purgecss can't see them).
-
-**Manual**:
-- [ ] Duplication scan: look for similar blocks across views/utils — extract a helper
-- [ ] Dependency major versions: check Django, Python, WeasyPrint, psycopg release notes
-- [ ] Pattern audit: are new utils/views following the established builder/helper patterns?
-- [ ] Archive PROJECTS.md: move stale WIPs to done/cancelled, keep backlog honest
-- [ ] docs/architecture/CODE_STRUCTURE.md: still accurate? Update if not
-- [ ] New Django/Python features available that simplify existing code?
+Not automated, quarterly: dead CSS selectors. Run `npx purgecss --css app/static/css/tailwind.out.css
+--content "app/templates/**/*.html" "app/static/js/**/*.js" --output /tmp/purged/` and diff the result.
+Class names built dynamically (`class="billing-row--{{ row.status }}"`) are false positives.
 
 ### Reading the output of `./dev.py review`
 
 For whoever runs a review, or briefs agents for one. The command is long, so redirect it
-to a file; add `--verbose` or steps 5–7 print nothing but their header.
+to a file; add `--verbose` or steps 6–8 print nothing but their header.
 
-- **"✅ OK" in the closing summary only means the step's exit code was 0.** Steps 4, 6 and 7
-  exit 0 whatever they found, and step 5 fails only when a test does, so read their detail,
+- **"✅ OK" in the closing summary only means the step's exit code was 0.** Steps 5, 7 and 8
+  exit 0 whatever they found, and step 6 fails only when a test does, so read their detail,
   not the summary.
 - In a captured run the tools' raw output comes first and the numbered headers and summary
   come after it, so a section's findings are not under its header.
-- `--no-tests` skips step 5; `⏭️` marks a tool that isn't installed, shown as "skipped" and
+- `--no-tests` skips step 6; `⏭️` marks a tool that isn't installed, shown as "skipped" and
   never as a failure.
 
 | Step | What it prints | Clean looks like | Read it with this in mind |
 | --- | --- | --- | --- |
 | 1 Dead code | vulture, `--min-confidence 80` | `No dead code found` | Only high-confidence hits. Names reached through templates, URL confs, signals or `getattr` look used or unused wrongly in either direction; check by grep before acting. |
 | 2 Unused symbols | ruff `F401,F841` | `All checks passed!` | Imports and local variables only. |
-| 3 CVEs | pip-audit, then npm audit | `No known vulnerabilities found`, `found 0 vulnerabilities` | A finding here is an audit item, not a refactor. |
-| 4 Outdated | two tables: the app (container, `requirements.txt`) and dev tools (host, `requirements-dev.txt`) | any list is normal | Informational. Patch and minor drift is routine; read the release notes of a major jump (gunicorn, pypdf, python-dateutil were such cases in 2026-11). |
-| 5 Coverage | runs the whole suite under coverage, then a per-file table sorted by missed lines, `54 files skipped due to complete coverage`, and a `TOTAL` row | a `TOTAL` in the nineties (94%, 662 of 11062 statements missed on 2026-11-16) | Slow: about the length of the full suite. Missed lines in views and models matter; error branches and management commands are usually the bulk. |
-| 6 Complexity | radon `cc`, rank C or worse (cyclomatic 11+), grouped by file, tests included | an empty list is rare; this repo had 46 blocks, nearly all rank C and mostly `Command.handle`, form `__init__` and long views | `Average complexity` is over the listed blocks only, so it can't fall below C and says nothing about the whole codebase. Compare the list with the last review, not with zero. |
-| 7 Long files | per category (app, tests, templates, js): file count, how many are 500+ lines, and those files with their line counts | a short list for app and templates, none for js | Tests are the longest (28 files over 500 on 2026-11-16). `seed_sample_data.py` is long on purpose (small methods, data in `_seed_data.py`, `_seed_case_sheets.py`, `_seed_inquiries.py` and `_seed_case_histories.py`). |
+| 3 Types | mypy over `my_practice config` | `Success: no issues found` | The same command CI runs, so a hit here is new. |
+| 4 CVEs | pip-audit, then npm audit | `No known vulnerabilities found`, `found 0 vulnerabilities` | A finding here is an audit item, not a refactor. |
+| 5 Outdated | two tables: the app (container, `requirements.txt`) and dev tools (host, `requirements-dev.txt`) | any list is normal | Informational. Patch and minor drift is routine; read the release notes of a major jump (gunicorn, pypdf, python-dateutil were such cases in 2026-11). |
+| 6 Coverage | runs the whole suite under coverage, then a per-file table sorted by missed lines, `54 files skipped due to complete coverage`, and a `TOTAL` row | a `TOTAL` in the nineties (94%, 662 of 11062 statements missed on 2026-11-16) | Slow: about the length of the full suite. Missed lines in views and models matter; error branches and management commands are usually the bulk. |
+| 7 Complexity | radon `cc`, rank C or worse (cyclomatic 11+), grouped by file, tests included | an empty list is rare; this repo had 46 blocks, nearly all rank C and mostly `Command.handle`, form `__init__` and long views | `Average complexity` is over the listed blocks only, so it can't fall below C and says nothing about the whole codebase. Compare the list with the last review, not with zero. |
+| 8 Long files | per category (app, tests, templates, js): file count, how many are 500+ lines, and those files with their line counts | a short list for app and templates, none for js | Tests are the longest (28 files over 500 on 2026-11-16). `seed_sample_data.py` is long on purpose (small methods, data in `_seed_data.py`, `_seed_case_sheets.py`, `_seed_inquiries.py` and `_seed_case_histories.py`). |
 
 What none of it sees, and what a review (or its agents) is for: duplication between modules,
 merge candidates, functions that exist only to forward, unused template tags and CSS classes
