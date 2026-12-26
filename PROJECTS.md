@@ -1,7 +1,7 @@
 # 📋 Projects
 
 **Status**: Production-ready
-**Last Updated**: 2026-12-23
+**Last Updated**: 2026-12-26
 
 ## 🔢 Project Numbering
 
@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-26 — v0.26.0**: instalment payments, cancellation fees from the calendar, and forms sent twice no longer bill or book twice. Upgrade notes in the changelog.
 - **2026-12-26 — Bad input answers 400**: a search or filter parameter PostgreSQL refuses (a NUL byte) gets a 400 and a warning in the log instead of a 500 with an error report.
-- **2026-12-23 — Payment allocation race**: two requests at once could apply the same bank transfer twice or overpay an invoice; the rows are now locked before the amounts are read. Money on account can no longer settle another client's invoice. The same goes for cancel-and-correct, billing a session and grouping bank expenses: a form sent twice no longer bills or books twice.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

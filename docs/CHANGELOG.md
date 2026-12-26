@@ -2,6 +2,26 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-26 — v0.26.0 minor release
+
+Clients can pay in instalments, a "(cancel)" in the calendar makes the cancellation fee due, and a form sent twice no longer bills twice.
+
+**Upgrading:** download the new `prod.py` **and** `docker-compose.prod.yml` (`./prod.py update` prints the commands), then run `./prod.py update`. It backs up first. Four migrations (0030–0033) run on the first start; 0031 records which invoice each already matched bank transfer paid, and changes no invoice. v0.25.0 knows nothing of instalments or credit, so to go back, restore the backup from before the update together with the old image. Two things to know:
+
+- **Instalments are income on the day they arrive** (ADR-0012), also when the invoice comes later or in another year. This is the maintainer's reading of the cash-basis rule (§ 11 EStG) and no tax advisor has confirmed it yet: ask yours before relying on it. Nothing changes for invoices paid the usual way.
+- **Duplicates already in the database are not corrected.** If you ever saw two correction drafts, a session on two invoices or an expense booked twice, check those by hand.
+
+- **Feature — instalment payments (P-008)**: in the bank review, a transfer can pay part of an invoice or stay as the client's money on account, which a button on a sent invoice applies later. A transfer from an account that paid this way before is proposed for its client. Invoice emails say what has arrived, and payment reminders ask only for what is still owed. The tax summary, revenue report, dashboard, client pages and analytics all count instalments the same way (#930, #931, #933, #935–#938, #940, #942, #945).
+- **Feature — unmatch a bank transfer**: an action in the admin's bank transaction list takes a match back, reopens the invoice and returns the transfer to the review. The invoice link is read-only there now (#934).
+- **Feature — cancellation fee due**: renaming a calendar entry to "XY (cancel)" lists the fee with the unbilled sessions, to bill or to waive. Deleting or moving an entry costs nothing. It needs a cancellation service type (#947).
+- **Fix — sent twice**: cancel-and-correct, billing a session and grouping bank expenses lock their rows first, so a double click no longer makes two corrections, bills a session on two invoices or books an expense twice. Creating an invoice from sessions that are all billed shows a warning instead of leaving an empty draft (#953).
+- **Fix — bank transfers**: two requests at once cannot spend a transfer twice or settle an invoice that was just paid, and money on account cannot settle another client's invoice (#950–#952).
+- **Fix — smaller ones**: a search or filter value PostgreSQL refuses answers 400 instead of 500 (#956); `prod.py` no longer misses the open-port warning when the `.env` value has an inline comment (#942), and its help lists the backup and restore options (#944).
+- **Privacy**: privacy mode blurs the bank payment reference, which often holds a client's name (#944).
+- **Refactor / tests**: cleanup from refactoring review 12 (#944, #945, #948, #949); every test starts in the default language (#946).
+- **Build / CI**: npm packages install without install scripts (#941); checkout steps keep no credentials (#928).
+- **Docs**: CLAUDE.md and the core docs are shorter (#954, #955).
+
 ## 2026-12-22 — v0.25.0 minor release
 
 Refactoring review 11 lands: a draft invoice follows its session's length, `backup` and `restore` parse their options properly, and a good deal of duplicated code is gone.
