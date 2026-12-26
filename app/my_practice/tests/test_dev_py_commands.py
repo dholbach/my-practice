@@ -173,3 +173,47 @@ class BackupKeyCommandTests(DevCommandTestBase):
         """backup-key writes it next to .env, which in a checkout is the repo root."""
         rules = (REPO_ROOT / ".gitignore").read_text().splitlines()
         self.assertTrue({"backup-passphrase", "/backup-passphrase"} & set(rules))
+
+
+class SmokeCommandTests(DevCommandTestBase):
+    """`smoke` boots a stack, so an option it does not know must stop it first."""
+
+    def smoke(self, *args):
+        """Exit code (None if it ran on), printed text and the subprocess calls."""
+        out = io.StringIO()
+        code = None
+        with (
+            mock.patch.object(self.dev, "_confirm_metered_download", return_value=True),
+            mock.patch.object(self.dev.subprocess, "run", return_value=_done(1)) as run,
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(out),
+        ):
+            try:
+                self.dev.cmd_smoke(list(args))
+            except SystemExit as exc:
+                code = exc.code
+        return code, out.getvalue(), [call.args[0] for call in run.call_args_list]
+
+    def test_help_prints_the_options_and_starts_nothing(self):
+        for flag in ("--help", "-h"):
+            with self.subTest(flag=flag):
+                code, output, calls = self.smoke(flag)
+                self.assertEqual((code, calls), (0, []))
+                self.assertIn("--no-pull", output)
+
+    def test_an_unknown_option_starts_nothing(self):
+        for args in (["--dwon"], ["--kee"], ["v0.1.0", "v0.2.0"]):
+            with self.subTest(args=args):
+                code, _output, calls = self.smoke(*args)
+                self.assertEqual((code, calls), (2, []))
+
+    def test_down_only_tears_down(self):
+        code, _output, calls = self.smoke("--down")
+        self.assertIsNone(code)
+        self.assertEqual([call[-3:] for call in calls], [["down", "-v", "--remove-orphans"]])
+
+    def test_the_version_and_no_pull_still_work(self):
+        code, output, calls = self.smoke("v0.1.0", "--no-pull")
+        self.assertIsNone(code)
+        self.assertIn("my-practice:v0.1.0", output)
+        self.assertFalse([call for call in calls if "pull" in call])
