@@ -3,6 +3,7 @@
 Development helper script for the my-practice Django project.
 """
 
+import argparse
 import glob
 import inspect
 import json
@@ -1085,6 +1086,34 @@ def cmd_calendar_auth(_args):
     return result
 
 
+def _smoke_args(args):
+    """smoke's arguments. A misspelled option stops here, before a stack is booted."""
+    parser = argparse.ArgumentParser(
+        prog="./dev.py smoke",
+        description="Boot a released image against a throwaway database and check it.",
+        allow_abbrev=False,
+    )
+    parser.add_argument(
+        "version",
+        nargs="?",
+        metavar="vX.Y.Z",
+        help="image tag to test (default: version.py of this checkout)",
+    )
+    parser.add_argument(
+        "--keep", action="store_true", help="leave the stack running for manual inspection"
+    )
+    parser.add_argument(
+        "--no-pull", action="store_true", help="use the image already on this machine"
+    )
+    parser.add_argument(
+        "--down", action="store_true", help="tear down a stack left running by --keep"
+    )
+    parser.add_argument(
+        "--yes", action="store_true", help="don't ask before pulling on a metered connection"
+    )
+    return parser.parse_args(args)
+
+
 def cmd_smoke(args):
     """Smoke-test a released GHCR image in a contained fashion (issue #202).
 
@@ -1095,41 +1124,28 @@ def cmd_smoke(args):
 
     Runs safely alongside the dev stack: no shared container names, volumes,
     ports, or bind mounts.
-
-    Usage:
-        ./dev.py smoke [vX.Y.Z] [--keep] [--no-pull]
-        ./dev.py smoke --down
-
-    Options:
-        vX.Y.Z      Image tag to test (default: version.py of this checkout)
-        --keep      Leave the stack running for manual inspection
-        --no-pull   Skip the explicit pull (use a locally cached image)
-        --down      Tear down a stack left running by a previous --keep run
-        --yes       Skip the metered-connection confirmation prompt
     """
     import base64
     import secrets as pysecrets
     import tempfile
 
-    keep = "--keep" in args
-    no_pull = "--no-pull" in args
-    down_only = "--down" in args
-    skip_confirm = "--yes" in args
-    positional = [a for a in args if not a.startswith("-")]
+    options = _smoke_args(args)
+    keep = options.keep
+    no_pull = options.no_pull
+    down_only = options.down
 
     if (
         not no_pull
         and not down_only
-        and not skip_confirm
+        and not options.yes
         and not _confirm_metered_download("Pulling the smoke-test image")
     ):
         print("Aborted.")
         return subprocess.CompletedProcess(args=[], returncode=1)
 
     repo_dir = os.path.dirname(os.path.abspath(__file__))
-    if positional:
-        version = positional[0]
-    else:
+    version = options.version
+    if not version:
         version_py = os.path.join(repo_dir, "app", "my_practice", "version.py")
         with open(version_py) as fh:
             version = re.search(r'VERSION\s*=\s*"([^"]+)"', fh.read()).group(1)
