@@ -75,6 +75,7 @@ MIDDLEWARE = [
     "config.middleware.TwoFactorRequiredMiddleware",  # Only with REQUIRE_TWO_FACTOR
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "config.middleware.BadInputMiddleware",  # A value PostgreSQL refuses is a 400
 ]
 
 # Disable caching in development

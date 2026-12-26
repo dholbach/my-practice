@@ -1,8 +1,12 @@
 """
-Middleware for development cache control and practice scoping
+Middleware for development cache control, practice scoping and input the database refuses
 """
 
+import logging
+
 from django.utils.deprecation import MiddlewareMixin
+
+logger = logging.getLogger(__name__)
 
 
 class NoCacheMiddleware(MiddlewareMixin):
@@ -152,3 +156,31 @@ class TwoFactorRequiredMiddleware:
         if TwoFactorDevice.objects.filter(user=request.user, confirmed_at__isnull=False).exists():
             return None
         return redirect("two_factor_settings")
+
+
+class BadInputMiddleware:
+    """
+    Answer 400 when a page's parameters hold a value PostgreSQL refuses, such as a NUL
+    byte in ``?search=``. Forms check their fields, but filters and searches put the raw
+    parameter into the query, and the DataError was a 500 with an error report.
+
+    Only for requests that read. On a POST the forms have checked the input already, so a
+    DataError there is more likely a mistake in the app and has to stay a 500.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        from django.db import DataError
+        from django.views.defaults import bad_request
+
+        if not isinstance(exception, DataError) or request.method not in ("GET", "HEAD"):
+            return None
+        # %a: the path is the caller's, so it is logged escaped. No parameters, they can
+        # hold a client's name.
+        logger.warning("Bad input to %a (%s)", request.path, type(exception).__name__)
+        return bad_request(request, exception)
