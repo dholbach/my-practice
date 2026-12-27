@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 21:10+0100\n"
+"POT-Creation-Date: 2026-12-27 22:53+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -4440,22 +4440,32 @@ msgstr "Notiz gelöscht."
 msgid "Permission denied."
 msgstr "Zugriff verweigert."
 
-#: my_practice/views/crud_mixins.py:189
+#: my_practice/views/crud_mixins.py:210
+#, python-format
+msgid "The session on %(date)s is listed on more than one line."
+msgstr "Die Sitzung am %(date)s ist auf mehreren Zeilen aufgeführt."
+
+#: my_practice/views/crud_mixins.py:219
+#, python-format
+msgid "The session on %(date)s is already billed on another invoice."
+msgstr "Die Sitzung am %(date)s ist bereits auf einer anderen Rechnung abgerechnet."
+
+#: my_practice/views/crud_mixins.py:230
 #, python-format
 msgid "Item %(n)s - %(field)s: %(error)s"
 msgstr "Position %(n)s – %(field)s: %(error)s"
 
-#: my_practice/views/crud_mixins.py:193
+#: my_practice/views/crud_mixins.py:234
 #, python-format
 msgid "Formset: %(error)s"
 msgstr "Formset: %(error)s"
 
-#: my_practice/views/crud_mixins.py:202
+#: my_practice/views/crud_mixins.py:243
 #, python-format
 msgid "%(label)s: %(error)s"
 msgstr "%(label)s: %(error)s"
 
-#: my_practice/views/crud_mixins.py:212
+#: my_practice/views/crud_mixins.py:253
 msgid "Please correct the errors in the form."
 msgstr "Bitte korrigieren Sie die Fehler im Formular."
 
@@ -4666,9 +4676,7 @@ msgstr "Nur eine versendete Rechnung kann storniert und korrigiert werden."
 
 #: my_practice/views/invoice_views.py:461
 msgid "This invoice has a payment against it. Unmatch the payment in Bank first, then cancel and correct the invoice."
-msgstr ""
-"Auf diese Rechnung wurde eine Zahlung verbucht. Lösen Sie die Zuordnung "
-"zuerst unter Bank, dann stornieren und korrigieren Sie die Rechnung."
+msgstr "Auf diese Rechnung wurde eine Zahlung verbucht. Lösen Sie die Zuordnung zuerst unter Bank, dann stornieren und korrigieren Sie die Rechnung."
 
 #: my_practice/views/invoice_views.py:474
 #, python-format

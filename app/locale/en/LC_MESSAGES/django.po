@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 21:10+0100\n"
+"POT-Creation-Date: 2026-12-27 22:53+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -4438,22 +4438,32 @@ msgstr ""
 msgid "Permission denied."
 msgstr ""
 
-#: my_practice/views/crud_mixins.py:189
+#: my_practice/views/crud_mixins.py:210
+#, python-format
+msgid "The session on %(date)s is listed on more than one line."
+msgstr "The session on %(date)s is listed on more than one line."
+
+#: my_practice/views/crud_mixins.py:219
+#, python-format
+msgid "The session on %(date)s is already billed on another invoice."
+msgstr "The session on %(date)s is already billed on another invoice."
+
+#: my_practice/views/crud_mixins.py:230
 #, python-format
 msgid "Item %(n)s - %(field)s: %(error)s"
 msgstr ""
 
-#: my_practice/views/crud_mixins.py:193
+#: my_practice/views/crud_mixins.py:234
 #, python-format
 msgid "Formset: %(error)s"
 msgstr ""
 
-#: my_practice/views/crud_mixins.py:202
+#: my_practice/views/crud_mixins.py:243
 #, python-format
 msgid "%(label)s: %(error)s"
 msgstr ""
 
-#: my_practice/views/crud_mixins.py:212
+#: my_practice/views/crud_mixins.py:253
 msgid "Please correct the errors in the form."
 msgstr ""
 
