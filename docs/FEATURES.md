@@ -89,12 +89,12 @@ chronological record; this document only tracks current state.
 - ✅ Shut-D (Shutdown Dissociation Scale) shipped in-repo as a second public instrument (Schalinski et al. 2016, CC BY-SA 4.0)
 
 ### Invoice Management
-- ✅ Invoice creation with line items
+- ✅ Invoice creation with line items — the form refuses to list the same session on two lines, or to bill a session already on another live invoice, so a session is never billed twice
 - ✅ PDF generation (bilingual DE/EN) — redesigned with Newsreader/Hanken Grotesk typography, running footer (IBAN, VAT note, memberships), transparency-correct logo/signature rendering
 - ✅ Email sending with custom templates; smart `{sessions_intro}` placeholder — "sessions in May 2026" when all items in same month, "last N sessions" otherwise
 - ✅ Status tracking (Draft/Sent/Paid/Cancelled)
 - ✅ Duplicate prevention (unique invoice numbers)
-- ✅ Issued invoices are locked — once an invoice leaves Draft, its number, client, date, tax rate, totals and line items can no longer change (UI, admin and model level alike), it cannot be set back to Draft, and it cannot be deleted until its 10-year retention period has run out (§ 147 AO; deliberately ten, see ADR-0007); status, paid date and internal notes stay editable. "Cancel & correct" on a sent invoice cancels it and opens an editable copy with a new number
+- ✅ Issued invoices are locked — once an invoice leaves Draft, its number, client, date, tax rate, totals and line items can no longer change (UI, admin and model level alike), it cannot be set back to Draft, and it cannot be deleted until its 10-year retention period has run out (§ 147 AO; deliberately ten, see ADR-0007); status, paid date and internal notes stay editable. "Cancel & correct" on a sent invoice cancels it and opens an editable copy with a new number; it is refused while a payment is still matched to the invoice (unmatch it in Bank first), so no payment is stranded on the cancelled invoice
 - ✅ Invoice status changes follow one table: draft → sent, paid or cancelled; sent → paid, cancelled or written off; paid → sent (undo a mistaken payment); written off → paid (a late payment); cancelled is final. The status menus offer only what is allowed, and the status badge, admin actions and bank matching refuse the rest with a message
 - ✅ Payment tracking with paid dates
 - ✅ Invoice search and filtering
@@ -267,11 +267,12 @@ chronological record; this document only tracks current state.
 - ✅ OAuth2 authentication with token storage
 - ✅ Calendar picker: choose which of the connected Google account's calendars to import from (previously hardcoded to a calendar named "Praxis")
 - ✅ Automatic client matching via client codes
+- ✅ Only your own events become bookings: a pending session is created from an event this calendar organises (Google's `organizer.self`); an event you were merely invited to — and one that arrives without organiser data — is left for manual approval instead of auto-queued (fail closed)
 - ✅ Service type mapping based on duration (15/20/60/90 min)
 - ✅ Cancellation detection with "(cancel)" keyword
 - ✅ Cancellation fee due: renaming a calendar entry to "XY (cancel)" cancels the session and lists its fee with the unbilled sessions, at the price the session would have had. It is billed as the practice's cancellation service type (without one, no fee) or waived from the billing overview (🚷); deleting or moving an entry costs nothing, nor does a cancelled intro call
 - ✅ Entries deleted or renamed on the day or up to a week later are still noticed: each fetch looks back at least 7 days
-- ✅ Reinstatement: un-cancelling an event in Google Calendar restores the Session on next fetch, refreshing its date/time/duration in the same step
+- ✅ Reinstatement: un-cancelling an event in Google Calendar restores the Session on next fetch, refreshing its date/time/duration in the same step; a cancellation fee already billed on an invoice is kept, not cleared
 - ✅ Two-miss cancellation debounce: a session is only auto-cancelled after its calendar event is missing on two consecutive fetches, avoiding false cancellations from transient Google API gaps
 - ✅ Missing events whose date has passed are looked up by id in Google Calendar: deleted or cancelled ones are cancelled, ones still there lose their flag, and a failed lookup (network, auth, quota) changes nothing until the next run
 - ✅ The approval queue clears itself: invoicing a session from any screen marks its calendar event imported, and a calendar entry deleted or cancelled after its session was invoiced leaves the billed session alone (the fetch warns instead)
@@ -305,7 +306,7 @@ chronological record; this document only tracks current state.
 - ✅ Interactive charts
 - ✅ E-Mail-Textbausteine (`/tools/boilerplate/`) — 6 copyable DE/EN templates for common practice email scenarios
 - ✅ Quick-add forms return where you started them — adding a tax prepayment from the quarterly overview, a tag from a client's tag picker, or a task from the Focus Queue comes back to that page with its year/filter intact
-- ✅ Draft autosave + unsaved-changes warning on long-text forms (session logs, client case notes) — protects against accidental back/forward navigation wiping out typed content
+- ✅ Draft autosave + unsaved-changes warning on long-text forms (session logs, client case notes) — protects against accidental back/forward navigation wiping out typed content; a saved draft expires after 24 hours and a stale one is dropped rather than offered
 - ✅ Command palette (P-047) — `⌘K` / `Ctrl+K` / `/`, or the header 🔍 button, opens a palette combining **search** (clients, open inquiries, invoices — with `c:`/`i:` prefixes), **Springe zu** (21 destinations) and **Aktionen** (8 quick-create shortcuts); type to filter, `↑`/`↓` to move, `↵` to open, `esc` to close. The nav bar is four links — Übersicht, Klienten, Rechnungen, Focus Queue — with everything else in the palette
 - ✅ Quick reminder capture in the command palette (P-006): `note XX-1 ask about sleep` offers one row that saves a "For next time" reminder for that client on `↵` (or click) without leaving the page; unknown codes and empty text save nothing
 
@@ -324,6 +325,7 @@ chronological record; this document only tracks current state.
 - ✅ Two-factor sign-in with any authenticator app (TOTP), 10 single-use recovery codes, optional `REQUIRE_TWO_FACTOR`; `/admin/login/` goes through the same throttled, two-factor sign-in; turning it on or off, or `two_factor_reset`, signs you out of every other session; wrong codes on the settings page count toward the same limit as at sign-in
 - ✅ Idle sign-out — sessions end after 8 hours without activity (`DJANGO_SESSION_IDLE_HOURS`) instead of a fixed two weeks
 - ✅ Sign out from the account menu (practice dropdown), next to Two-factor sign-in
+- ✅ Sign-out drops stored data — the logout response sends `Clear-Site-Data: "storage"`, so the browser discards autosaved session-note drafts (which can hold clinical text) on an explicit sign-out (effective on an HTTPS instance; a no-op over plain HTTP)
 - ✅ No password reset by email (no anonymous reset form); a forgotten password is reset with `manage changepassword`
 - ✅ Practice isolation enforced on all endpoints including `session_toggle` and email views, and failing closed — a user without a practice sees no practice's data (`scope_to_practice`)
 - ✅ Uploaded files (client documents, receipts, logo) served only to signed-in members of the owning practice, never straight from disk
