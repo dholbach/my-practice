@@ -358,6 +358,29 @@ class RestoreTests(BackupFixture):
         self.assertIn("the database is unchanged", err)
         self.assertEqual([p.name for p in self.current.iterdir()], ["current.pdf"])
 
+    def test_an_archive_with_no_media_directory_does_not_wipe_the_current_media(self):
+        # A malformed archive whose only entry is a file called "media" passes
+        # the member check but holds no media/ directory to restore. The script
+        # must abort before deleting anything, not wipe the current media and
+        # report success.
+        code, err = self._restore(self.db, self._bad_archive("media"))
+        self.assertEqual(code, 1)
+        self.assertIn("unchanged", err)
+        self.assertTrue((self.current / "current.pdf").exists())
+
+    def test_a_valid_archive_with_an_empty_media_directory_restores_to_empty(self):
+        # The guard against the above must still accept a genuine backup of an
+        # empty media directory (a practice with no uploads).
+        path = self.root / "empty.tar.gz"
+        with tarfile.open(path, "w:gz") as tar:
+            info = tarfile.TarInfo("media")
+            info.type = tarfile.DIRTYPE
+            info.mode = 0o755  # as a real `tar czf` of the media directory records it
+            tar.addfile(info)
+        code, err = self._restore(self.db, str(path))
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(list(self.current.iterdir()), [])
+
 
 class RestoreGuardTests(BackupFixture):
     """What cmd_restore refuses or skips before it touches any data."""

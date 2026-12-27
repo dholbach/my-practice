@@ -1538,9 +1538,19 @@ def _decrypted(path, passphrase_file, workdir):
 MEDIA_RESTORE_SCRIPT = (
     "set -e; staging=/app/media/.restore; trap 'rm -rf \"$staging\"' EXIT; "
     'rm -rf "$staging"; mkdir "$staging"; tar xzf - -C "$staging"; '
+    # Only wipe the current media once the archive is known to hold a media/
+    # directory: an empty or malformed archive must abort here, not delete the
+    # media and leave nothing in its place.
+    '[ -d "$staging/media" ]; '
     "find /app/media -mindepth 1 -maxdepth 1 ! -name .restore -exec rm -rf {} +; "
-    'if [ -d "$staging/media" ]; then '
-    'find "$staging/media" -mindepth 1 -maxdepth 1 -exec mv {} /app/media/ \\; ; fi'
+    # Move each entry with an explicit mv under set -e so a failed move aborts
+    # the restore: `find -exec mv` does not propagate the command's exit status,
+    # so a failure there would delete the media and still report success.
+    'cd "$staging/media"; '
+    "for entry in * .[!.]* ..?*; do "
+    '[ -e "$entry" ] || [ -L "$entry" ] || continue; '
+    'mv -- "$entry" /app/media/; '
+    "done"
 )
 
 
