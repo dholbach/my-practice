@@ -2,6 +2,26 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-28 — v0.27.0 minor release
+
+Security hardening after audit run 9: money on account can no longer settle another practice's or client's invoice, a session cannot be billed twice from one form, the calendar ignores events you did not organise, session-note drafts expire and are cleared on sign-out, and a restore with no media no longer wipes the current media.
+
+**Upgrading:** download the new `prod.py` **and** `docker-compose.prod.yml` (`./prod.py update` prints the commands), then run `./prod.py update`. It backs up first. No migrations, so going back to v0.26.0 is safe with the old image alone. Two things behave differently:
+
+- **The calendar no longer books from events you did not organise.** A real booking on your own calendar still creates a pending session; an event you were only invited to — and one whose Google organiser data is missing — now waits for you instead of being queued (fail closed). If you relied on invitations auto-queuing, approve those by hand.
+- **Session-note drafts expire.** An autosaved draft older than 24 hours is dropped instead of offered, and signing out asks the browser to drop any stored draft text (on an HTTPS instance; a no-op over plain HTTP).
+
+- **Fix — settling invoices**: money on account only settles an invoice of the same practice and client and only from an incoming transfer; the owner override can no longer cross those lines (#963).
+- **Fix — bill a session once**: an invoice form that lists the same session twice, or a session already billed on another live invoice, is refused instead of billing it twice; the sessions are locked while it is checked (#961).
+- **Fix — cancel a part-paid invoice**: cancel-and-correct refuses an invoice that has a payment against it, so the payment is not stranded on the cancelled invoice — unmatch it in Bank first (#960).
+- **Fix — reinstate a cancellation**: reinstating a calendar event keeps a cancellation fee that was already billed, instead of clearing it (#962).
+- **Fix — two-factor codes**: the settings page holds the device row lock across the attempt-count check and the attempt, so parallel requests cannot guess past the lockout limit (#964).
+- **Fix — restore**: a restore whose archive has no media directory stops instead of deleting the current media and reporting success, and the backup dump scanner reads a `COPY … FROM stdin` block the way psql does (#959, #966).
+- **Fix — calendar sync**: an event with mismatched time-zone awareness no longer aborts the whole sync (#968).
+- **Fix — smaller ones**: `dev.py smoke` answers `--help` and refuses unknown options (#958); two dead password-change route names are gone from the no-practice redirect list (#969).
+- **Privacy**: signing out asks the browser to drop clinical draft text it had stored for the session-note forms (#965).
+- **Build / CI**: the image build moves `:latest` only for the newest stable `vX.Y.Z` tag, and dependabot auto-merge cancels a superseded run for the same PR (#967).
+
 ## 2026-12-26 — v0.26.0 minor release
 
 Clients can pay in instalments, a "(cancel)" in the calendar makes the cancellation fee due, and a form sent twice no longer bills twice.

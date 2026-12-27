@@ -1,7 +1,7 @@
 # 📋 Projects
 
 **Status**: Production-ready
-**Last Updated**: 2026-12-26
+**Last Updated**: 2026-12-28
 
 ## 🔢 Project Numbering
 
@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-28 — v0.27.0**: security hardening after audit run 9 — money on account can't settle another practice's or client's invoice, a session can't be billed twice from one form, the calendar ignores events you didn't organise, and session-note drafts expire and clear on sign-out. Upgrade notes in the changelog.
 - **2026-12-26 — v0.26.0**: instalment payments, cancellation fees from the calendar, and forms sent twice no longer bill or book twice. Upgrade notes in the changelog.
-- **2026-12-26 — Bad input answers 400**: a search or filter parameter PostgreSQL refuses (a NUL byte) gets a 400 and a warning in the log instead of a 500 with an error report.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
