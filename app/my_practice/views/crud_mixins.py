@@ -159,9 +159,21 @@ class InvoiceFormsetMixin(_AuthenticatedView):
     def attach_sessions_to_formset(formset, client) -> None:
         """Create/get a Session for each session-linked formset item from its
         session_date + duration. Free-form items (description, no session_date)
-        are left without a session — see Practice.allows_free_form_items."""
+        are left without a session — see Practice.allows_free_form_items.
+
+        Raises ValidationError if a resolved session is already billed on another
+        live invoice, or appears on more than one line: find_or_create_session
+        falls back to an existing (possibly billed) session once a day has no free
+        one, so without this guard a session could be billed twice. The caller runs
+        inside a transaction and turns the error into a form error, rolling back.
+        """
+        from django.core.exceptions import ValidationError
+
+        from ..models import InvoiceItem
+        from ..utils.billing_helpers import lock_sessions
         from ..utils.session_log_helpers import find_or_create_session
 
+        linked_forms = []
         for item_form in formset.forms:
             if not item_form.cleaned_data or item_form.cleaned_data.get("DELETE"):
                 continue
@@ -171,6 +183,7 @@ class InvoiceFormsetMixin(_AuthenticatedView):
                 continue
             current = item_form.instance.session
             if current and current.client_id == client.pk and current.session_date == session_date:
+                linked_forms.append(item_form)
                 continue
             item_form.instance.session = find_or_create_session(
                 client,
@@ -178,6 +191,34 @@ class InvoiceFormsetMixin(_AuthenticatedView):
                 item_form.cleaned_data.get("duration") or 60,
                 free_of="invoice_items",
             )
+            linked_forms.append(item_form)
+
+        sessions = [f.instance.session for f in linked_forms if f.instance.session_id]
+        if not sessions:
+            return
+        # Lock before asking whether a session is billed and keep it until the item
+        # is written, so two requests cannot both see it unbilled and both bill it.
+        lock_sessions(sessions)
+        current_invoice_pk = formset.instance.pk
+        seen: set[int] = set()
+        for item_form in linked_forms:
+            session = item_form.instance.session
+            if session is None or session.pk is None:
+                continue
+            if session.pk in seen:
+                raise ValidationError(
+                    _("The session on %(date)s is listed on more than one line.")
+                    % {"date": session.session_date}
+                )
+            seen.add(session.pk)
+            elsewhere = InvoiceItem.objects.filter(session=session).on_live_invoices()
+            if current_invoice_pk:
+                elsewhere = elsewhere.exclude(invoice_id=current_invoice_pk)
+            if elsewhere.exists():
+                raise ValidationError(
+                    _("The session on %(date)s is already billed on another invoice.")
+                    % {"date": session.session_date}
+                )
 
     def emit_formset_errors(self, formset) -> None:
         """Report each item's field errors and the formset's own errors as messages."""

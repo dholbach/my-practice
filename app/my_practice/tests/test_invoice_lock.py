@@ -30,7 +30,7 @@ from ..models import (
 )
 from ..models.gebueh import GebuhZiffer, Leistungserfassung
 from ..utils.payment_allocation import allocate_payment
-from .test_helpers import BaseTestCase, create_test_bank_transaction
+from .test_helpers import BaseTestCase, create_test_bank_transaction, create_test_invoice
 
 
 class InvoiceLockFixtureMixin:
@@ -264,6 +264,62 @@ class InvoiceViewLockTests(InvoiceLockFixtureMixin, BaseTestCase):
         self.assertEqual(invoice.items.count(), 1)
         self.assertEqual(invoice.total, Decimal("95.00"))
         self.assertEqual(invoice.invoice_date, date(2026, 3, 1))
+
+    def _bill_session_on(self, session_date, invoice_number="XX-9"):
+        """A SENT invoice billing one session on ``session_date``; returns the session."""
+        session = Session.objects.create(
+            client=self.client_obj, session_date=session_date, duration=60
+        )
+        invoice = create_test_invoice(self.client_obj, number=invoice_number)
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            session=session,
+            service_type=self.service_type,
+            rate=Decimal("90.00"),
+            quantity=Decimal("1.00"),
+        )
+        invoice.invoice_date = session_date
+        invoice.status = Invoice.Status.SENT
+        invoice.save()
+        return session
+
+    def test_create_refuses_a_session_already_billed_elsewhere(self):
+        # Typing the date of a session billed on another live invoice must not
+        # bill that session a second time (find_or_create_session would otherwise
+        # fall back to the already-billed session once the day has no free one).
+        session = self._bill_session_on(date(2026, 2, 27))
+
+        response = self.client.post(
+            reverse("invoice_create"),
+            self._form_data(status=Invoice.Status.DRAFT, **{"items-0-session_date": "2026-02-27"}),
+        )
+
+        self.assertEqual(response.status_code, 200)  # re-rendered with an error
+        self.assertEqual(
+            InvoiceItem.objects.filter(session=session).count(), 1, "the session is billed once"
+        )
+        self.assertEqual(Invoice.objects.count(), 1, "no draft invoice was left behind")
+
+    def test_create_refuses_the_same_new_session_on_two_lines(self):
+        # Two lines with the same new date resolve to one freshly created session;
+        # saving both would bill it twice.
+        data = self._form_data(status=Invoice.Status.DRAFT)
+        data.update(
+            {
+                "items-TOTAL_FORMS": "2",
+                "items-0-session_date": "2026-02-27",
+                "items-1-service_type": str(self.service_type.pk),
+                "items-1-rate": "95.00",
+                "items-1-session_date": "2026-02-27",
+                "items-1-duration": "60",
+            }
+        )
+
+        response = self.client.post(reverse("invoice_create"), data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Invoice.objects.count(), 0, "no draft invoice was left behind")
+        self.assertEqual(InvoiceItem.objects.count(), 0)
 
     def test_editing_a_draft_and_issuing_it_in_one_submit(self):
         invoice = self.make_invoice()
