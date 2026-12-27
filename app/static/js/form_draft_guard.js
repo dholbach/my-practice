@@ -15,6 +15,12 @@
     const SKIP_TYPES = new Set(["hidden", "submit", "button", "reset", "file"]);
     const dirtyForms = new Set();
 
+    // A draft can hold clinical text, so it must not linger in localStorage
+    // indefinitely. Drafts older than this (and legacy ones with no timestamp)
+    // are dropped on the next page load; an explicit sign-out clears them at
+    // once via the Clear-Site-Data header on the logout response.
+    const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+
     function markDirty(form) {
         if (dirtyForms.has(form)) return;
         dirtyForms.add(form);
@@ -91,7 +97,7 @@
 
     function saveDraft(form, key) {
         try {
-            localStorage.setItem(key, JSON.stringify({ fields: collectFields(form) }));
+            localStorage.setItem(key, JSON.stringify({ fields: collectFields(form), savedAt: Date.now() }));
         } catch (e) {
             /* localStorage unavailable (private mode, quota) — autosave is best-effort */
         }
@@ -147,7 +153,11 @@
             const raw = localStorage.getItem(key);
             if (raw) {
                 const draft = JSON.parse(raw);
-                if (draft && draft.fields && !fieldsEqual(draft.fields, baseline)) {
+                const fresh =
+                    draft &&
+                    typeof draft.savedAt === "number" &&
+                    Date.now() - draft.savedAt < DRAFT_TTL_MS;
+                if (draft && draft.fields && fresh && !fieldsEqual(draft.fields, baseline)) {
                     showRestoreBanner(form, draft, key);
                 } else {
                     clearDraft(key);

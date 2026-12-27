@@ -30,7 +30,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_not_required
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, LogoutView
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
@@ -259,3 +259,19 @@ class TwoFactorSettingsView(View):
             return redirect("two_factor_settings")
 
         return redirect("two_factor_settings")
+
+
+class SignOutView(LogoutView):
+    """Sign out, and ask the browser to drop this origin's stored data.
+
+    Session-note drafts (M-PAT-06) are autosaved to localStorage and can hold
+    clinical text. Clear-Site-Data makes the browser drop that storage on an
+    explicit sign-out, without relying on the draft-guard script running again.
+    The directive needs a secure context, so it is a no-op over plain HTTP in
+    local development but takes effect on a deployed HTTPS instance.
+    """
+
+    def dispatch(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        response = super().dispatch(request, *args, **kwargs)
+        response.headers["Clear-Site-Data"] = '"storage"'
+        return response

@@ -206,3 +206,9 @@ class SignOutTests(TestCase):
         response = self.client.get(reverse("dashboard"), follow=True)
         self.assertEqual(response.redirect_chain[-1][0], reverse("practice_create"))
         self.assertContains(response, f'action="{reverse("logout")}" method="post"')
+
+    def test_sign_out_tells_the_browser_to_drop_stored_data(self):
+        # Session-note drafts (M-PAT-06) autosave clinical text to localStorage;
+        # Clear-Site-Data makes the browser drop it on an explicit sign-out.
+        response = self.client.post(reverse("logout"))
+        self.assertEqual(response.headers.get("Clear-Site-Data"), '"storage"')
