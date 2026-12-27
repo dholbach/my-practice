@@ -12,10 +12,17 @@ from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from ..models import RecoveryCode, TwoFactorDevice
+from ..models import LoginThrottle, RecoveryCode, TwoFactorDevice
 from ..utils import two_factor
+from ..utils.login_throttle import failure_count, record_failure
 from ..utils.two_factor import current_step, generate_secret, new_recovery_codes, totp
-from ..views.auth_views import LOGIN_FAILURE_LIMIT, PENDING_SECONDS
+from ..views.auth_views import (
+    LOGIN_FAILURE_LIMIT,
+    LOGIN_LOCKOUT_SECONDS,
+    PENDING_SECONDS,
+    _code_throttle_key,
+)
+from .race_helpers import RaceTestCase
 from .test_helpers import create_test_practice, link_user_to_practice
 
 # RFC 6238 appendix B: the ASCII secret "12345678901234567890", SHA-1, 8 digits.
@@ -331,3 +338,48 @@ class OtherSessionsTests(TwoFactorTestBase):
         other = self._other_session()
         call_command("two_factor_reset", "therapist", stdout=StringIO())
         self.assertFalse(self._alive(other))
+
+
+class SettingsPageThrottleRaceTests(RaceTestCase):
+    """The code-attempt limit on the settings page must hold under parallel POSTs.
+
+    The sign-in step holds the device row lock across the counter check and the
+    attempt; the settings page must do the same, or N workers each pass the gate
+    before any of them records its failure and the limit is overshot by N.
+    """
+
+    USERNAME = "race-tester"
+
+    def setUp(self):
+        self.practice = create_test_practice(slug="two-factor-race")
+        self.user = User.objects.create_user(username=self.USERNAME, password="testpass123")
+        link_user_to_practice(self.user, self.practice)
+        self.device = TwoFactorDevice.objects.create(
+            user=self.user, secret=generate_secret(), confirmed_at="2026-01-01T00:00:00Z"
+        )
+        new_recovery_codes(self.device)
+        self.key = _code_throttle_key(self.user.pk)
+        self.addCleanup(LoginThrottle.objects.filter(key=self.key).delete)
+
+    def _regenerate_with_a_wrong_code(self):
+        browser = Client()
+        browser.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+        browser.force_login(self.user)
+        browser.post(reverse("two_factor_settings"), {"action": "regenerate", "code": "000000"})
+
+    def test_parallel_attempts_do_not_overshoot_the_limit(self):
+        # One short of the limit, so a single further failure locks the step.
+        for _attempt in range(LOGIN_FAILURE_LIMIT - 1):
+            record_failure(self.key, LOGIN_LOCKOUT_SECONDS)
+
+        # The main thread records the failure that reaches the limit while a
+        # competing POST is in flight. If that POST checked the counter under the
+        # device row lock, it now sees the limit and refuses without recording
+        # another failure; the count stays at the limit instead of overshooting.
+        self.race(
+            self.device,
+            lambda: record_failure(self.key, LOGIN_LOCKOUT_SECONDS),
+            self._regenerate_with_a_wrong_code,
+        )
+
+        self.assertEqual(failure_count(self.key), LOGIN_FAILURE_LIMIT)
