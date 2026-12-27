@@ -208,6 +208,47 @@ class SettleInvoicesTests(BankMatchingBase):
         settle_invoices(transaction, [invoice], confidence="manual")
         self.assertEqual(invoice.allocations.count(), 1)
 
+    def test_settling_refuses_an_invoice_of_another_practice(self):
+        invoice = self.make_invoice("AA-1")
+        transaction = self.make_transaction()
+        foreign = create_test_practice(slug="settle-invoices-other")
+        transaction.practice = foreign
+        transaction.save()
+
+        with self.assertRaises(AllocationError):
+            settle_invoices(transaction, [invoice], confidence="manual")
+
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, "sent")
+        self.assertEqual(PaymentAllocation.objects.count(), 0)
+
+    def test_settling_refuses_an_outgoing_transfer(self):
+        invoice = self.make_invoice("AA-1")
+        transaction = self.make_transaction()
+        transaction.amount = Decimal("-90.00")
+        transaction.save()
+
+        with self.assertRaises(AllocationError):
+            settle_invoices(transaction, [invoice], confidence="manual")
+
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, "sent")
+        self.assertEqual(PaymentAllocation.objects.count(), 0)
+
+    def test_settling_refuses_another_clients_invoice_when_the_transfer_is_assigned(self):
+        mine = self.make_invoice("AA-1")
+        theirs = self.make_invoice("BB-2")
+        transaction = self.make_transaction()
+        transaction.client = mine.client
+        transaction.save()
+
+        with self.assertRaises(AllocationError):
+            settle_invoices(transaction, [theirs], confidence="manual")
+
+        theirs.refresh_from_db()
+        self.assertEqual(theirs.status, "sent")
+        self.assertEqual(PaymentAllocation.objects.count(), 0)
+
 
 class BackfillMigrationTests(BankMatchingBase):
     def backfill(self):
