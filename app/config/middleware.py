@@ -48,8 +48,6 @@ class PracticeScopeMiddleware:
         "login",
         "login_verify",
         "logout",
-        "password_change",
-        "password_change_done",
         "two_factor_settings",
         "set_language",
     }
