@@ -771,14 +771,33 @@ class Command(BaseCommand):
             missing_since=None,
         )
         if obj.session_id:
-            self._update_session(
-                obj,
-                cancelled=False,
-                cancellation_fee_due=False,
-                session_date=event_date,
-                session_time=event_time,
-                duration=new_duration,
-            )
+            updates = {
+                "session_date": event_date,
+                "session_time": event_time,
+                "duration": new_duration,
+            }
+            session = Session.objects.filter(pk=obj.session_id).first()
+            invoice = session.protected_invoice() if session is not None else None
+            if (
+                session is not None
+                and invoice is not None
+                and (session.cancelled or session.cancellation_fee_due)
+            ):
+                # The cancellation fee is billed on an issued invoice. Clearing the
+                # cancellation here would leave the session looking live while the
+                # invoice still bills the fee; keep it and let the admin reconcile.
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"  ⚠️  {_code(obj.matched_client)} on {event_date} came back live in "
+                        f"the calendar, but its cancellation fee is billed on invoice "
+                        f"{invoice.invoice_number}; kept the session cancelled — correct the "
+                        "invoice by hand if the session really took place"
+                    )
+                )
+            else:
+                updates["cancelled"] = False
+                updates["cancellation_fee_due"] = False
+            self._update_session(obj, **updates)
             if obj.matched_client and affected_clients is not None:
                 affected_clients.add(obj.matched_client)
         code = _code(event.get("matched_client"))
