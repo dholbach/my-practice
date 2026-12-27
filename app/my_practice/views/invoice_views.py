@@ -451,6 +451,19 @@ def invoice_cancel_and_correct(request, pk):
             messages.error(request, _("Only a sent invoice can be cancelled and corrected."))
             return redirect("invoice_detail", pk=invoice.pk)
 
+        # A payment allocated here would otherwise be stranded on the cancelled
+        # invoice instead of returning to the client's money on account. Read under
+        # the row lock, so a payment landing concurrently is not missed.
+        if invoice.amount_received > 0:
+            messages.error(
+                request,
+                _(
+                    "This invoice has a payment against it. Unmatch the payment in "
+                    "Bank first, then cancel and correct the invoice."
+                ),
+            )
+            return redirect("invoice_detail", pk=invoice.pk)
+
         invoice.transition_to(Invoice.Status.CANCELLED)
 
         correction = Invoice.objects.create(

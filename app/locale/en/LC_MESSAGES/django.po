@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:41+0100\n"
+"POT-Creation-Date: 2026-12-27 21:10+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -14,7 +14,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: config/middleware.py:78
+#: config/middleware.py:82
 msgid "Activate one of your practices, or create one, to continue."
 msgstr ""
 
@@ -2478,7 +2478,7 @@ msgstr ""
 msgid "ongoing"
 msgstr ""
 
-#: my_practice/models/invoice.py:56 my_practice/views/invoice_views.py:313
+#: my_practice/models/invoice.py:56 my_practice/views/invoice_views.py:315
 #, python-format
 msgid "Invoice %(number)s has been issued and can no longer be changed. Cancel it and create a corrected copy instead."
 msgstr ""
@@ -3444,7 +3444,7 @@ msgstr ""
 msgid "Invoice %(number)s cannot go from %(from)s to %(to)s."
 msgstr ""
 
-#: my_practice/signals.py:99 my_practice/views/invoice_views.py:399
+#: my_practice/signals.py:99 my_practice/views/invoice_views.py:401
 #, python-format
 msgid "Invoice %(number)s has been issued and must be kept until the end of %(year)s. Cancel it instead of deleting it."
 msgstr ""
@@ -3554,15 +3554,15 @@ msgstr "No matching service type found."
 msgid "No hourly rate set for %(code)s."
 msgstr "No hourly rate set for %(code)s."
 
-#: my_practice/utils/calendar_import_helpers.py:412
+#: my_practice/utils/calendar_import_helpers.py:418
 msgid "Session is already billed."
 msgstr "Session is already billed."
 
-#: my_practice/utils/calendar_import_helpers.py:432
+#: my_practice/utils/calendar_import_helpers.py:431
 msgid "The session could not be billed."
 msgstr "The session could not be billed."
 
-#: my_practice/utils/calendar_import_helpers.py:434
+#: my_practice/utils/calendar_import_helpers.py:433
 #, python-format
 msgid "Session on %(date)s was billed."
 msgstr "Session on %(date)s was billed."
@@ -4082,7 +4082,7 @@ msgstr[0] "%(count)s expense ignored."
 msgstr[1] "%(count)s expenses ignored."
 
 #: my_practice/views/bank_import_views.py:278
-#: my_practice/views/bank_import_views.py:740
+#: my_practice/views/bank_import_views.py:746
 #, python-format
 msgid "%(count)s transaction ignored."
 msgid_plural "%(count)s transactions ignored."
@@ -4188,24 +4188,24 @@ msgstr "Alias '%(name)s' for %(code)s saved."
 msgid "Bank Import - Assign Expenses"
 msgstr ""
 
-#: my_practice/views/bank_import_views.py:565
+#: my_practice/views/bank_import_views.py:564
 #, python-format
 msgid "%(count)s transaction successfully grouped into expense: %(amount)s €"
 msgid_plural "%(count)s transactions successfully grouped into expense: %(amount)s €"
 msgstr[0] "%(count)s transaction successfully grouped into expense: %(amount)s €"
 msgstr[1] "%(count)s transactions successfully grouped into expense: %(amount)s €"
 
-#: my_practice/views/bank_import_views.py:639
+#: my_practice/views/bank_import_views.py:638
 msgid "Please select at least one transaction."
 msgstr "Please select at least one transaction."
 
-#: my_practice/views/bank_import_views.py:666
-msgid "No transactions found."
-msgstr "No transactions found."
-
-#: my_practice/views/bank_import_views.py:671
+#: my_practice/views/bank_import_views.py:668
 msgid "Invalid category."
 msgstr ""
+
+#: my_practice/views/bank_import_views.py:676
+msgid "No transactions found."
+msgstr "No transactions found."
 
 #: my_practice/views/billing_views.py:240
 msgid "Cancelled session billed"
@@ -4621,93 +4621,98 @@ msgstr ""
 msgid "Client %(name)s (%(code)s) created successfully."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:230
+#: my_practice/views/invoice_views.py:232
 #, python-format
 msgid "Error creating invoice: %(error)s"
 msgstr "Error creating invoice: %(error)s"
 
-#: my_practice/views/invoice_views.py:237
+#: my_practice/views/invoice_views.py:239
 msgid "Error creating invoice. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:243
+#: my_practice/views/invoice_views.py:245
 #, python-format
 msgid "Invoice %(num)s created successfully!"
 msgstr ""
 
-#: my_practice/views/invoice_views.py:300
+#: my_practice/views/invoice_views.py:302
 #, python-brace-format
 msgid "Invoice {obj.invoice_number} updated successfully!"
 msgstr ""
 
-#: my_practice/views/invoice_views.py:375
+#: my_practice/views/invoice_views.py:377
 #, python-format
 msgid "Error updating invoice: %(error)s"
 msgstr "Error updating invoice: %(error)s"
 
-#: my_practice/views/invoice_views.py:382
+#: my_practice/views/invoice_views.py:384
 msgid "Error updating invoice. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:416
+#: my_practice/views/invoice_views.py:418
 #, python-format
 msgid "Invoice %(num)s for %(code)s was deleted successfully."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:443
+#: my_practice/views/invoice_views.py:451
 msgid "Only a sent invoice can be cancelled and corrected."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:454
+#: my_practice/views/invoice_views.py:461
+msgid "This invoice has a payment against it. Unmatch the payment in Bank first, then cancel and correct the invoice."
+msgstr ""
+
+#: my_practice/views/invoice_views.py:474
 #, python-format
 msgid "Corrects invoice %(number)s."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:464
+#: my_practice/views/invoice_views.py:484
 #, python-format
 msgid "Invoice %(old)s was cancelled. %(new)s is an editable copy — correct it and send it as usual."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:479
+#: my_practice/views/invoice_views.py:499
 msgid "Only a sent invoice can be paid from money on account."
 msgstr ""
 
 #
-#: my_practice/views/invoice_views.py:487
+#: my_practice/views/invoice_views.py:507
 msgid "The credit could not be applied. Details are in the server log."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:492
+#: my_practice/views/invoice_views.py:512
 msgid "There is no money on account to apply to this invoice."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:497
+#: my_practice/views/invoice_views.py:517
 #, python-format
 msgid "%(amount)s of the money on account was applied to invoice %(number)s."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:503
+#: my_practice/views/invoice_views.py:523
 #, python-format
 msgid "%(open)s is still open on this invoice."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:519
-#: my_practice/views/invoice_views.py:559
+#: my_practice/views/invoice_views.py:539
+#: my_practice/views/invoice_views.py:579
 msgid "No sessions specified."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:531
+#: my_practice/views/invoice_views.py:551
 #, python-format
 msgid "%(count)s session added to %(invoice)s."
 msgid_plural "%(count)s sessions added to %(invoice)s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/views/invoice_views.py:538
+#: my_practice/views/invoice_views.py:558
+#: my_practice/views/invoice_views.py:587
 msgid "No new sessions added (already billed?)."
 msgstr ""
 
-#: my_practice/views/invoice_views.py:574
+#: my_practice/views/invoice_views.py:600
 msgid "Invoice <a href=\"{}\">{}</a> with {} session created."
 msgid_plural "Invoice <a href=\"{}\">{}</a> with {} sessions created."
 msgstr[0] ""
