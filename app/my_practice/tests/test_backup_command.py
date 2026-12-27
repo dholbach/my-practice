@@ -433,6 +433,19 @@ class RestoreGuardTests(BackupFixture):
             "SELECT '\nCOPY public.t (id) FROM stdin;\n';\n\\! id\n",
             # A COPY that does not end its line is not one pg_dump writes
             "COPY public.t (id) FROM stdin; \\! id\n1\n\\.\n",
+            # An unbalanced paren means the ; is inside the statement, so psql
+            # never runs the COPY and the backslash command still executes.
+            "SELECT (1;\nCOPY public.t (id) FROM stdin;\n\\! id\n\\.\n);\n",
+            # A BEGIN ATOMIC body swallows its semicolons, so the COPY is part
+            # of the function and the backslash command runs after it.
+            "CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC\n"
+            "SELECT 1;\nCOPY public.t (id) FROM stdin;\n\\! id\n\\.\nEND;\n",
+            # standard_conforming_strings = off makes \\ an escape in a plain
+            # string, so the string closes early and the backslash command runs.
+            "SET standard_conforming_strings = off;\nSELECT '\\'' ;\n\\! id\n';\n",
+            # A non-ASCII identifier byte before $a$ is part of the identifier,
+            # not a dollar-quote, so the backslash command is not quoted away.
+            "SELECT 1 AS \u00e9$a$;\n\\! id\n$a$;\n",
         ]:
             with self.subTest(body=body):
                 code, _out, err = self._restore_raw([self._dump(body), "--yes"])
@@ -445,6 +458,8 @@ class RestoreGuardTests(BackupFixture):
             "\\restrict 4ZqF2pdY0bQm\n"
             "SET standard_conforming_strings = on;\n"
             "CREATE FUNCTION f() RETURNS text AS $body$\n\\ inside a function body\n$body$;\n"
+            "CREATE FUNCTION g() RETURNS int LANGUAGE sql BEGIN ATOMIC\n"
+            "  SELECT 1;\n  SELECT 2;\nEND;\n"
             "SELECT E'it\\'s \\\\ fine', 'plain \\ backslash', \"col\\name\";\n"
             "/* a comment \\ with a backslash */ SELECT 1; -- and \\ here\n"
             "COPY public.t (id, note) FROM stdin;\n"

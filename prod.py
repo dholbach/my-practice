@@ -1256,7 +1256,14 @@ def _verify_dump(path):
 _PG_DUMP_RESTRICT = re.compile(r"\\(un)?restrict [A-Za-z0-9]+")
 _COPY_FROM_STDIN = re.compile(r"\s*COPY\s.*\sFROM\s+stdin\s*", re.IGNORECASE | re.DOTALL)
 _DOLLAR_QUOTE = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$")
-_IDENT_CHAR = re.compile(r"[A-Za-z0-9_$]")
+# psql treats any non-ASCII byte as part of an identifier, so a dollar sign
+# right after one continues the identifier instead of opening a dollar quote.
+_IDENT_CHAR = re.compile(r"[^\x00-\x7f]|[A-Za-z0-9_$]")
+_BEGIN_ATOMIC = re.compile(r"\bBEGIN\s+ATOMIC\b", re.IGNORECASE)
+_ENDS_WITH_END = re.compile(r"\bEND\s*$", re.IGNORECASE)
+# pg_dump always sets standard_conforming_strings on; off makes backslashes
+# escapes in plain '...' strings, so our lexer would read such a dump wrongly.
+_SCS_OFF = re.compile(r"\bstandard_conforming_strings\b\s*(?:=|\bto\b)\s*off\b", re.IGNORECASE)
 
 
 def _psql_command_in_dump(path):
@@ -1268,10 +1275,18 @@ def _psql_command_in_dump(path):
     the unprivileged role stops SQL, not these. pg_dump writes none apart from
     ``\restrict``/``\unrestrict``, so the dump is read the way psql's lexer reads
     it (quotes, dollar quotes, comments, COPY data) and any other one is refused.
+
+    COPY data is the only place psql ignores a backslash command, so the scanner
+    must agree with psql on where a ``COPY ... FROM stdin`` statement truly ends.
+    It only enters COPY data from a clean top-level statement: a ``;`` inside
+    parentheses or a ``BEGIN ATOMIC`` function body does not end the statement,
+    so a crafted COPY nested in one cannot hide the command that follows it. A
+    dump that turns ``standard_conforming_strings`` off is refused outright,
+    since pg_dump never writes one and its backslash rules would differ.
     """
-    in_copy = copy_next = False
+    in_copy = copy_next = in_atomic = False
     quote = None  # "'", "E" (escape string), '"', or a dollar-quote tag
-    block = 0
+    block = paren = 0
     statement = []
     with gzip.open(path, "rt", encoding="latin-1", newline="\n") as dump:
         for raw in dump:
@@ -1332,16 +1347,36 @@ def _psql_command_in_dump(path):
                 if dollar:
                     quote, i = dollar.group(0), dollar.end()
                     continue
+                if c == "(":
+                    paren += 1
+                elif c == ")" and paren:
+                    paren -= 1
                 if c == ";":
-                    if _COPY_FROM_STDIN.fullmatch("".join(statement)):
-                        if line[i + 1 :].strip():
-                            return line.strip()
-                        copy_next = True
-                    statement = []
+                    stmt = "".join(statement)
+                    if _SCS_OFF.search(stmt):
+                        return stmt.strip()[:200]
+                    if not in_atomic and _BEGIN_ATOMIC.search(stmt):
+                        in_atomic = True
+                    if in_atomic:
+                        # Semicolons inside a BEGIN ATOMIC body are part of it;
+                        # the function statement ends only at its closing END.
+                        if _ENDS_WITH_END.search(stmt):
+                            in_atomic, statement = False, []
+                        else:
+                            statement.append(" ")
+                    elif paren == 0:
+                        if _COPY_FROM_STDIN.fullmatch(stmt):
+                            if line[i + 1 :].strip():
+                                return line.strip()
+                            copy_next = True
+                        statement = []
+                    else:
+                        statement.append(" ")  # a ; nested in parentheses
                     i += 1
                     continue
-                if len(statement) < 4096:
-                    statement.append(c)
+                statement.append(c)
+                if len(statement) > 4096:
+                    del statement[: len(statement) - 4096]
                 i += 1
             statement.append(" ")
             if copy_next:
