@@ -264,6 +264,48 @@ class UpsertEventReinstateTest(UpsertEventTestBase):
         self.assertEqual(result, "skipped")
 
 
+class UpsertEventReinstateBilledFeeTest(UpsertEventTestBase):
+    """Reinstating must not un-cancel a session whose cancellation fee is billed
+    on an issued invoice: the invoice still bills the fee, so a live Session would
+    disagree with the document the client received."""
+
+    def setUp(self):
+        super().setUp()
+        self.cmd.upsert_event(self._event(), self.practice, dry_run=False)
+        self.pce = PendingCalendarEvent.objects.get(google_event_id="evt-1")
+        self.session = self.pce.session
+        PendingCalendarEvent.objects.filter(pk=self.pce.pk).update(
+            status=PendingCalendarEvent.Status.CANCELLED,
+            missing_since=timezone.now(),
+        )
+        Session.objects.filter(pk=self.session.pk).update(cancelled=True, cancellation_fee_due=True)
+        service_type = ServiceType.objects.create(
+            practice=self.practice,
+            code="cancellation",
+            name="Cancellation fee",
+            default_duration=60,
+        )
+        invoice = create_test_invoice(self.test_client, number="TC-1")
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            session=self.session,
+            service_type=service_type,
+            rate=Decimal("90.00"),
+            quantity=Decimal("1.00"),
+        )
+        invoice.invoice_date = date(2026, 3, 1)
+        invoice.status = Invoice.Status.SENT
+        invoice.save()
+
+    def test_reinstate_keeps_cancellation_when_fee_is_on_issued_invoice(self):
+        result = self.cmd.upsert_event(self._event(), self.practice, dry_run=False)
+
+        self.assertEqual(result, "reinstated")
+        self.session.refresh_from_db()
+        self.assertTrue(self.session.cancelled, "the billed cancellation is kept")
+        self.assertTrue(self.session.cancellation_fee_due)
+
+
 class ResolveEventStatusTest(TestCase):
     def test_cancelled_event(self):
         status = Command._resolve_event_status({"is_cancelled": True})
