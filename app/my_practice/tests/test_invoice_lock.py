@@ -29,7 +29,8 @@ from ..models import (
     allow_issued_invoice_writes,
 )
 from ..models.gebueh import GebuhZiffer, Leistungserfassung
-from .test_helpers import BaseTestCase
+from ..utils.payment_allocation import allocate_payment
+from .test_helpers import BaseTestCase, create_test_bank_transaction
 
 
 class InvoiceLockFixtureMixin:
@@ -318,6 +319,25 @@ class InvoiceViewLockTests(InvoiceLockFixtureMixin, BaseTestCase):
         )
         self.assertIn(invoice.invoice_number, copy.notes)
         self.assertRedirects(response, reverse("invoice_edit", kwargs={"pk": copy.pk}))
+
+    def test_cancel_and_correct_refuses_a_part_paid_invoice(self):
+        # A payment allocated to the invoice must not be stranded on a cancelled
+        # one: refuse the cancel and tell the admin to unmatch the payment first.
+        invoice = self.make_invoice(Invoice.Status.SENT)
+        transfer = create_test_bank_transaction(self.practice, "30.00", reference="part")
+        allocate_payment(transfer, [(invoice, Decimal("30.00"))], confidence="manual")
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.amount_received, Decimal("30.00"))
+
+        response = self.client.post(
+            reverse("invoice_cancel_and_correct", kwargs={"pk": invoice.pk})
+        )
+
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.SENT)
+        self.assertEqual(invoice.amount_received, Decimal("30.00"))
+        self.assertEqual(Invoice.objects.count(), 1, "no correction copy was created")
+        self.assertRedirects(response, reverse("invoice_detail", kwargs={"pk": invoice.pk}))
 
     def test_cancel_and_correct_only_for_sent(self):
         for status in (Invoice.Status.DRAFT, Invoice.Status.PAID, Invoice.Status.CANCELLED):
