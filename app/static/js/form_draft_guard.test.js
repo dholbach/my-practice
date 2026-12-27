@@ -186,6 +186,11 @@ function assertNull(value, message) {
 
 const KEY = "form_draft:/clients/1/#notes-form";
 
+// A stored draft the guard should still consider current: within the TTL.
+function freshDraft(fields) {
+    return JSON.stringify({ fields, savedAt: Date.now() });
+}
+
 function savedFields(page, key = KEY) {
     const raw = page.store.get(key);
     return raw ? JSON.parse(raw).fields : null;
@@ -399,7 +404,7 @@ test("two guarded forms on one page keep separate drafts", () => {
 test("stored draft with content shows the restore banner", () => {
     const page = setupPage({
         forms: [basicForm()],
-        storage: { [KEY]: JSON.stringify({ fields: { case_notes: "recovered text" } }) },
+        storage: { [KEY]: freshDraft({ case_notes: "recovered text" }) },
     });
     assertTrue(page.banner() !== null, "banner should be inserted before the form");
 });
@@ -407,7 +412,7 @@ test("stored draft with content shows the restore banner", () => {
 test("stored draft that is entirely blank is discarded, not offered", () => {
     const page = setupPage({
         forms: [basicForm()],
-        storage: { [KEY]: JSON.stringify({ fields: { case_notes: "   " } }) },
+        storage: { [KEY]: freshDraft({ case_notes: "   " }) },
     });
     assertNull(page.banner(), "whitespace-only draft should not prompt");
     assertNull(page.store.get(KEY), "and should be cleared from storage");
@@ -419,12 +424,40 @@ test("malformed stored draft is cleared instead of throwing", () => {
     assertNull(page.store.get(KEY), "corrupt entry should be cleared");
 });
 
+test("a draft older than the TTL is dropped, not offered", () => {
+    // Clinical text must not linger: an aged draft is discarded on load.
+    const stale = JSON.stringify({ fields: { case_notes: "recovered text" }, savedAt: 0 });
+    const page = setupPage({ forms: [basicForm()], storage: { [KEY]: stale } });
+    assertNull(page.banner(), "expired draft should not prompt");
+    assertNull(page.store.get(KEY), "and should be cleared from storage");
+});
+
+test("a legacy draft with no timestamp is dropped, not offered", () => {
+    // Drafts saved before the TTL existed carry no savedAt; treat them as stale
+    // so they are cleaned up on the next load rather than kept forever.
+    const legacy = JSON.stringify({ fields: { case_notes: "recovered text" } });
+    const page = setupPage({ forms: [basicForm()], storage: { [KEY]: legacy } });
+    assertNull(page.banner(), "undated draft should not prompt");
+    assertNull(page.store.get(KEY), "and should be cleared from storage");
+});
+
+test("saving a draft records a timestamp", () => {
+    const body = makeField("case_notes", "");
+    const page = setupPage({ forms: [basicForm([body])] });
+    const before = Date.now();
+    typeInto(body, "text");
+    page.form.dispatchEvent(new FakeEvent("change", { bubbles: true }));
+    const saved = JSON.parse(page.store.get(KEY));
+    assertTrue(typeof saved.savedAt === "number", "draft should carry a savedAt timestamp");
+    assertTrue(saved.savedAt >= before, "savedAt should be the time of the save");
+});
+
 test("stored draft identical to a non-blank server-rendered default is discarded, not offered", () => {
     // e.g. a boilerplate notes template pre-filled server-side — the same
     // text sitting in localStorage isn't an edit worth restoring.
     const page = setupPage({
         forms: [basicForm([makeField("case_notes", "template text")])],
-        storage: { [KEY]: JSON.stringify({ fields: { case_notes: "template text" } }) },
+        storage: { [KEY]: freshDraft({ case_notes: "template text" }) },
     });
     assertNull(page.banner(), "identical-to-baseline draft should not prompt");
     assertNull(page.store.get(KEY), "and should be cleared from storage");
@@ -437,7 +470,7 @@ test("the banner's message and labels are text, never markup", () => {
                 dataset: { draftMessage: "<b>Draft</b>", draftRestoreLabel: "<i>Restore</i>" },
             }),
         ],
-        storage: { [KEY]: JSON.stringify({ fields: { case_notes: "typed" } }) },
+        storage: { [KEY]: freshDraft({ case_notes: "typed" }) },
     });
     const [message, restore] = page.banner().children;
     assertEquals(message.textContent, "<b>Draft</b>", "message shown as typed");
@@ -449,7 +482,7 @@ test("restore applies the saved fields, marks dirty and dismisses the banner", (
     const field = makeField("case_notes", "");
     const page = setupPage({
         forms: [basicForm([field])],
-        storage: { [KEY]: JSON.stringify({ fields: { case_notes: "recovered text" } }) },
+        storage: { [KEY]: freshDraft({ case_notes: "recovered text" }) },
     });
     page.banner().querySelector('[data-action="restore"]')._listeners.click[0]();
     assertEquals(field.value, "recovered text", "field should be repopulated");
@@ -461,7 +494,7 @@ test("discard clears the stored draft and leaves the field untouched", () => {
     const field = makeField("case_notes", "");
     const page = setupPage({
         forms: [basicForm([field])],
-        storage: { [KEY]: JSON.stringify({ fields: { case_notes: "recovered text" } }) },
+        storage: { [KEY]: freshDraft({ case_notes: "recovered text" }) },
     });
     page.banner().querySelector('[data-action="discard"]')._listeners.click[0]();
     assertNull(page.store.get(KEY), "draft should be gone");
@@ -474,7 +507,7 @@ test("checkbox state is restored, including unchecking boxes not in the draft", 
     const tense = makeField("mood", "tense", "checkbox", true);
     const page = setupPage({
         forms: [basicForm([calm, tense])],
-        storage: { [KEY]: JSON.stringify({ fields: { mood: ["calm"] } }) },
+        storage: { [KEY]: freshDraft({ mood: ["calm"] }) },
     });
     page.banner().querySelector('[data-action="restore"]')._listeners.click[0]();
     assertTrue(calm.checked, "checkbox in the draft should be checked");

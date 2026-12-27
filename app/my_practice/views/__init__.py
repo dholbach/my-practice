@@ -20,7 +20,12 @@ from .api_views import (
 )
 
 # Auth views
-from .auth_views import ThrottledLoginView, TwoFactorSettingsView, TwoFactorVerifyView
+from .auth_views import (
+    SignOutView,
+    ThrottledLoginView,
+    TwoFactorSettingsView,
+    TwoFactorVerifyView,
+)
 
 # Bank import views
 from .bank_import_views import (
@@ -274,6 +279,7 @@ __all__ = [
     "focus_queue_snooze",
     "focus_queue_set_due_today",
     # Auth views
+    "SignOutView",
     "ThrottledLoginView",
     "TwoFactorSettingsView",
     "TwoFactorVerifyView",
