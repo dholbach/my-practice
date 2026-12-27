@@ -215,9 +215,22 @@ def settle_invoices(
     parts: list[tuple[Invoice, Decimal]] = []
     with db_transaction.atomic():
         _lock(bank_transaction, invoices)
+        if not bank_transaction.is_income:
+            raise AllocationError(_("Only an incoming transfer can be applied to invoices."))
         for invoice in invoices:
             if invoice.status != Invoice.Status.SENT:
                 raise InvoiceNotPayableError(invoice, [_("The invoice is not open for payment.")])
+            # PaymentAllocation has no practice column, so this is the only guard that
+            # keeps a transfer from settling an invoice of another practice.
+            if invoice.practice_id != bank_transaction.practice_id:
+                raise AllocationError(
+                    _("The invoice and the transfer belong to different practices.")
+                )
+            if bank_transaction.client_id and invoice.client_id != bank_transaction.client_id:
+                raise AllocationError(
+                    _("Invoice %(number)s belongs to a different client than the transfer.")
+                    % {"number": invoice.invoice_number}
+                )
         left = bank_transaction.unallocated_amount
         for invoice in invoices:
             part = min(left, invoice.amount_open)
