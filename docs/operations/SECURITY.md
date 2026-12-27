@@ -208,6 +208,46 @@ gh attestation verify oci://ghcr.io/dholbach/my-practice:vX.Y.Z --repo dholbach/
 host); older images have no attestation. Pinning the digest in `docker-compose.prod.yml` is the
 stricter option.
 
+## Verifying Security Headers
+
+Source review cannot confirm that a reverse proxy preserves the headers Django sets, or that the
+HTTPS-only behaviours take effect end to end. Run these against a **real HTTPS instance** (the
+reverse-proxy setup, i.e. `SECURE_SSL_REDIRECT=true`). On a plain-HTTP LAN install several are
+no-ops by design. Repeat after any reverse-proxy or TLS change; one run per deployment is enough.
+
+```bash
+HOST=https://your-instance.example
+curl -sS -D- -o /dev/null "$HOST/accounts/login/" | grep -iE \
+  'content-security-policy|set-cookie|strict-transport-security|x-content-type-options|x-frame-options|referrer-policy'
+```
+
+Expect, on that login response:
+
+- **Content-Security-Policy** with `default-src 'self'`, `script-src 'self' 'nonce-…'` (a fresh
+  nonce on every request — fetch twice and compare — and **no** `'unsafe-inline'`/`'unsafe-eval'`
+  on `script-src`), and `frame-ancestors 'none'`. `style-src 'unsafe-inline'` is intentional.
+- **Set-Cookie** for `csrftoken` with `Secure`; after sign-in, `sessionid` with `Secure`,
+  `HttpOnly` and `SameSite=Lax`.
+- **Strict-Transport-Security**: `max-age=31536000; includeSubDomains; preload`.
+- **X-Content-Type-Options**: `nosniff`; **X-Frame-Options**: `DENY`; **Referrer-Policy**:
+  `same-origin`.
+
+Then confirm the runtime behaviours the headers above do not cover:
+
+- **Sign-out clears stored data** (from v0.27.0): in browser devtools, the `POST /accounts/logout/`
+  response carries `Clear-Site-Data: "storage"` — and it reaches the browser, not only gunicorn
+  (some proxies strip unknown headers). This drops autosaved session-note drafts, which can hold
+  clinical text; it needs a secure context, so it is a no-op over plain HTTP.
+- **HTTP is redirected**: `curl -sS -D- -o /dev/null http://your-instance.example/accounts/login/`
+  returns 301 to the `https://` URL (the proxy must send `X-Forwarded-Proto: https`, overwriting
+  any client value — see [Network Exposure](#network-exposure)).
+- **Media needs auth**: an unauthenticated request to a `/media/…` URL redirects to login or is
+  forbidden, never 200 with the file.
+- **Removed routes stay gone**: `/accounts/password_reset/` returns 404 (no anonymous reset);
+  `/accounts/password_change/` is not a live route.
+- **Login lockout holds under load**: several concurrent bad logins for one test account lock it
+  after 5 failures (~15 min) without letting a later attempt through.
+
 ## Shared Data
 
 Tags and time-off entries are shared across practices on purpose (the practitioner's
