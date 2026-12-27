@@ -919,10 +919,12 @@ class Command(BaseCommand):
 
         "self" is true when the organiser is the calendar this copy of the event
         appears on, which also holds for events created on a secondary calendar.
-        An event without organiser data (Google always sends it) counts as own.
+        Google always sends organiser data for a real event; its absence is not a
+        reason to book a session on a client's behalf, so an event with none
+        counts as not own (fail closed) and waits for the owner to approve it.
         """
         organizer = (event.get("original") or {}).get("organizer")
-        return organizer is None or organizer.get("self") is True
+        return organizer is not None and organizer.get("self") is True
 
     @staticmethod
     def _resolve_event_status(event) -> str:

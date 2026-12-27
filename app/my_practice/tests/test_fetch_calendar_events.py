@@ -57,6 +57,10 @@ def _parsed_event(client, start, event_id, summary, is_cancelled=False) -> dict:
         "matched_client": client,
         "suggested_service_type_obj": None,
         "is_cancelled": is_cancelled,
+        # The real parser stores the raw Google event under "original"; a genuine
+        # event the owner organised carries organizer.self, so the default event
+        # represents one. Tests override "original" to model a stranger's invite.
+        "original": {"organizer": {"self": True}},
     }
 
 
@@ -138,6 +142,19 @@ class UpsertEventCreateTest(UpsertEventTestBase):
         own = {"organizer": {"email": "owner@practice.example", "self": True}}
         self.cmd.upsert_event(self._event(original=own), self.practice, dry_run=False)
         self.assertIsNotNone(PendingCalendarEvent.objects.get(google_event_id="evt-1").session)
+
+    def test_event_without_organiser_data_creates_no_session(self):
+        # Google sends organizer data for a real event; its absence is not a
+        # reason to book a session on a client's behalf, so the event waits as
+        # pending for the owner instead (fail closed, like a stranger's invite).
+        no_organiser = {"attendees": []}
+        result = self.cmd.upsert_event(
+            self._event(original=no_organiser), self.practice, dry_run=False
+        )
+        self.assertEqual(result, "created")
+        pce = PendingCalendarEvent.objects.get(google_event_id="evt-1")
+        self.assertEqual(pce.status, PendingCalendarEvent.Status.PENDING)
+        self.assertIsNone(pce.session)
 
     def test_unmatched_client_creates_no_session(self):
         result = self.cmd.upsert_event(
@@ -622,6 +639,7 @@ class SupersedeMovedEventsTest(TestCase):
             "matched_client": client or self.test_client,
             "suggested_service_type_obj": None,
             "is_cancelled": False,
+            "original": {"organizer": {"self": True}},
         }
         base.update(overrides)
         return base

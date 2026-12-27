@@ -146,11 +146,15 @@ class CapacityDashboardTest(CapacityTestBase):
 
 class UpcomingBookingsFetchTest(CapacityTestBase):
     def event(self, event_id, summary, day, **extra):
+        # Google always sends organiser data for a real event; default to an
+        # own booking (organizer.self) so the fail-closed foreign-event filter
+        # keeps it. Tests override `organizer` to model an invite.
         return {
             "id": event_id,
             "summary": summary,
             "start": {"dateTime": f"{day}T10:00:00+01:00"},
             "end": {"dateTime": f"{day}T11:00:00+01:00"},
+            "organizer": {"self": True},
             **extra,
         }
 

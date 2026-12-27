@@ -249,6 +249,16 @@ class CalendarEventParserTest(TestCase):
         duration = CalendarEventParser.calculate_duration(None, None)
         self.assertEqual(duration, 0)
 
+    def test_calculate_duration_mismatched_timezone_awareness(self):
+        """A timed (aware) start with a naive end must not crash the sync.
+
+        _parse_datetime returns an aware datetime for a timed event and a naive
+        one for an all-day date, so a malformed pair can mix the two; subtracting
+        them raises TypeError, which must be treated as an invalid duration."""
+        aware_start = datetime(2025, 12, 23, 14, 0, 0, tzinfo=dt_timezone.utc)
+        naive_end = datetime(2025, 12, 23, 15, 0, 0)
+        self.assertEqual(CalendarEventParser.calculate_duration(aware_start, naive_end), 0)
+
     def test_match_client_exact_match(self):
         """Test matching client by code in event summary."""
         client = Client.objects.create(

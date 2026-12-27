@@ -321,7 +321,9 @@ class CalendarEventParser:
                 # Check if datetime has time component (not just date)
                 if start_dt.hour or start_dt.minute or start_dt.second:
                     return int((end_dt - start_dt).total_seconds() / 60)
-            except AttributeError:
+            except AttributeError, TypeError:
+                # TypeError: a malformed pair that mixes an aware and a naive
+                # datetime (a timed start with an all-day end) cannot be subtracted.
                 pass
         return 0
 
