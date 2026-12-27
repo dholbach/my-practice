@@ -4,7 +4,9 @@ create or reactivate one, so the views behind it can rely on a current practice
 
 from django.contrib.auth.models import User
 from django.test import TestCase
-from django.urls import reverse
+from django.urls import get_resolver, reverse
+
+from config.middleware import PracticeScopeMiddleware
 
 from .test_helpers import create_test_practice, link_user_to_practice
 
@@ -48,3 +50,12 @@ class NoPracticeRedirectTest(TestCase):
         self.client.logout()
         response = self.client.get(reverse("client_list"))
         self.assertTrue(response.url.startswith(reverse("login")))
+
+    def test_every_no_practice_url_name_is_a_live_route(self):
+        # A name listed here that no longer resolves is dead config: it exempts
+        # nothing and only misleads. Keep the set in step with the URLconf.
+        registered = get_resolver().reverse_dict
+        dead = sorted(
+            name for name in PracticeScopeMiddleware.NO_PRACTICE_URL_NAMES if name not in registered
+        )
+        self.assertEqual(dead, [], f"NO_PRACTICE_URL_NAMES lists routes that do not exist: {dead}")
