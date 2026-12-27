@@ -23,6 +23,14 @@ name: Dependabot auto-merge
 
 on: pull_request
 
+# One push can start several runs on the same PR. Without this, an older run
+# (from a state when every commit was still Dependabot's) could enable
+# auto-merge just after a newer run disabled it because someone else pushed.
+# Cancel the superseded run so only the latest state of the PR decides.
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
   pull-requests: write
