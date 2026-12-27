@@ -64,7 +64,12 @@ jobs:
           # :latest is what a fresh install pulls, so only the newest version moves
           # it; rebuilding an older tag must not point it back at older code.
           IMAGE=ghcr.io/dholbach/my-practice
-          NEWEST="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+          # Only well-formed stable releases (vX.Y.Z) are candidates for newest.
+          # Under version sort a prerelease like v1.2.3-rc1, or a mistyped tag
+          # such as v99-typo, outranks the real newest release and would freeze
+          # :latest; restricting the list to vX.Y.Z keeps those out.
+          NEWEST="$(git tag --list 'v*' --sort=-v:refname \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)"
           {
             echo "tag=$TAG"
             echo "tags<<TAGS_END"
