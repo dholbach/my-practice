@@ -120,7 +120,7 @@
           <td>
             <a href="{% url 'client_gdpr_delete_confirm' client.pk %}"
                class="btn btn-sm btn-danger">
-              {% if client.email %}{% trans "Delete & notify" %}{% else %}{% trans "Delete" %}{% endif %}
+              {% if client.email and not client.prefers_other_channel %}{% trans "Delete & notify" %}{% else %}{% trans "Delete" %}{% endif %}
             </a>
           </td>
         </tr>

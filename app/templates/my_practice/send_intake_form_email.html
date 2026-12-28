@@ -12,6 +12,8 @@
     <form method="post">
         {% csrf_token %}
 
+        {% include 'includes/email_permission_notice.html' %}
+
         {% if not client.salutation %}
         <div class="warning-box">
             <strong>⚠️ {% trans "No personal salutation set" %}</strong>

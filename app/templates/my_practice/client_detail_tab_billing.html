@@ -123,6 +123,14 @@
                 <div class="contact-label">{% trans "Phone" %}</div>
                 <div class="contact-value"><span class="sensitive-data">{{ client.phone|default:"–" }}</span></div>
             </div>
+            <div>
+                <div class="contact-label">{% trans "Preferred channel" %}</div>
+                <div class="contact-value">{{ client.get_preferred_channel_display|default:"–" }}</div>
+            </div>
+            <div>
+                <div class="contact-label">{% trans "Agreed to email on" %}</div>
+                <div class="contact-value">{{ client.email_agreed_date|date:"d.m.Y"|default:"–" }}</div>
+            </div>
             {% if client.address %}
             <div class="contact-grid-full">
                 <div class="contact-label">{% trans "Address" %}</div>

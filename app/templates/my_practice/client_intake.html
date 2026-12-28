@@ -113,6 +113,21 @@
         {{ form.phone.errors }}
     </div>
 
+    <div class="form-row">
+        <div class="form-group">
+            {{ form.preferred_channel.label_tag }}
+            {{ form.preferred_channel }}
+            {{ form.preferred_channel.errors }}
+            <div class="helptext">{{ form.preferred_channel.help_text }}</div>
+        </div>
+        <div class="form-group">
+            {{ form.email_agreed_date.label_tag }}
+            {{ form.email_agreed_date }}
+            {{ form.email_agreed_date.errors }}
+            <div class="helptext">{{ form.email_agreed_date.help_text }}</div>
+        </div>
+    </div>
+
     <div class="form-group">
         {{ form.address.label_tag }}
         {{ form.address }}

@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-28 — email agreement and preferred channel (#973, first part)**: both recorded on the client; the send pages warn, and time-off notices leave out clients who prefer another channel. Open in the issue: the legal check, the wording in the contract, intake form and privacy notices, and what happens to clients with nothing recorded.
 - **2026-12-28 — v0.27.0**: security hardening after audit run 9 — money on account can't settle another practice's or client's invoice, a session can't be billed twice from one form, the calendar ignores events you didn't organise, and session-note drafts expire and clear on sign-out. Upgrade notes in the changelog.
-- **2026-12-26 — v0.26.0**: instalment payments, cancellation fees from the calendar, and forms sent twice no longer bill or book twice. Upgrade notes in the changelog.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

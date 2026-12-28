@@ -86,7 +86,11 @@ def _preview_client(practice, language: str, selected_ids: list[str]) -> Client 
     Falls back to any ticked recipient, then to any active client with an email
     address in that language; ``None`` when there is nobody to take as an example.
     """
-    candidates = Client.objects.filter(practice=practice, active=True).exclude(email="")
+    candidates = (
+        Client.objects.filter(practice=practice, active=True)
+        .not_preferring_other_channel()
+        .exclude(email="")
+    )
     ticked = list(candidates.filter(pk__in=[pk for pk in selected_ids if pk.isdigit()]))
     pool = ticked or list(candidates.filter(language=language)[:20])
     in_language = [c for c in pool if c.language == language]

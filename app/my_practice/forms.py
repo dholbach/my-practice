@@ -81,6 +81,11 @@ class ClientIntakeForm(StyledFormMixin, forms.ModelForm):
     )
 
     date_of_birth = DateFormField(required=False, label=_("Date of birth"))
+    email_agreed_date = DateFormField(
+        required=False,
+        label=_("Agreed to email on"),
+        help_text=_("Date the client agreed to email. Clear it if they withdraw."),
+    )
 
     class Meta:
         model = Client
@@ -90,6 +95,8 @@ class ClientIntakeForm(StyledFormMixin, forms.ModelForm):
             "date_of_birth",
             "email",
             "phone",
+            "preferred_channel",
+            "email_agreed_date",
             "address",
             "cost_carrier",
             "language",

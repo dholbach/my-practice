@@ -68,8 +68,14 @@ class TimeOffNoticeForm(StyledFormMixin, forms.Form):
             .order_by("session_date")
             .values("session_date")[:1]
         )
+        active_clients = Client.objects.filter(practice=practice, active=True)
+        # Left out of the mailing, and listed so they can be told another way:
+        # with or without an address, since neither gets this email.
+        self.other_channel_clients = active_clients.preferring_other_channel().order_by(
+            "client_code"
+        )
         recipients_qs = (
-            Client.objects.filter(practice=practice, active=True)
+            active_clients.not_preferring_other_channel()
             .exclude(email="")
             .annotate(
                 last_session_date=Subquery(last_session_subquery),
@@ -85,6 +91,9 @@ class TimeOffNoticeForm(StyledFormMixin, forms.Form):
         assert field.queryset is not None
         self.generic_salutation_count = sum(
             not client.has_personal_salutation for client in field.queryset
+        )
+        self.no_email_agreement_count = sum(
+            client.email_agreed_date is None for client in field.queryset
         )
         if not self.is_bound:
             self.fields["recipients"].initial = recipients_qs

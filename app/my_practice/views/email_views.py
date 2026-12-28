@@ -265,6 +265,9 @@ class SendInvoiceEmailView(View):
         practice = invoice.practice
 
         if "quick_send" in request.POST:
+            if invoice.client.prefers_other_channel:
+                # Quick send skips the form, and with it the warning shown there.
+                return redirect("send_invoice_email", invoice_id=invoice.pk)
             # Send right away with the default text.
             subject, body = get_invoice_email_content(invoice, practice)
             return self._send_email(request, invoice, practice, invoice.client.email, subject, body)

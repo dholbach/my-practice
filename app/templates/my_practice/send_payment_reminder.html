@@ -52,6 +52,8 @@
 <div class="email-preview">
     <h2>📧 {% trans "Customise and send email" %}</h2>
 
+    {% include 'includes/email_permission_notice.html' %}
+
     {% if not client.salutation %}
     <div class="callout callout-warning">
         <strong>⚠️ {% trans "No personal salutation stored for this client" %}</strong><br>

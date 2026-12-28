@@ -35,6 +35,7 @@ class ClientAdmin(admin.ModelAdmin):
         "active",
         "is_online_client",
         "language",
+        "preferred_channel",
         "practice",
         "tags",
         "created_at",
@@ -64,7 +65,10 @@ class ClientAdmin(admin.ModelAdmin):
                 )
             },
         ),
-        (gettext_lazy("Contact"), {"fields": ("email", "phone", "address")}),
+        (
+            gettext_lazy("Contact"),
+            {"fields": ("email", "phone", "preferred_channel", "email_agreed_date", "address")},
+        ),
         (
             gettext_lazy("Email Settings"),
             {

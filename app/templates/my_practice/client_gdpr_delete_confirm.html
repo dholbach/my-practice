@@ -46,9 +46,13 @@
       </label>
     </div>
 
-    {% if has_email %}
+    {% if sends_email %}
     <p class="help-text">
       {% blocktrans with client_email=client.email %}A deletion notice will be sent to <strong class="sensitive-data">{{ client_email }}</strong> (Art. 17 GDPR).{% endblocktrans %}
+    </p>
+    {% elif client.prefers_other_channel %}
+    <p class="help-text">
+      {% blocktrans with channel=client.get_preferred_channel_display %}The client prefers another channel ({{ channel }}), so no deletion notice is emailed. Note their contact details first: they are erased too.{% endblocktrans %}
     </p>
     {% else %}
     <p class="help-text">
@@ -59,7 +63,7 @@
     <div class="form-actions">
       <a href="{% url 'client_list' %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
       <button type="submit" class="btn btn-danger">
-        {% trans "Delete" %}{% if has_email %} &amp; {% trans "Notify" %}{% endif %}
+        {% trans "Delete" %}{% if sends_email %} &amp; {% trans "Notify" %}{% endif %}
       </button>
     </div>
   </form>
