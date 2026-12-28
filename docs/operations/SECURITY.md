@@ -239,8 +239,9 @@ Then confirm the runtime behaviours the headers above do not cover:
   (some proxies strip unknown headers). This drops autosaved session-note drafts, which can hold
   clinical text; it needs a secure context, so it is a no-op over plain HTTP.
 - **HTTP is redirected**: `curl -sS -D- -o /dev/null http://your-instance.example/accounts/login/`
-  returns 301 to the `https://` URL (the proxy must send `X-Forwarded-Proto: https`, overwriting
-  any client value — see [Network Exposure](#network-exposure)).
+  returns a permanent redirect (301, or 308 from proxies like Caddy) to the `https://` URL (the
+  proxy must send `X-Forwarded-Proto: https`, overwriting any client value — see
+  [Network Exposure](#network-exposure)).
 - **Media needs auth**: an unauthenticated request to a `/media/…` URL redirects to login or is
   forbidden, never 200 with the file.
 - **Removed routes stay gone**: `/accounts/password_reset/` returns 404 (no anonymous reset);
