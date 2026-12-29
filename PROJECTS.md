@@ -1,7 +1,7 @@
 # 📋 Projects
 
 **Status**: Production-ready
-**Last Updated**: 2026-12-28
+**Last Updated**: 2026-12-29
 
 ## 🔢 Project Numbering
 
@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-29 — preferred contact and permission to email** (#973): recorded per client; the send pages warn, never block. Open: the rules on when permission is needed, and wording in the intake form, contract and privacy notice.
 - **2026-12-28 — v0.27.0**: security hardening after audit run 9 — money on account can't settle another practice's or client's invoice, a session can't be billed twice from one form, the calendar ignores events you didn't organise, and session-note drafts expire and clear on sign-out. Upgrade notes in the changelog.
-- **2026-12-26 — v0.26.0**: instalment payments, cancellation fees from the calendar, and forms sent twice no longer bill or book twice. Upgrade notes in the changelog.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

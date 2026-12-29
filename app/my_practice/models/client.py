@@ -44,6 +44,27 @@ class Client(TimestampedModel):
         (Language.EN, _("English")),
     ]
 
+    class ContactChannel(StrEnum):
+        """How a client wants to be contacted; blank means they were not asked yet."""
+
+        EMAIL = "email"
+        ITS_COMPLICATED = "its_complicated"
+        PHONE = "phone"
+        POST = "post"
+
+    CONTACT_CHANNEL_CHOICES = [
+        (ContactChannel.EMAIL, _("Email")),
+        (ContactChannel.ITS_COMPLICATED, "It's Complicated"),
+        (ContactChannel.PHONE, _("Phone")),
+        (ContactChannel.POST, _("Post")),
+    ]
+
+    class EmailConcern(StrEnum):
+        """Why email may not be the right way to reach a client."""
+
+        OTHER_CHANNEL = "other_channel"
+        NO_CONSENT = "no_consent"
+
     id = models.AutoField(primary_key=True)
 
     # Practice relationship - which practice this client belongs to
@@ -70,6 +91,21 @@ class Client(TimestampedModel):
         help_text=_("Date of the first intro session/appointment"),
     )
     email = models.EmailField(blank=True, validators=[EmailValidator()], verbose_name=_("Email"))
+    contact_channel = models.CharField(
+        max_length=20,
+        choices=CONTACT_CHANNEL_CHOICES,
+        blank=True,
+        default="",
+        db_default="",
+        verbose_name=_("Preferred contact"),
+        help_text=_("How the client wants to be contacted. Leave empty if you have not asked."),
+    )
+    email_consent_date = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Agreed to email on"),
+        help_text=_("Date the client agreed to be emailed. Clear it if they withdraw."),
+    )
     phone = models.CharField(max_length=50, blank=True, verbose_name=_("Phone"))
     address = models.TextField(blank=True, verbose_name=_("Address"))
     cost_carrier = models.CharField(
@@ -181,6 +217,22 @@ class Client(TimestampedModel):
         (get_salutation_for_client), which the notice form and preview flag.
         """
         return bool(self.salutation.strip())
+
+    @property
+    def email_concern(self) -> EmailConcern | None:
+        """Why this client may not want email, or ``None`` when nothing speaks against it.
+
+        A warning, not a lock: the send pages show it and the time-off notice leaves
+        clients who prefer another channel unticked, but the practice decides.
+        Company counterparties (free-form invoicing) are not asked for consent.
+        """
+        if self.practice.allows_free_form_items:
+            return None
+        if self.contact_channel not in ("", self.ContactChannel.EMAIL):
+            return self.EmailConcern.OTHER_CHANNEL
+        if self.email_consent_date is None:
+            return self.EmailConcern.NO_CONSENT
+        return None
 
     def is_empty(self) -> bool:
         """True if nothing billable hangs off the client: no sessions and no invoices.

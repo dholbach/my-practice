@@ -1,0 +1,17 @@
+{# Says why email may not suit this client (Client.email_concern); nothing otherwise. #}
+{# Required: client. A warning only: sending stays possible.                          #}
+{% load i18n %}
+{% with concern=client.email_concern %}
+{% if concern %}
+<div class="callout callout-warning mb-3" data-email-concern="{{ concern }}">
+    {% if concern == "other_channel" %}
+    <strong>⚠️ {% blocktrans with channel=client.get_contact_channel_display %}This client prefers another way of contact: {{ channel }}{% endblocktrans %}</strong><br>
+    {% trans "You can copy the text below and send it there instead." %}
+    {% else %}
+    <strong>⚠️ {% trans "No permission to email this client is recorded" %}</strong><br>
+    {% trans "Ask them, then enter the date on their edit page." %}
+    {% endif %}
+    <a href="{% url 'client_edit' client.pk %}" target="_blank" rel="noopener" class="link-primary">{% trans "Edit client" %}</a>
+</div>
+{% endif %}
+{% endwith %}
