@@ -8,7 +8,7 @@ from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 
-from ..models import Client, Invoice, Session, TimeOff
+from ..models import Client, ClientInquiry, Invoice, Session, TimeOff
 from .test_helpers import (
     create_test_client,
     create_test_invoice,
@@ -227,3 +227,36 @@ class GdprDeletionPermissionTest(EmailPermissionTestCase):
         self.client.post(reverse("client_gdpr_delete", kwargs={"pk": self.person.pk}))
         self.assertFalse(Client.objects.filter(pk=self.person.pk).exists())
         self.assertEqual(mail.outbox, [])
+
+
+class InquiryConversionChannelTest(EmailPermissionTestCase):
+    """Converting an inquiry suggests the platform it came through, and saves the choice."""
+
+    def _url(self, source: str) -> str:
+        inquiry = ClientInquiry.objects.create(
+            practice=self.practice,
+            full_name="Anna Schmidt",
+            email="mail@example.com",
+            source=source,
+            inquiry_date=date.today(),
+        )
+        return reverse("inquiry_convert", kwargs={"pk": inquiry.pk})
+
+    def test_only_an_its_complicated_inquiry_preselects_a_channel(self):
+        for source, expected in [("its_complicated", "its_complicated"), ("website", "")]:
+            with self.subTest(source=source):
+                form = self.client.get(self._url(source)).context["form"]
+                self.assertEqual(form["preferred_channel"].value(), expected)
+
+    def test_the_submitted_choice_wins_over_the_suggestion(self):
+        for code, choice in [("XX", "its_complicated"), ("YY", "email"), ("ZZ", "")]:
+            with self.subTest(choice=choice):
+                self.client.post(
+                    self._url("its_complicated"),
+                    {
+                        "client_code": code,
+                        "default_hourly_rate": "90.00",
+                        "preferred_channel": choice,
+                    },
+                )
+                self.assertEqual(Client.objects.get(client_code=code).preferred_channel, choice)

@@ -22,6 +22,7 @@ from ..inquiry_forms import InquiryConvertForm, InquiryForm, MarketingPeriodForm
 from ..models import (
     Client,
     ClientInquiry,
+    InquirySource,
     InquiryStatus,
     MarketingPeriod,
 )
@@ -251,7 +252,11 @@ class InquiryConvertView(View):
         inquiry = self._get_inquiry(request, pk)
         if not inquiry.can_convert():
             return self._refuse(request, inquiry)
-        form = InquiryConvertForm()
+        # Whoever wrote through It's Complicated may well want to stay in its messaging:
+        # suggested here, and the practitioner can change it before saving.
+        from_its_complicated = inquiry.source == InquirySource.ITS_COMPLICATED
+        channel = Client.ContactChannel.ITS_COMPLICATED if from_its_complicated else ""
+        form = InquiryConvertForm(initial={"preferred_channel": channel})
         return render(
             request,
             "my_practice/inquiry_convert_confirm.html",
@@ -299,6 +304,7 @@ class InquiryConvertView(View):
             hourly_rate_60=form.cleaned_data["default_hourly_rate"],
             hourly_rate_90=form.cleaned_data["default_hourly_rate"],
             language=inquiry.language,
+            preferred_channel=form.cleaned_data["preferred_channel"],
         )
 
         inquiry.converted_client = client

@@ -77,6 +77,12 @@
             {{ form.default_hourly_rate }}
         </div>
 
+        <div class="form-group">
+            <label for="{{ form.preferred_channel.id_for_label }}">{{ form.preferred_channel.label }}</label>
+            {{ form.preferred_channel }}
+            <small class="help-text">{{ form.preferred_channel.help_text }}</small>
+        </div>
+
         <div class="form-actions">
             <button type="submit" class="btn-success">✅ {% trans "Add client" %}</button>
             <a href="{% url 'inquiry_edit' inquiry.pk %}" class="btn-secondary">{% trans "Cancel" %}</a>
