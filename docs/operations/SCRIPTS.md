@@ -127,6 +127,10 @@ caught up at the next start. Each scheduled job is idempotent and a failure in o
 logged without blocking the others (`my_practice/management/commands/run_scheduled_jobs.py`);
 any of them can still be run on its own, e.g. `./dev.py manage update_client_tags`.
 
+After a resume the network often needs a few seconds. The scheduled jobs therefore wait up to
+2 minutes for `oauth2.googleapis.com` to resolve, then run either way: offline, only the
+calendar sync fails.
+
 Why system units rather than user units under `~/.config/systemd/user/`: the app has to
 start at boot without anyone logging in, and the unit files set `User=`/`Group=`, which a
 user unit cannot use — copied there unedited, they fail to start.
