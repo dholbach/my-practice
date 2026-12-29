@@ -197,6 +197,15 @@
     </div>
 
     <div class="form-section">
+        <h3>{% trans "Client emails" %}</h3>
+        <div class="form-group checkbox-group">
+            {{ form.warn_missing_email_consent }}
+            <label for="{{ form.warn_missing_email_consent.id_for_label }}" class="mb-0">{{ form.warn_missing_email_consent.label }}</label>
+        </div>
+        <div class="help-text">{{ form.warn_missing_email_consent.help_text }}</div>
+    </div>
+
+    <div class="form-section">
         <h3>{% trans "Payment terms" %}</h3>
         <div class="form-group">
             <label for="{{ form.payment_terms_days.id_for_label }}">{% trans "Payment due (days)" %}</label>

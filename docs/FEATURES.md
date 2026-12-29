@@ -66,7 +66,7 @@ chronological record; this document only tracks current state.
 - ✅ Client database with full details
 - ✅ Online vs In-person tracking
 - ✅ Language preference (DE/EN)
-- ✅ Preferred contact (email, It's Complicated, phone, post) and the date a client agreed to email — the send pages warn when another channel is preferred or no permission is recorded, and the time-off notice leaves clients who prefer another channel unticked and names them (#973)
+- ✅ Preferred contact (email, It's Complicated, phone, post) and the date a client agreed to email — the send pages warn when another channel is preferred, and the time-off notice leaves clients who prefer another channel unticked and names them; warning about a missing permission is a practice setting, off by default. Converting an inquiry that came through It's Complicated suggests that channel (#973)
 - ✅ Hourly rates (60min, 90min)
 - ✅ Active/Inactive status
 - ✅ Session history per client

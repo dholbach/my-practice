@@ -12,7 +12,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from ..forms import ClientIntakeForm
-from ..models import Client, Invoice, TimeOff
+from ..models import Client, ClientInquiry, Invoice, Practice, TimeOff
 from .test_helpers import (
     create_test_client,
     create_test_invoice,
@@ -26,11 +26,14 @@ NO_CONSENT = 'data-email-concern="no_consent"'
 
 
 class ContactPermissionTestCase(TestCase):
-    """A practice with one client that has an email address and nothing recorded."""
+    """A practice that wants consent warnings, with one client and nothing recorded."""
 
     def setUp(self):
         self.practice = create_test_practice(
-            name="Test Practice", slug="contact-permission", email="practice@test.com"
+            name="Test Practice",
+            slug="contact-permission",
+            email="practice@test.com",
+            warn_missing_email_consent=True,
         )
         create_test_user(self.practice, username="contactuser", password="12345")
         self.browser = TestClient()
@@ -193,3 +196,68 @@ class TimeOffNoticeTest(ContactPermissionTestCase):
         for i in range(5):
             create_test_client(self.practice, f"X{i}")
         self.assertEqual(queries(), before)
+
+
+class MissingConsentSettingTest(ContactPermissionTestCase):
+    """The practice decides whether a missing consent is worth a warning."""
+
+    def setUp(self):
+        super().setUp()
+        Practice.objects.filter(pk=self.practice.pk).update(warn_missing_email_consent=False)
+        self.person.refresh_from_db()
+
+    def test_off_by_default(self):
+        self.assertFalse(Practice().warn_missing_email_consent)
+
+    def test_off_silences_the_send_page_and_the_time_off_notice(self):
+        self.assertIsNone(self.person.email_concern)
+        send_page = reverse("send_cancellation_email", kwargs={"pk": self.person.pk})
+        self.assertNotContains(self.browser.get(send_page), "data-email-concern")
+
+        time_off = TimeOff.objects.create(
+            title="Sommerurlaub", start_date=date.today(), end_date=date.today()
+        )
+        response = self.browser.get(reverse("timeoff_notify"), {"ids": [time_off.pk]})
+        self.assertEqual(response.context["form"].no_consent_count, 0)
+        self.assertNotContains(response, NO_CONSENT)
+
+    def test_off_still_warns_about_another_preferred_channel(self):
+        self.record(contact_channel=Client.ContactChannel.ITS_COMPLICATED)
+        self.assertEqual(self.person.email_concern, Client.EmailConcern.OTHER_CHANNEL)
+
+    def test_the_practice_form_offers_the_setting(self):
+        response = self.browser.get(reverse("practice_edit", args=[self.practice.slug]))
+        self.assertContains(response, 'name="warn_missing_email_consent"', count=1)
+
+
+class InquiryConversionChannelTest(ContactPermissionTestCase):
+    """Converting an inquiry suggests the platform it came through, and saves the choice."""
+
+    def convert_url(self, source: str) -> str:
+        inquiry = ClientInquiry.objects.create(
+            practice=self.practice,
+            full_name="Anna Schmidt",
+            email="mail@example.com",
+            source=source,
+            inquiry_date=date.today(),
+        )
+        return reverse("inquiry_convert", kwargs={"pk": inquiry.pk})
+
+    def test_only_an_its_complicated_inquiry_preselects_a_channel(self):
+        for source, expected in [("its_complicated", "its_complicated"), ("website", "")]:
+            with self.subTest(source=source):
+                form = self.browser.get(self.convert_url(source)).context["form"]
+                self.assertEqual(form["contact_channel"].value(), expected)
+
+    def test_the_submitted_choice_wins_over_the_suggestion(self):
+        for code, choice in [("XX", "its_complicated"), ("YY", "email"), ("ZZ", "")]:
+            with self.subTest(choice=choice):
+                self.browser.post(
+                    self.convert_url("its_complicated"),
+                    {
+                        "client_code": code,
+                        "default_hourly_rate": "90.00",
+                        "contact_channel": choice,
+                    },
+                )
+                self.assertEqual(Client.objects.get(client_code=code).contact_channel, choice)

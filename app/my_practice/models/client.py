@@ -224,13 +224,15 @@ class Client(TimestampedModel):
 
         A warning, not a lock: the send pages show it and the time-off notice leaves
         clients who prefer another channel unticked, but the practice decides.
-        Company counterparties (free-form invoicing) are not asked for consent.
+        Company counterparties (free-form invoicing) are not asked for consent, and a
+        missing consent only counts where the practice asked for that warning: whether
+        it is needed differs between jurisdictions.
         """
         if self.practice.allows_free_form_items:
             return None
         if self.contact_channel not in ("", self.ContactChannel.EMAIL):
             return self.EmailConcern.OTHER_CHANNEL
-        if self.email_consent_date is None:
+        if self.practice.warn_missing_email_consent and self.email_consent_date is None:
             return self.EmailConcern.NO_CONSENT
         return None
 

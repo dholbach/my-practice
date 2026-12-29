@@ -82,6 +82,10 @@ class PracticeAdmin(admin.ModelAdmin):
             },
         ),
         (
+            gettext_lazy("Client emails"),
+            {"fields": ("warn_missing_email_consent",), "classes": ("collapse",)},
+        ),
+        (
             gettext_lazy("Memberships"),
             {
                 "fields": ("memberships_de", "memberships_en"),

@@ -288,6 +288,7 @@ class PracticeEditForm(StyledFormMixin, forms.ModelForm):
             "vat_exempt_text_de",
             "vat_exempt_text_en",
             "allows_free_form_items",
+            "warn_missing_email_consent",
             "logo",
             "signature",
             "memberships_de",
