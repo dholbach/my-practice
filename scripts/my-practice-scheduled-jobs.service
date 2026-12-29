@@ -8,4 +8,9 @@ Type=oneshot
 User=YOUR_USERNAME
 Group=YOUR_USERNAME
 WorkingDirectory=/path/to/my-practice
+# After a resume, Persistent=true starts a missed run before the Wi-Fi is back, and the
+# calendar sync fails on DNS. network-online.target stays reached across a suspend, and
+# nm-online already returns once Docker's bridges are up, so wait for the name itself.
+# The leading "-" lets the run go ahead after 2 minutes: the other jobs work offline.
+ExecStartPre=-/usr/bin/env timeout 120 bash -c 'until getent hosts oauth2.googleapis.com >/dev/null; do sleep 2; done'
 ExecStart=/usr/bin/env python3 /path/to/my-practice/dev.py manage run_scheduled_jobs
