@@ -71,6 +71,7 @@ class TimeOffNoticeForm(StyledFormMixin, forms.Form):
         recipients_qs = (
             Client.objects.filter(practice=practice, active=True)
             .exclude(email="")
+            .select_related("practice")  # email_concern looks at the practice
             .annotate(
                 last_session_date=Subquery(last_session_subquery),
                 next_session_date=Subquery(next_session_subquery),
@@ -86,8 +87,22 @@ class TimeOffNoticeForm(StyledFormMixin, forms.Form):
         self.generic_salutation_count = sum(
             not client.has_personal_salutation for client in field.queryset
         )
+        concerns = {client: client.email_concern for client in field.queryset}
+        self.no_consent_count = sum(
+            concern == Client.EmailConcern.NO_CONSENT for concern in concerns.values()
+        )
+        # Left unticked, so they are not mailed by default, and named above the table:
+        # the practice has to tell them another way.
+        self.other_channel_clients = [
+            client
+            for client, concern in concerns.items()
+            if concern == Client.EmailConcern.OTHER_CHANNEL
+        ]
+        self.preselected = [
+            client for client in field.queryset if client not in self.other_channel_clients
+        ]
         if not self.is_bound:
-            self.fields["recipients"].initial = recipients_qs
+            self.fields["recipients"].initial = self.preselected
 
     def language_blocks(self) -> list[dict]:
         """One compose block per language: its subject and body fields."""

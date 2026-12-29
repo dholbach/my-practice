@@ -119,6 +119,16 @@
                 <div class="contact-label">{% trans "Email" %}</div>
                 <div class="contact-value"><span class="sensitive-data">{{ client.email }}</span></div>
             </div>
+            {% if not client.practice.allows_free_form_items %}
+            <div>
+                <div class="contact-label">{% trans "Preferred contact" %}</div>
+                <div class="contact-value">{{ client.get_contact_channel_display|default:"–" }}</div>
+            </div>
+            <div>
+                <div class="contact-label">{% trans "Agreed to email on" %}</div>
+                <div class="contact-value">{{ client.email_consent_date|date:"d.m.Y"|default:"–" }}</div>
+            </div>
+            {% endif %}
             <div>
                 <div class="contact-label">{% trans "Phone" %}</div>
                 <div class="contact-value"><span class="sensitive-data">{{ client.phone|default:"–" }}</span></div>

@@ -64,7 +64,10 @@ class ClientAdmin(admin.ModelAdmin):
                 )
             },
         ),
-        (gettext_lazy("Contact"), {"fields": ("email", "phone", "address")}),
+        (
+            gettext_lazy("Contact"),
+            {"fields": ("email", "contact_channel", "email_consent_date", "phone", "address")},
+        ),
         (
             gettext_lazy("Email Settings"),
             {

@@ -1,9 +1,7 @@
 """Time-off views: CRUD outside /admin, plus the heads-up email notice to clients."""
 
 import logging
-from typing import cast
 
-from django import forms
 from django.contrib import messages
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
@@ -165,12 +163,10 @@ class SendTimeOffNoticeView(View):
                 "body_en": body_en,
             },
         )
-        # All recipients pre-checked by default (see form initial above) — the
+        # Pre-checked except for clients who prefer another channel — the
         # template renders the recipient table by hand, so it needs the checked
         # set spelled out explicitly rather than relying on widget iteration.
-        recipients_field = cast(forms.ModelMultipleChoiceField, form.fields["recipients"])
-        assert recipients_field.queryset is not None  # set by the form's __init__
-        checked_ids = {str(pk) for pk in recipients_field.queryset.values_list("pk", flat=True)}
+        checked_ids = {str(client.pk) for client in form.preselected}
         return render(
             request,
             self.template_name,
