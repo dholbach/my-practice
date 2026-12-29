@@ -4,7 +4,6 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 from pathlib import Path
-from typing import Self
 
 from django.core.validators import EmailValidator
 from django.db import models
@@ -21,18 +20,6 @@ from .base import PracticeScopedQuerySet, TimestampedModel
 INCOMPLETE_INTAKE_TAG_SLUG = "incomplete-intake"
 # The automatic tag on an active client with recent sessions and none planned.
 NO_NEXT_SESSION_TAG_SLUG = "no-next-session"
-
-
-class ClientQuerySet(PracticeScopedQuerySet["Client"]):
-    """Practice scoping plus the filters on how a client wants to be contacted."""
-
-    def preferring_other_channel(self) -> Self:
-        """Clients who asked to be contacted by something other than email."""
-        return self.exclude(preferred_channel__in=Client.EMAIL_OR_UNRECORDED)
-
-    def not_preferring_other_channel(self) -> Self:
-        """Clients who chose email, or whose choice was never recorded."""
-        return self.filter(preferred_channel__in=Client.EMAIL_OR_UNRECORDED)
 
 
 class Client(TimestampedModel):
@@ -58,7 +45,7 @@ class Client(TimestampedModel):
     ]
 
     class ContactChannel(StrEnum):
-        """How the client wants to be contacted; blank means never recorded."""
+        """How a client wants to be contacted; blank means they were not asked yet."""
 
         EMAIL = "email"
         ITS_COMPLICATED = "its_complicated"
@@ -71,7 +58,12 @@ class Client(TimestampedModel):
         (ContactChannel.PHONE, _("Phone")),
         (ContactChannel.POST, _("Post")),
     ]
-    EMAIL_OR_UNRECORDED = ("", ContactChannel.EMAIL)
+
+    class EmailConcern(StrEnum):
+        """Why email may not be the right way to reach a client."""
+
+        OTHER_CHANNEL = "other_channel"
+        NO_CONSENT = "no_consent"
 
     id = models.AutoField(primary_key=True)
 
@@ -99,22 +91,22 @@ class Client(TimestampedModel):
         help_text=_("Date of the first intro session/appointment"),
     )
     email = models.EmailField(blank=True, validators=[EmailValidator()], verbose_name=_("Email"))
-    phone = models.CharField(max_length=50, blank=True, verbose_name=_("Phone"))
-    preferred_channel = models.CharField(
+    contact_channel = models.CharField(
         max_length=20,
         choices=CONTACT_CHANNEL_CHOICES,
         blank=True,
         default="",
         db_default="",
-        verbose_name=_("Preferred channel"),
-        help_text=_("How the client wants to be contacted. Leave empty if not asked yet."),
+        verbose_name=_("Preferred contact"),
+        help_text=_("How the client wants to be contacted. Leave empty if you have not asked."),
     )
-    email_agreed_date = models.DateField(
+    email_consent_date = models.DateField(
         null=True,
         blank=True,
         verbose_name=_("Agreed to email on"),
-        help_text=_("Date the client agreed to email. Clear it if they withdraw."),
+        help_text=_("Date the client agreed to be emailed. Clear it if they withdraw."),
     )
+    phone = models.CharField(max_length=50, blank=True, verbose_name=_("Phone"))
     address = models.TextField(blank=True, verbose_name=_("Address"))
     cost_carrier = models.CharField(
         max_length=200,
@@ -207,7 +199,7 @@ class Client(TimestampedModel):
     )
 
     # Use custom QuerySet
-    objects = ClientQuerySet.as_manager()
+    objects = PracticeScopedQuerySet.as_manager()
 
     class Meta:
         ordering = ["-active", "full_name"]
@@ -227,9 +219,22 @@ class Client(TimestampedModel):
         return bool(self.salutation.strip())
 
     @property
-    def prefers_other_channel(self) -> bool:
-        """Whether the client asked to be contacted by something other than email."""
-        return self.preferred_channel not in self.EMAIL_OR_UNRECORDED
+    def email_concern(self) -> EmailConcern | None:
+        """Why this client may not want email, or ``None`` when nothing speaks against it.
+
+        A warning, not a lock: the send pages show it and the time-off notice leaves
+        clients who prefer another channel unticked, but the practice decides.
+        Company counterparties (free-form invoicing) are not asked for consent, and a
+        missing consent only counts where the practice asked for that warning: whether
+        it is needed differs between jurisdictions.
+        """
+        if self.practice.allows_free_form_items:
+            return None
+        if self.contact_channel not in ("", self.ContactChannel.EMAIL):
+            return self.EmailConcern.OTHER_CHANNEL
+        if self.practice.warn_missing_email_consent and self.email_consent_date is None:
+            return self.EmailConcern.NO_CONSENT
+        return None
 
     def is_empty(self) -> bool:
         """True if nothing billable hangs off the client: no sessions and no invoices.

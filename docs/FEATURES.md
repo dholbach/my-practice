@@ -66,6 +66,7 @@ chronological record; this document only tracks current state.
 - ✅ Client database with full details
 - ✅ Online vs In-person tracking
 - ✅ Language preference (DE/EN)
+- ✅ Preferred contact (email, It's Complicated, phone, post) and the date a client agreed to email — the send pages warn when another channel is preferred, and the time-off notice leaves clients who prefer another channel unticked and names them; warning about a missing permission is a practice setting, off by default. Converting an inquiry that came through It's Complicated suggests that channel (#973)
 - ✅ Hourly rates (60min, 90min)
 - ✅ Active/Inactive status
 - ✅ Session history per client
@@ -87,7 +88,6 @@ chronological record; this document only tracks current state.
 - ✅ Client detail "Assessments" card lists whatever questionnaire instruments actually have content available, sending/download links generated dynamically (P-120) — no send flow is hardcoded to a single instrument anymore
 - ✅ Assessments and Contract rows stay usable for clients with no email address — each instrument is named in the row itself, the send button disappears instead of turning into a per-row hint, and the Contract step offers the PDF download the way the Intake step already did
 - ✅ Shut-D (Shutdown Dissociation Scale) shipped in-repo as a second public instrument (Schalinski et al. 2016, CC BY-SA 4.0)
-- ✅ Preferred channel (email, It's Complicated, phone, post) and the date the client agreed to email, on the client form and billing tab — every send page warns when another channel is preferred or no agreement is recorded, time-off notices leave those who prefer another channel out and list them, and the GDPR deletion sends them no email; converting an inquiry that came through It's Complicated suggests that channel (#973)
 
 ### Invoice Management
 - ✅ Invoice creation with line items — the form refuses to list the same session on two lines, or to bill a session already on another live invoice, so a session is never billed twice

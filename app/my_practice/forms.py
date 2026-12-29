@@ -2,9 +2,11 @@
 Forms for the payments application.
 """
 
+from datetime import date
 from typing import Any
 
 from django import forms
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .models import (
@@ -78,14 +80,12 @@ class ClientIntakeForm(StyledFormMixin, forms.ModelForm):
         "gebueh_no_diagnosis",
         "is_online_client",
         "salutation",
+        "contact_channel",
+        "email_consent_date",
     )
 
     date_of_birth = DateFormField(required=False, label=_("Date of birth"))
-    email_agreed_date = DateFormField(
-        required=False,
-        label=_("Agreed to email on"),
-        help_text=_("Date the client agreed to email. Clear it if they withdraw."),
-    )
+    email_consent_date = DateFormField(required=False, label=_("Agreed to email on"))
 
     class Meta:
         model = Client
@@ -94,9 +94,9 @@ class ClientIntakeForm(StyledFormMixin, forms.ModelForm):
             "full_name",
             "date_of_birth",
             "email",
+            "contact_channel",
+            "email_consent_date",
             "phone",
-            "preferred_channel",
-            "email_agreed_date",
             "address",
             "cost_carrier",
             "language",
@@ -156,6 +156,13 @@ class ClientIntakeForm(StyledFormMixin, forms.ModelForm):
         if practice and practice.allows_free_form_items:
             for field_name in self.THERAPY_ONLY_FIELDS:
                 self.fields.pop(field_name, None)
+
+    def clean_email_consent_date(self) -> date | None:
+        """Consent is recorded once given, so a future date is a typo."""
+        value: date | None = self.cleaned_data["email_consent_date"]
+        if value and value > timezone.localdate():
+            raise forms.ValidationError(_("This date is in the future."))
+        return value
 
 
 class CompanyWithdrawalForm(StyledFormMixin, forms.ModelForm):
@@ -281,6 +288,7 @@ class PracticeEditForm(StyledFormMixin, forms.ModelForm):
             "vat_exempt_text_de",
             "vat_exempt_text_en",
             "allows_free_form_items",
+            "warn_missing_email_consent",
             "logo",
             "signature",
             "memberships_de",

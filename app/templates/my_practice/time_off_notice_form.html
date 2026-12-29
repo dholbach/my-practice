@@ -18,16 +18,6 @@
     <div class="form-section">
         <h3>👥 {% trans "Recipients" %}</h3>
         {% if form.recipients.errors %}<div class="error">{{ form.recipients.errors }}</div>{% endif %}
-        {% if form.other_channel_clients %}
-        <div class="callout callout-warning">
-            {% trans "These clients prefer another channel and are left out. Tell them yourself:" %}
-            <ul class="list-disc pl-5">
-                {% for client in form.other_channel_clients %}
-                <li><a href="{% url 'client_detail' client.pk %}" class="text-link">{{ client.client_code }}</a>: {{ client.get_preferred_channel_display }}</li>
-                {% endfor %}
-            </ul>
-        </div>
-        {% endif %}
         {% if form.recipients.field.queryset.exists %}
         <div class="alert alert-info mb-3">
             {% trans "Depending on your setup, we advise to send at most 20 mails at a time." %}<br>
@@ -39,9 +29,15 @@
             {% trans "Set one on the client's edit page, or untick them." %}
         </div>
         {% endif %}
-        {% if form.no_email_agreement_count %}
-        <div class="callout callout-warning">
-            {% blocktrans count counter=form.no_email_agreement_count %}{{ counter }} recipient has no recorded agreement to email (marked below).{% plural %}{{ counter }} recipients have no recorded agreement to email (marked below).{% endblocktrans %}
+        {% if form.other_channel_clients %}
+        <div class="alert alert-warning">
+            {% trans "Not ticked, because they prefer another way of contact. Please tell them there:" %}
+            {% for client in form.other_channel_clients %}<strong>{{ client.client_code }}</strong> ({{ client.get_contact_channel_display }}){% if not forloop.last %}, {% endif %}{% endfor %}
+        </div>
+        {% endif %}
+        {% if form.no_consent_count %}
+        <div class="alert alert-warning">
+            {% blocktrans count counter=form.no_consent_count %}For {{ counter }} recipient no permission to use email is recorded (marked below).{% plural %}For {{ counter }} recipients no permission to use email is recorded (marked below).{% endblocktrans %}
         </div>
         {% endif %}
         <div class="table-container table-container--wide">
@@ -49,7 +45,7 @@
                 <thead>
                     <tr>
                         <th class="py-0.5 px-2">
-                            <input type="checkbox" id="recipients-select-all" class="form-check-input" checked
+                            <input type="checkbox" id="recipients-select-all" class="form-check-input"{% if not form.other_channel_clients %} checked{% endif %}
                                    title="{% trans 'Select/unselect all' %}" aria-label="{% trans 'Select/unselect all' %}">
                         </th>
                         <th class="py-0.5 px-2">{% trans "Code" %}</th>
@@ -57,7 +53,7 @@
                         <th class="py-0.5 px-2">{% trans "Last session" %}</th>
                         <th class="py-0.5 px-2">{% trans "Next session" %}</th>
                         <th class="py-0.5 px-2">{% trans "Salutation" %}</th>
-                        <th class="py-0.5 px-2">{% trans "Agreed to email on" %}</th>
+                        <th class="py-0.5 px-2">{% trans "Contact" %}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -69,7 +65,7 @@
                         <td class="py-0.5 px-2">{{ client.last_session_date|date:"Y-m-d"|default:"–" }}</td>
                         <td class="py-0.5 px-2">{{ client.next_session_date|date:"Y-m-d"|default:"–" }}</td>
                         <td class="py-0.5 px-2">{% if client.has_personal_salutation %}✓{% else %}<a href="{% url 'client_edit' client.pk %}" target="_blank" rel="noopener" class="badge badge-warning py-0.5 px-2" title="{% trans 'No personal salutation: the generic greeting is used. Click to set one.' %}">⚠️ {% trans "Generic" %}</a>{% endif %}</td>
-                        <td class="py-0.5 px-2">{% if client.email_agreed_date %}{{ client.email_agreed_date|date:"Y-m-d" }}{% else %}<a href="{% url 'client_edit' client.pk %}" target="_blank" rel="noopener" class="badge badge-warning py-0.5 px-2">⚠️ {% trans "Not recorded" %}</a>{% endif %}</td>
+                        <td class="py-0.5 px-2">{% with concern=client.email_concern %}{% if concern %}<a href="{% url 'client_edit' client.pk %}" target="_blank" rel="noopener" class="badge badge-warning py-0.5 px-2" data-email-concern="{{ concern }}">⚠️ {% if concern == "other_channel" %}{{ client.get_contact_channel_display }}{% else %}{% trans "No permission" %}{% endif %}</a>{% else %}✓{% endif %}{% endwith %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

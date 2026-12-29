@@ -107,25 +107,27 @@
         </div>
     </div>
 
+    {% if form.contact_channel %}
+    <div class="form-row">
+        <div class="form-group">
+            {{ form.contact_channel.label_tag }}
+            {{ form.contact_channel }}
+            {{ form.contact_channel.errors }}
+            <div class="helptext">{% trans "How the client wants to be contacted. Leave empty if you have not asked." %}</div>
+        </div>
+        <div class="form-group">
+            {{ form.email_consent_date.label_tag }}
+            {{ form.email_consent_date }}
+            {{ form.email_consent_date.errors }}
+            <div class="helptext">{% trans "Date the client agreed to be emailed. Clear it if they withdraw." %}</div>
+        </div>
+    </div>
+    {% endif %}
+
     <div class="form-group">
         {{ form.phone.label_tag }}
         {{ form.phone }}
         {{ form.phone.errors }}
-    </div>
-
-    <div class="form-row">
-        <div class="form-group">
-            {{ form.preferred_channel.label_tag }}
-            {{ form.preferred_channel }}
-            {{ form.preferred_channel.errors }}
-            <div class="helptext">{{ form.preferred_channel.help_text }}</div>
-        </div>
-        <div class="form-group">
-            {{ form.email_agreed_date.label_tag }}
-            {{ form.email_agreed_date }}
-            {{ form.email_agreed_date.errors }}
-            <div class="helptext">{{ form.email_agreed_date.help_text }}</div>
-        </div>
     </div>
 
     <div class="form-group">

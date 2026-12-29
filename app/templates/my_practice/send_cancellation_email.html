@@ -12,8 +12,7 @@
 <div class="email-preview">
     <h2>🤒 {% trans "Cancellation due to illness" %}</h2>
 
-    {% include 'includes/email_permission_notice.html' %}
-
+    {% include "includes/email_concern.html" with client=client only %}
     {% if not client.salutation %}
     <div class="callout callout-warning">
         <strong>⚠️ {% trans "No personal salutation on file for this client" %}</strong><br>

@@ -14,8 +14,7 @@
     <form method="post">
         {% csrf_token %}
 
-        {% include 'includes/email_permission_notice.html' with client=invoice.client %}
-
+        {% include "includes/email_concern.html" with client=invoice.client only %}
         {% if not invoice.client.salutation %}
         <div class="warning-box">
             <strong>⚠️ {% trans "No personal salutation stored for this client" %}</strong>

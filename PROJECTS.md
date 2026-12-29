@@ -1,7 +1,7 @@
 # 📋 Projects
 
 **Status**: Production-ready
-**Last Updated**: 2026-12-28
+**Last Updated**: 2026-12-29
 
 ## 🔢 Project Numbering
 
@@ -22,7 +22,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-28 — email agreement and preferred channel (#973, first part)**: both recorded on the client; the send pages warn, and time-off notices leave out clients who prefer another channel. Open in the issue: the legal check, the wording in the contract, intake form and privacy notices, and what happens to clients with nothing recorded.
+- **2026-12-29 — preferred contact and permission to email** (#973): recorded per client; the send pages warn, never block. Warning about a missing permission is a practice setting (off by default), and an It's Complicated inquiry suggests that channel when it becomes a client. Open: the rules on when permission is needed, and wording in the intake form, contract and privacy notice.
 - **2026-12-28 — v0.27.0**: security hardening after audit run 9 — money on account can't settle another practice's or client's invoice, a session can't be billed twice from one form, the calendar ignores events you didn't organise, and session-note drafts expire and clear on sign-out. Upgrade notes in the changelog.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)

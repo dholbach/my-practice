@@ -1,9 +1,7 @@
 """Time-off views: CRUD outside /admin, plus the heads-up email notice to clients."""
 
 import logging
-from typing import cast
 
-from django import forms
 from django.contrib import messages
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
@@ -86,11 +84,7 @@ def _preview_client(practice, language: str, selected_ids: list[str]) -> Client 
     Falls back to any ticked recipient, then to any active client with an email
     address in that language; ``None`` when there is nobody to take as an example.
     """
-    candidates = (
-        Client.objects.filter(practice=practice, active=True)
-        .not_preferring_other_channel()
-        .exclude(email="")
-    )
+    candidates = Client.objects.filter(practice=practice, active=True).exclude(email="")
     ticked = list(candidates.filter(pk__in=[pk for pk in selected_ids if pk.isdigit()]))
     pool = ticked or list(candidates.filter(language=language)[:20])
     in_language = [c for c in pool if c.language == language]
@@ -169,12 +163,10 @@ class SendTimeOffNoticeView(View):
                 "body_en": body_en,
             },
         )
-        # All recipients pre-checked by default (see form initial above) — the
+        # Pre-checked except for clients who prefer another channel — the
         # template renders the recipient table by hand, so it needs the checked
         # set spelled out explicitly rather than relying on widget iteration.
-        recipients_field = cast(forms.ModelMultipleChoiceField, form.fields["recipients"])
-        assert recipients_field.queryset is not None  # set by the form's __init__
-        checked_ids = {str(pk) for pk in recipients_field.queryset.values_list("pk", flat=True)}
+        checked_ids = {str(client.pk) for client in form.preselected}
         return render(
             request,
             self.template_name,

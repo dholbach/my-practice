@@ -435,7 +435,10 @@ class SendTimeOffNoticeViewTest(TestCase):
             self.assertContains(response, f'name="{name}"', count=1)
 
     def test_form_shows_no_salutation_warning_when_all_are_personal(self):
-        Client.objects.filter(practice=self.practice).update(salutation="Hallo")
+        # Consent too: a missing one has a warning of its own.
+        Client.objects.filter(practice=self.practice).update(
+            salutation="Hallo", email_consent_date=self.today
+        )
         response = self.client_instance.get(reverse("timeoff_notify"), {"ids": [self.time_off.pk]})
         self.assertEqual(response.context["form"].generic_salutation_count, 0)
         self.assertNotContains(response, "alert-warning")

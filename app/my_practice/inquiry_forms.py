@@ -103,11 +103,11 @@ class InquiryConvertForm(StyledFormMixin, forms.Form):
         label=_("Hourly rate (€)"),
         widget=forms.NumberInput(attrs={"step": "0.01"}),
     )
-    preferred_channel = forms.ChoiceField(
+    contact_channel = forms.ChoiceField(
         choices=[("", "---------"), *Client.CONTACT_CHANNEL_CHOICES],
         required=False,
-        label=_("Preferred channel"),
-        help_text=_("How the client wants to be contacted. Leave empty if not asked yet."),
+        label=_("Preferred contact"),
+        help_text=_("How the client wants to be contacted. Leave empty if you have not asked."),
     )
 
     def clean_client_code(self) -> str:

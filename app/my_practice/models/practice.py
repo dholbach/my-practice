@@ -232,6 +232,17 @@ class Practice(models.Model):
         ),
     )
 
+    # Client emails
+    warn_missing_email_consent = models.BooleanField(
+        default=False,
+        db_default=False,
+        verbose_name=_("Warn when no permission to email is recorded"),
+        help_text=_(
+            "Shows a warning before emailing a client without a recorded date of "
+            "agreement. Turn it on if your practice needs clients to agree to email first."
+        ),
+    )
+
     # Memberships
     memberships_de = models.TextField(
         default="",

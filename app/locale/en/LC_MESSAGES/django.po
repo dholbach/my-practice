@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 09:52+0100\n"
+"POT-Creation-Date: 2026-12-29 10:02+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -42,7 +42,7 @@ msgstr ""
 msgid "Matching"
 msgstr ""
 
-#: my_practice/admin/bank_statement.py:93 my_practice/admin/client.py:114
+#: my_practice/admin/bank_statement.py:93 my_practice/admin/client.py:113
 #: my_practice/admin/timeoff.py:43 my_practice/admin/todo.py:50
 #: my_practice/models/calendar.py:147 my_practice/models/case_sheet.py:165
 #: my_practice/models/clinical.py:188 my_practice/models/inquiry.py:131
@@ -135,7 +135,7 @@ msgstr ""
 #: my_practice/admin/clinical.py:79 my_practice/import_forms.py:88
 #: my_practice/models/bank_statement.py:119 my_practice/models/calendar.py:133
 #: my_practice/models/case_sheet.py:136 my_practice/models/case_sheet.py:201
-#: my_practice/models/client.py:214 my_practice/models/client.py:308
+#: my_practice/models/client.py:206 my_practice/models/client.py:313
 #: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
 #: my_practice/models/clinical.py:233 my_practice/models/clinical.py:271
 #: my_practice/models/invoice.py:156 my_practice/models/session.py:66
@@ -173,55 +173,56 @@ msgid_plural "%(count)s events marked as skipped."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/admin/client.py:57 my_practice/admin/practice.py:17
+#: my_practice/admin/client.py:56 my_practice/admin/practice.py:17
 msgid "Basic Information"
 msgstr ""
 
-#: my_practice/admin/client.py:69 my_practice/admin/practice.py:38
+#: my_practice/admin/client.py:68 my_practice/admin/practice.py:38
 #: templates/my_practice/inquiry_list.html:204
 #: templates/my_practice/inquiry_list.html:252
 #: templates/my_practice/practice_form.html:101
+#: templates/my_practice/time_off_notice_form.html:56
 msgid "Contact"
 msgstr ""
 
-#: my_practice/admin/client.py:73
+#: my_practice/admin/client.py:72
 msgid "Email Settings"
 msgstr ""
 
-#: my_practice/admin/client.py:77
+#: my_practice/admin/client.py:76
 #, python-brace-format
 msgid "Custom email salutation (e.g., 'Dear John', 'Liebe Maria'). If empty, defaults to 'Dear {name}' (EN) or 'Liebe:r {name}' (DE)"
 msgstr ""
 
-#: my_practice/admin/client.py:83
+#: my_practice/admin/client.py:82
 msgid "Rates"
 msgstr ""
 
-#: my_practice/admin/client.py:86
+#: my_practice/admin/client.py:85
 msgid "Standard hourly rates for this client"
 msgstr ""
 
-#: my_practice/admin/client.py:90 my_practice/admin/todo.py:46
+#: my_practice/admin/client.py:89 my_practice/admin/todo.py:46
 msgid "Organization"
 msgstr ""
 
-#: my_practice/admin/client.py:93 my_practice/models/client.py:206
+#: my_practice/admin/client.py:92 my_practice/models/client.py:198
 msgid "Tags for organizing and categorizing clients"
 msgstr ""
 
-#: my_practice/admin/client.py:97 my_practice/admin/invoice.py:234
+#: my_practice/admin/client.py:96 my_practice/admin/invoice.py:234
 msgid "Additional"
 msgstr ""
 
-#: my_practice/admin/client.py:109 my_practice/admin/clinical.py:30
+#: my_practice/admin/client.py:108 my_practice/admin/clinical.py:30
 #: my_practice/admin/clinical.py:56 my_practice/admin/clinical.py:83
 #: my_practice/admin/invoice.py:236 my_practice/admin/tag.py:35
 msgid "Timestamps"
 msgstr ""
 
-#: my_practice/admin/client.py:117 my_practice/admin/inquiry.py:32
+#: my_practice/admin/client.py:116 my_practice/admin/inquiry.py:32
 #: my_practice/admin/operational.py:31 my_practice/models/calendar.py:69
-#: my_practice/models/case_sheet.py:128 my_practice/models/client.py:184
+#: my_practice/models/case_sheet.py:128 my_practice/models/client.py:176
 #: my_practice/models/practice.py:56
 #: templates/my_practice/analytics_tab_clients.html:82
 #: templates/my_practice/client_detail.html:11
@@ -231,7 +232,7 @@ msgstr ""
 msgid "Active"
 msgstr "Active"
 
-#: my_practice/admin/client.py:118 my_practice/models/calendar.py:69
+#: my_practice/admin/client.py:117 my_practice/models/calendar.py:69
 #: templates/my_practice/client_detail.html:11
 #: templates/my_practice/client_list_cards.html:41
 #: templates/my_practice/client_list_cards.html:75
@@ -239,20 +240,20 @@ msgstr "Active"
 msgid "Inactive"
 msgstr "Inactive"
 
-#: my_practice/admin/client.py:120
+#: my_practice/admin/client.py:119
 msgid "Format"
 msgstr ""
 
-#: my_practice/admin/client.py:123 my_practice/models/clinical.py:57
+#: my_practice/admin/client.py:122 my_practice/models/clinical.py:57
 msgid "Online"
 msgstr ""
 
-#: my_practice/admin/client.py:124
+#: my_practice/admin/client.py:123
 msgid "On-site"
 msgstr ""
 
-#: my_practice/admin/client.py:129 my_practice/admin/clinical.py:35
-#: my_practice/models/client.py:205 templates/includes/command_palette.html:71
+#: my_practice/admin/client.py:128 my_practice/admin/clinical.py:35
+#: my_practice/models/client.py:197 templates/includes/command_palette.html:71
 #: templates/my_practice/client_detail_tab_overview.html:60
 #: templates/my_practice/client_list_cards.html:25
 #: templates/my_practice/tag_list.html:7
@@ -269,9 +270,9 @@ msgid "Details"
 msgstr ""
 
 #: my_practice/admin/client_alias.py:46 my_practice/admin/financial.py:24
-#: my_practice/forms.py:145 my_practice/forms.py:232
+#: my_practice/forms.py:145 my_practice/forms.py:239
 #: my_practice/import_forms.py:96 my_practice/models/bank_statement.py:151
-#: my_practice/models/client.py:127 my_practice/models/client_alias.py:41
+#: my_practice/models/client.py:119 my_practice/models/client_alias.py:41
 #: my_practice/models/financial.py:64 my_practice/models/inquiry.py:146
 #: my_practice/models/invoice.py:205 my_practice/models/operational.py:55
 #: my_practice/models/timeoff.py:54 templates/my_practice/checklist.html:119
@@ -313,8 +314,8 @@ msgstr ""
 
 #: my_practice/admin/expense_category_rule.py:19
 #: my_practice/admin/financial.py:109 my_practice/admin/tag.py:64
-#: my_practice/admin/todo.py:80 my_practice/forms.py:180
-#: my_practice/forms.py:209 my_practice/models/expense_category_rule.py:39
+#: my_practice/admin/todo.py:80 my_practice/forms.py:187
+#: my_practice/forms.py:216 my_practice/models/expense_category_rule.py:39
 #: my_practice/models/financial.py:70 my_practice/models/financial.py:156
 #: my_practice/models/tag.py:77
 #: templates/my_practice/bank_financial_review.html:33
@@ -369,8 +370,8 @@ msgstr[1] ""
 msgid "General"
 msgstr ""
 
-#: my_practice/admin/financial.py:102 my_practice/forms.py:181
-#: my_practice/forms.py:208 my_practice/models/client.py:330
+#: my_practice/admin/financial.py:102 my_practice/forms.py:188
+#: my_practice/forms.py:215 my_practice/models/client.py:335
 #: my_practice/models/financial.py:151 my_practice/models/gebueh.py:29
 #: my_practice/models/inquiry.py:277 my_practice/models/invoice.py:524
 #: my_practice/models/tag.py:84
@@ -468,8 +469,8 @@ msgid "Basic information about the practice"
 msgstr ""
 
 #: my_practice/admin/practice.py:31 my_practice/forms.py:135
-#: my_practice/models/client.py:118
-#: templates/my_practice/client_detail_tab_billing.html:136
+#: my_practice/models/client.py:110
+#: templates/my_practice/client_detail_tab_billing.html:138
 #: templates/my_practice/practice_form.html:79
 msgid "Address"
 msgstr ""
@@ -495,59 +496,64 @@ msgid "Tax"
 msgstr ""
 
 #: my_practice/admin/practice.py:85
+#: templates/my_practice/practice_form.html:200
+msgid "Client emails"
+msgstr ""
+
+#: my_practice/admin/practice.py:89
 msgid "Memberships"
 msgstr ""
 
-#: my_practice/admin/practice.py:92
+#: my_practice/admin/practice.py:96
 msgid "Images"
 msgstr ""
 
-#: my_practice/admin/practice.py:104
+#: my_practice/admin/practice.py:108
 msgid "Payment Terms"
 msgstr ""
 
-#: my_practice/admin/practice.py:114
+#: my_practice/admin/practice.py:118
 msgid "'Overdue after' controls when the dashboard, Focus Queue, and client payment-reminder button treat a sent invoice as overdue."
 msgstr ""
 
-#: my_practice/admin/practice.py:120
+#: my_practice/admin/practice.py:124
 msgid "Email Templates for Invoices"
 msgstr ""
 
-#: my_practice/admin/practice.py:131
+#: my_practice/admin/practice.py:135
 #, python-brace-format
 msgid "Templates for invoice emails. Available placeholders: {salutation}, {invoice_number}, {amount}, {date}, {client_name}"
 msgstr ""
 
-#: my_practice/admin/practice.py:137
+#: my_practice/admin/practice.py:141
 msgid "Capacity Monitoring (P-013)"
 msgstr ""
 
-#: my_practice/admin/practice.py:145
+#: my_practice/admin/practice.py:149
 msgid "Monthly targets for hours and revenue. When set, the dashboard shows warnings for declining numbers."
 msgstr ""
 
-#: my_practice/admin/practice.py:151
+#: my_practice/admin/practice.py:155
 msgid "Travel Costs (P-027)"
 msgstr ""
 
-#: my_practice/admin/practice.py:159
+#: my_practice/admin/practice.py:163
 msgid "Distance allowance (§9 (1) no. 4 EStG). One-way distance in km + weekdays on which the practice is attended (JSON list, e.g. [0, 1, 2, 3, 4] for Mon–Fri)."
 msgstr ""
 
-#: my_practice/admin/practice.py:169
+#: my_practice/admin/practice.py:173
 msgid "Logo Preview"
 msgstr ""
 
-#: my_practice/admin/practice.py:173
+#: my_practice/admin/practice.py:177
 msgid "No logo uploaded"
 msgstr ""
 
-#: my_practice/admin/practice.py:175
+#: my_practice/admin/practice.py:179
 msgid "Signature Preview"
 msgstr ""
 
-#: my_practice/admin/practice.py:179
+#: my_practice/admin/practice.py:183
 msgid "No signature uploaded"
 msgstr ""
 
@@ -694,30 +700,25 @@ msgstr ""
 msgid "Message (English)"
 msgstr ""
 
-#: my_practice/email_forms.py:107 my_practice/models/client.py:56
+#: my_practice/email_forms.py:113 my_practice/models/client.py:43
 #: my_practice/utils/inquiry_analytics.py:185
 #: templates/my_practice/send_cancellation_email.html:8
 msgid "German"
 msgstr ""
 
-#: my_practice/email_forms.py:114 my_practice/models/client.py:57
+#: my_practice/email_forms.py:120 my_practice/models/client.py:44
 #: my_practice/utils/inquiry_analytics.py:185
 #: templates/my_practice/send_cancellation_email.html:8
 msgid "English"
 msgstr ""
 
-#: my_practice/forms.py:83 my_practice/models/client.py:94
+#: my_practice/forms.py:87 my_practice/models/client.py:86
 msgid "Date of birth"
 msgstr ""
 
-#: my_practice/forms.py:86 my_practice/models/client.py:115
-#: templates/my_practice/client_detail_tab_billing.html:131
-#: templates/my_practice/time_off_notice_form.html:60
+#: my_practice/forms.py:88 my_practice/models/client.py:106
+#: templates/my_practice/client_detail_tab_billing.html:128
 msgid "Agreed to email on"
-msgstr ""
-
-#: my_practice/forms.py:87 my_practice/models/client.py:116
-msgid "Date the client agreed to email. Clear it if they withdraw."
 msgstr ""
 
 #: my_practice/forms.py:113
@@ -725,7 +726,7 @@ msgid "e.g. DE, JM"
 msgstr ""
 
 #: my_practice/forms.py:114 my_practice/forms.py:132
-#: my_practice/models/client.py:93
+#: my_practice/models/client.py:85
 msgid "Full name"
 msgstr ""
 
@@ -742,12 +743,12 @@ msgid "Additional notes"
 msgstr ""
 
 #: my_practice/forms.py:131 my_practice/inquiry_forms.py:93
-#: my_practice/models/client.py:90
+#: my_practice/models/client.py:82
 msgid "Client code"
 msgstr ""
 
-#: my_practice/forms.py:133 my_practice/models/client.py:69
-#: my_practice/models/client.py:101 my_practice/models/inquiry.py:120
+#: my_practice/forms.py:133 my_practice/models/client.py:56
+#: my_practice/models/client.py:93 my_practice/models/inquiry.py:120
 #: my_practice/models/practice.py:86
 #: templates/my_practice/client_detail_tab_billing.html:119
 #: templates/my_practice/client_list_cards.html:109
@@ -757,22 +758,22 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: my_practice/forms.py:134 my_practice/models/client.py:71
-#: my_practice/models/client.py:102 my_practice/models/financial.py:117
+#: my_practice/forms.py:134 my_practice/models/client.py:58
+#: my_practice/models/client.py:109 my_practice/models/financial.py:117
 #: my_practice/models/inquiry.py:121 my_practice/models/practice.py:103
 #: templates/my_practice/bank_expense_review.html:8
-#: templates/my_practice/client_detail_tab_billing.html:123
+#: templates/my_practice/client_detail_tab_billing.html:133
 #: templates/my_practice/inquiry_convert_confirm.html:26
 #: templates/my_practice/practice_form.html:121
 msgid "Phone"
 msgstr ""
 
-#: my_practice/forms.py:136 my_practice/models/client.py:122
-#: templates/my_practice/client_detail_tab_billing.html:141
+#: my_practice/forms.py:136 my_practice/models/client.py:114
+#: templates/my_practice/client_detail_tab_billing.html:143
 msgid "Cost carrier"
 msgstr ""
 
-#: my_practice/forms.py:137 my_practice/models/client.py:173
+#: my_practice/forms.py:137 my_practice/models/client.py:165
 msgid "Preferred language"
 msgstr ""
 
@@ -792,7 +793,7 @@ msgstr ""
 msgid "GebüH-Abrechnung"
 msgstr ""
 
-#: my_practice/forms.py:142 my_practice/models/client.py:192
+#: my_practice/forms.py:142 my_practice/models/client.py:184
 msgid "No diagnosis on invoice"
 msgstr ""
 
@@ -804,7 +805,11 @@ msgstr ""
 msgid "Fee 90 min (€)"
 msgstr ""
 
-#: my_practice/forms.py:164 my_practice/forms.py:188
+#: my_practice/forms.py:164
+msgid "This date is in the future."
+msgstr ""
+
+#: my_practice/forms.py:171 my_practice/forms.py:195
 #: my_practice/models/calendar.py:124 my_practice/models/clinical.py:237
 #: my_practice/models/financial.py:56 my_practice/models/financial.py:144
 #: templates/my_practice/bank_import.html:84
@@ -830,44 +835,44 @@ msgstr ""
 msgid "Date"
 msgstr ""
 
-#: my_practice/forms.py:174
+#: my_practice/forms.py:181
 msgid "Optional: purpose or notes"
 msgstr ""
 
-#: my_practice/forms.py:179 my_practice/forms.py:210
+#: my_practice/forms.py:186 my_practice/forms.py:217
 msgid "Amount (€)"
 msgstr ""
 
-#: my_practice/forms.py:203
+#: my_practice/forms.py:210
 msgid "Description of the expense"
 msgstr ""
 
-#: my_practice/forms.py:211 my_practice/models/financial.py:159
+#: my_practice/forms.py:218 my_practice/models/financial.py:159
 #: templates/my_practice/bank_expense_review.html:35
 #: templates/my_practice/expense_list.html:26
 msgid "Tax deductible"
 msgstr ""
 
-#: my_practice/forms.py:212 my_practice/models/financial.py:158
+#: my_practice/forms.py:219 my_practice/models/financial.py:158
 #: templates/my_practice/bank_expense_review.html:31
 msgid "Invoice available"
 msgstr ""
 
-#: my_practice/forms.py:213 my_practice/models/financial.py:161
+#: my_practice/forms.py:220 my_practice/models/financial.py:161
 #: templates/my_practice/expense_list.html:84
 #: templates/my_practice/expense_list.html:121
 msgid "Filed in tax return"
 msgstr ""
 
-#: my_practice/forms.py:220 my_practice/models/timeoff.py:39
+#: my_practice/forms.py:227 my_practice/models/timeoff.py:39
 msgid "Start Date"
 msgstr ""
 
-#: my_practice/forms.py:221 my_practice/models/timeoff.py:40
+#: my_practice/forms.py:228 my_practice/models/timeoff.py:40
 msgid "End Date"
 msgstr ""
 
-#: my_practice/forms.py:230 my_practice/models/timeoff.py:45
+#: my_practice/forms.py:237 my_practice/models/timeoff.py:45
 #: templates/my_practice/analytics_tab_clients.html:65
 #: templates/my_practice/tax_workday_audit.html:63
 #: templates/my_practice/time_off_confirm_delete.html:11
@@ -876,7 +881,7 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
-#: my_practice/forms.py:231 my_practice/models/timeoff.py:49
+#: my_practice/forms.py:238 my_practice/models/timeoff.py:49
 #: templates/my_practice/calendar_approval_queue.html:95
 #: templates/my_practice/time_off_confirm_delete.html:10
 #: templates/my_practice/time_off_list.html:33
@@ -884,50 +889,50 @@ msgstr ""
 msgid "Title"
 msgstr ""
 
-#: my_practice/forms.py:237
+#: my_practice/forms.py:244
 msgid "Monday"
 msgstr ""
 
-#: my_practice/forms.py:238
+#: my_practice/forms.py:245
 msgid "Tuesday"
 msgstr ""
 
-#: my_practice/forms.py:239
+#: my_practice/forms.py:246
 msgid "Wednesday"
 msgstr ""
 
-#: my_practice/forms.py:240
+#: my_practice/forms.py:247
 msgid "Thursday"
 msgstr ""
 
-#: my_practice/forms.py:241
+#: my_practice/forms.py:248
 msgid "Friday"
 msgstr ""
 
-#: my_practice/forms.py:252 my_practice/models/practice.py:330
-#: templates/my_practice/practice_form.html:269
+#: my_practice/forms.py:259 my_practice/models/practice.py:341
+#: templates/my_practice/practice_form.html:278
 msgid "Practice days (weekdays)"
 msgstr ""
 
-#: my_practice/forms.py:253 templates/my_practice/practice_form.html:277
+#: my_practice/forms.py:260 templates/my_practice/practice_form.html:286
 msgid "Weekdays on which you commute to the practice."
 msgstr ""
 
-#: my_practice/forms.py:313 my_practice/models/practice.py:388
-#: templates/my_practice/practice_form.html:292
+#: my_practice/forms.py:321 my_practice/models/practice.py:399
+#: templates/my_practice/practice_form.html:301
 msgid "Valid from"
 msgstr ""
 
-#: my_practice/forms.py:347 my_practice/models/financial.py:253
+#: my_practice/forms.py:355 my_practice/models/financial.py:253
 msgid "Tax back payment / refund"
 msgstr ""
 
-#: my_practice/forms.py:349 my_practice/models/financial.py:261
+#: my_practice/forms.py:357 my_practice/models/financial.py:261
 #: templates/my_practice/tax_quarter_overview.html:194
 msgid "Assessment date"
 msgstr "Assessment date"
 
-#: my_practice/forms.py:358 my_practice/models/financial.py:242
+#: my_practice/forms.py:366 my_practice/models/financial.py:242
 msgid "Allocation note"
 msgstr ""
 
@@ -996,7 +1001,7 @@ msgstr ""
 msgid "Unique code, e.g. AB-1"
 msgstr ""
 
-#: my_practice/inquiry_forms.py:97 my_practice/models/client.py:98
+#: my_practice/inquiry_forms.py:97 my_practice/models/client.py:90
 msgid "First appointment"
 msgstr ""
 
@@ -1004,13 +1009,14 @@ msgstr ""
 msgid "Hourly rate (€)"
 msgstr ""
 
-#: my_practice/inquiry_forms.py:109 my_practice/models/client.py:109
-#: templates/my_practice/client_detail_tab_billing.html:127
-msgid "Preferred channel"
+#: my_practice/inquiry_forms.py:109 my_practice/models/client.py:100
+#: templates/my_practice/client_detail_tab_billing.html:124
+msgid "Preferred contact"
 msgstr ""
 
-#: my_practice/inquiry_forms.py:110 my_practice/models/client.py:110
-msgid "How the client wants to be contacted. Leave empty if not asked yet."
+#: my_practice/inquiry_forms.py:110 my_practice/models/client.py:101
+#: templates/my_practice/client_intake.html:116
+msgid "How the client wants to be contacted. Leave empty if you have not asked."
 msgstr ""
 
 #: my_practice/inquiry_forms.py:116
@@ -1129,12 +1135,12 @@ msgid "Auto-Created Correction (Fehlbuchung)"
 msgstr ""
 
 #: my_practice/models/bank_statement.py:56 my_practice/models/calendar.py:26
-#: my_practice/models/calendar.py:115 my_practice/models/client.py:83
+#: my_practice/models/calendar.py:115 my_practice/models/client.py:75
 #: my_practice/models/expense_category_rule.py:26
 #: my_practice/models/financial.py:53 my_practice/models/financial.py:141
 #: my_practice/models/financial.py:237 my_practice/models/inquiry.py:117
 #: my_practice/models/inquiry.py:266 my_practice/models/invoice.py:142
-#: my_practice/models/practice.py:386 my_practice/models/practice.py:426
+#: my_practice/models/practice.py:397 my_practice/models/practice.py:437
 #: my_practice/models/service.py:22 my_practice/models/todo.py:106
 #: templates/base.html:89 templates/my_practice/tax_workday_audit.html:75
 msgid "Practice"
@@ -1651,104 +1657,109 @@ msgstr ""
 msgid "Case reviews"
 msgstr ""
 
-#: my_practice/models/client.py:72
+#: my_practice/models/client.py:59
 msgid "Post"
 msgstr ""
 
-#: my_practice/models/client.py:84
+#: my_practice/models/client.py:76
 msgid "Which practice this client is assigned to"
 msgstr ""
 
-#: my_practice/models/client.py:91
+#: my_practice/models/client.py:83
 msgid "2-3 letter client initials (e.g., DE, JM)"
 msgstr ""
 
-#: my_practice/models/client.py:99
+#: my_practice/models/client.py:91
 msgid "Date of the first intro session/appointment"
 msgstr ""
 
-#: my_practice/models/client.py:123
+#: my_practice/models/client.py:107
+#: templates/my_practice/client_intake.html:122
+msgid "Date the client agreed to be emailed. Clear it if they withdraw."
+msgstr ""
+
+#: my_practice/models/client.py:115
 msgid "Cost carrier / health insurance (e.g. 'self-pay', 'Allianz PKV')"
 msgstr ""
 
-#: my_practice/models/client.py:133
+#: my_practice/models/client.py:125
 msgid "Intake form handed out"
 msgstr ""
 
-#: my_practice/models/client.py:134
+#: my_practice/models/client.py:126
 msgid "Date the intake form was handed out/sent"
 msgstr ""
 
-#: my_practice/models/client.py:139
+#: my_practice/models/client.py:131
 msgid "Contract signed"
 msgstr ""
 
-#: my_practice/models/client.py:140
+#: my_practice/models/client.py:132
 msgid "Date the treatment contract was signed"
 msgstr ""
 
-#: my_practice/models/client.py:145
+#: my_practice/models/client.py:137
 msgid "Questionnaire handed out"
 msgstr ""
 
-#: my_practice/models/client.py:146
+#: my_practice/models/client.py:138
 msgid "Date the anamnesis questionnaire was handed out/sent"
 msgstr ""
 
-#: my_practice/models/client.py:151
+#: my_practice/models/client.py:143
 msgid "Onboarding complete"
 msgstr ""
 
-#: my_practice/models/client.py:152
+#: my_practice/models/client.py:144
 msgid "Date the entire onboarding process was completed"
 msgstr ""
 
-#: my_practice/models/client.py:159
+#: my_practice/models/client.py:151
 msgid "Hourly rate (60 min)"
 msgstr ""
 
-#: my_practice/models/client.py:160
+#: my_practice/models/client.py:152
 msgid "Rate for 60-minute session"
 msgstr ""
 
-#: my_practice/models/client.py:166
+#: my_practice/models/client.py:158
 msgid "Hourly rate (90 min)"
 msgstr ""
 
-#: my_practice/models/client.py:167
+#: my_practice/models/client.py:159
 msgid "Rate for 90-minute session"
 msgstr ""
 
-#: my_practice/models/client.py:178
+#: my_practice/models/client.py:170
 msgid "Email salutation"
 msgstr ""
 
-#: my_practice/models/client.py:180
+#: my_practice/models/client.py:172
 #, python-brace-format
 msgid "Custom salutation for emails (e.g., 'Dear John', 'Liebe Maria'). If empty, will use 'Dear {name}' (EN) or 'Liebe:r {name}' (DE)."
 msgstr ""
 
-#: my_practice/models/client.py:187
+#: my_practice/models/client.py:179
 msgid "GebüH-Rechnung"
 msgstr ""
 
-#: my_practice/models/client.py:188
+#: my_practice/models/client.py:180
 msgid "GebüH-Ziffern und Diagnose auf der Rechnung ausweisen (PKV / Beihilfe)"
 msgstr ""
 
-#: my_practice/models/client.py:193
+#: my_practice/models/client.py:185
 msgid "Omit the diagnosis line from GebüH invoices for this client"
 msgstr ""
 
-#: my_practice/models/client.py:197
+#: my_practice/models/client.py:189
 msgid "Online client"
 msgstr ""
 
-#: my_practice/models/client.py:198
+#: my_practice/models/client.py:190
 msgid "Check if this client primarily has online sessions"
 msgstr ""
 
-#: my_practice/models/client.py:215 templates/base.html:133
+#: my_practice/models/client.py:207 templates/base.html:133
 #: templates/includes/command_palette.html:95
 #: templates/my_practice/analytics.html:87
 #: templates/my_practice/analytics_tab_capacity.html:91
@@ -1756,58 +1767,58 @@ msgstr ""
 msgid "Clients"
 msgstr ""
 
-#: my_practice/models/client.py:296
+#: my_practice/models/client.py:301
 msgid "Intro meeting (notes)"
 msgstr ""
 
-#: my_practice/models/client.py:297
+#: my_practice/models/client.py:302
 msgid "Intake form"
 msgstr ""
 
-#: my_practice/models/client.py:298
+#: my_practice/models/client.py:303
 msgid "Anamnesis questionnaire"
 msgstr ""
 
-#: my_practice/models/client.py:299
+#: my_practice/models/client.py:304
 msgid "Treatment contract"
 msgstr ""
 
-#: my_practice/models/client.py:300 my_practice/models/inquiry.py:33
+#: my_practice/models/client.py:305 my_practice/models/inquiry.py:33
 msgid "Referral"
 msgstr ""
 
-#: my_practice/models/client.py:301 my_practice/models/financial.py:32
+#: my_practice/models/client.py:306 my_practice/models/financial.py:32
 #: my_practice/models/financial.py:133 my_practice/models/inquiry.py:37
 #: my_practice/models/todo.py:91 my_practice/views/inquiry_views.py:138
 #: templates/my_practice/bank_expense_review.html:24
 msgid "Other"
 msgstr ""
 
-#: my_practice/models/client.py:314
+#: my_practice/models/client.py:319
 msgid "Document type"
 msgstr ""
 
-#: my_practice/models/client.py:322 my_practice/models/financial.py:210
+#: my_practice/models/client.py:327 my_practice/models/financial.py:210
 msgid "File"
 msgstr ""
 
-#: my_practice/models/client.py:323
+#: my_practice/models/client.py:328
 msgid "PDF, JPG, PNG, DOC or DOCX"
 msgstr ""
 
-#: my_practice/models/client.py:334
+#: my_practice/models/client.py:339
 msgid "Document date"
 msgstr ""
 
-#: my_practice/models/client.py:335
+#: my_practice/models/client.py:340
 msgid "Date of the document (e.g. signing date)"
 msgstr ""
 
-#: my_practice/models/client.py:340
+#: my_practice/models/client.py:345
 msgid "Client document"
 msgstr ""
 
-#: my_practice/models/client.py:341
+#: my_practice/models/client.py:346
 msgid "Client documents"
 msgstr ""
 
@@ -2264,7 +2275,7 @@ msgstr ""
 #: templates/my_practice/analytics_tab_clients.html:60
 #: templates/my_practice/client_list_cards.html:106
 #: templates/my_practice/invoice_detail.html:127
-#: templates/my_practice/time_off_notice_form.html:55
+#: templates/my_practice/time_off_notice_form.html:51
 msgid "Code"
 msgstr ""
 
@@ -2425,11 +2436,11 @@ msgid "Source"
 msgstr "Source"
 
 #: my_practice/models/inquiry.py:141
-#: templates/my_practice/client_detail_tab_billing.html:145
+#: templates/my_practice/client_detail_tab_billing.html:147
 #: templates/my_practice/inquiry_list.html:106
 #: templates/my_practice/inquiry_list.html:203
 #: templates/my_practice/inquiry_list.html:251
-#: templates/my_practice/time_off_notice_form.html:56
+#: templates/my_practice/time_off_notice_form.html:52
 msgid "Language"
 msgstr ""
 
@@ -2966,150 +2977,158 @@ msgstr ""
 msgid "Lets invoice items skip the linked session and use a free-text description instead — for day-rate or project billing that isn't tied to a therapy/coaching session. Leave off for therapy/coaching practices, where every invoice item must stay linked to a session."
 msgstr ""
 
-#: my_practice/models/practice.py:238
-#: templates/my_practice/practice_form.html:222
+#: my_practice/models/practice.py:239
+msgid "Warn when no permission to email is recorded"
+msgstr ""
+
+#: my_practice/models/practice.py:241
+msgid "Shows a warning before emailing a client without a recorded date of agreement. Turn it on if your practice needs clients to agree to email first."
+msgstr ""
+
+#: my_practice/models/practice.py:249
+#: templates/my_practice/practice_form.html:231
 msgid "Memberships (German)"
 msgstr ""
 
-#: my_practice/models/practice.py:243
-#: templates/my_practice/practice_form.html:227
+#: my_practice/models/practice.py:254
+#: templates/my_practice/practice_form.html:236
 msgid "Memberships (English)"
 msgstr ""
 
-#: my_practice/models/practice.py:253
-#: templates/my_practice/practice_form.html:238
-#: templates/my_practice/practice_form.html:243
+#: my_practice/models/practice.py:264
+#: templates/my_practice/practice_form.html:247
+#: templates/my_practice/practice_form.html:252
 msgid "Logo"
 msgstr ""
 
-#: my_practice/models/practice.py:260
-#: templates/my_practice/practice_form.html:248
-#: templates/my_practice/practice_form.html:253
+#: my_practice/models/practice.py:271
+#: templates/my_practice/practice_form.html:257
+#: templates/my_practice/practice_form.html:262
 msgid "Signature"
 msgstr ""
 
-#: my_practice/models/practice.py:264
+#: my_practice/models/practice.py:275
 msgid "Payment term (days)"
 msgstr ""
 
-#: my_practice/models/practice.py:268
+#: my_practice/models/practice.py:279
 msgid "Payment terms (German)"
 msgstr ""
 
-#: my_practice/models/practice.py:273
+#: my_practice/models/practice.py:284
 msgid "Payment terms (English)"
 msgstr ""
 
-#: my_practice/models/practice.py:281
+#: my_practice/models/practice.py:292
 msgid "Email subject (German)"
 msgstr ""
 
-#: my_practice/models/practice.py:282 my_practice/models/practice.py:289
+#: my_practice/models/practice.py:293 my_practice/models/practice.py:300
 #, python-brace-format
 msgid "Placeholders: {invoice_number}, {amount}, {date}, {client_name}"
 msgstr ""
 
-#: my_practice/models/practice.py:288
+#: my_practice/models/practice.py:299
 msgid "Email subject (English)"
 msgstr ""
 
-#: my_practice/models/practice.py:296
+#: my_practice/models/practice.py:307
 msgid "Email body (German)"
 msgstr ""
 
-#: my_practice/models/practice.py:298 my_practice/models/practice.py:308
+#: my_practice/models/practice.py:309 my_practice/models/practice.py:319
 #, python-brace-format
 msgid "Placeholders: {salutation}, {sessions_intro}, {invoice_number}, {amount}, {date}, {client_name}"
 msgstr ""
 
-#: my_practice/models/practice.py:306
+#: my_practice/models/practice.py:317
 msgid "Email body (English)"
 msgstr ""
 
-#: my_practice/models/practice.py:313
+#: my_practice/models/practice.py:324
 msgid "Email signature"
 msgstr ""
 
-#: my_practice/models/practice.py:314
+#: my_practice/models/practice.py:325
 msgid "Used for all outgoing emails"
 msgstr ""
 
-#: my_practice/models/practice.py:321
-#: templates/my_practice/practice_form.html:264
+#: my_practice/models/practice.py:332
+#: templates/my_practice/practice_form.html:273
 msgid "Distance to practice (km)"
 msgstr ""
 
-#: my_practice/models/practice.py:323
+#: my_practice/models/practice.py:334
 msgid "One-way distance in km (e.g. 12). Used for the distance allowance on the tax year summary."
 msgstr ""
 
-#: my_practice/models/practice.py:332
+#: my_practice/models/practice.py:343
 msgid "Weekdays on which the practice is attended (0=Mon, 1=Tue, 2=Wed, 3=Thu, 4=Fri)."
 msgstr ""
 
-#: my_practice/models/practice.py:342
+#: my_practice/models/practice.py:353
 msgid "Monthly target: hours"
 msgstr ""
 
-#: my_practice/models/practice.py:344
+#: my_practice/models/practice.py:355
 msgid "Target hours (sessions) per month, e.g. 60.0. Enables capacity monitoring on the dashboard."
 msgstr ""
 
-#: my_practice/models/practice.py:353
+#: my_practice/models/practice.py:364
 msgid "Monthly target: revenue (€)"
 msgstr ""
 
-#: my_practice/models/practice.py:355
+#: my_practice/models/practice.py:366
 msgid "Target revenue per month in €, e.g. 3000.00. Enables capacity monitoring on the dashboard."
 msgstr ""
 
-#: my_practice/models/practice.py:361 my_practice/models/practice.py:362
+#: my_practice/models/practice.py:372 my_practice/models/practice.py:373
 msgid "Practice settings"
 msgstr ""
 
-#: my_practice/models/practice.py:390
+#: my_practice/models/practice.py:401
 msgid "Hours/week"
 msgstr ""
 
-#: my_practice/models/practice.py:391
+#: my_practice/models/practice.py:402
 msgid "Available therapy hours per week from this date"
 msgstr ""
 
-#: my_practice/models/practice.py:395
+#: my_practice/models/practice.py:406
 msgid "Capacity period"
 msgstr ""
 
-#: my_practice/models/practice.py:396
-#: templates/my_practice/practice_form.html:284
+#: my_practice/models/practice.py:407
+#: templates/my_practice/practice_form.html:293
 msgid "Capacity periods"
 msgstr ""
 
-#: my_practice/models/practice.py:405
+#: my_practice/models/practice.py:416
 msgid "week"
 msgstr ""
 
-#: my_practice/models/practice.py:420 my_practice/models/two_factor.py:23
+#: my_practice/models/practice.py:431 my_practice/models/two_factor.py:23
 msgid "User"
 msgstr ""
 
-#: my_practice/models/practice.py:430 my_practice/models/practice.py:446
+#: my_practice/models/practice.py:441 my_practice/models/practice.py:457
 #: templates/my_practice/practice_management.html:26
 msgid "Owner"
 msgstr "Owner"
 
-#: my_practice/models/practice.py:431
+#: my_practice/models/practice.py:442
 msgid "Owners have full administrative rights"
 msgstr ""
 
-#: my_practice/models/practice.py:433
+#: my_practice/models/practice.py:444
 msgid "Created on"
 msgstr ""
 
-#: my_practice/models/practice.py:436
+#: my_practice/models/practice.py:447
 msgid "User-practice assignment"
 msgstr ""
 
-#: my_practice/models/practice.py:437
+#: my_practice/models/practice.py:448
 msgid "User-practice assignments"
 msgstr ""
 
@@ -3800,7 +3819,7 @@ msgid "Decision"
 msgstr ""
 
 #: my_practice/utils/inquiry_analytics.py:123
-#: templates/my_practice/client_detail_tab_billing.html:174
+#: templates/my_practice/client_detail_tab_billing.html:176
 msgid "Intake"
 msgstr ""
 
@@ -4018,7 +4037,7 @@ msgstr "Client ID required"
 msgid "Client not found"
 msgstr "Client not found"
 
-#: my_practice/views/api_views.py:103 my_practice/views/email_views.py:558
+#: my_practice/views/api_views.py:103 my_practice/views/email_views.py:555
 msgid "Questionnaire content file not found."
 msgstr ""
 
@@ -4520,57 +4539,57 @@ msgstr "Client %(code)s has no email address on file."
 msgid "Error creating attachment. Details are in the server log."
 msgstr "Error creating attachment. Details are in the server log."
 
-#: my_practice/views/email_views.py:306
+#: my_practice/views/email_views.py:303
 #, python-format
 msgid "Invoice date was updated to %(date)s"
 msgstr "Invoice date was updated to %(date)s"
 
 #
-#: my_practice/views/email_views.py:315
+#: my_practice/views/email_views.py:312
 msgid "Error creating the PDF. Details are in the server log."
 msgstr "Error creating the PDF. Details are in the server log."
 
-#: my_practice/views/email_views.py:335
+#: my_practice/views/email_views.py:332
 #, python-brace-format
 msgid "✅ Invoice successfully sent to {recipient}"
 msgstr "✅ Invoice successfully sent to {recipient}"
 
-#: my_practice/views/email_views.py:373
+#: my_practice/views/email_views.py:370
 #, python-format
 msgid "No open invoices for %(code)s."
 msgstr "No open invoices for %(code)s."
 
-#: my_practice/views/email_views.py:391
+#: my_practice/views/email_views.py:388
 #, python-brace-format
 msgid "✅ Payment reminder sent to {recipient}"
 msgstr "✅ Payment reminder sent to {recipient}"
 
-#: my_practice/views/email_views.py:403
+#: my_practice/views/email_views.py:400
 #, python-brace-format
 msgid "✅ Cancellation sent to {recipient}"
 msgstr "✅ Cancellation sent to {recipient}"
 
-#: my_practice/views/email_views.py:432
+#: my_practice/views/email_views.py:429
 #, python-format
 msgid "File not found: %(path)s. Please place the .docx file under MY_PRACTICE_DATA_DIR/documents/."
 msgstr "File not found: %(path)s. Please place the .docx file under MY_PRACTICE_DATA_DIR/documents/."
 
-#: my_practice/views/email_views.py:455
+#: my_practice/views/email_views.py:452
 #, python-format
 msgid "File not found: %(path)s."
 msgstr "File not found: %(path)s."
 
-#: my_practice/views/email_views.py:470 my_practice/views/email_views.py:585
+#: my_practice/views/email_views.py:467 my_practice/views/email_views.py:582
 #, python-brace-format
 msgid "✅ Questionnaire sent to {recipient}"
 msgstr "✅ Questionnaire sent to {recipient}"
 
-#: my_practice/views/email_views.py:499
+#: my_practice/views/email_views.py:496
 #, python-brace-format
 msgid "✅ Treatment contract sent to {recipient}"
 msgstr "✅ Treatment contract sent to {recipient}"
 
-#: my_practice/views/email_views.py:531
+#: my_practice/views/email_views.py:528
 #, python-brace-format
 msgid "✅ Intake form sent to {recipient}"
 msgstr "✅ Intake form sent to {recipient}"
@@ -4936,53 +4955,53 @@ msgstr "Invalid amount"
 msgid "Invalid date"
 msgstr "Invalid date"
 
-#: my_practice/views/timeoff_views.py:59 my_practice/views/todo_views.py:45
+#: my_practice/views/timeoff_views.py:57 my_practice/views/todo_views.py:45
 #, python-brace-format
 msgid "'{obj.title}' created successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:69 my_practice/views/todo_views.py:88
+#: my_practice/views/timeoff_views.py:67 my_practice/views/todo_views.py:88
 #, python-brace-format
 msgid "'{obj.title}' updated successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:80 my_practice/views/todo_views.py:98
+#: my_practice/views/timeoff_views.py:78 my_practice/views/todo_views.py:98
 #, python-brace-format
 msgid "'{obj.title}' deleted successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:106
+#: my_practice/views/timeoff_views.py:100
 msgid "Unknown language."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:114
+#: my_practice/views/timeoff_views.py:108
 msgid "Preview (example recipient)"
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:118
+#: my_practice/views/timeoff_views.py:112
 #, python-format
 msgid "Preview for %(code)s"
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:122
+#: my_practice/views/timeoff_views.py:116
 msgid "This client has no personal salutation, so the generic greeting is used. Set one on the client's edit page."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:151
+#: my_practice/views/timeoff_views.py:145
 msgid "Select at least one time-off period first."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:221
+#: my_practice/views/timeoff_views.py:213
 #, python-format
 msgid "Heads-up email sent to %(count)d of %(total)d clients."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:227
+#: my_practice/views/timeoff_views.py:219
 #, python-format
 msgid "Failed to send to: %(clients)s"
 msgstr "Failed to send to: %(clients)s"
 
-#: my_practice/views/timeoff_views.py:233
+#: my_practice/views/timeoff_views.py:225
 #, python-format
 msgid "Sending stopped after repeated failures. Not sent, try again later: %(clients)s"
 msgstr "Sending stopped after repeated failures. Not sent, try again later: %(clients)s"
@@ -5036,7 +5055,7 @@ msgstr ""
 msgid "New invoice"
 msgstr ""
 
-#: templates/base.html:49 templates/includes/email_permission_notice.html:16
+#: templates/base.html:49 templates/includes/email_concern.html:14
 #: templates/my_practice/client_intake.html:4
 #: templates/my_practice/client_intake.html:7
 msgid "Edit client"
@@ -5617,21 +5636,21 @@ msgstr ""
 msgid "Navigate"
 msgstr ""
 
-#: templates/includes/email_permission_notice.html:9
+#: templates/includes/email_concern.html:8
 #, python-format
-msgid "This client prefers another channel: %(channel)s"
+msgid "This client prefers another way of contact: %(channel)s"
 msgstr ""
 
-#: templates/includes/email_permission_notice.html:10
-msgid "Send this email only if you are sure. Otherwise copy the text below and pass it on that way."
+#: templates/includes/email_concern.html:9
+msgid "You can copy the text below and send it there instead."
 msgstr ""
 
-#: templates/includes/email_permission_notice.html:14
-msgid "No agreement to email recorded for this client"
+#: templates/includes/email_concern.html:11
+msgid "No permission to email this client is recorded"
 msgstr ""
 
-#: templates/includes/email_permission_notice.html:15
-msgid "Once the client has agreed, enter the date in the client profile."
+#: templates/includes/email_concern.html:12
+msgid "Ask them, then enter the date on their edit page."
 msgstr ""
 
 #: templates/includes/focus_queue_content.html:11
@@ -5695,7 +5714,7 @@ msgid "Snooze 1 week"
 msgstr ""
 
 #: templates/includes/focus_queue_row.html:56
-#: templates/my_practice/client_gdpr_delete_confirm.html:66
+#: templates/my_practice/client_gdpr_delete_confirm.html:62
 #: templates/my_practice/client_list_cards.html:123
 #: templates/my_practice/expense_form.html:104
 #: templates/my_practice/expense_list.html:128
@@ -5705,7 +5724,7 @@ msgstr ""
 #: templates/my_practice/invoice_detail.html:231
 #: templates/my_practice/invoice_edit.html:90
 #: templates/my_practice/invoice_form.html:81
-#: templates/my_practice/practice_form.html:302
+#: templates/my_practice/practice_form.html:311
 #: templates/my_practice/tag_list.html:67
 #: templates/my_practice/time_off_list.html:57
 #: templates/my_practice/time_off_list.html:98
@@ -5826,11 +5845,11 @@ msgstr ""
 
 #: templates/includes/onboarding_step.html:26
 #: templates/my_practice/client_detail_tab_protocol.html:273
-#: templates/my_practice/send_contract_email.html:64
-#: templates/my_practice/send_intake_form_email.html:64
-#: templates/my_practice/send_invoice_email.html:71
-#: templates/my_practice/send_questionnaire_email.html:61
-#: templates/my_practice/send_questionnaire_pdf_email.html:64
+#: templates/my_practice/send_contract_email.html:63
+#: templates/my_practice/send_intake_form_email.html:63
+#: templates/my_practice/send_invoice_email.html:70
+#: templates/my_practice/send_questionnaire_email.html:60
+#: templates/my_practice/send_questionnaire_pdf_email.html:63
 msgid "Send"
 msgstr ""
 
@@ -5965,8 +5984,8 @@ msgstr "Yes, delete"
 #: templates/my_practice/calendar_import.html:82
 #: templates/my_practice/client_detail_documents.html:49
 #: templates/my_practice/client_detail_tab_protocol.html:202
-#: templates/my_practice/client_gdpr_delete_confirm.html:64
-#: templates/my_practice/client_intake.html:160
+#: templates/my_practice/client_gdpr_delete_confirm.html:60
+#: templates/my_practice/client_intake.html:162
 #: templates/my_practice/expense_form.html:101
 #: templates/my_practice/gebueh_leistung_form.html:43
 #: templates/my_practice/inquiry_convert_confirm.html:88
@@ -5975,20 +5994,20 @@ msgstr "Yes, delete"
 #: templates/my_practice/invoice_form.html:138
 #: templates/my_practice/marketing_period_form.html:54
 #: templates/my_practice/practice_confirm_delete.html:53
-#: templates/my_practice/practice_form.html:315
-#: templates/my_practice/send_cancellation_email.html:53
-#: templates/my_practice/send_contract_email.html:67
-#: templates/my_practice/send_intake_form_email.html:67
-#: templates/my_practice/send_invoice_email.html:74
-#: templates/my_practice/send_payment_reminder.html:93
-#: templates/my_practice/send_questionnaire_email.html:64
-#: templates/my_practice/send_questionnaire_pdf_email.html:67
+#: templates/my_practice/practice_form.html:324
+#: templates/my_practice/send_cancellation_email.html:52
+#: templates/my_practice/send_contract_email.html:66
+#: templates/my_practice/send_intake_form_email.html:66
+#: templates/my_practice/send_invoice_email.html:73
+#: templates/my_practice/send_payment_reminder.html:92
+#: templates/my_practice/send_questionnaire_email.html:63
+#: templates/my_practice/send_questionnaire_pdf_email.html:66
 #: templates/my_practice/session_log_form.html:124
 #: templates/my_practice/tag_confirm_delete.html:39
 #: templates/my_practice/tag_form.html:61
 #: templates/my_practice/tax_quarter_overview.html:201
 #: templates/my_practice/time_off_form.html:71
-#: templates/my_practice/time_off_notice_form.html:124
+#: templates/my_practice/time_off_notice_form.html:120
 #: templates/my_practice/todo_confirm_delete.html:35
 #: templates/my_practice/todo_form.html:83
 #: templates/my_practice/withdrawal_form.html:74
@@ -6270,7 +6289,7 @@ msgid "Rank"
 msgstr ""
 
 #: templates/my_practice/analytics_tab_clients.html:18
-#: templates/my_practice/client_detail_tab_billing.html:157
+#: templates/my_practice/client_detail_tab_billing.html:159
 #: templates/my_practice/revenue_report.html:26
 #: templates/my_practice/tax_year_summary.html:39
 #: templates/my_practice/tax_year_summary.html:379
@@ -6311,7 +6330,7 @@ msgid "Dormant"
 msgstr ""
 
 #: templates/my_practice/analytics_tab_clients.html:93
-#: templates/my_practice/client_detail_tab_billing.html:150
+#: templates/my_practice/client_detail_tab_billing.html:152
 msgid "💻 Online"
 msgstr ""
 
@@ -7470,84 +7489,84 @@ msgstr ""
 msgid "Contact & Conditions"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:149
+#: templates/my_practice/client_detail_tab_billing.html:151
 msgid "Session format"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:150
+#: templates/my_practice/client_detail_tab_billing.html:152
 msgid "🏢 In-person"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:153
+#: templates/my_practice/client_detail_tab_billing.html:155
 msgid "Hourly rate"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:168
+#: templates/my_practice/client_detail_tab_billing.html:170
 #, python-format
 msgid "✅ Intake completed on %(date)s"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:170
+#: templates/my_practice/client_detail_tab_billing.html:172
 msgid "Intake process"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:175
+#: templates/my_practice/client_detail_tab_billing.html:177
 #, python-format
 msgid "Handed out on %(date)s"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:176
+#: templates/my_practice/client_detail_tab_billing.html:178
 msgid "Send by email or download the PDF and hand it out"
 msgstr "Send by email or download the PDF and hand it out"
 
-#: templates/my_practice/client_detail_tab_billing.html:181
+#: templates/my_practice/client_detail_tab_billing.html:183
 msgid "Contract"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:182
+#: templates/my_practice/client_detail_tab_billing.html:184
 #, python-format
 msgid "Signed on %(date)s"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:183
+#: templates/my_practice/client_detail_tab_billing.html:185
 msgid "Send contract by email, receive signed copy back"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:188
+#: templates/my_practice/client_detail_tab_billing.html:190
 msgid "Anamnesis"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:189
+#: templates/my_practice/client_detail_tab_billing.html:191
 #, python-format
 msgid "Sent on %(date)s"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:190
+#: templates/my_practice/client_detail_tab_billing.html:192
 msgid "Send questionnaire by email"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:192
+#: templates/my_practice/client_detail_tab_billing.html:194
 msgid "no email"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:195
+#: templates/my_practice/client_detail_tab_billing.html:197
 msgid "Intake complete"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:196
+#: templates/my_practice/client_detail_tab_billing.html:198
 #, python-format
 msgid "Completed on %(date)s"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:197
+#: templates/my_practice/client_detail_tab_billing.html:199
 msgid "All documents complete — finalise intake"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:198
+#: templates/my_practice/client_detail_tab_billing.html:200
 msgid "✓ Finalise"
 msgstr ""
 
-#: templates/my_practice/client_detail_tab_billing.html:206
+#: templates/my_practice/client_detail_tab_billing.html:208
 msgid "Source inquiry"
 msgstr ""
 
@@ -7557,7 +7576,7 @@ msgstr "Working diagnosis"
 
 #: templates/my_practice/client_detail_tab_overview.html:11
 #: templates/my_practice/client_list_cards.html:108
-#: templates/my_practice/time_off_notice_form.html:57
+#: templates/my_practice/time_off_notice_form.html:53
 msgid "Last session"
 msgstr ""
 
@@ -7849,15 +7868,10 @@ msgid "A deletion notice will be sent to <strong class=\"sensitive-data\">%(clie
 msgstr ""
 
 #: templates/my_practice/client_gdpr_delete_confirm.html:55
-#, python-format
-msgid "The client prefers another channel (%(channel)s), so no deletion notice is emailed. Note their contact details first: they are erased too."
-msgstr ""
-
-#: templates/my_practice/client_gdpr_delete_confirm.html:59
 msgid "No email address on file — no notification will be sent."
 msgstr ""
 
-#: templates/my_practice/client_gdpr_delete_confirm.html:66
+#: templates/my_practice/client_gdpr_delete_confirm.html:62
 msgid "Notify"
 msgstr ""
 
@@ -7887,12 +7901,12 @@ msgstr ""
 msgid "Omit the diagnosis line from this client's GebüH invoices."
 msgstr ""
 
-#: templates/my_practice/client_intake.html:159
-#: templates/my_practice/practice_form.html:313
+#: templates/my_practice/client_intake.html:161
+#: templates/my_practice/practice_form.html:322
 msgid "Save changes"
 msgstr ""
 
-#: templates/my_practice/client_intake.html:159
+#: templates/my_practice/client_intake.html:161
 msgid "Save client"
 msgstr ""
 
@@ -8942,65 +8956,65 @@ msgstr ""
 msgid "For day-rate or project billing not tied to a therapy/coaching session. Leave off for therapy/coaching practices."
 msgstr ""
 
-#: templates/my_practice/practice_form.html:200
+#: templates/my_practice/practice_form.html:209
 msgid "Payment terms"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:202
+#: templates/my_practice/practice_form.html:211
 msgid "Payment due (days)"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:204
+#: templates/my_practice/practice_form.html:213
 msgid "Standard payment due in days (e.g. 14)"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:208
+#: templates/my_practice/practice_form.html:217
 msgid "Payment terms text (German)"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:212
+#: templates/my_practice/practice_form.html:221
 msgid "Payment terms text (English)"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:219
+#: templates/my_practice/practice_form.html:228
 msgid "Memberships & associations"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:224
-#: templates/my_practice/practice_form.html:229
+#: templates/my_practice/practice_form.html:233
+#: templates/my_practice/practice_form.html:238
 msgid "Association memberships, comma-separated"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:235
+#: templates/my_practice/practice_form.html:244
 msgid "Files & images"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:240
+#: templates/my_practice/practice_form.html:249
 msgid "Practice logo for invoices and documents"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:250
+#: templates/my_practice/practice_form.html:259
 msgid "Digital signature for invoices"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:261
+#: templates/my_practice/practice_form.html:270
 #: templates/my_practice/tax_year_summary.html:307
 msgid "Travel costs — commute allowance"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:266
+#: templates/my_practice/practice_form.html:275
 msgid "One-way distance in km."
 msgstr ""
 
-#: templates/my_practice/practice_form.html:285
+#: templates/my_practice/practice_form.html:294
 msgid "Define available therapy hours per week. Each entry is in effect from its start date until the next one."
 msgstr ""
 
-#: templates/my_practice/practice_form.html:297
+#: templates/my_practice/practice_form.html:306
 msgid "Hours per week"
 msgstr ""
 
-#: templates/my_practice/practice_form.html:313
+#: templates/my_practice/practice_form.html:322
 msgid "Create practice"
 msgstr ""
 
@@ -9118,21 +9132,21 @@ msgstr ""
 msgid "Cancellation due to illness"
 msgstr ""
 
-#: templates/my_practice/send_cancellation_email.html:19
+#: templates/my_practice/send_cancellation_email.html:18
 msgid "No personal salutation on file for this client"
 msgstr ""
 
-#: templates/my_practice/send_cancellation_email.html:20
-#: templates/my_practice/send_payment_reminder.html:60
+#: templates/my_practice/send_cancellation_email.html:19
+#: templates/my_practice/send_payment_reminder.html:59
 msgid "The email uses a generic salutation. You can adjust the salutation in the text field below."
 msgstr ""
 
-#: templates/my_practice/send_cancellation_email.html:44
-#: templates/my_practice/send_payment_reminder.html:84
+#: templates/my_practice/send_cancellation_email.html:43
+#: templates/my_practice/send_payment_reminder.html:83
 msgid "You can adjust the text freely. No attachments — text only."
 msgstr ""
 
-#: templates/my_practice/send_cancellation_email.html:50
+#: templates/my_practice/send_cancellation_email.html:49
 msgid "Send cancellation"
 msgstr ""
 
@@ -9141,38 +9155,38 @@ msgstr ""
 msgid "Send treatment contract"
 msgstr ""
 
-#: templates/my_practice/send_contract_email.html:19
-#: templates/my_practice/send_questionnaire_email.html:19
+#: templates/my_practice/send_contract_email.html:18
+#: templates/my_practice/send_questionnaire_email.html:18
 msgid "No personal salutation stored"
 msgstr ""
 
-#: templates/my_practice/send_contract_email.html:20
-#: templates/my_practice/send_intake_form_email.html:20
-#: templates/my_practice/send_questionnaire_email.html:20
-#: templates/my_practice/send_questionnaire_pdf_email.html:20
+#: templates/my_practice/send_contract_email.html:19
+#: templates/my_practice/send_intake_form_email.html:19
+#: templates/my_practice/send_questionnaire_email.html:19
+#: templates/my_practice/send_questionnaire_pdf_email.html:19
 msgid "A generic salutation will be used. An individual salutation can be set in the client profile."
 msgstr "A generic salutation will be used. An individual salutation can be set in the client profile."
 
-#: templates/my_practice/send_contract_email.html:47
-#: templates/my_practice/send_intake_form_email.html:47
-#: templates/my_practice/send_questionnaire_email.html:47
-#: templates/my_practice/send_questionnaire_pdf_email.html:47
+#: templates/my_practice/send_contract_email.html:46
+#: templates/my_practice/send_intake_form_email.html:46
+#: templates/my_practice/send_questionnaire_email.html:46
+#: templates/my_practice/send_questionnaire_pdf_email.html:46
 msgid "The text can be edited freely. The signature is separated by \"-- \"."
 msgstr "The text can be edited freely. The signature is separated by \"-- \"."
 
-#: templates/my_practice/send_contract_email.html:52
-#: templates/my_practice/send_intake_form_email.html:52
-#: templates/my_practice/send_invoice_email.html:54
-#: templates/my_practice/send_questionnaire_email.html:52
-#: templates/my_practice/send_questionnaire_pdf_email.html:52
+#: templates/my_practice/send_contract_email.html:51
+#: templates/my_practice/send_intake_form_email.html:51
+#: templates/my_practice/send_invoice_email.html:53
+#: templates/my_practice/send_questionnaire_email.html:51
+#: templates/my_practice/send_questionnaire_pdf_email.html:51
 msgid "Attachment"
 msgstr "Attachment"
 
-#: templates/my_practice/send_contract_email.html:55
+#: templates/my_practice/send_contract_email.html:54
 msgid "The contract is attached automatically as a PDF (with fillable fields)."
 msgstr ""
 
-#: templates/my_practice/send_contract_email.html:57
+#: templates/my_practice/send_contract_email.html:56
 msgid "Preview / Download"
 msgstr ""
 
@@ -9181,17 +9195,17 @@ msgstr ""
 msgid "Send intake form"
 msgstr "Send intake form"
 
-#: templates/my_practice/send_intake_form_email.html:19
-#: templates/my_practice/send_questionnaire_pdf_email.html:19
+#: templates/my_practice/send_intake_form_email.html:18
+#: templates/my_practice/send_questionnaire_pdf_email.html:18
 msgid "No personal salutation set"
 msgstr "No personal salutation set"
 
-#: templates/my_practice/send_intake_form_email.html:55
+#: templates/my_practice/send_intake_form_email.html:54
 msgid "The intake form is attached automatically as a PDF (with fillable fields)."
 msgstr "The intake form is attached automatically as a PDF (with fillable fields)."
 
-#: templates/my_practice/send_intake_form_email.html:57
-#: templates/my_practice/send_questionnaire_pdf_email.html:57
+#: templates/my_practice/send_intake_form_email.html:56
+#: templates/my_practice/send_questionnaire_pdf_email.html:56
 msgid "Preview / download"
 msgstr "Preview / download"
 
@@ -9205,28 +9219,28 @@ msgstr ""
 msgid "Customise and send email"
 msgstr ""
 
-#: templates/my_practice/send_invoice_email.html:21
-#: templates/my_practice/send_payment_reminder.html:59
+#: templates/my_practice/send_invoice_email.html:20
+#: templates/my_practice/send_payment_reminder.html:58
 msgid "No personal salutation stored for this client"
 msgstr ""
 
-#: templates/my_practice/send_invoice_email.html:22
+#: templates/my_practice/send_invoice_email.html:21
 msgid "The email will use a generic salutation. Consider setting a custom salutation in the client profile for a more personal touch."
 msgstr ""
 
-#: templates/my_practice/send_invoice_email.html:49
+#: templates/my_practice/send_invoice_email.html:48
 msgid "Edit the complete email body. You can add personal notes or modify the text as needed. The signature is separated by \"-- \"."
 msgstr ""
 
-#: templates/my_practice/send_invoice_email.html:65
+#: templates/my_practice/send_invoice_email.html:64
 msgid "This PDF will be automatically attached to the email"
 msgstr ""
 
-#: templates/my_practice/send_invoice_email.html:81
+#: templates/my_practice/send_invoice_email.html:80
 msgid "IMAP note:"
 msgstr ""
 
-#: templates/my_practice/send_invoice_email.html:81
+#: templates/my_practice/send_invoice_email.html:80
 msgid "The sent email will automatically appear in your Sent folder"
 msgstr ""
 
@@ -9239,7 +9253,7 @@ msgstr ""
 msgid "Total open"
 msgstr ""
 
-#: templates/my_practice/send_payment_reminder.html:90
+#: templates/my_practice/send_payment_reminder.html:89
 msgid "Send reminder"
 msgstr ""
 
@@ -9248,7 +9262,7 @@ msgstr ""
 msgid "Send intake questionnaire"
 msgstr ""
 
-#: templates/my_practice/send_questionnaire_email.html:55
+#: templates/my_practice/send_questionnaire_email.html:54
 msgid "This file is attached automatically."
 msgstr ""
 
@@ -9257,7 +9271,7 @@ msgstr ""
 msgid "Send questionnaire"
 msgstr ""
 
-#: templates/my_practice/send_questionnaire_pdf_email.html:55
+#: templates/my_practice/send_questionnaire_pdf_email.html:54
 msgid "The questionnaire is attached automatically as a PDF (with fillable fields)."
 msgstr ""
 
@@ -9989,78 +10003,78 @@ msgstr "No past time off recorded."
 
 #: templates/my_practice/time_off_notice_form.html:4
 #: templates/my_practice/time_off_notice_form.html:7
-#: templates/my_practice/time_off_notice_form.html:121
+#: templates/my_practice/time_off_notice_form.html:117
 msgid "Send heads-up email"
 msgstr ""
 
 #: templates/my_practice/time_off_notice_form.html:23
-msgid "These clients prefer another channel and are left out. Tell them yourself:"
-msgstr ""
-
-#: templates/my_practice/time_off_notice_form.html:33
 msgid "Depending on your setup, we advise to send at most 20 mails at a time."
 msgstr "Depending on your setup, we advise to send at most 20 mails at a time."
 
-#: templates/my_practice/time_off_notice_form.html:34
+#: templates/my_practice/time_off_notice_form.html:24
 msgid "Don't reload the page until it comes back with a status report."
 msgstr "Don't reload the page until it comes back with a status report."
 
-#: templates/my_practice/time_off_notice_form.html:38
+#: templates/my_practice/time_off_notice_form.html:28
 #, python-format
 msgid "%(counter)s recipient has no personal salutation and would get the generic greeting (marked below)."
 msgid_plural "%(counter)s recipients have no personal salutation and would get the generic greeting (marked below)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/my_practice/time_off_notice_form.html:39
+#: templates/my_practice/time_off_notice_form.html:29
 msgid "Set one on the client's edit page, or untick them."
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:44
+#: templates/my_practice/time_off_notice_form.html:34
+msgid "Not ticked, because they prefer another way of contact. Please tell them there:"
+msgstr ""
+
+#: templates/my_practice/time_off_notice_form.html:40
 #, python-format
-msgid "%(counter)s recipient has no recorded agreement to email (marked below)."
-msgid_plural "%(counter)s recipients have no recorded agreement to email (marked below)."
+msgid "For %(counter)s recipient no permission to use email is recorded (marked below)."
+msgid_plural "For %(counter)s recipients no permission to use email is recorded (marked below)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/my_practice/time_off_notice_form.html:53
+#: templates/my_practice/time_off_notice_form.html:49
 msgid "Select/unselect all"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:58
+#: templates/my_practice/time_off_notice_form.html:54
 msgid "Next session"
 msgstr "Next session"
 
-#: templates/my_practice/time_off_notice_form.html:59
+#: templates/my_practice/time_off_notice_form.html:55
 msgid "Salutation"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:66
+#: templates/my_practice/time_off_notice_form.html:62
 msgid "Select recipient"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:71
+#: templates/my_practice/time_off_notice_form.html:67
 msgid "No personal salutation: the generic greeting is used. Click to set one."
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:71
+#: templates/my_practice/time_off_notice_form.html:67
 msgid "Generic"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:72
-msgid "Not recorded"
+#: templates/my_practice/time_off_notice_form.html:68
+msgid "No permission"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:79
+#: templates/my_practice/time_off_notice_form.html:75
 msgid "No active clients with an email address on file."
 msgstr "No active clients with an email address on file."
 
-#: templates/my_practice/time_off_notice_form.html:100
+#: templates/my_practice/time_off_notice_form.html:96
 #, python-brace-format
 msgid "Leave the {salutation} token in place — it is replaced with each client's personal salutation when sending."
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:109
+#: templates/my_practice/time_off_notice_form.html:105
 msgid "The preview could not be loaded."
 msgstr ""
 

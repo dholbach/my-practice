@@ -426,14 +426,14 @@ def client_gdpr_delete_confirm(request: AuthenticatedRequest, pk: int) -> HttpRe
             "last_session": last_session,
             "invoice_count": client.invoices.count(),
             "document_count": client.documents.count(),
-            "sends_email": bool(client.email) and not client.prefers_other_channel,
+            "has_email": bool(client.email),
         },
     )
 
 
 def _send_gdpr_deletion_email(request: AuthenticatedRequest, client: Client, practice) -> None:
     """Best-effort notification email to the client once their data has been erased."""
-    if not (client.email and practice) or client.prefers_other_channel:
+    if not (client.email and practice):
         return
     try:
         subject, body = get_gdpr_deletion_email_content(client, practice)
