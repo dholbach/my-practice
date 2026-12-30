@@ -2,6 +2,10 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-29 — preferred contact and permission to email
+
+Recorded per client (#973); the send pages warn, never block. Warning about a missing permission is a practice setting (off by default), and an It's Complicated inquiry suggests that channel when it becomes a client. Open: the rules on when permission is needed, and wording in the intake form, contract and privacy notice.
+
 ## 2026-12-28 — v0.27.0 minor release
 
 Security hardening after audit run 9: money on account can no longer settle another practice's or client's invoice, a session cannot be billed twice from one form, the calendar ignores events you did not organise, session-note drafts expire and are cleared on sign-out, and a restore with no media no longer wipes the current media.

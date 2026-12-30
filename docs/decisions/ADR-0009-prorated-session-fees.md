@@ -55,3 +55,7 @@ its sessions: [ADR-0011](ADR-0011-drafts-follow-sessions.md)).
   of the same length get the same type. Its one addition is a two-minute slack
   around free types, so an intro call that runs short or long is still
   recognised and skipped, never suggested as the nearest charged type.
+- Billing a calendar event (import, approval queue, quick action) follows the same
+  rule through `price_calendar_slot`, since 2026-12-30. Before, it charged the
+  type's full price whatever the length. A service type picked by hand, other than
+  the one billing would pick for the event's length, keeps its full price.

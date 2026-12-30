@@ -66,23 +66,17 @@ class CalendarImportProcessor:
         duration = event.get("duration_minutes")
         if not (service_type and duration):
             return False
-        qs = InvoiceItem.objects.filter(
-            invoice__client=event["matched_client"],
-            session__session_date=event["start"].date(),
-            service_type=service_type,
-            session__duration__gte=duration - 5,
-            session__duration__lte=duration + 5,
+        return (
+            InvoiceItem.objects.filter(
+                invoice__client=event["matched_client"],
+                session__session_date=event["start"].date(),
+                service_type=service_type,
+                session__duration__gte=duration - 5,
+                session__duration__lte=duration + 5,
+            )
+            .on_live_invoices()
+            .exists()
         )
-        if not qs.exists():
-            return False
-        matched = qs.first()
-        if matched and matched.session:
-            event["duplicate_info"] = {
-                "invoice_id": matched.invoice_id,
-                "stored_duration": matched.session.duration,
-                "calendar_duration": duration,
-            }
-        return True
 
     # ── Session cache ─────────────────────────────────────────────────────────
 

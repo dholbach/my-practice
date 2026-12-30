@@ -9,7 +9,7 @@ from datetime import datetime
 
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -27,11 +27,12 @@ from ..utils.calendar_event_processor import (
 from ..utils.calendar_import_helpers import (
     AlreadyBilled,
     Refusal,
+    SlotFee,
     bill_calendar_slot,
     create_draft_invoice,
     default_service_type,
     get_or_create_invoice_for_month,
-    resolve_rate,
+    price_calendar_slot,
     session_slot_billed,
 )
 from ..utils.google_calendar import (
@@ -301,32 +302,14 @@ def calendar_approval_queue(request: AuthenticatedRequest) -> HttpResponse:
     from itertools import groupby
 
     practice = request.current_practice
-    # Subquery: does an InvoiceItem already exist for this client/date/duration?
-    duplicate_subquery = InvoiceItem.objects.filter(
-        invoice__client=OuterRef("matched_client"),
-        session__session_date=OuterRef("event_date"),
-        session__duration__gte=OuterRef("duration_minutes") - 5,
-        session__duration__lte=OuterRef("duration_minutes") + 5,
+    pending = PendingCalendarEvent.objects.filter(
+        practice=practice, status=PendingCalendarEvent.Status.PENDING
     )
-
-    # Stale count: already-billed events still sitting as pending (shown separately, not in list)
-    stale_count = (
-        PendingCalendarEvent.objects.filter(
-            practice=practice,
-            status=PendingCalendarEvent.Status.PENDING,
-        )
-        .annotate(is_duplicate=Exists(duplicate_subquery))
-        .filter(is_duplicate=True)
-        .count()
-    )
-
+    # Already-billed events still sitting as pending (shown separately, not in the list)
+    stale_count = pending.already_billed().count()
     pending_events = (
-        PendingCalendarEvent.objects.filter(
-            practice=practice,
-            status=PendingCalendarEvent.Status.PENDING,
-        )
+        pending.not_billed()
         .select_related("matched_client", "suggested_service_type")
-        .exclude(Exists(duplicate_subquery))
         .order_by("matched_client__client_code", "event_date")
     )
 
@@ -457,27 +440,14 @@ def calendar_queue_import(request: AuthenticatedRequest) -> JsonResponse:
 @require_POST
 def calendar_queue_skip_duplicates(request: AuthenticatedRequest) -> JsonResponse:
     """
-    Mark all pending events that already have a matching InvoiceItem as skipped.
-
-    A match is: same client, same date, duration within ±5 min.
+    Mark all pending events that are billed already as skipped
+    (PendingCalendarEventQuerySet.already_billed).
     """
     practice = request.current_practice
 
-    duplicate_subquery = InvoiceItem.objects.filter(
-        invoice__client=OuterRef("matched_client"),
-        session__session_date=OuterRef("event_date"),
-        session__duration__gte=OuterRef("duration_minutes") - 5,
-        session__duration__lte=OuterRef("duration_minutes") + 5,
-    )
-
-    duplicates = (
-        PendingCalendarEvent.objects.filter(
-            practice=practice,
-            status=PendingCalendarEvent.Status.PENDING,
-        )
-        .annotate(is_duplicate=Exists(duplicate_subquery))
-        .filter(is_duplicate=True)
-    )
+    duplicates = PendingCalendarEvent.objects.filter(
+        practice=practice, status=PendingCalendarEvent.Status.PENDING
+    ).already_billed()
 
     count = duplicates.count()
     duplicates.update(status=PendingCalendarEvent.Status.SKIPPED)
@@ -523,9 +493,9 @@ def _skip_pending_event(
 
 def _resolve_billing_inputs(
     request: AuthenticatedRequest, event: "PendingCalendarEvent", client, practice
-) -> tuple | None:
-    """Resolve (service_type, rate) for a quick-action import: the calendar-matched
-    type, else the default 60-minute one, priced like the bulk import.
+) -> SlotFee | None:
+    """Type, length and rate for a quick-action import: the calendar-matched type,
+    else the default 60-minute one, priced like the bulk import.
 
     Emits its own error message and returns None if either can't be resolved.
     """
@@ -533,13 +503,19 @@ def _resolve_billing_inputs(
     if service_type is None:
         messages.error(request, _("No matching service type found."))
         return None
-    rate = resolve_rate(client, service_type)
-    if isinstance(rate, Refusal):
+    fee = price_calendar_slot(
+        client,
+        service_type,
+        session_date=event.event_date,
+        session_time=event.event_time,
+        event_minutes=event.duration_minutes,
+    )
+    if isinstance(fee, Refusal):
         messages.error(
             request, _("No hourly rate set for %(code)s.") % {"code": client.client_code}
         )
         return None
-    return service_type, rate
+    return fee
 
 
 def _quick_action_invoice(action: str, client, event: "PendingCalendarEvent") -> Invoice:
@@ -588,20 +564,19 @@ def _mark_event_imported(event: "PendingCalendarEvent") -> None:
     ).update(status=PendingCalendarEvent.Status.IMPORTED)
 
 
-def _bill_event(action: str, event: "PendingCalendarEvent", client, service_type, rate) -> Invoice:
+def _bill_event(action: str, event: "PendingCalendarEvent", client, fee: SlotFee) -> Invoice:
     """Bill the event through bill_calendar_slot and take it out of the queue;
     raise AlreadyBilled, with nothing written, if it was billed in the meantime."""
     with transaction.atomic():
         session, item = bill_calendar_slot(
             client=client,
-            service_type=service_type,
-            rate=rate,
+            fee=fee,
             session_date=event.event_date,
             session_time=event.event_time,
             calendar_event_id=event.google_event_id,
             invoice=lambda: _quick_action_invoice(action, client, event),
             already_billed=lambda lock: _event_already_billed(
-                client, event, service_type, lock=lock
+                client, event, fee.service_type, lock=lock
             ),
         )
         event.status = PendingCalendarEvent.Status.IMPORTED
@@ -651,21 +626,20 @@ def calendar_event_quick_action(request: AuthenticatedRequest, pk: int) -> HttpR
         messages.error(request, _("No client assigned to this event."))
         return redirect("calendar_approval_queue")
 
-    billing_inputs = _resolve_billing_inputs(request, event, client, practice)
-    if billing_inputs is None:
+    fee = _resolve_billing_inputs(request, event, client, practice)
+    if fee is None:
         return redirect_target
-    service_type, rate = billing_inputs
 
     already_billed_message = _("Session on %(date)s is already billed.") % {
         "date": event.event_date.strftime("%d.%m.%Y")
     }
-    if _event_already_billed(client, event, service_type):
+    if _event_already_billed(client, event, fee.service_type):
         _mark_event_imported(event)
         messages.warning(request, already_billed_message)
         return redirect_target
 
     try:
-        invoice = _bill_event(action, event, client, service_type, rate)
+        invoice = _bill_event(action, event, client, fee)
         messages.success(
             request,
             _("Event on %(date)s added to invoice %(number)s.")

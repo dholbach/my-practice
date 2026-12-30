@@ -2,9 +2,11 @@
 
 from datetime import date
 from enum import StrEnum
+from typing import Self
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Exists, OuterRef
 from django.utils.translation import gettext_lazy as _
 
 from ..fields import EncryptedCharField, EncryptedTextField
@@ -80,6 +82,31 @@ class GoogleCalendarToken(TimestampedModel):
         from django.utils import timezone
 
         return timezone.now() >= self.expires_at
+
+
+class PendingCalendarEventQuerySet(models.QuerySet):
+    """The one answer to "is this event's session billed already?" for a set of events."""
+
+    def _matching_live_item(self) -> Exists:
+        from .invoice import InvoiceItem
+
+        return Exists(
+            InvoiceItem.objects.filter(
+                invoice__client=OuterRef("matched_client"),
+                session__session_date=OuterRef("event_date"),
+                session__duration__gte=OuterRef("duration_minutes") - 5,
+                session__duration__lte=OuterRef("duration_minutes") + 5,
+            ).on_live_invoices()
+        )
+
+    def already_billed(self) -> Self:
+        """Events whose client has a session of that day and length (±5 min) on an
+        invoice that is not cancelled. A cancelled invoice leaves the work billable."""
+        return self.filter(self._matching_live_item())
+
+    def not_billed(self) -> Self:
+        """The other events, those without a matched client included."""
+        return self.exclude(self._matching_live_item())
 
 
 class PendingCalendarEvent(models.Model):
@@ -161,6 +188,8 @@ class PendingCalendarEvent(models.Model):
         verbose_name=_("Missing since"),
         help_text=_("First fetch where the event was no longer found in the calendar"),
     )
+
+    objects = PendingCalendarEventQuerySet.as_manager()
 
     class Meta:
         ordering = ["event_date", "event_time"]

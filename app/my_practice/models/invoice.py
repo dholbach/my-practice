@@ -353,7 +353,13 @@ class Invoice(TimestampedModel):
 
     @property
     def amount_received(self) -> Decimal:
-        """Sum of the bank transfers allocated to this invoice."""
+        """Sum of the bank transfers allocated to this invoice.
+
+        Reads prefetched ``allocations`` when the caller has them, so a list of
+        invoices can show it without a query per row.
+        """
+        if "allocations" in getattr(self, "_prefetched_objects_cache", {}):
+            return sum((a.amount for a in self.allocations.all()), Decimal("0.00"))
         return self.allocations.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
 
     @property

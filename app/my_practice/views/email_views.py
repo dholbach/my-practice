@@ -359,7 +359,9 @@ class SendPaymentReminderView(BaseClientEmailView):
                     client=client,
                     practice=practice,
                     status=Invoice.Status.SENT,
-                ).order_by("invoice_date")
+                )
+                .prefetch_related("allocations")
+                .order_by("invoice_date")
             )
         return self._open_invoices_cache
 
@@ -380,7 +382,7 @@ class SendPaymentReminderView(BaseClientEmailView):
 
     def get_extra_context(self, client: Client, practice: Practice) -> dict:
         open_invoices = self._get_open_invoices(client, practice)
-        total = sum((inv.total for inv in open_invoices), Decimal("0"))
+        total = sum((inv.amount_open for inv in open_invoices), Decimal("0"))
         return {
             "open_invoices": open_invoices,
             "open_invoices_total": total,

@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-30 — same answer on every path**: a review found screens that disagreed about the same session. A pending event of a session on a cancelled invoice stays billable in the queue; the calendar import and quick action price by the session's own length (ADR-0009); a session follows the corrected copy of a cancelled invoice; the open amount on the client and reminder pages takes instalments off. `tests/test_same_answer_on_every_path.py` asks each question on every path.
 - **2026-12-30 — refactoring reviews 13 and 14** (#981): "To invoice" on the client page prices a session by its own length, and a drafted cancellation fee follows the session (#980); cleanup batch with one rule for what counts as a cancellation fee. Then the calendar sync's session rules moved to `utils/calendar_session_sync.py` (#983), the double-billing check to `billing_helpers.py` (#984), two-factor settings got one method per action (#985), and the seven send pages share `_send_email_base.html` (#986). Review 14 (#987) brought the privacy documents in line with the app and cleaned up tests and lab tools.
-- **2026-12-29 — preferred contact and permission to email** (#973): recorded per client; the send pages warn, never block. Warning about a missing permission is a practice setting (off by default), and an It's Complicated inquiry suggests that channel when it becomes a client. Open: the rules on when permission is needed, and wording in the intake form, contract and privacy notice.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

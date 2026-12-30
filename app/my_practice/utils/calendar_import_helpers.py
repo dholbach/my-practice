@@ -144,6 +144,53 @@ def resolve_rate(
     return rate
 
 
+@dataclass(frozen=True)
+class SlotFee:
+    """What a calendar slot is billed as."""
+
+    service_type: ServiceType
+    minutes: int
+    rate: Decimal
+
+
+def price_calendar_slot(
+    client: Client,
+    service_type: ServiceType,
+    *,
+    session_date: date,
+    session_time: time | None,
+    event_minutes: int | None,
+) -> SlotFee | Refusal:
+    """Price a calendar slot like every other screen prices its session (ADR-0009).
+
+    ``service_type`` is normally the type billing itself picks for the event's
+    length. Then the fee follows the session's own length, which may have been
+    edited since the event was fetched; without a session yet, the event's. Any
+    other type was picked by hand (or is a free intro call that ran a few minutes
+    off) and keeps its own length and full price.
+    """
+    minutes = event_minutes or service_type.default_duration
+    maps = build_service_type_maps(client.practice)
+    if service_type_for_minutes(maps.individual, minutes) != service_type:
+        rate = resolve_rate(client, service_type)
+        if isinstance(rate, Refusal):
+            return rate
+        return SlotFee(service_type, service_type.default_duration, rate)
+
+    session = Session.objects.filter(
+        client=client, session_date=session_date, session_time=session_time
+    ).first() or Session(client=client, duration=minutes)
+    if session.duration <= 0:
+        # Booked from an all-day event: no length of its own to price by.
+        session.duration = minutes
+    own_type = service_type_for_minutes(maps.for_session(session), session.duration)
+    service_type = own_type or service_type
+    rate = resolve_rate(client, service_type, session)
+    if isinstance(rate, Refusal):
+        return rate
+    return SlotFee(service_type, session.duration, rate)
+
+
 def session_slot_billed(client: Client, session_date, session_time, *, lock: bool = False) -> bool:
     """Whether the client's session in this slot already has an item on a
     non-cancelled invoice, however it was billed (session log, quick action,
@@ -173,8 +220,7 @@ def default_service_type(practice) -> ServiceType | None:
 def bill_calendar_slot(
     *,
     client: Client,
-    service_type: ServiceType,
-    rate: Decimal,
+    fee: SlotFee,
     session_date: date,
     session_time: time | None,
     calendar_event_id: str,
@@ -192,6 +238,7 @@ def bill_calendar_slot(
     behind), adds the item and updates the client's no-next-session tag. A
     first initial consultation sets the client's first-seen date.
     """
+    service_type = fee.service_type
     with transaction.atomic():
         if service_type.code == ServiceType.INITIAL_CONSULTATION and not client.first_seen_date:
             client.first_seen_date = session_date
@@ -201,7 +248,7 @@ def bill_calendar_slot(
             session_date=session_date,
             session_time=session_time,
             defaults={
-                "duration": service_type.default_duration,
+                "duration": fee.minutes,
                 "calendar_event_id": calendar_event_id,
             },
         )
@@ -215,7 +262,7 @@ def bill_calendar_slot(
             invoice=invoice() if callable(invoice) else invoice,
             service_type=service_type,
             quantity=Decimal("1.00"),
-            rate=rate,
+            rate=fee.rate,
             session=session,
         )
         sync_no_next_session_tag(client)
@@ -244,12 +291,18 @@ def _import_event(
             skipped=False,
         )
 
-    # Before the invoice: a missing rate must not leave an empty new draft behind.
-    rate = resolve_rate(client, service_type)
-    if isinstance(rate, Refusal):
-        return rate
-
     session_time = event_date.time() if isinstance(event_date, datetime) else None
+    # Before the invoice: a missing rate must not leave an empty new draft behind.
+    fee = price_calendar_slot(
+        client,
+        service_type,
+        session_date=event_date.date(),
+        session_time=session_time,
+        event_minutes=event.get("duration_minutes"),
+    )
+    if isinstance(fee, Refusal):
+        return fee
+
     duplicate = Refusal(
         _("Duplicate: %(summary)s on %(date)s")
         % {"summary": event.get("summary"), "date": event_date.date()}
@@ -264,15 +317,14 @@ def _import_event(
     if InvoiceItem.objects.filter(
         invoice=invoice,
         session__session_date=event_date.date(),
-        service_type=service_type,
+        service_type=fee.service_type,
     ).exists():
         return duplicate
 
     try:
         bill_calendar_slot(
             client=client,
-            service_type=service_type,
-            rate=rate,
+            fee=fee,
             session_date=event_date.date(),
             session_time=session_time,
             calendar_event_id=event_id,

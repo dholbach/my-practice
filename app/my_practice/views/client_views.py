@@ -238,7 +238,8 @@ def client_detail(request, pk):
                     Prefetch(
                         "items",
                         queryset=InvoiceItem.objects.select_related("session", "service_type"),
-                    )
+                    ),
+                    "allocations",
                 ),
             ),
             "tags",

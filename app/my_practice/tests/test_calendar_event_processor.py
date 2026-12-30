@@ -122,8 +122,10 @@ class MarkDuplicatesTest(CalendarImportProcessorTestBase):
         events = [self._event()]
         self.processor.mark_duplicates(events)
         self.assertTrue(events[0]["is_duplicate"])
-        self.assertEqual(events[0]["duplicate_info"]["invoice_id"], invoice.pk)
-        self.assertEqual(events[0]["duplicate_info"]["stored_duration"], 60)
+        # A cancelled invoice bills nothing, so the event can be imported again.
+        Invoice.objects.filter(pk=invoice.pk).update(status=Invoice.Status.CANCELLED)
+        self.processor.mark_duplicates(events)
+        self.assertFalse(events[0]["is_duplicate"])
 
     def test_is_duplicate_false_when_no_matching_invoice_item(self):
         events = [self._event()]
