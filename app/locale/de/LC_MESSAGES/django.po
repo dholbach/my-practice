@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:47+0100\n"
+"POT-Creation-Date: 2026-12-30 12:02+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -4080,7 +4080,7 @@ msgstr "Der Status konnte nicht geändert werden."
 msgid "Status changed to: %(status)s"
 msgstr "Status geändert zu: %(status)s"
 
-#: my_practice/views/auth_views.py:242
+#: my_practice/views/auth_views.py:259
 msgid "Two-factor sign-in is now on."
 msgstr "Die Zwei-Faktor-Anmeldung ist jetzt aktiv."
 
