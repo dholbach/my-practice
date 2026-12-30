@@ -192,20 +192,23 @@ class TwoFactorSettingsView(View):
             context["recovery_left"] = device.recovery_codes.filter(used_at__isnull=True).count()
         return context
 
+    def _page(
+        self, request: SignedInRequest, device: TwoFactorDevice, *, status: int = 200, **extra
+    ) -> HttpResponse:
+        return render(
+            request, self.template_name, self._context(request, device, **extra), status=status
+        )
+
     def get(self, request: SignedInRequest) -> HttpResponse:
         device = TwoFactorDevice.objects.filter(user=request.user).first()
         if device is None:
             device = TwoFactorDevice.objects.create(user=request.user, secret=generate_secret())
-        return render(request, self.template_name, self._context(request, device))
+        return self._page(request, device)
 
     def post(self, request: SignedInRequest) -> HttpResponse:
         if not TwoFactorDevice.objects.filter(user=request.user).exists():
             return redirect("two_factor_settings")
         action = request.POST.get("action")
-        code = request.POST.get("code", "")
-        # Every code checked on this page counts against the same limit as the
-        # sign-in step, so a signed-in session cannot guess codes here instead.
-        key = _code_throttle_key(request.user.pk)
         if action not in ("confirm", "regenerate", "disable"):
             return redirect("two_factor_settings")
 
@@ -217,66 +220,61 @@ class TwoFactorSettingsView(View):
             device = TwoFactorDevice.objects.select_for_update().filter(user=request.user).first()
             if device is None:
                 return redirect("two_factor_settings")
-            if failure_count(key) >= LOGIN_FAILURE_LIMIT:
-                return render(
-                    request,
-                    self.template_name,
-                    self._context(request, device, code_locked=True),
-                    status=429,
-                )
+            # Every code checked on this page counts against the same limit as the
+            # sign-in step, so a signed-in session cannot guess codes here instead.
+            if failure_count(_code_throttle_key(request.user.pk)) >= LOGIN_FAILURE_LIMIT:
+                return self._page(request, device, code_locked=True, status=429)
 
             if action == "confirm" and not device.is_confirmed:
-                if not verify_totp(device, code):
-                    record_failure(key, LOGIN_LOCKOUT_SECONDS)
-                    return render(
-                        request,
-                        self.template_name,
-                        self._context(request, device, code_error=True),
-                    )
-                clear_failures(key)
-                device.confirmed_at = timezone.now()
-                device.save(update_fields=["confirmed_at", "updated_at"])
-                codes = new_recovery_codes(device)
-                # Other sessions only ever passed the password.
-                end_other_sessions(request.user, request.session.session_key)
-                messages.success(request, _("Two-factor sign-in is now on."))
-                return render(
-                    request,
-                    self.template_name,
-                    self._context(request, device, recovery_codes=codes),
-                )
-
+                return self._confirm(request, device)
             if action == "regenerate" and device.is_confirmed:
-                if not verify_totp(device, code):
-                    record_failure(key, LOGIN_LOCKOUT_SECONDS)
-                    return render(
-                        request,
-                        self.template_name,
-                        self._context(request, device, code_error=True),
-                    )
-                clear_failures(key)
-                codes = new_recovery_codes(device)
-                return render(
-                    request,
-                    self.template_name,
-                    self._context(request, device, recovery_codes=codes),
-                )
-
+                return self._regenerate(request, device)
             if action == "disable" and device.is_confirmed:
-                password_ok = request.user.check_password(request.POST.get("password", ""))
-                if not (password_ok and verify_second_factor(device, code)):
-                    record_failure(key, LOGIN_LOCKOUT_SECONDS)
-                    return render(
-                        request,
-                        self.template_name,
-                        self._context(request, device, disable_error=True),
-                    )
-                clear_failures(key)
-                device.delete()
-                end_other_sessions(request.user, request.session.session_key)
-                messages.success(request, _("Two-factor sign-in is now off."))
-                return redirect("two_factor_settings")
+                return self._disable(request, device)
 
+        return redirect("two_factor_settings")
+
+    # The three actions run under the row lock post() takes. Each counts its attempt:
+    # a wrong code adds a failure, a right one clears them.
+
+    @staticmethod
+    def _count_attempt(request: SignedInRequest, *, passed: bool) -> bool:
+        """Record the outcome of a code attempt, and return it."""
+        key = _code_throttle_key(request.user.pk)
+        if passed:
+            clear_failures(key)
+        else:
+            record_failure(key, LOGIN_LOCKOUT_SECONDS)
+        return passed
+
+    def _confirm(self, request: SignedInRequest, device: TwoFactorDevice) -> HttpResponse:
+        passed = verify_totp(device, request.POST.get("code", ""))
+        if not self._count_attempt(request, passed=passed):
+            return self._page(request, device, code_error=True)
+        device.confirmed_at = timezone.now()
+        device.save(update_fields=["confirmed_at", "updated_at"])
+        codes = new_recovery_codes(device)
+        # Other sessions only ever passed the password.
+        end_other_sessions(request.user, request.session.session_key)
+        messages.success(request, _("Two-factor sign-in is now on."))
+        return self._page(request, device, recovery_codes=codes)
+
+    def _regenerate(self, request: SignedInRequest, device: TwoFactorDevice) -> HttpResponse:
+        passed = verify_totp(device, request.POST.get("code", ""))
+        if not self._count_attempt(request, passed=passed):
+            return self._page(request, device, code_error=True)
+        return self._page(request, device, recovery_codes=new_recovery_codes(device))
+
+    def _disable(self, request: SignedInRequest, device: TwoFactorDevice) -> HttpResponse:
+        # The password first: a recovery code is used up by checking it.
+        passed = request.user.check_password(
+            request.POST.get("password", "")
+        ) and verify_second_factor(device, request.POST.get("code", ""))
+        if not self._count_attempt(request, passed=passed):
+            return self._page(request, device, disable_error=True)
+        device.delete()
+        end_other_sessions(request.user, request.session.session_key)
+        messages.success(request, _("Two-factor sign-in is now off."))
         return redirect("two_factor_settings")
 
 
