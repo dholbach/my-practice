@@ -20,14 +20,15 @@ from ...models import (
     PendingCalendarEvent,
     Practice,
     ServiceType,
-    Session,
 )
-from ...models.invoice import LOCKED_SESSION_FIELDS
-from ...utils.billing_helpers import (
-    FREE_SERVICE_CODES,
-    cancellation_service_type,
-    follow_session_on_drafts,
-    is_session_already_billed,
+from ...utils.calendar_session_sync import (
+    SessionUpdate,
+    book_event_session,
+    cancel_event_session,
+    cancellation_costs_a_fee,
+    is_billed_as_held,
+    reinstate_event_session,
+    update_event_session,
 )
 from ...utils.date_helpers import DateRangeHelper
 from ...utils.google_calendar import (
@@ -441,46 +442,29 @@ class Command(BaseCommand):
         )
 
     def _update_session(self, obj: "PendingCalendarEvent", **updates) -> None:
-        """Carry a calendar change over to the event's session, if it has one.
+        """Carry a calendar change over to the event's session, and report it."""
+        self._report_session_update(obj, update_event_session(obj, **updates))
 
-        A session billed on an issued invoice keeps its date and duration: the
-        invoice PDF reads them from the session, and QuerySet.update() skips the
-        freeze in signals.py, so the check has to happen here. The time and the
-        calendar link still follow the calendar; they are not on the invoice.
-        A draft invoice follows the session's new date and length.
-        """
-        if not obj.session_id:
+    def _report_session_update(
+        self, obj: "PendingCalendarEvent", update: SessionUpdate | None
+    ) -> None:
+        """Say what the change could not do because of an invoice."""
+        if update is None:
             return
-        session = Session.objects.filter(pk=obj.session_id).first()
-        if session is None:
-            return
-        invoice = session.protected_invoice()
-        if invoice is not None:
-            held = [
-                field
-                for field in LOCKED_SESSION_FIELDS
-                if field in updates and updates.pop(field) != getattr(session, field)
-            ]
-            if held:
-                self.stdout.write(
-                    self.style.WARNING(
-                        f"  ⚠️  {_code(obj.matched_client)} on {session.session_date} moved in "
-                        f"the calendar, but its session is on invoice {invoice.invoice_number}; "
-                        "kept its date and duration"
-                    )
+        where = f"{_code(obj.matched_client)} on {update.session.session_date}"
+        if update.held_by is not None:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"  ⚠️  {where} moved in the calendar, but its session is on invoice "
+                    f"{update.held_by.invoice_number}; kept its date and duration"
                 )
-        if updates:
-            Session.objects.filter(pk=session.pk).update(**updates)
-        if any(field in updates for field in LOCKED_SESSION_FIELDS):
-            old_duration = session.duration
-            session.refresh_from_db()
-            for draft in follow_session_on_drafts(session, old_duration):
-                self.stdout.write(
-                    self.style.WARNING(
-                        f"  ⚠️  {_code(obj.matched_client)} on {session.session_date} changed; "
-                        f"draft {draft.invoice_number} kept its rate, check it"
-                    )
+            )
+        for draft in update.drafts_to_check:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"  ⚠️  {where} changed; draft {draft.invoice_number} kept its rate, check it"
                 )
+            )
 
     def _report_move(self, db_event: "PendingCalendarEvent", candidate) -> None:
         _, event_time = self._split_event_datetime(candidate["start"])
@@ -693,52 +677,15 @@ class Command(BaseCommand):
             PendingCalendarEvent.objects.filter(
                 pk=db_event.pk, status=PendingCalendarEvent.Status.PENDING
             ).update(status=PendingCalendarEvent.Status.CANCELLED)
-            fee_due = in_title and self._cancellation_costs_a_fee(
+            fee_due = in_title and cancellation_costs_a_fee(
                 db_event.practice, db_event.duration_minutes
             )
-            if self._cancel_unbilled_session(db_event, fee_due) and affected_clients is not None:
+            if cancel_event_session(db_event, fee_due=fee_due) and affected_clients is not None:
                 affected_clients.add(db_event.matched_client)
         self._warn_if_billed(db_event)
 
-    @staticmethod
-    def _session_is_billed(obj: "PendingCalendarEvent") -> bool:
-        return bool(obj.session_id) and is_session_already_billed(obj.session_id)
-
-    @staticmethod
-    def _cancellation_costs_a_fee(practice, minutes: int) -> bool:
-        """Whether a cancelled event of this length can be billed as a fee: the
-        practice has a cancellation type, and the session itself isn't free."""
-        service_type, _ = CalendarEventParser.map_duration_to_service_type(
-            minutes, practice=practice
-        )
-        return (
-            service_type is not None
-            and service_type.code not in FREE_SERVICE_CODES
-            and cancellation_service_type(practice) is not None
-        )
-
-    @classmethod
-    def _cancel_unbilled_session(cls, obj: "PendingCalendarEvent", fee_due: bool = False) -> bool:
-        """Mark the event's session cancelled, unless it is already on an invoice.
-
-        A calendar entry deleted or cancelled after the session was billed must
-        not silently flip a billed (maybe paid) session to cancelled; the owner
-        sorts that out on the invoice. Returns True when the session changed and
-        the client's tags need a resync.
-        """
-        if not obj.session_id or cls._session_is_billed(obj):
-            return False
-        # Only ever set here: the row of an entry that was replaced by a renamed
-        # one is cancelled later, and must not take the fee back.
-        fee = {"cancellation_fee_due": True} if fee_due else {}
-        Session.objects.filter(pk=obj.session_id).update(cancelled=True, **fee)
-        return obj.matched_client is not None
-
     def _warn_if_billed(self, obj: "PendingCalendarEvent") -> None:
-        # Billed as a cancellation fee is what a cancelled entry should end up as.
-        if not obj.session_id:
-            return
-        if Session.objects.filter(pk=obj.session_id, cancelled=False).billed().exists():
+        if is_billed_as_held(obj):
             code = _code(obj.matched_client)
             self.stdout.write(
                 self.style.WARNING(
@@ -771,33 +718,19 @@ class Command(BaseCommand):
             missing_since=None,
         )
         if obj.session_id:
-            updates = {
-                "session_date": event_date,
-                "session_time": event_time,
-                "duration": new_duration,
-            }
-            session = Session.objects.filter(pk=obj.session_id).first()
-            invoice = session.protected_invoice() if session is not None else None
-            if (
-                session is not None
-                and invoice is not None
-                and (session.cancelled or session.cancellation_fee_due)
-            ):
-                # The cancellation fee is billed on an issued invoice. Clearing the
-                # cancellation here would leave the session looking live while the
-                # invoice still bills the fee; keep it and let the admin reconcile.
+            back = reinstate_event_session(
+                obj, event_date=event_date, event_time=event_time, duration=new_duration
+            )
+            if back.fee_billed_on is not None:
                 self.stdout.write(
                     self.style.WARNING(
                         f"  ⚠️  {_code(obj.matched_client)} on {event_date} came back live in "
                         f"the calendar, but its cancellation fee is billed on invoice "
-                        f"{invoice.invoice_number}; kept the session cancelled — correct the "
-                        "invoice by hand if the session really took place"
+                        f"{back.fee_billed_on.invoice_number}; kept the session cancelled — "
+                        "correct the invoice by hand if the session really took place"
                     )
                 )
-            else:
-                updates["cancelled"] = False
-                updates["cancellation_fee_due"] = False
-            self._update_session(obj, **updates)
+            self._report_session_update(obj, back.update)
             if obj.matched_client and affected_clients is not None:
                 affected_clients.add(obj.matched_client)
         code = _code(event.get("matched_client"))
@@ -936,11 +869,7 @@ class Command(BaseCommand):
         return PendingCalendarEvent.Status.PENDING
 
     def auto_create_session(self, event, event_id, event_date, event_time, status):
-        """Create a Session for a matched event; return its client (or None).
-
-        An event first seen as "(cancel)" gets a cancelled one, if its
-        cancellation costs a fee; without a fee there is nothing to keep.
-        """
+        """Create a Session for a matched event; return its client (or None)."""
         matched_client = event.get("matched_client")
         if not matched_client:
             return None
@@ -950,29 +879,12 @@ class Command(BaseCommand):
             # pending event for the owner to approve instead of booking a
             # session for that client on its own.
             return None
-        fee_due = status == PendingCalendarEvent.Status.CANCELLED
-        if fee_due and not self._cancellation_costs_a_fee(
-            matched_client.practice, event.get("duration_minutes", 0)
-        ):
-            return None
-        session, created = Session.objects.get_or_create(
-            client=matched_client,
-            session_date=event_date,
-            session_time=event_time,
-            defaults={
-                "duration": event.get("duration_minutes", 60),
-                "calendar_event_id": event_id,
-                "cancelled": fee_due,
-                "cancellation_fee_due": fee_due,
-            },
+        session = book_event_session(
+            matched_client,
+            event_id=event_id,
+            event_date=event_date,
+            event_time=event_time,
+            duration=event.get("duration_minutes", 60),
+            cancelled=status == PendingCalendarEvent.Status.CANCELLED,
         )
-        if fee_due and not created and not is_session_already_billed(session):
-            # The slot was deleted and entered again as "(cancel)".
-            Session.objects.filter(pk=session.pk).update(cancelled=True, cancellation_fee_due=True)
-        if not PendingCalendarEvent.objects.filter(session=session).exists():
-            # matched_client comes from the practice's own clients, so its
-            # practice is the one whose row this is.
-            PendingCalendarEvent.objects.filter(
-                practice_id=matched_client.practice_id, google_event_id=event_id
-            ).update(session=session)
-        return matched_client
+        return matched_client if session is not None else None

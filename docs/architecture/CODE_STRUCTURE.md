@@ -89,6 +89,7 @@ app/my_practice/
 │   ├── calendar_event_processor.py # CalendarImportProcessor
 │   ├── calendar_import_helpers.py  # Calendar event → Session import helpers
 │   ├── calendar_preflight.py       # Calendar connection preflight checks
+│   ├── calendar_session_sync.py    # What a calendar change does to its session: fee, invoice locks, reinstating
 │   ├── capacity_helpers.py         # Capacity / utilisation calculations
 │   ├── case_review.py              # Case review: sessions since the last one, what to carry over (P-006)
 │   ├── case_sheet.py               # Case sheet reads and writes: build_case_sheet(), add/change/resolve_line() (P-006)
