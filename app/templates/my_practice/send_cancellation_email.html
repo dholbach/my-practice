@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'my_practice/_send_email_base.html' %}
 {% load i18n %}
 
 {% block title %}{% trans "Send cancellation email" %}{% endblock %}
@@ -7,47 +7,7 @@
 {% block page_title %}{% trans "Send cancellation email" %}{% endblock %}
 {% block page_subtitle %}<span class="sensitive-data">{{ client.full_name }}</span> ({{ client.client_code }}) &mdash; {% if client.language == 'en' %}🇬🇧 {% trans "English" %}{% else %}🇩🇪 {% trans "German" %}{% endif %}{% endblock %}
 
-{% block content %}
-
-<div class="email-preview">
-    <h2>🤒 {% trans "Cancellation due to illness" %}</h2>
-
-    {% include "includes/email_concern.html" with client=client only %}
-    {% include "includes/salutation_missing.html" with client=client only %}
-
-    <form method="post">
-        {% csrf_token %}
-
-        <div class="form-group">
-            <label for="{{ form.recipient.id_for_label }}">{{ form.recipient.label }}</label>
-            {{ form.recipient }}
-            {% if form.recipient.errors %}<div class="error">{{ form.recipient.errors }}</div>{% endif %}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>
-            {{ form.subject }}
-            {% if form.subject.errors %}<div class="error">{{ form.subject.errors }}</div>{% endif %}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
-            {{ form.body }}
-            {% if form.body.errors %}<div class="error">{{ form.body.errors }}</div>{% endif %}
-            <div class="helptext">
-                {% trans "You can adjust the text freely. No attachments — text only." %}
-            </div>
-        </div>
-
-        <div class="button-group">
-            <button type="submit" class="btn btn-primary">
-                📧 {% trans "Send cancellation" %}
-            </button>
-            <a href="{% url 'client_detail' client.pk %}" class="btn btn-secondary">
-                {% trans "Cancel" %}
-            </a>
-        </div>
-    </form>
-</div>
-
-{% endblock %}
+{% block heading %}<h2>🤒 {% trans "Cancellation due to illness" %}</h2>{% endblock %}
+{% block body_help %}{% trans "You can adjust the text freely. No attachments — text only." %}{% endblock %}
+{% block attachment %}{% endblock %}
+{% block send_label %}{% trans "Send cancellation" %}{% endblock %}

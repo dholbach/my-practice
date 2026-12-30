@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:02+0100\n"
+"POT-Creation-Date: 2026-12-30 12:20+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -60,7 +60,7 @@ msgstr "Zuordnung"
 #: templates/my_practice/invoice_list.html:169
 #: templates/my_practice/monthly_billing_overview.html:61
 #: templates/my_practice/revenue_report.html:60
-#: templates/my_practice/send_payment_reminder.html:22
+#: templates/my_practice/send_payment_reminder.html:20
 #: templates/my_practice/tax_quarter_overview.html:84
 msgid "Status"
 msgstr "Status"
@@ -103,7 +103,7 @@ msgstr "Zahler"
 #: templates/my_practice/expense_list.html:81
 #: templates/my_practice/invoice_list.html:170
 #: templates/my_practice/revenue_report.html:61
-#: templates/my_practice/send_payment_reminder.html:23
+#: templates/my_practice/send_payment_reminder.html:21
 #: templates/my_practice/tax_year_summary.html:108
 #: templates/my_practice/tax_year_summary.html:144
 #: templates/my_practice/tax_year_summary.html:182
@@ -826,7 +826,7 @@ msgstr "Dieses Datum liegt in der Zukunft."
 #: templates/my_practice/invoice_detail.html:20
 #: templates/my_practice/invoice_detail.html:91
 #: templates/my_practice/invoice_list.html:168
-#: templates/my_practice/send_payment_reminder.html:21
+#: templates/my_practice/send_payment_reminder.html:19
 #: templates/my_practice/tax_workday_audit.html:61
 #: templates/my_practice/tax_year_summary.html:208
 #: templates/my_practice/withdrawal_confirm_delete.html:10
@@ -4050,7 +4050,7 @@ msgid "Client not found"
 msgstr "Klient nicht gefunden"
 
 #
-#: my_practice/views/api_views.py:103 my_practice/views/email_views.py:555
+#: my_practice/views/api_views.py:103 my_practice/views/email_views.py:557
 msgid "Questionnaire content file not found."
 msgstr "Inhaltsdatei für den Fragebogen nicht gefunden."
 
@@ -4544,58 +4544,58 @@ msgstr "Klient %(code)s hat keine E-Mail-Adresse hinterlegt."
 msgid "Error creating attachment. Details are in the server log."
 msgstr "Fehler beim Erstellen des Anhangs. Details stehen im Server-Log."
 
-#: my_practice/views/email_views.py:303
+#: my_practice/views/email_views.py:305
 #, python-format
 msgid "Invoice date was updated to %(date)s"
 msgstr "Rechnungsdatum wurde auf %(date)s aktualisiert"
 
 #
 #
-#: my_practice/views/email_views.py:312
+#: my_practice/views/email_views.py:314
 msgid "Error creating the PDF. Details are in the server log."
 msgstr "Fehler beim Erstellen der PDF. Details stehen im Server-Log."
 
-#: my_practice/views/email_views.py:332
+#: my_practice/views/email_views.py:334
 #, python-brace-format
 msgid "✅ Invoice successfully sent to {recipient}"
 msgstr "✅ Rechnung erfolgreich gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:370
+#: my_practice/views/email_views.py:372
 #, python-format
 msgid "No open invoices for %(code)s."
 msgstr "Keine offenen Rechnungen für %(code)s."
 
-#: my_practice/views/email_views.py:388
+#: my_practice/views/email_views.py:390
 #, python-brace-format
 msgid "✅ Payment reminder sent to {recipient}"
 msgstr "✅ Zahlungserinnerung gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:400
+#: my_practice/views/email_views.py:402
 #, python-brace-format
 msgid "✅ Cancellation sent to {recipient}"
 msgstr "✅ Absage gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:429
+#: my_practice/views/email_views.py:431
 #, python-format
 msgid "File not found: %(path)s. Please place the .docx file under MY_PRACTICE_DATA_DIR/documents/."
 msgstr "Datei nicht gefunden: %(path)s. Bitte die .docx-Datei unter MY_PRACTICE_DATA_DIR/documents/ ablegen."
 
-#: my_practice/views/email_views.py:452
+#: my_practice/views/email_views.py:454
 #, python-format
 msgid "File not found: %(path)s."
 msgstr "Datei nicht gefunden: %(path)s."
 
-#: my_practice/views/email_views.py:467 my_practice/views/email_views.py:582
+#: my_practice/views/email_views.py:469 my_practice/views/email_views.py:584
 #, python-brace-format
 msgid "✅ Questionnaire sent to {recipient}"
 msgstr "✅ Anamnesebogen gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:496
+#: my_practice/views/email_views.py:498
 #, python-brace-format
 msgid "✅ Treatment contract sent to {recipient}"
 msgstr "✅ Behandlungsvertrag gesendet an {recipient}"
 
-#: my_practice/views/email_views.py:528
+#: my_practice/views/email_views.py:530
 #, python-brace-format
 msgid "✅ Intake form sent to {recipient}"
 msgstr "✅ Aufnahmebogen gesendet an {recipient}"
@@ -5486,7 +5486,7 @@ msgid "Jump to"
 msgstr "Springe zu"
 
 #: templates/includes/command_palette.html:56
-#: templates/my_practice/send_payment_reminder.html:15
+#: templates/my_practice/send_payment_reminder.html:13
 msgid "Open invoices"
 msgstr "Offene Rechnungen"
 
@@ -5853,12 +5853,8 @@ msgid "✓ Done"
 msgstr "✓ Erledigt"
 
 #: templates/includes/onboarding_step.html:26
+#: templates/my_practice/_send_email_base.html:54
 #: templates/my_practice/client_detail_tab_protocol.html:273
-#: templates/my_practice/send_contract_email.html:58
-#: templates/my_practice/send_intake_form_email.html:58
-#: templates/my_practice/send_invoice_email.html:65
-#: templates/my_practice/send_questionnaire_email.html:55
-#: templates/my_practice/send_questionnaire_pdf_email.html:58
 msgid "Send"
 msgstr "Senden"
 
@@ -5903,7 +5899,7 @@ msgstr "Zeile"
 
 #: templates/includes/salutation_missing.html:6
 msgid "No personal salutation stored for this client"
-msgstr "Keine persönliche Anrede für diesen Klienten hinterlegt"
+msgstr "Keine persönliche Anrede für diese Klient:in hinterlegt"
 
 #: templates/includes/salutation_missing.html:7
 msgid "The email uses a generic salutation. You can adjust the salutation in the text field below."
@@ -5998,6 +5994,7 @@ msgid "Yes, delete"
 msgstr "Ja, löschen"
 
 #: templates/my_practice/_confirm_delete_base.html:31
+#: templates/my_practice/_send_email_base.html:57
 #: templates/my_practice/calendar_import.html:82
 #: templates/my_practice/client_detail_documents.html:49
 #: templates/my_practice/client_detail_tab_protocol.html:202
@@ -6012,13 +6009,6 @@ msgstr "Ja, löschen"
 #: templates/my_practice/marketing_period_form.html:54
 #: templates/my_practice/practice_confirm_delete.html:53
 #: templates/my_practice/practice_form.html:324
-#: templates/my_practice/send_cancellation_email.html:47
-#: templates/my_practice/send_contract_email.html:61
-#: templates/my_practice/send_intake_form_email.html:61
-#: templates/my_practice/send_invoice_email.html:68
-#: templates/my_practice/send_payment_reminder.html:87
-#: templates/my_practice/send_questionnaire_email.html:58
-#: templates/my_practice/send_questionnaire_pdf_email.html:61
 #: templates/my_practice/session_log_form.html:124
 #: templates/my_practice/tag_confirm_delete.html:39
 #: templates/my_practice/tag_form.html:61
@@ -6030,6 +6020,15 @@ msgstr "Ja, löschen"
 #: templates/my_practice/withdrawal_form.html:74
 msgid "Cancel"
 msgstr "Abbrechen"
+
+#: templates/my_practice/_send_email_base.html:36
+msgid "The text can be edited freely. The signature is separated by \"-- \"."
+msgstr "Der Text kann frei angepasst werden. Die Signatur ist durch \"-- \" abgetrennt."
+
+#: templates/my_practice/_send_email_base.html:44
+#: templates/my_practice/send_invoice_email.html:16
+msgid "Attachment"
+msgstr "Anhang"
 
 #: templates/my_practice/analytics.html:9
 msgid "Revenue, Clients, Capacity & Expenses"
@@ -7484,7 +7483,7 @@ msgstr[0] "📝 %(count)s Sitzung offen"
 msgstr[1] "📝 %(count)s Sitzungen offen"
 
 #: templates/my_practice/client_detail_tab_billing.html:83
-#: templates/my_practice/send_payment_reminder.html:20
+#: templates/my_practice/send_payment_reminder.html:18
 #: templates/my_practice/tax_year_summary.html:140
 msgid "Invoice no."
 msgstr "Rechnungsnr."
@@ -9147,16 +9146,16 @@ msgstr "Zurück zu Analytics"
 msgid "Send cancellation email"
 msgstr "Absage-Mail senden"
 
-#: templates/my_practice/send_cancellation_email.html:13
+#: templates/my_practice/send_cancellation_email.html:10
 msgid "Cancellation due to illness"
 msgstr "Absage wegen Krankheit"
 
-#: templates/my_practice/send_cancellation_email.html:38
-#: templates/my_practice/send_payment_reminder.html:78
+#: templates/my_practice/send_cancellation_email.html:11
+#: templates/my_practice/send_payment_reminder.html:51
 msgid "You can adjust the text freely. No attachments — text only."
 msgstr "Du kannst den Text frei anpassen. Keine Anhänge — nur Text."
 
-#: templates/my_practice/send_cancellation_email.html:44
+#: templates/my_practice/send_cancellation_email.html:13
 msgid "Send cancellation"
 msgstr "Absage senden"
 
@@ -9165,26 +9164,11 @@ msgstr "Absage senden"
 msgid "Send treatment contract"
 msgstr "Behandlungsvertrag senden"
 
-#: templates/my_practice/send_contract_email.html:41
-#: templates/my_practice/send_intake_form_email.html:41
-#: templates/my_practice/send_questionnaire_email.html:41
-#: templates/my_practice/send_questionnaire_pdf_email.html:41
-msgid "The text can be edited freely. The signature is separated by \"-- \"."
-msgstr "Der Text kann frei angepasst werden. Die Signatur ist durch \"-- \" abgetrennt."
-
-#: templates/my_practice/send_contract_email.html:46
-#: templates/my_practice/send_intake_form_email.html:46
-#: templates/my_practice/send_invoice_email.html:48
-#: templates/my_practice/send_questionnaire_email.html:46
-#: templates/my_practice/send_questionnaire_pdf_email.html:46
-msgid "Attachment"
-msgstr "Anhang"
-
-#: templates/my_practice/send_contract_email.html:49
+#: templates/my_practice/send_contract_email.html:11
 msgid "The contract is attached automatically as a PDF (with fillable fields)."
 msgstr "Der Vertrag wird automatisch als PDF angehängt (mit ausfüllbaren Feldern)."
 
-#: templates/my_practice/send_contract_email.html:51
+#: templates/my_practice/send_contract_email.html:13
 msgid "Preview / Download"
 msgstr "Vorschau / Herunterladen"
 
@@ -9193,12 +9177,12 @@ msgstr "Vorschau / Herunterladen"
 msgid "Send intake form"
 msgstr "Aufnahmebogen senden"
 
-#: templates/my_practice/send_intake_form_email.html:49
+#: templates/my_practice/send_intake_form_email.html:11
 msgid "The intake form is attached automatically as a PDF (with fillable fields)."
 msgstr "Der Aufnahmebogen wird automatisch als PDF angehängt (mit ausfüllbaren Feldern)."
 
-#: templates/my_practice/send_intake_form_email.html:51
-#: templates/my_practice/send_questionnaire_pdf_email.html:51
+#: templates/my_practice/send_intake_form_email.html:13
+#: templates/my_practice/send_questionnaire_pdf_email.html:13
 msgid "Preview / download"
 msgstr "Vorschau / Herunterladen"
 
@@ -9207,24 +9191,24 @@ msgstr "Vorschau / Herunterladen"
 msgid "Send invoice"
 msgstr "Rechnung versenden"
 
-#: templates/my_practice/send_invoice_email.html:12
-#: templates/my_practice/send_payment_reminder.html:53
+#: templates/my_practice/send_invoice_email.html:10
+#: templates/my_practice/send_payment_reminder.html:50
 msgid "Customise and send email"
 msgstr "E-Mail anpassen und senden"
 
-#: templates/my_practice/send_invoice_email.html:43
+#: templates/my_practice/send_invoice_email.html:11
 msgid "Edit the complete email body. You can add personal notes or modify the text as needed. The signature is separated by \"-- \"."
 msgstr "Der komplette E-Mail-Text kann angepasst werden. Persönliche Anmerkungen können ergänzt werden. Die Signatur ist durch \"-- \" abgetrennt."
 
-#: templates/my_practice/send_invoice_email.html:59
+#: templates/my_practice/send_invoice_email.html:27
 msgid "This PDF will be automatically attached to the email"
 msgstr "Dieses PDF wird automatisch an die E-Mail angehängt"
 
-#: templates/my_practice/send_invoice_email.html:75
+#: templates/my_practice/send_invoice_email.html:34
 msgid "IMAP note:"
 msgstr "IMAP-Hinweis:"
 
-#: templates/my_practice/send_invoice_email.html:75
+#: templates/my_practice/send_invoice_email.html:34
 msgid "The sent email will automatically appear in your Sent folder"
 msgstr "Die gesendete E-Mail erscheint automatisch im Gesendet-Ordner"
 
@@ -9233,11 +9217,11 @@ msgstr "Die gesendete E-Mail erscheint automatisch im Gesendet-Ordner"
 msgid "Send payment reminder"
 msgstr "Zahlungserinnerung senden"
 
-#: templates/my_practice/send_payment_reminder.html:43
+#: templates/my_practice/send_payment_reminder.html:41
 msgid "Total open"
 msgstr "Gesamt offen"
 
-#: templates/my_practice/send_payment_reminder.html:84
+#: templates/my_practice/send_payment_reminder.html:53
 msgid "Send reminder"
 msgstr "Erinnerung senden"
 
@@ -9246,7 +9230,7 @@ msgstr "Erinnerung senden"
 msgid "Send intake questionnaire"
 msgstr "Anamnesebogen senden"
 
-#: templates/my_practice/send_questionnaire_email.html:49
+#: templates/my_practice/send_questionnaire_email.html:12
 msgid "This file is attached automatically."
 msgstr "Diese Datei wird automatisch angehängt."
 
@@ -9255,7 +9239,7 @@ msgstr "Diese Datei wird automatisch angehängt."
 msgid "Send questionnaire"
 msgstr "Fragebogen senden"
 
-#: templates/my_practice/send_questionnaire_pdf_email.html:49
+#: templates/my_practice/send_questionnaire_pdf_email.html:11
 msgid "The questionnaire is attached automatically as a PDF (with fillable fields)."
 msgstr "Der Fragebogen wird automatisch als PDF angehängt (mit ausfüllbaren Feldern)."
 
