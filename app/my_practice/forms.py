@@ -85,7 +85,11 @@ class ClientIntakeForm(StyledFormMixin, forms.ModelForm):
     )
 
     date_of_birth = DateFormField(required=False, label=_("Date of birth"))
-    email_consent_date = DateFormField(required=False, label=_("Agreed to email on"))
+    email_consent_date = DateFormField(
+        required=False,
+        label=_("Agreed to email on"),
+        help_text=Client._meta.get_field("email_consent_date").help_text,
+    )
 
     class Meta:
         model = Client

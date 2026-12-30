@@ -76,7 +76,7 @@ def count_sessions(
         # Skip cancellations if requested
         if exclude_cancellations:
             st = getattr(item, "service_type", None)
-            if st and "cancel" in st.code.lower():
+            if st and st.is_cancellation:
                 continue
 
         # Free-form items (day-rate/project billing, no linked session) aren't

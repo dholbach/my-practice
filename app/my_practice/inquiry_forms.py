@@ -107,7 +107,7 @@ class InquiryConvertForm(StyledFormMixin, forms.Form):
         choices=[("", "---------"), *Client.CONTACT_CHANNEL_CHOICES],
         required=False,
         label=_("Preferred contact"),
-        help_text=_("How the client wants to be contacted. Leave empty if you have not asked."),
+        help_text=Client._meta.get_field("contact_channel").help_text,
     )
 
     def clean_client_code(self) -> str:

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n payment_tags %}
 
 {% block title %}{% trans "GebüH record" %} – {{ client.client_code }}{% endblock %}
 {% block page_icon %}🧾{% endblock %}
@@ -30,7 +30,7 @@
                        {% if ziffer.pk in existing_ziffer_ids %}checked{% endif %}>
                 <span class="gebueh-ziffer-nummer">{{ ziffer.nummer }}</span>
                 <span class="gebueh-ziffer-bezeichnung">{{ ziffer.bezeichnung }}</span>
-                <span class="gebueh-ziffer-betrag">{{ ziffer.satz_max }} €</span>
+                <span class="gebueh-ziffer-betrag">{{ ziffer.satz_max|currency }}</span>
                 {% if ziffer.anmerkung %}
                 <span class="gebueh-ziffer-hint" title="{{ ziffer.anmerkung }}">ⓘ</span>
                 {% endif %}

@@ -13,6 +13,8 @@ class ServiceType(models.Model):
     # calendar events skipped) and the standard session (the default line item).
     INITIAL_CONSULTATION = "initial_consultation"
     THERAPY_60 = "therapy_60"
+    # A type with this in its code bills a cancellation fee (is_cancellation).
+    CANCELLATION_CODE_PART = "cancel"
 
     # Practice relationship
     practice = models.ForeignKey(
@@ -71,5 +73,8 @@ class ServiceType(models.Model):
 
     @property
     def is_cancellation(self) -> bool:
-        """Whether this type bills a cancellation fee: its code says "cancel"."""
-        return "cancel" in self.code.lower()
+        """Whether this type bills a cancellation fee.
+
+        In a query: InvoiceItemQuerySet.cancellation_fees() and its opposite.
+        """
+        return self.CANCELLATION_CODE_PART in self.code.lower()

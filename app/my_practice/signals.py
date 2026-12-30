@@ -291,7 +291,7 @@ def _resync_session(session_id: int) -> None:
         )
         return
 
-    is_cancelled = sibling_items.filter(service_type__code__icontains="cancel").exists()
+    is_cancelled = sibling_items.cancellation_fees().exists()
     max_group_size = sibling_items.aggregate(m=Max("group_size"))["m"] or 1
 
     Session.objects.filter(id=session_id).update(

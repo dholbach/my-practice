@@ -151,9 +151,6 @@ KNOWN_UNBOUND_QUERIES = {
     # Invoice numbers are unique across the instance, so numbering has to see
     # every practice's invoices.
     "utils/invoice_helpers.py:get_next_invoice_number",
-    # Cancellation-fee session ids, used only to exclude rows from the
-    # practice's own sessions.
-    "utils/tag_helpers.py:get_sessions_missing_log",
     # Client codes are unique across the instance; the suggestion has to avoid
     # every existing code.
     "views/client_views.py:suggest_client_code",

@@ -15,12 +15,7 @@
         {% csrf_token %}
 
         {% include "includes/email_concern.html" with client=invoice.client only %}
-        {% if not invoice.client.salutation %}
-        <div class="warning-box">
-            <strong>⚠️ {% trans "No personal salutation stored for this client" %}</strong>
-            {% trans "The email will use a generic salutation. Consider setting a custom salutation in the client profile for a more personal touch." %}
-        </div>
-        {% endif %}
+        {% include "includes/salutation_missing.html" with client=invoice.client only %}
 
         <div class="form-group">
             <label for="id_recipient">{{ form.recipient.label }}</label>

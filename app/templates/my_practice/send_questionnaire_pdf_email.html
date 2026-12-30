@@ -13,12 +13,7 @@
         {% csrf_token %}
 
         {% include "includes/email_concern.html" with client=client only %}
-        {% if not client.salutation %}
-        <div class="warning-box">
-            <strong>⚠️ {% trans "No personal salutation set" %}</strong>
-            {% trans "A generic salutation will be used. An individual salutation can be set in the client profile." %}
-        </div>
-        {% endif %}
+        {% include "includes/salutation_missing.html" with client=client only %}
 
         <div class="form-group">
             <label for="id_recipient">{{ form.recipient.label }}</label>

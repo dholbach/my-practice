@@ -13,12 +13,7 @@
     <h2>🤒 {% trans "Cancellation due to illness" %}</h2>
 
     {% include "includes/email_concern.html" with client=client only %}
-    {% if not client.salutation %}
-    <div class="callout callout-warning">
-        <strong>⚠️ {% trans "No personal salutation on file for this client" %}</strong><br>
-        {% trans "The email uses a generic salutation. You can adjust the salutation in the text field below." %}
-    </div>
-    {% endif %}
+    {% include "includes/salutation_missing.html" with client=client only %}
 
     <form method="post">
         {% csrf_token %}

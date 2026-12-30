@@ -53,7 +53,7 @@ def build_service_type_map(
 
 def cancellation_service_type(practice: PracticeScope) -> ServiceType | None:
     """The type a cancellation fee is billed as; the practice's own beats a global one."""
-    service_types = ServiceType.objects.filter(code__icontains="cancel")
+    service_types = ServiceType.objects.filter(code__icontains=ServiceType.CANCELLATION_CODE_PART)
     if practice is not ALL_PRACTICES:
         global_types = Q(practice__isnull=True)
         service_types = service_types.filter(

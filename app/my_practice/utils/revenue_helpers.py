@@ -424,7 +424,7 @@ class RevenueCalculator:
         )
 
         if exclude_cancellations:
-            paid_item_subquery = paid_item_subquery.exclude(service_type__code__icontains="cancel")
+            paid_item_subquery = paid_item_subquery.without_cancellation_fees()
 
         return Subquery(
             paid_item_subquery.values("invoice__client")
