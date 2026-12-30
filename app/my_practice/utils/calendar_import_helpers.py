@@ -12,8 +12,16 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext as _
 
-from ..models import Client, Invoice, InvoiceItem, PendingCalendarEvent, ServiceType, Session
-from .billing_helpers import is_session_already_billed, lock_sessions, resolve_session_rate
+from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
+from .billing_helpers import (
+    build_service_type_maps,
+    cancellation_service_type,
+    create_invoice_item_for_session,
+    is_session_already_billed,
+    lock_sessions,
+    resolve_session_rate,
+    service_type_for_minutes,
+)
 from .invoice_helpers import get_next_invoice_number
 from .tag_helpers import sync_no_next_session_tag
 
@@ -379,52 +387,34 @@ def create_draft_invoice(client: Client, day: date) -> Invoice:
 
 def bill_session(session: "Session", practice) -> tuple[bool, str]:
     """
-    Create an InvoiceItem for an unbilled Session (P-036 Phase 2).
+    Add an unbilled Session to the client's draft invoice (P-036 Phase 2).
 
-    Determines service type and rate from the linked PendingCalendarEvent
-    (if available) or falls back to the default 60-min service type.
+    Priced like the billing overview does it (create_invoice_item_for_session):
+    by the session's own length, and as a cancellation fee if one is due.
 
     Returns:
         (success: bool, message: str)
     """
     client = session.client
+    if session.cancelled and not session.cancellation_fee_due:
+        return False, _("The session was cancelled and no fee is due for it.")
 
-    # Determine service type — prefer what was auto-matched on the calendar event
-    service_type = None
-    try:
-        pce = session.pending_calendar_event
-        if pce and pce.suggested_service_type:
-            service_type = pce.suggested_service_type
-    except PendingCalendarEvent.DoesNotExist:
-        pass
-
-    if service_type is None:
-        service_type = default_service_type(practice)
-    if service_type is None:
+    type_map = build_service_type_maps(practice).for_session(session)
+    cancellation_type = cancellation_service_type(practice)
+    service_type = service_type_for_minutes(type_map, session.duration)
+    if service_type is None or (session.cancelled and cancellation_type is None):
         return False, _("No matching service type found.")
 
-    rate = resolve_rate(client, service_type, session)
-    if isinstance(rate, Refusal):
+    if isinstance(resolve_rate(client, service_type, session), Refusal):
         return False, _("No hourly rate set for %(code)s.") % {"code": client.client_code}
-
-    from datetime import datetime as dt
-
-    session_dt = dt.combine(session.session_date, session.session_time or dt.min.time())
 
     try:
         with transaction.atomic():
             lock_sessions([session])
             if is_session_already_billed(session):
                 return False, _("Session is already billed.")
-            invoice = get_or_create_invoice_for_month(client, session_dt)
-
-            InvoiceItem.objects.create(
-                invoice=invoice,
-                service_type=service_type,
-                quantity=1,
-                rate=rate,
-                session=session,
-            )
+            invoice = get_or_create_invoice_for_month(client, session.session_date)
+            create_invoice_item_for_session(invoice, session, type_map, cancellation_type)
             sync_no_next_session_tag(client)
     except Exception:
         logger.exception("Billing session %s failed", session.pk)

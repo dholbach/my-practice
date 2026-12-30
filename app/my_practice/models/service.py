@@ -68,3 +68,8 @@ class ServiceType(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def is_cancellation(self) -> bool:
+        """Whether this type bills a cancellation fee: its code says "cancel"."""
+        return "cancel" in self.code.lower()
