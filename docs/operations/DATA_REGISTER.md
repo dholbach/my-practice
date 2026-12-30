@@ -11,7 +11,10 @@ Internal-only processing (database, backups, PDF rendering) is covered in [DPIA-
 | Use-case | Data shared externally | Processor | Opt-in required? | Status |
 |----------|----------------------|-----------|-----------------|--------|
 | Calendar import (Google Calendar) | None — app reads only | Google | No (existing Google account) | ✅ Active |
-| Payment reminder email | Client email address, invoice amount, due date | Email provider (user's account) | No (contractual) | ✅ Active |
+| Invoice email | Client email address, invoice PDF: name, address, sessions, amounts and, on GebüH invoices, the **diagnosis** | Email provider (user's account) | See the detail section | ✅ Active |
+| Contract, intake form and questionnaire emails | Client email address, the document as an attachment (contract and intake form pre-filled with the client's details) | Email provider (user's account) | No (contractual) | ✅ Active |
+| Time-off notice, deletion confirmation | Client email address, short message | Email provider (user's account) | No (contractual) | ✅ Active |
+| Payment reminder email | Client email address, open invoice numbers, dates and amounts | Email provider (user's account) | No (contractual) | ✅ Active |
 | Cancellation email | Client email address, free-text message | Email provider (user's account) | No (contractual) | ✅ Active |
 | Bank statement import | None — CSV parsed locally | None | — | ✅ Active |
 | SMS appointment reminder / broadcast | Client mobile number, generic message text | seven.io | **Yes — explicit opt-in** | ⏳ Planned (P-023) |
@@ -41,16 +44,61 @@ session records; nothing is written back.
 
 ---
 
-### Payment reminder / cancellation email
+### Invoice email
 
-**What the app does**: Generates a draft email (recipient address, subject, body) and
-opens it in the user's mail client. The user reviews and sends manually.
+**What the app does**: Renders the invoice as a PDF and sends it as an attachment through
+the configured mail server (e.g. Proton Bridge). The user can edit the text first or send
+the default text right away.
 
-**What travels externally**: To/from address, subject line, body text (invoice number,
-amount, appointment reference).
+**What travels externally**: To/from address, subject, body text, and the PDF: the client's
+name and address, session dates, services and amounts. For clients invoiced by GebüH, the PDF
+also lists the GebüH services and the **working diagnosis** ("Probatorik" while there is
+none), unless "No diagnosis on invoice" is set for that client.
 
-**What the email provider can infer**: That the recipient has an outstanding invoice
-with the sender. No clinical information in the message body.
+**What the email provider can infer**: That the recipient is a client of the practice. The
+diagnosis is health data (Art. 9 GDPR). Whether the providers can read the attachment
+depends on them: mail between two Proton accounts is end-to-end encrypted, other mail is
+usually encrypted in transit only.
+
+**Client-facing description**: Invoices are sent by email as a PDF. If you need the invoice
+for reimbursement, it can contain your diagnosis.
+
+**Legal basis**: Art. 6(1)(b) GDPR — performance of contract. For the diagnosis, a condition
+under Art. 9(2) GDPR is needed as well: [decide which one applies to your practice, and
+whether clients agree to email beforehand; the app records that date per client].
+**DPA with email provider**: As below.
+
+---
+
+### Contract, intake form and questionnaire emails
+
+**What the app does**: Sends the treatment contract, the intake form or a questionnaire as an
+attachment, through the same mail server, after the user has reviewed the text.
+
+**What travels externally**: To/from address, subject, body text and the document. The
+contract is pre-filled with the client's details, the intake form with name, date of birth,
+address, email, phone and cost carrier; questionnaires go out blank.
+
+**What the email provider can infer**: That the recipient is starting or in treatment, and
+which questionnaire they were sent. Answers a client sends back by email are health data and
+pass through the same providers.
+
+**Legal basis**: Art. 6(1)(b) GDPR — performance of contract; for returned answers also a
+condition under Art. 9(2) GDPR, as above.
+
+---
+
+### Payment reminder, cancellation, time-off and deletion emails
+
+**What the app does**: Pre-fills an email, which the user reviews, and sends it through the
+configured mail server. A time-off notice goes to each selected client separately. The
+confirmation that a client's data was deleted is sent without a review step.
+
+**What travels externally**: To/from address, subject line, body text (salutation, invoice
+numbers and amounts, appointment or absence dates). No attachments.
+
+**What the email provider can infer**: That the recipient is a client, and whether an invoice
+is outstanding. No clinical information in the message.
 
 **Client-facing description**: Invoice reminders and appointment cancellation notices
 are sent by email from the practitioner's personal email account.
@@ -63,8 +111,8 @@ responsible for ensuring their email provider meets GDPR requirements.
 
 ### Bank statement import
 
-**What the app does**: Parses a locally exported CSV from the user's bank (DKB/ING
-format). All matching logic runs locally. No data is sent anywhere.
+**What the app does**: Parses a locally exported CSV from the user's bank (column
+names are configurable). All matching logic runs locally. No data is sent anywhere.
 
 **What travels externally**: Nothing.
 

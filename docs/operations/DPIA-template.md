@@ -31,19 +31,24 @@ income and expense tracking for tax purposes.
 | Session data | Date, duration, service type, fee | Art. 9(2)(h) GDPR |
 | Financial data | Invoice numbers, amounts, payment date | Art. 6(1)(c) GDPR (§ 147 AO) |
 | Client code | Anonymised reference code (e.g. AB-1) | — |
-| Clinical notes | `ClinicalFact.content` (case sheet lines, including the diagnosis) | Art. 9(2)(h) GDPR |
-| Session reflections | `SessionLog.content`, `therapist_reflection` | Art. 9(2)(h) GDPR |
+| Case sheet | `ClinicalFact.content` (including the diagnosis) | Art. 9(2)(h) GDPR |
+| Session logs | `SessionLog`: summary, session note, interventions, own reflection, ideas for next time | Art. 9(2)(h) GDPR |
+| Client notes and reminders | `Client.notes`, `ClientNote.content`, `ScratchItem.text` | Art. 9(2)(h) GDPR |
+| Client documents | Uploaded files and their description: intake forms, completed questionnaires, contracts, referrals | Art. 9(2)(h) GDPR |
+| Inquiries | Name, contact details, notes from first contact (anonymised 180 days after the last contact if no therapy follows) | Art. 6(1)(b), Art. 9(2)(h) GDPR |
 | Session metadata | `SessionLog.session_type` (unencrypted) | Art. 9(2)(h) GDPR |
-| Supervision content | `SupervisionItem.content` | Art. 9(2)(h) GDPR |
+| Supervision content | `SupervisionItem.content`, `resolution_notes` | Art. 9(2)(h) GDPR |
 
-> **Note on clinical fields**: `SessionLog.content`, `therapist_reflection`,
-> `ClinicalFact.content`, and `SupervisionItem.content` are
-> stored encrypted (Fernet / AES-128-CBC) in the database. Only the `FERNET_KEY`
-> holder can read plaintext. Adjust this table if you disable field encryption.
+> **Note on clinical fields**: the free text of the case sheet, session logs, client notes,
+> reminders, supervision items and inquiry notes is stored encrypted (Fernet / AES-128-CBC),
+> and so are uploaded client documents and their descriptions. Only the `FERNET_KEY`
+> holder can read plaintext. Names, contact details, dates and amounts are not encrypted at
+> field level; the encrypted disk protects them. Adjust this table if you disable field encryption.
 
 ### Explicitly NOT Processed
 - Biometric or genetic data
-- Psychological test data (questionnaires, scores)
+- Questionnaire scores: the app sends questionnaires as PDFs and stores completed ones as
+  uploaded documents, but does not record or evaluate the answers
 - [Add any other categories you have explicitly decided not to process]
 
 ### System Description
