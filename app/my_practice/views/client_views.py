@@ -5,9 +5,10 @@ Client-related views.
 import contextlib
 import logging
 import os
-from datetime import date, timedelta
+from datetime import date
 from typing import cast
 
+from dateutil.relativedelta import relativedelta
 from django.contrib import messages
 from django.db import models, transaction
 from django.db.models import Max, Q, QuerySet
@@ -378,7 +379,7 @@ def client_delete(request: AuthenticatedRequest, pk: int) -> HttpResponse:
 
 
 def _gdpr_cutoff() -> date:
-    return timezone.localdate() - timedelta(days=365 * GDPR_RETENTION_YEARS + 2)
+    return timezone.localdate() - relativedelta(years=GDPR_RETENTION_YEARS)
 
 
 def _has_retained_invoices(client: Client) -> bool:

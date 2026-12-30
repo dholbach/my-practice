@@ -2,8 +2,8 @@
 
 A disposable libvirt VM that runs my-practice the way a self-hoster does: `prod.py` and
 `docker-compose.prod.yml` of a released tag, images from ghcr.io, no dev tooling. It is for
-upgrade rehearsals (v0.17.0 → v0.18.0, #768) and, later, a pen test of the production
-configuration (plan first, see the `pentest` skill).
+upgrade rehearsals (v0.17.0 → v0.18.0, #768) and the pen test of the production configuration
+(#784, scripts in [`pt/`](pt/README.md)).
 
 Adapted from `holbach-trier/cloud.holba.ch/lab`. **Demo data only**: never copy a backup of
 the real practice in. The privacy rules of the repo apply to the VM too.
@@ -48,7 +48,7 @@ the v0.18.0 `prod.py` and compose file. `virsh snapshot-revert practice-lab v0.1
 to run it again, or to try a failure on purpose (skip the backup, start without
 `--migrate-postgres`).
 
-## Attack runs (later)
+## Attack runs
 
 `tools/nftables-offline.conf` also blocks every new connection that leaves the VM:
 `nft -f /etc/nftables-offline.conf` after the images are pulled, and

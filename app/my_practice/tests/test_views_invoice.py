@@ -2,6 +2,8 @@
 Tests for invoice views.
 """
 
+import json
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -11,7 +13,14 @@ from django.test import TestCase
 from django.urls import reverse
 
 from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
-from .test_helpers import create_test_practice, link_user_to_practice
+from .test_helpers import (
+    create_test_client,
+    create_test_invoice,
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+    login_to_practice,
+)
 
 
 class InvoiceListViewTest(TestCase):
@@ -64,17 +73,6 @@ class InvoiceListViewTest(TestCase):
             status="sent",
             practice=self.practice,
         )
-
-    def test_invoice_list_requires_login(self):
-        """Test that invoice list can be accessed."""
-        # Create practice
-        self.practice = create_test_practice(name="Test Practice", slug="test-practice")
-
-        # Note: Invoice list doesn't require login in current implementation
-        # This tests that it's publicly accessible
-        response = self.client_instance.get(reverse("invoice_list"))
-        # Should return 200, not redirect
-        self.assertEqual(response.status_code, 200)
 
     def test_invoice_list_loads_successfully(self):
         """Test that invoice list loads with 200 status."""
@@ -196,14 +194,6 @@ class InvoiceDetailViewTest(TestCase):
             total=Decimal("180.00"),
         )
 
-    def test_invoice_detail_requires_login(self):
-        """Test that invoice detail can be accessed."""
-        # Note: Invoice detail doesn't require login in current implementation
-        response = self.client_instance.get(
-            reverse("invoice_detail", kwargs={"pk": self.invoice.pk})
-        )
-        self.assertEqual(response.status_code, 200)
-
     def test_invoice_detail_loads_successfully(self):
         """Test that invoice detail loads with 200 status."""
         response = self.client_instance.get(
@@ -261,12 +251,6 @@ class InvoiceCreateViewTest(TestCase):
             practice=self.practice,
         )
 
-    def test_invoice_create_requires_login(self):
-        """Test that invoice create can be accessed."""
-        # Note: Invoice create doesn't require login in current implementation
-        response = self.client_instance.get(reverse("invoice_create"))
-        self.assertEqual(response.status_code, 200)
-
     def test_invoice_create_loads_form(self):
         """Test that invoice create form loads."""
         response = self.client_instance.get(reverse("invoice_create"))
@@ -302,3 +286,44 @@ class InvoiceCreateViewTest(TestCase):
             suggested_number = form.initial.get("invoice_number")
             if suggested_number:
                 self.assertIn("TC", suggested_number)
+
+
+class InvoiceFormClientRatesTest(TestCase):
+    """Both invoice forms hand invoice_items.js the practice's client rates as JSON."""
+
+    def setUp(self):
+        self.practice = create_test_practice(slug="invoice-client-rates")
+        self.http = login_to_practice(create_test_user(self.practice), self.practice)
+        self.max = create_test_client(self.practice, "XX-1", hourly_rate_60=Decimal("90.00"))
+        self.anna = create_test_client(
+            self.practice,
+            "YY-2",
+            "Anna Schmidt",
+            hourly_rate_60=Decimal("100.00"),
+            hourly_rate_90=Decimal("140.50"),
+        )
+        other = create_test_practice(name="Other Practice", slug="invoice-client-rates-2")
+        create_test_client(other, "ZZ-3", hourly_rate_60=Decimal("55.00"))
+        self.invoice = create_test_invoice(self.max, "XX-1-1")
+
+    def rates(self, url):
+        response = self.http.get(url)
+        self.assertEqual(response.status_code, 200)
+        match = re.search(
+            r'<script type="application/json" id="client-rates-data">(.*?)</script>',
+            response.content.decode(),
+            re.S,
+        )
+        self.assertIsNotNone(match, "the rates script is missing")
+        return json.loads(match.group(1))
+
+    def assert_rates(self, rates):
+        self.assertEqual(rates[str(self.max.pk)]["code"], "XX-1")
+        self.assertEqual(rates[str(self.anna.pk)]["rate_90"], 140.5)
+        self.assertEqual(len(rates), 2, "only the current practice's clients")
+
+    def test_new_invoice_form_lists_the_practice_clients_with_rates(self):
+        self.assert_rates(self.rates(reverse("invoice_create")))
+
+    def test_edit_invoice_form_lists_the_practice_clients_with_rates(self):
+        self.assert_rates(self.rates(reverse("invoice_edit", args=[self.invoice.pk])))

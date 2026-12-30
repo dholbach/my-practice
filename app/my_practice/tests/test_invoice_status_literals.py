@@ -23,6 +23,7 @@ from django.conf import settings
 from django.test import SimpleTestCase
 
 from ..models import Invoice
+from .source_scan import enclosing_functions
 
 APP_DIR = Path(settings.BASE_DIR) / "my_practice"
 
@@ -47,16 +48,6 @@ def _mentions_status(node: ast.AST) -> bool:
         for child in ast.walk(node)
         if isinstance(child, ast.Attribute | ast.Name)
     )
-
-
-def _enclosing_functions(tree: ast.AST) -> dict[int, str]:
-    """Line -> name of the function it sits in (module level: "<module>")."""
-    names: dict[int, str] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            for line in range(node.lineno, (node.end_lineno or node.lineno) + 1):
-                names[line] = node.name
-    return names
 
 
 def status_literals_in(source: str) -> list[tuple[int, str]]:
@@ -115,7 +106,7 @@ class InvoiceStatusLiteralTests(SimpleTestCase):
             if rel.startswith(("tests/", "migrations/")):
                 continue
             source = path.read_text()
-            functions = _enclosing_functions(ast.parse(source))
+            functions = enclosing_functions(ast.parse(source))
             for line, word in status_literals_in(source):
                 function = functions.get(line, "<module>")
                 if f"{rel}:{function}" not in KNOWN_STATUS_LITERALS:
@@ -134,7 +125,7 @@ class InvoiceStatusLiteralTests(SimpleTestCase):
             if rel.startswith(("tests/", "migrations/")):
                 continue
             source = path.read_text()
-            functions = _enclosing_functions(ast.parse(source))
+            functions = enclosing_functions(ast.parse(source))
             found |= {
                 f"{rel}:{functions.get(line, '<module>')}" for line, _ in status_literals_in(source)
             }

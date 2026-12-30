@@ -9,6 +9,7 @@ qemu:///system), matching lab-exec.py.
 """
 
 import base64
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -30,17 +31,21 @@ def main():
                 "execute": "guest-exec",
                 "arguments": {
                     "path": "/bin/bash",
-                    "arg": ["-c", "cat %s %s" % (redirect, dst)],
+                    "arg": ["-c", "cat %s %s" % (redirect, shlex.quote(dst))],
                     "input-data": base64.b64encode(part).decode(),
                     "capture-output": True,
                 },
             },
             timeout=60,
         )["pid"]
-        while not agent({"execute": "guest-exec-status", "arguments": {"pid": pid}}, timeout=60)[
-            "exited"
-        ]:
+        while True:
+            st = agent({"execute": "guest-exec-status", "arguments": {"pid": pid}}, timeout=60)
+            if st["exited"]:
+                break
             time.sleep(0.2)
+        if st.get("exitcode", 0) != 0:
+            error = base64.b64decode(st.get("err-data", "")).decode("utf-8", "replace").strip()
+            raise SystemExit("could not write %s: %s" % (dst, error))
         first = False
     print("copied %d bytes to %s" % (len(data), dst))
 

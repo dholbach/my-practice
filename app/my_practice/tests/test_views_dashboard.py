@@ -76,14 +76,6 @@ class DashboardViewTest(TestCase):
             total=Decimal("180.00"),
         )
 
-    def test_dashboard_view_requires_login(self):
-        """Test that dashboard requires authentication."""
-        # Create practice
-        self.practice = create_test_practice(name="Test Practice", slug="test-practice")
-
-        # Dashboard is publicly accessible by design (no authentication required)
-        pass  # Skip - dashboard intentionally has no login requirement
-
     def test_dashboard_view_loads_successfully(self):
         """Test that dashboard loads with 200 status."""
         response = self.client_instance.get(reverse("dashboard"))

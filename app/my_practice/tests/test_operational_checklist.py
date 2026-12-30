@@ -23,6 +23,7 @@ from ..models import (
     Practice,
 )
 from ..utils import ChecklistWidgetBuilder
+from ..utils.date_helpers import checklist_period_start
 from .test_helpers import create_test_user
 
 # ---------------------------------------------------------------------------
@@ -43,20 +44,6 @@ def _make_user_with_practice(username: str) -> tuple:
     client = TestClient()
     client.login(username=username, password="testpass")
     return user, practice, client
-
-
-def _period_start(checklist_type: str) -> date:
-    """Return the current period start for a checklist type (mirrors view logic)."""
-    today = date.today()
-    if checklist_type == "weekly":
-        return today - timedelta(days=today.weekday())
-    elif checklist_type == "monthly":
-        return date(today.year, today.month, 1)
-    elif checklist_type == "quarterly":
-        q = ((today.month - 1) // 3) * 3 + 1
-        return date(today.year, q, 1)
-    else:  # annual
-        return date(today.year, 1, 1)
 
 
 # ---------------------------------------------------------------------------
@@ -108,7 +95,7 @@ class OperationalChecklistCompletionTests(TestCase):
     def setUp(self):
         self.checklist = OperationalChecklistCompletion.objects.create(
             checklist_type="monthly",
-            year_month=_period_start("monthly"),
+            year_month=checklist_period_start("monthly"),
         )
 
     def test_not_completed_initially(self):
@@ -126,7 +113,7 @@ class OperationalChecklistCompletionTests(TestCase):
         with self.assertRaises(IntegrityError):
             OperationalChecklistCompletion.objects.create(
                 checklist_type="monthly",
-                year_month=_period_start("monthly"),
+                year_month=checklist_period_start("monthly"),
             )
 
 
@@ -184,7 +171,7 @@ class OperationalChecklistViewTests(TestCase):
     def test_completed_checklist_shows_completed_view(self):
         checklist = OperationalChecklistCompletion.objects.create(
             checklist_type="monthly",
-            year_month=_period_start("monthly"),
+            year_month=checklist_period_start("monthly"),
         )
         checklist.mark_complete(notes="Done")
         resp = self.http.get(reverse("checklist", kwargs={"checklist_type": "monthly"}))
@@ -203,7 +190,7 @@ class ChecklistCompleteViewTests(TestCase):
     def _make_checklist(self, ct: str) -> OperationalChecklistCompletion:
         return OperationalChecklistCompletion.objects.create(
             checklist_type=ct,
-            year_month=_period_start(ct),
+            year_month=checklist_period_start(ct),
         )
 
     def test_post_marks_complete(self):
@@ -339,7 +326,7 @@ class ChecklistWidgetBuilderTests(TestCase):
     def test_completed_checklist_not_pending(self):
         checklist = OperationalChecklistCompletion.objects.create(
             checklist_type="monthly",
-            year_month=_period_start("monthly"),
+            year_month=checklist_period_start("monthly"),
         )
         checklist.mark_complete()
         pending = ChecklistWidgetBuilder().pending_checklists()
@@ -393,7 +380,7 @@ class ChecklistWidgetBuilderTests(TestCase):
         for ct, _ in OperationalChecklistCompletion.CHECKLIST_TYPES:
             checklist = OperationalChecklistCompletion.objects.create(
                 checklist_type=ct,
-                year_month=_period_start(ct),
+                year_month=checklist_period_start(ct),
             )
             checklist.mark_complete()
         pending = ChecklistWidgetBuilder().pending_checklists()
