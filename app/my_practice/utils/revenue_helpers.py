@@ -17,7 +17,6 @@ from django.db.models import (
     Exists,
     Expression,
     F,
-    FloatField,
     OuterRef,
     Q,
     QuerySet,
@@ -26,12 +25,12 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import Cast, Coalesce, NullIf
+from django.db.models.functions import Coalesce, NullIf
 
 if TYPE_CHECKING:
     from ..models import Client
 
-from ..models import BankTransaction, Invoice, InvoiceItem, PaymentAllocation
+from ..models import BankTransaction, Invoice, PaymentAllocation
 from ..models.base import PracticeScope, scope_to_practice
 
 
@@ -359,7 +358,6 @@ class RevenueCalculator:
 
         See Also:
             - docs/BUGFIX_CLIENT_REVENUE_2026-01-06.md for background
-            - get_client_sessions_subquery() for session counting
         """
         paid_invoices = RevenueCalculator.paid_without_instalments(
             Invoice.objects.filter(client=OuterRef("pk"))
@@ -396,47 +394,6 @@ class RevenueCalculator:
         )
         # A client with no income at all stays None, as before (the list shows a dash).
         return NullIf(total, zero)
-
-    @staticmethod
-    def get_client_sessions_subquery(exclude_cancellations: bool = True) -> Subquery:
-        """
-        Get a Subquery for safely counting client sessions.
-
-        Use this in annotate() to avoid JOIN multiplication when combining
-        with invoice-level aggregations.
-
-        Sessions are calculated using the formula: (duration / 60) * quantity
-        This normalizes all sessions to a 60-minute base.
-
-        Args:
-            exclude_cancellations: If True, excludes items whose service_type code contains "cancel"
-
-        Returns:
-            Subquery: For use in Client.objects.annotate(total_sessions=...)
-
-        Example:
-            >>> Client.objects.annotate(
-            ...     total_sessions=RevenueCalculator.get_client_sessions_subquery()
-            ... )
-        """
-        paid_item_subquery = InvoiceItem.objects.filter(
-            invoice__client=OuterRef("pk"), invoice__status=Invoice.Status.PAID
-        )
-
-        if exclude_cancellations:
-            paid_item_subquery = paid_item_subquery.without_cancellation_fees()
-
-        return Subquery(
-            paid_item_subquery.values("invoice__client")
-            .annotate(
-                total=Sum(
-                    Cast(F("session__duration"), FloatField())
-                    / 60.0
-                    * Cast(F("quantity"), FloatField())
-                )
-            )
-            .values("total")[:1]
-        )
 
     @staticmethod
     def apply_year_filter(
@@ -659,7 +616,7 @@ class RevenueCalculator:
         Get invoice counts and totals broken down by status.
 
         Uses conditional aggregation for performance. When a year is specified,
-        draft/sent/cancelled are filtered by invoice_date, but paid invoices
+        every status is filtered by invoice_date, but paid invoices
         are filtered by paid_date (when they were actually paid). The sent total is
         what is still owed: instalments already received on an invoice are taken off.
 
@@ -673,7 +630,8 @@ class RevenueCalculator:
                 'draft': {'count': int, 'total': Decimal},
                 'sent': {'count': int, 'total': Decimal},
                 'paid': {'count': int, 'total': Decimal},
-                'cancelled': {'count': int, 'total': Decimal}
+                'cancelled': {'count': int, 'total': Decimal},
+                'written_off': {'count': int, 'total': Decimal}
             }
 
         Example:
@@ -682,7 +640,8 @@ class RevenueCalculator:
                 'draft': {'count': 5, 'total': Decimal('500.00')},
                 'sent': {'count': 3, 'total': Decimal('300.00')},
                 'paid': {'count': 120, 'total': Decimal('12580.00')},
-                'cancelled': {'count': 2, 'total': Decimal('200.00')}
+                'cancelled': {'count': 2, 'total': Decimal('200.00')},
+                'written_off': {'count': 1, 'total': Decimal('90.00')}
             }
         """
         if year:
@@ -745,7 +704,7 @@ class RevenueCalculator:
     def _status_breakdown_for_year(
         filters: dict | None, year: int, *, practice: PracticeScope
     ) -> dict[str, dict[str, Any]]:
-        """Draft/sent/cancelled are filtered by invoice_date; paid by paid_date."""
+        """Paid is filtered by paid_date, every other status by invoice_date."""
         clean_filters = RevenueCalculator._without_year_filter(filters)
 
         qs_invoice_date = scope_to_practice(
@@ -760,6 +719,8 @@ class RevenueCalculator:
             sent_total=Sum(Case(When(status=Invoice.Status.SENT, then="total"))),
             cancelled_count=Count(Case(When(status=Invoice.Status.CANCELLED, then=1))),
             cancelled_total=Sum(Case(When(status=Invoice.Status.CANCELLED, then="total"))),
+            written_off_count=Count(Case(When(status=Invoice.Status.WRITTEN_OFF, then=1))),
+            written_off_total=Sum(Case(When(status=Invoice.Status.WRITTEN_OFF, then="total"))),
         )
 
         sent = RevenueCalculator._status_entry(stats_by_invoice_date, "sent")
@@ -792,6 +753,7 @@ class RevenueCalculator:
             "sent": sent,
             "paid": RevenueCalculator._status_entry(stats_by_paid_date, "paid"),
             "cancelled": RevenueCalculator._status_entry(stats_by_invoice_date, "cancelled"),
+            "written_off": RevenueCalculator._status_entry(stats_by_invoice_date, "written_off"),
         }
 
     @staticmethod
@@ -809,6 +771,8 @@ class RevenueCalculator:
             sent_total=Sum(Case(When(status=Invoice.Status.SENT, then="total"))),
             cancelled_count=Count(Case(When(status=Invoice.Status.CANCELLED, then=1))),
             cancelled_total=Sum(Case(When(status=Invoice.Status.CANCELLED, then="total"))),
+            written_off_count=Count(Case(When(status=Invoice.Status.WRITTEN_OFF, then=1))),
+            written_off_total=Sum(Case(When(status=Invoice.Status.WRITTEN_OFF, then="total"))),
         )
 
         sent = RevenueCalculator._status_entry(stats, "sent")
@@ -827,4 +791,5 @@ class RevenueCalculator:
                 + RevenueCalculator._instalments_for_filters(filters, practice=practice),
             },
             "cancelled": RevenueCalculator._status_entry(stats, "cancelled"),
+            "written_off": RevenueCalculator._status_entry(stats, "written_off"),
         }

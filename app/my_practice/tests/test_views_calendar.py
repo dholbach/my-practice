@@ -801,7 +801,7 @@ class CalendarEventQuickActionTest(CalendarViewsTestBase):
     def test_creation_exception_shows_import_error(self):
         event = self._make_event()
         with patch(
-            "my_practice.views.calendar_views.get_or_create_invoice_for_month",
+            "my_practice.views.calendar_views.get_or_create_draft_invoice",
             side_effect=RuntimeError("db down"),
         ):
             response = self.http.post(

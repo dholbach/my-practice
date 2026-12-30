@@ -103,6 +103,14 @@ class InquiryConvertForm(StyledFormMixin, forms.Form):
         label=_("Hourly rate (€)"),
         widget=forms.NumberInput(attrs={"step": "0.01"}),
     )
+    hourly_rate_90 = forms.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        required=False,
+        label=_("Fee 90 min (€)"),
+        help_text=_("Left blank: one and a half times the hourly rate"),
+        widget=forms.NumberInput(attrs={"step": "0.01"}),
+    )
     contact_channel = forms.ChoiceField(
         choices=[("", "---------"), *Client.CONTACT_CHANNEL_CHOICES],
         required=False,

@@ -805,6 +805,10 @@ msgstr "Honorar 60 Min (€)"
 msgid "Fee 90 min (€)"
 msgstr "Honorar 90 Min (€)"
 
+#: my_practice/inquiry_forms.py:111
+msgid "Left blank: one and a half times the hourly rate"
+msgstr "Leer lassen: das Anderthalbfache des Stundensatzes"
+
 #: my_practice/forms.py:168
 msgid "This date is in the future."
 msgstr "Dieses Datum liegt in der Zukunft."
@@ -4122,6 +4126,10 @@ msgstr "Das Zahlungsdatum liegt vor dem Rechnungsdatum bei: %(numbers)s. Bitte p
 msgid "No transaction selected."
 msgstr "Keine Transaktion ausgewählt."
 
+#: my_practice/views/bank_import_views.py:207
+msgid "This transaction has already been handled."
+msgstr "Diese Transaktion wurde bereits bearbeitet."
+
 #: my_practice/views/bank_import_views.py:250
 #, python-format
 msgid "✅ %(count)s transaction with already-paid invoice ignored."
@@ -4517,10 +4525,15 @@ msgstr "%(label)s: %(error)s"
 msgid "Please correct the errors in the form."
 msgstr "Bitte korrigieren Sie die Fehler im Formular."
 
-#: my_practice/views/email_views.py:55
+#: my_practice/views/email_views.py:64
 #, python-format
-msgid "Invoice %(number)s has already been sent. Change the status to send it again."
-msgstr "Rechnung %(number)s wurde bereits versendet. Status ändern, um erneut zu senden."
+msgid "Invoice %(number)s has already been sent. To send it again, download the PDF and attach it to an email."
+msgstr "Rechnung %(number)s wurde bereits versendet. Zum erneuten Versenden das PDF herunterladen und an eine E-Mail anhängen."
+
+#: my_practice/views/email_views.py:68
+#, python-format
+msgid "Invoice %(number)s cannot be sent. Its status is: %(status)s."
+msgstr "Rechnung %(number)s kann nicht versendet werden. Status: %(status)s."
 
 #: my_practice/views/email_views.py:98
 #, python-format
@@ -4872,6 +4885,11 @@ msgstr "Sitzungsdauer auf %(min)s Min. aktualisiert."
 #, python-format
 msgid "Session of %(date)s cannot be deleted: it has already been billed. Remove the invoice item first."
 msgstr "Sitzung vom %(date)s kann nicht gelöscht werden: sie ist bereits abgerechnet. Rechnungsposition zuerst entfernen."
+
+#: my_practice/views/session_views.py:84
+#, python-format
+msgid "Session of %(date)s cannot be deleted: it has GebüH entries. Clear those first."
+msgstr "Sitzung vom %(date)s kann nicht gelöscht werden: Sie hat GebüH-Einträge. Bitte zuerst diese entfernen."
 
 #: my_practice/views/session_views.py:87
 #, python-format

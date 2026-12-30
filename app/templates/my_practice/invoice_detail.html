@@ -204,9 +204,9 @@
     {% endif %}
     <a href="{% url 'invoice_pdf' invoice.pk %}" class="btn btn-secondary" target="_blank">📄 {% trans "View PDF" %}</a>
 
-    {% if invoice.status != 'sent' %}
+    {% if invoice.can_be_emailed %}
     <a href="{% url 'send_invoice_email' invoice.pk %}" class="btn btn-secondary">📧 {% trans "Send by email" %}</a>
-    {% else %}
+    {% elif invoice.status == 'sent' %}
     <span class="text-muted py-2 px-4 bg-bg-secondary rounded-lg inline-block">
         ✅ {% trans "Email already sent" %}
     </span>

@@ -294,15 +294,29 @@ def client_triage_summary(request):
     Sorted by client code; highlights clients with recent crisis mood tags.
     """
 
-    from django.db.models import Prefetch
+    from django.db.models import Prefetch, Q
 
+    # Booked sessions would push the latest notes, and a crisis tag with them, off the
+    # list. A cancelled session counts only if something was noted about it.
+    sessions = (
+        Session.objects.filter(
+            client__practice=request.current_practice, session_date__lte=timezone.localdate()
+        )
+        .filter(Q(cancelled=False) | Q(log__isnull=False))
+        .prefetch_related(
+            Prefetch(
+                "log", queryset=SessionLog.objects.only("session", "session_type", "mood_tags")
+            )
+        )
+        .order_by("-session_date", "-pk")
+    )
     clients = (
         Client.objects.for_current_practice(request)
         .filter(active=True)
         .prefetch_related(
             Prefetch(
                 "sessions",
-                queryset=Session.objects.prefetch_related("log").order_by("-session_date"),
+                queryset=sessions,
                 to_attr="recent_sessions_list",
             )
         )

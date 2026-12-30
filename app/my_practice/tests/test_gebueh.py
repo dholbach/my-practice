@@ -276,6 +276,31 @@ class GebuhLeistungViewTest(TestCase):
         warning_texts = [str(m) for m in messages if m.level_tag == "warning"]
         self.assertTrue(any("Ziffer 1" in t for t in warning_texts))
 
+    def test_frequency_is_counted_back_from_the_session(self):
+        """Lines entered late are checked against the period before that session."""
+        ziffer, _ = GebuhZiffer.objects.update_or_create(
+            nummer="1",
+            defaults={
+                "bezeichnung": "Anamnese",
+                "satz_max": Decimal("41.00"),
+                "max_haeufigkeit": 1,
+                "bezugszeitraum_tage": 30,
+                "sort_order": 5,
+            },
+        )
+        self.session.session_date = date.today() - timedelta(days=100)
+        self.session.save()
+        for days, warned in ((60, False), (110, True)):
+            with self.subTest(other_session_days_ago=days):
+                Leistungserfassung.objects.all().delete()
+                other = Session.objects.create(
+                    client=self.client_obj, session_date=date.today() - timedelta(days=days)
+                )
+                Leistungserfassung.record(other, [ziffer])
+                resp = self.http.post(self._url(), {"ziffern": [ziffer.pk]}, follow=True)
+                texts = [str(m) for m in resp.context["messages"] if m.level_tag == "warning"]
+                self.assertEqual(any("Ziffer 1" in text for text in texts), warned)
+
     def test_alleinleistung_warning(self):
         ziffer4, _ = GebuhZiffer.objects.get_or_create(
             nummer="4",

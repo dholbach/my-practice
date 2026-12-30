@@ -131,6 +131,10 @@ class TimeOffCrudViewTest(TestCase):
 class SendTimeOffNoticeViewTest(TestCase):
     """Tests for the heads-up email notice view."""
 
+    def test_an_id_that_is_no_number_selects_nothing(self):
+        response = self.client_instance.get(reverse("timeoff_notify"), {"ids": "abc"})
+        self.assertRedirects(response, reverse("timeoff_list"))
+
     def setUp(self):
         logging.getLogger("my_practice.email").setLevel(logging.ERROR)
 

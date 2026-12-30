@@ -3,6 +3,7 @@
 from datetime import date
 from decimal import Decimal
 
+from django.core import mail
 from django.urls import reverse
 
 from ..models import (
@@ -58,6 +59,20 @@ class DoubleSubmitRaceTests(BankMatchingFixtures, RaceTestCase):
             sorted(self.practice.invoices.values_list("invoice_number", "status")),
             [("AA-1", "cancelled"), ("AA-2", "draft")],
         )
+
+    def test_a_double_click_sends_the_invoice_once(self):
+        client = create_test_client(self.practice, code="AA", email="mail@example.com")
+        invoice = create_test_invoice(client, "AA-1")
+        send = {"data": {"quick_send": "1"}, "args": [invoice.pk]}
+
+        error = self.race(
+            invoice,
+            self.poster("send_invoice_email", **send),
+            self.poster("send_invoice_email", **send),
+        )
+
+        self.assertIsNone(error)
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_a_session_is_added_to_one_of_two_invoices(self):
         session = self.unbilled_session()

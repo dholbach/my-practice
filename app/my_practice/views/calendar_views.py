@@ -31,7 +31,7 @@ from ..utils.calendar_import_helpers import (
     bill_calendar_slot,
     create_draft_invoice,
     default_service_type,
-    get_or_create_invoice_for_month,
+    get_or_create_draft_invoice,
     price_calendar_slot,
     session_slot_billed,
 )
@@ -518,12 +518,11 @@ def _resolve_billing_inputs(
     return fee
 
 
-def _quick_action_invoice(action: str, client, event: "PendingCalendarEvent") -> Invoice:
+def _quick_action_invoice(action: str, client) -> Invoice:
     """A new draft for "new_invoice", else the client's running draft."""
     if action == "new_invoice":
-        return create_draft_invoice(client, event.event_date)
-    event_dt = datetime.combine(event.event_date, event.event_time or datetime.min.time())
-    return get_or_create_invoice_for_month(client, event_dt)
+        return create_draft_invoice(client)
+    return get_or_create_draft_invoice(client)
 
 
 def _event_already_billed(
@@ -574,7 +573,7 @@ def _bill_event(action: str, event: "PendingCalendarEvent", client, fee: SlotFee
             session_date=event.event_date,
             session_time=event.event_time,
             calendar_event_id=event.google_event_id,
-            invoice=lambda: _quick_action_invoice(action, client, event),
+            invoice=lambda: _quick_action_invoice(action, client),
             already_billed=lambda lock: _event_already_billed(
                 client, event, fee.service_type, lock=lock
             ),

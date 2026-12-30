@@ -526,37 +526,6 @@ class RevenueSubqueryTests(TestCase):
 
         self.assertEqual(result.total_revenue, Decimal("240.00"))
 
-    def test_get_client_sessions_subquery_excludes_cancellations(self):
-        """Test session subquery excludes cancellations by default."""
-        result = Client.objects.annotate(
-            total_sessions=RevenueCalculator.get_client_sessions_subquery()
-        ).get(client_code="TST")
-
-        # Should be 2 (excluding the "Ausfall" item)
-        self.assertEqual(result.total_sessions, Decimal("2.00"))
-
-    def test_get_client_sessions_subquery_includes_cancellations(self):
-        """Test session subquery can include cancellations."""
-        result = Client.objects.annotate(
-            total_sessions=RevenueCalculator.get_client_sessions_subquery(
-                exclude_cancellations=False
-            )
-        ).get(client_code="TST")
-
-        # Should be 3 (including the "Ausfall" item)
-        self.assertEqual(result.total_sessions, Decimal("3.00"))
-
-    def test_subqueries_together_no_multiplication(self):
-        """Test that using both subqueries together doesn't cause JOIN multiplication."""
-        result = Client.objects.annotate(
-            total_revenue=RevenueCalculator.get_client_revenue_subquery(),
-            total_sessions=RevenueCalculator.get_client_sessions_subquery(),
-        ).get(client_code="TST")
-
-        # Revenue should be correct (not multiplied by item count)
-        self.assertEqual(result.total_revenue, Decimal("240.00"))
-        self.assertEqual(result.total_sessions, Decimal("2.00"))
-
     def test_subqueries_with_no_data(self):
         """Test subqueries return None for clients with no invoices."""
         # Create client with no invoices
@@ -564,11 +533,9 @@ class RevenueSubqueryTests(TestCase):
 
         result = Client.objects.annotate(
             total_revenue=RevenueCalculator.get_client_revenue_subquery(),
-            total_sessions=RevenueCalculator.get_client_sessions_subquery(),
         ).get(client_code="EMPTY")
 
         self.assertIsNone(result.total_revenue)
-        self.assertIsNone(result.total_sessions)
 
 
 class PaidInvoicesInYearTests(TestCase):

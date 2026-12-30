@@ -12,6 +12,7 @@ from ..models import (
     Session,
     SessionLog,
 )
+from ..models.gebueh import GebuhZiffer, Leistungserfassung
 from .bases import TEST_FERNET_KEY, ClinicalTestBase
 
 
@@ -136,7 +137,7 @@ class SessionQuickActionViewTests(ClinicalTestBase):
     """Tests for session_log_delete, session_delete, session_log_mark_noshow,
     session_toggle_billable, session_bill."""
 
-    def test_delete_session_log_keeps_unbilled_session(self):
+    def test_delete_session_log_deletes_a_session_made_for_it(self):
         """Deleting the log of a session with no InvoiceItem also deletes the bare Session."""
         session = Session.objects.create(client=self.client_obj, session_date=date(2026, 3, 20))
         log = SessionLog.objects.create(session=session, content="x")
@@ -146,6 +147,33 @@ class SessionQuickActionViewTests(ClinicalTestBase):
         self.http.post(url)
         self.assertFalse(SessionLog.objects.filter(pk=log.pk).exists())
         self.assertFalse(Session.objects.filter(pk=session.pk).exists())
+
+    def test_delete_session_log_keeps_a_calendar_session(self):
+        """It took place whether or not there is a note, and may still have to be billed."""
+        session = Session.objects.create(
+            client=self.client_obj, session_date=date(2026, 3, 20), calendar_event_id="event-1"
+        )
+        log = SessionLog.objects.create(session=session, content="x")
+        self.http.post(reverse("session_log_delete", args=[self.client_obj.pk, log.pk]))
+        self.assertFalse(SessionLog.objects.filter(pk=log.pk).exists())
+        self.assertTrue(Session.objects.unbilled().filter(pk=session.pk).exists())
+
+    def test_a_session_with_gebueh_lines_is_not_deleted(self):
+        """The lines protect it; both ways of deleting it used to end in a server error."""
+        session = Session.objects.create(client=self.client_obj, session_date=date(2026, 3, 20))
+        log = SessionLog.objects.create(session=session, content="x")
+        ziffer = GebuhZiffer.objects.create(
+            nummer="99",
+            bezeichnung="Test",
+            satz_min=Decimal("10.00"),
+            satz_max=Decimal("20.00"),
+            sort_order=99,
+        )
+        Leistungserfassung.record(session, [ziffer])
+        self.http.post(reverse("session_log_delete", args=[self.client_obj.pk, log.pk]))
+        self.assertFalse(SessionLog.objects.filter(pk=log.pk).exists())
+        self.http.post(reverse("session_delete", args=[self.client_obj.pk, session.pk]))
+        self.assertTrue(Session.objects.filter(pk=session.pk).exists())
 
     def test_delete_session_log_keeps_billed_session(self):
         """Deleting the log of an already-billed session keeps the Session (only the log goes)."""

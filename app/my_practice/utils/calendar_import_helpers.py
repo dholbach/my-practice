@@ -92,7 +92,7 @@ def _resolve_service_type(event: dict, overrides: dict, practice) -> ServiceType
 
 
 def _resolve_invoice(
-    client: Client, event_date: datetime, overrides: dict, new_invoices: dict[int, Invoice]
+    client: Client, overrides: dict, new_invoices: dict[int, Invoice]
 ) -> Invoice | Refusal:
     """The invoice the event's item goes on.
 
@@ -107,7 +107,7 @@ def _resolve_invoice(
     invoice_id = overrides.get("invoice_id")
     if invoice_id == "new":
         if client.pk not in new_invoices:
-            new_invoices[client.pk] = create_draft_invoice(client, event_date)
+            new_invoices[client.pk] = create_draft_invoice(client)
         return new_invoices[client.pk]
     if invoice_id:
         try:
@@ -117,7 +117,7 @@ def _resolve_invoice(
                 _("Invoice ID %(id)s not found for client %(code)s")
                 % {"id": invoice_id, "code": client.client_code}
             )
-    return get_or_create_invoice_for_month(client, event_date)
+    return get_or_create_draft_invoice(client)
 
 
 def resolve_rate(
@@ -311,7 +311,7 @@ def _import_event(
     if session_slot_billed(client, event_date.date(), session_time):
         return duplicate
 
-    invoice = _resolve_invoice(client, event_date, overrides, new_invoices)
+    invoice = _resolve_invoice(client, overrides, new_invoices)
     if isinstance(invoice, Refusal):
         return invoice
     if InvoiceItem.objects.filter(
@@ -403,35 +403,17 @@ def create_invoice_items_from_events(
     return created, skipped, errors
 
 
-def get_or_create_invoice_for_month(client: Client, day: date) -> Invoice:
-    """
-    Get or create a draft invoice for the given client.
-    Uses a single running draft invoice per client instead of monthly invoices.
-
-    Args:
-        client: Client object
-        day: Date within the target period (used for invoice_date if creating new)
-
-    Returns:
-        Invoice object (existing draft or newly created)
-    """
-    # Check if draft invoice exists for this client
+def get_or_create_draft_invoice(client: Client) -> Invoice:
+    """The client's running draft invoice, or a new one. One draft per client, not per month."""
     existing = Invoice.objects.filter(client=client, status=Invoice.Status.DRAFT).first()
-
-    if existing:
-        return existing
-
-    return create_draft_invoice(client, day)
+    return existing or create_draft_invoice(client)
 
 
-def create_draft_invoice(client: Client, day: date) -> Invoice:
-    """Create a new draft invoice, first day of the given date's month as invoice_date."""
-    first_day = day.replace(day=1)
-    invoice_number = get_next_invoice_number(client)
+def create_draft_invoice(client: Client) -> Invoice:
+    """A new empty draft. Its date follows today and its sessions (computed_invoice_date)."""
     return Invoice.objects.create(
         client=client,
-        invoice_date=first_day,
-        invoice_number=invoice_number,
+        invoice_number=get_next_invoice_number(client),
         status=Invoice.Status.DRAFT,
         practice=client.practice,
     )
@@ -465,7 +447,7 @@ def bill_session(session: "Session", practice) -> tuple[bool, str]:
             lock_sessions([session])
             if is_session_already_billed(session):
                 return False, _("Session is already billed.")
-            invoice = get_or_create_invoice_for_month(client, session.session_date)
+            invoice = get_or_create_draft_invoice(client)
             create_invoice_item_for_session(invoice, session, type_map, cancellation_type)
             sync_no_next_session_tag(client)
     except Exception:

@@ -125,7 +125,9 @@ def reinstate_event_session(
     }
     fee_billed_on = None
     if session.cancelled or session.cancellation_fee_due:
-        fee_billed_on = session.protected_invoice()
+        # Not protected_invoice(): a cancelled invoice bills no fee any more.
+        items = session.invoice_items.on_live_invoices().select_related("invoice")
+        fee_billed_on = next((i.invoice for i in items if i.invoice.is_protected), None)
     if fee_billed_on is None:
         updates |= {"cancelled": False, "cancellation_fee_due": False}
     return Reinstatement(fee_billed_on, update_event_session(event, **updates))

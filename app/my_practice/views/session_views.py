@@ -4,11 +4,11 @@ GebüH service entries. The session *log* itself is in clinical_views.py."""
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from ..models import (
+    PendingCalendarEvent,
     Session,
     SessionLog,
 )
@@ -24,14 +24,19 @@ from ..utils.view_helpers import get_scoped_client, safe_next
 
 @require_POST
 def session_log_delete(request, client_pk, log_pk):
-    """Delete a SessionLog entry (and its linked Session if it has no InvoiceItem)."""
+    """Delete a SessionLog entry, and its Session if that only existed for the log."""
     client = get_scoped_client(request, client_pk)
     log = get_object_or_404(SessionLog, pk=log_pk, session__client=client)
     session = log.session
     log.delete()
-    # Also remove the bare Session if it was created solely for this log
-    # (i.e. no InvoiceItem is linked — not billed)
-    if not session.invoice_items.exists():
+    # A session from the calendar took place whether or not there is a note about it, and
+    # may still have to be billed; one with GebüH lines or an invoice item is in use.
+    if not (
+        session.calendar_event_id
+        or PendingCalendarEvent.objects.filter(session=session).exists()
+        or session.invoice_items.exists()
+        or session.gebueh_leistungen.exists()
+    ):
         session.delete()
     messages.success(request, _("Session log deleted."))
     return redirect(reverse("client_detail", kwargs={"pk": client_pk}) + "#ptab-protokoll")
@@ -79,6 +84,12 @@ def session_delete(request, client_pk, session_pk):
                 "Session of %(date)s cannot be deleted: it has already been billed. "
                 "Remove the invoice item first."
             )
+            % {"date": session.session_date.strftime("%d.%m.%Y")},
+        )
+    elif session.gebueh_leistungen.exists():
+        messages.error(
+            request,
+            _("Session of %(date)s cannot be deleted: it has GebüH entries. Clear those first.")
             % {"date": session.session_date.strftime("%d.%m.%Y")},
         )
     else:
@@ -194,16 +205,16 @@ def gebueh_leistung_create(request, client_pk, session_pk):
             )
 
         # Frequency check for Ziffern with bezugszeitraum_tage
-        today = timezone.localdate()
+        # (the period ends with this session, which may be entered weeks later)
         for ziffer in selected_ziffern:
             if ziffer.max_haeufigkeit and ziffer.bezugszeitraum_tage:
-                since = today - timedelta(days=ziffer.bezugszeitraum_tage)
+                since = session.session_date - timedelta(days=ziffer.bezugszeitraum_tage)
                 count = (
                     Leistungserfassung.objects.filter(
                         session__client=client,
                         ziffer=ziffer,
                         session__session_date__gte=since,
-                        session__session_date__lte=today,
+                        session__session_date__lte=session.session_date,
                     )
                     .exclude(session=session)
                     .count()

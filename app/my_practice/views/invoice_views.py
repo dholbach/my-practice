@@ -116,6 +116,8 @@ class InvoiceListView(PracticeScopedListView):
             "sent_amount": status_stats["sent"]["total"],
             "paid": status_stats["paid"]["count"],
             "paid_amount": status_stats["paid"]["total"],
+            "written_off": status_stats["written_off"]["count"],
+            "written_off_amount": status_stats["written_off"]["total"],
         }
         context["current_status"] = self.request.GET.get("status", "all")
         context["current_year"] = year_filter or "all"

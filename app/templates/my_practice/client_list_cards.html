@@ -115,7 +115,7 @@
         <tr>
           <td>{{ client.client_code }}</td>
           <td><span class="sensitive-data">{{ client.full_name }}</span></td>
-          <td>{{ client.last_session_date|date:"d.m.Y" }}</td>
+          <td>{{ client.latest_session_date|date:"d.m.Y" }}</td>
           <td>{% if client.email %}✓{% else %}—{% endif %}</td>
           <td>
             <a href="{% url 'client_gdpr_delete_confirm' client.pk %}"

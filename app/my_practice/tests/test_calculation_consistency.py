@@ -389,13 +389,10 @@ class ClientViewsConsistencyTests(TestCase):
 
         clients = Client.objects.annotate(
             total_revenue=RevenueCalculator.get_client_revenue_subquery(),
-            total_sessions=RevenueCalculator.get_client_sessions_subquery(),
         ).filter(pk=self.client.pk)
 
         client = clients.first()
         self.assertEqual(client.total_revenue, Decimal("405.00"))  # 3 × 135
-        # Fixed: 3 items × 90min × quantity 1 = 3 × 1.5h = 4.5 sessions
-        self.assertEqual(float(client.total_sessions or 0), 4.5)
 
     def test_client_detail_view_data(self):
         """Test that client_detail() shows correct calculated data."""

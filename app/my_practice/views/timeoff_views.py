@@ -138,6 +138,7 @@ class SendTimeOffNoticeView(View):
 
     def _get_time_offs(self, request: AuthenticatedRequest) -> list[TimeOff]:
         ids = request.GET.getlist("ids") or request.POST.getlist("ids")
+        ids = [pk for pk in ids if pk.isdecimal()]
         return list(TimeOff.objects.filter(pk__in=ids).order_by("start_date"))
 
     def _nothing_selected(self, request: AuthenticatedRequest) -> HttpResponse:

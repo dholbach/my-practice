@@ -370,6 +370,12 @@ class Invoice(TimestampedModel):
         return max(self.total - self.amount_received, Decimal("0.00"))
 
     @property
+    def can_be_emailed(self) -> bool:
+        """A draft, or an invoice paid on the spot. A sent one went out already; a
+        cancelled or written-off one must not reach the client as a request to pay."""
+        return self.status in (Invoice.Status.DRAFT, Invoice.Status.PAID)
+
+    @property
     def is_locked(self) -> bool:
         """True once the invoice has left DRAFT: its content can no longer change."""
         return self.status != Invoice.Status.DRAFT

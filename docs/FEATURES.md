@@ -96,6 +96,7 @@ chronological record; this document only tracks current state.
 - ✅ Status tracking (Draft/Sent/Paid/Cancelled)
 - ✅ Duplicate prevention (unique invoice numbers)
 - ✅ Issued invoices are locked — once an invoice leaves Draft, its number, client, date, tax rate, totals and line items can no longer change (UI, admin and model level alike), it cannot be set back to Draft, and it cannot be deleted until its 10-year retention period has run out (§ 147 AO; deliberately ten, see ADR-0007); status, paid date and internal notes stay editable. "Cancel & correct" on a sent invoice cancels it and opens an editable copy with a new number; it is refused while a payment is still matched to the invoice (unmatch it in Bank first), so no payment is stranded on the cancelled invoice
+- ✅ Only a draft or a paid invoice can be emailed from the app; a sent, cancelled or written-off one is refused. Written-off invoices have their own card and filter in the invoice list
 - ✅ Invoice status changes follow one table: draft → sent, paid or cancelled; sent → paid, cancelled or written off; paid → sent (undo a mistaken payment); written off → paid (a late payment); cancelled is final. The status menus offer only what is allowed, and the status badge, admin actions and bank matching refuse the rest with a message
 - ✅ Payment tracking with paid dates
 - ✅ Invoice search and filtering
@@ -192,6 +193,7 @@ chronological record; this document only tracks current state.
 - ✅ Inquiry pipeline with 10 statuses (Neu → Kontaktiert → Vorgespräch → Warteliste → Aufnahme → Aufgenommen / Abgelehnt / Nicht erreichbar / Kein Match / Versandet)
 - ✅ `manage.py tidy_inquiries` — closes inquiries with no step for 60 days as *Lapsed* (outcome unknown, no guessed status) and anonymises closed non-client inquiries 180 days after the last contact (name, contact details and notes wiped; statistics kept). Runs with `--apply` on the hourly `run_scheduled_jobs` timer; a manual run is a dry run unless `--apply` (`--dry-run` says so explicitly; every command that changes data accepts it)
 - ✅ Source tracking (Empfehlung, Psychotherapie-Informationsdienst, Website, etc.)
+- ✅ Adding an inquiry as a client asks for the 60- and the 90-minute fee (90 left blank: one and a half times the hourly rate)
 - ✅ Contact details (email, phone) per inquiry
 - ✅ One-click conversion to Client record
 - ✅ Open pipeline as default view — closed inquiries hidden with toggle showing count

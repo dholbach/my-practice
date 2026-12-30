@@ -201,6 +201,11 @@ class BankReviewView(FormMixin, PracticeScopedListView):
             id=transaction_id,
         )
         redirect_url = self._next_redirect_url(request, transaction)
+        if transaction.processed:
+            # A page left open in another tab: acting on it now would overwrite the match
+            # while the payment stays allocated to its invoice.
+            messages.info(request, _("This transaction has already been handled."))
+            return redirect(redirect_url)
 
         if action == "ignore":
             return self._handle_ignore(request, transaction, redirect_url)

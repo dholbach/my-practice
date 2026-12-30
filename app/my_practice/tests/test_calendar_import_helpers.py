@@ -1,6 +1,6 @@
 """
 Tests for calendar_import_helpers utility (moved from views/ to utils/).
-Covers: create_invoice_items_from_events, get_or_create_invoice_for_month, bill_session.
+Covers: create_invoice_items_from_events, get_or_create_draft_invoice, bill_session.
 """
 
 from datetime import date as date_cls
@@ -16,7 +16,7 @@ from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
 from ..utils.calendar_import_helpers import (
     bill_session,
     create_invoice_items_from_events,
-    get_or_create_invoice_for_month,
+    get_or_create_draft_invoice,
 )
 from .test_helpers import create_test_client, create_test_practice
 
@@ -45,16 +45,15 @@ def _make_request(practice):
     return request
 
 
-class GetOrCreateInvoiceForMonthTest(TestCase):
-    """Tests for get_or_create_invoice_for_month."""
+class GetOrCreateDraftInvoiceTest(TestCase):
+    """Tests for get_or_create_draft_invoice."""
 
     def setUp(self):
         self.practice = create_test_practice(slug="inv-month")
         self.client_obj = _make_client(self.practice)
 
     def test_creates_new_draft_invoice(self):
-        event_dt = datetime(2026, 4, 15, 10, 0)
-        invoice = get_or_create_invoice_for_month(self.client_obj, event_dt)
+        invoice = get_or_create_draft_invoice(self.client_obj)
 
         self.assertEqual(invoice.status, "draft")
         self.assertEqual(invoice.client, self.client_obj)
@@ -62,15 +61,14 @@ class GetOrCreateInvoiceForMonthTest(TestCase):
         self.assertEqual(invoice.invoice_date, date_cls.today())
 
     def test_returns_existing_draft(self):
-        event_dt = datetime(2026, 4, 15, 10, 0)
-        first = get_or_create_invoice_for_month(self.client_obj, event_dt)
-        second = get_or_create_invoice_for_month(self.client_obj, event_dt)
+        first = get_or_create_draft_invoice(self.client_obj)
+        second = get_or_create_draft_invoice(self.client_obj)
 
         self.assertEqual(first.pk, second.pk)
         self.assertEqual(Invoice.objects.filter(client=self.client_obj).count(), 1)
 
     def test_invoice_number_is_set(self):
-        invoice = get_or_create_invoice_for_month(self.client_obj, datetime(2026, 4, 1))
+        invoice = get_or_create_draft_invoice(self.client_obj)
         self.assertTrue(invoice.invoice_number, "Invoice number should be set")
 
 
@@ -195,7 +193,7 @@ class CreateInvoiceItemsFromEventsTest(TestCase):
 
     def test_invoice_id_override_uses_specified_invoice(self):
         """An explicit invoice_id override must be used instead of the client's current draft."""
-        default_draft = get_or_create_invoice_for_month(self.client_obj, datetime(2026, 4, 1))
+        default_draft = get_or_create_draft_invoice(self.client_obj)
         other_draft = Invoice.objects.create(
             client=self.client_obj,
             practice=self.practice,
@@ -218,7 +216,7 @@ class CreateInvoiceItemsFromEventsTest(TestCase):
 
     def test_invoice_id_new_creates_new_invoice_despite_existing_draft(self):
         """invoice_id='new' must create a fresh invoice, not merge into an existing draft."""
-        existing_draft = get_or_create_invoice_for_month(self.client_obj, datetime(2026, 4, 1))
+        existing_draft = get_or_create_draft_invoice(self.client_obj)
         event = self._make_event(event_id="ev-inv-new")
         created, skipped, errors = create_invoice_items_from_events(
             approved_events=[event],

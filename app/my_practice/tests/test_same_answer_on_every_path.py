@@ -230,3 +230,68 @@ class OpenAmountTest(SameAnswerBase):
         reminder = self.http.get(reverse("send_payment_reminder", args=[self.client_obj.pk]))
         self.assertEqual(reminder.context["open_invoices_total"], still_open)
         self.assertEqual([i.amount_open for i in reminder.context["open_invoices"]], [still_open])
+
+
+class WrittenOffInvoiceTest(SameAnswerBase):
+    def test_the_list_can_be_filtered_and_counts_it(self):
+        self.sent_invoice(self.session()).transition_to(Invoice.Status.WRITTEN_OFF)
+        create_test_invoice(self.client_obj, number="INV-002")
+        for query in ("?status=written_off", f"?status=written_off&year={self.day.year}"):
+            if "year" in query:
+                Invoice.objects.filter(status=Invoice.Status.WRITTEN_OFF).update(
+                    invoice_date=self.day
+                )
+            with self.subTest(query=query):
+                page = self.http.get(reverse("invoice_list") + query)
+                numbers = [i.invoice_number for i in page.context["invoices"]]
+                self.assertEqual(numbers, ["INV-001"])
+                self.assertEqual(page.context["stats"]["written_off"], 1)
+                self.assertEqual(page.context["stats"]["written_off_amount"], Decimal("100.00"))
+        page = self.http.get(reverse("invoice_list"))
+        self.assertEqual(page.context["stats"]["total"], 2)
+
+
+class ClientListTest(SameAnswerBase):
+    """The client list means "last session" and "sessions" like the client page."""
+
+    def list_and_page(self):
+        client = self.http.get(reverse("client_list")).context["clients"][0]
+        stats = self.http.get(reverse("client_detail", args=[client.pk])).context["stats"]
+        return client, stats
+
+    def assert_same(self, last_session, count):
+        client, stats = self.list_and_page()
+        self.assertEqual(client.last_session_date, last_session)
+        self.assertEqual(stats["last_session_date"], last_session)
+        self.assertEqual(client.total_sessions or 0, count)
+        self.assertEqual(stats["session_count"], count)
+
+    def test_held_cancelled_and_booked_sessions(self):
+        self.session()
+        for days, cancelled in ((1, True), (-30, False)):
+            Session.objects.create(
+                client=self.client_obj,
+                session_date=timezone.localdate() - timedelta(days=days),
+                cancelled=cancelled,
+            )
+        self.assert_same(self.day, 1)
+
+    def test_only_a_booked_session(self):
+        Session.objects.create(
+            client=self.client_obj, session_date=timezone.localdate() + timedelta(days=7)
+        )
+        self.assert_same(None, 0)
+        # A new client waiting for the first session is not one who stopped coming.
+        self.assertEqual(self.http.get(reverse("client_list")).context["stats"]["active_ok"], 1)
+
+    def test_a_recent_cancelled_session_still_blocks_gdpr_deletion(self):
+        self.client_obj.active = False
+        self.client_obj.save()
+        Session.objects.create(
+            client=self.client_obj, session_date=timezone.localdate() - timedelta(days=4100)
+        )
+        page = self.http.get(reverse("client_list"))
+        self.assertEqual(page.context["clients_deletion_eligible"], [self.client_obj])
+        self.session(cancelled=True)
+        page = self.http.get(reverse("client_list"))
+        self.assertEqual(page.context["clients_deletion_eligible"], [])
