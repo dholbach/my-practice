@@ -113,13 +113,13 @@
             {{ form.contact_channel.label_tag }}
             {{ form.contact_channel }}
             {{ form.contact_channel.errors }}
-            <div class="helptext">{% trans "How the client wants to be contacted. Leave empty if you have not asked." %}</div>
+            <div class="helptext">{{ form.contact_channel.help_text }}</div>
         </div>
         <div class="form-group">
             {{ form.email_consent_date.label_tag }}
             {{ form.email_consent_date }}
             {{ form.email_consent_date.errors }}
-            <div class="helptext">{% trans "Date the client agreed to be emailed. Clear it if they withdraw." %}</div>
+            <div class="helptext">{{ form.email_consent_date.help_text }}</div>
         </div>
     </div>
     {% endif %}

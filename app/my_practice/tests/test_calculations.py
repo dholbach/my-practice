@@ -32,6 +32,7 @@ class _MockServiceType:
 
     def __init__(self, code="therapy_60"):
         self.code = code
+        self.is_cancellation = ServiceType(code=code).is_cancellation
 
 
 class MockItem:

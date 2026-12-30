@@ -205,8 +205,9 @@ def _gather_billing_data(practice, year, month_num):
         pending_by_client[cid] = pending_by_client.get(cid, 0) + 1
 
     # Invoice items on unpaid invoices this month that bill a cancelled session as if it
-    # had taken place (a cancellation fee is fine) — need manual cleanup before the invoice can be sent. Paid invoices are excluded
-    # because they can no longer be edited and the warning would not be actionable.
+    # had taken place (a cancellation fee is fine) — need manual cleanup before the
+    # invoice can be sent. Paid invoices are excluded because they can no longer be
+    # edited and the warning would not be actionable.
     cancelled_billed_by_client: dict[int, int] = {}
     for cancelled_row in (
         InvoiceItem.objects.filter(
@@ -214,7 +215,7 @@ def _gather_billing_data(practice, year, month_num):
             session__cancelled=True,
         )
         .exclude(invoice__status=Invoice.Status.PAID)
-        .exclude(service_type__code__icontains="cancel")
+        .without_cancellation_fees()
         .values("invoice__client_id")
     ):
         cid = cancelled_row["invoice__client_id"]

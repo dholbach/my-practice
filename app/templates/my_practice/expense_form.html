@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static i18n %}
+{% load static i18n payment_tags %}
 
 {% block title %}{% if expense %}{% trans "Edit expense" %}{% else %}{% trans "New expense" %}{% endif %}{% endblock %}
 
@@ -142,7 +142,7 @@
                 <span class="bank-tx-date">{{ tx.transaction_date|date:"d.m.Y" }}</span>
                 <span class="bank-tx-payer">{{ tx.payer_name }}</span>
                 <span class="bank-tx-ref sensitive-data">{{ tx.reference|truncatechars:60 }}</span>
-                <span class="bank-tx-amount bank-tx-amount--negative">{{ tx.amount }} €</span>
+                <span class="bank-tx-amount bank-tx-amount--negative">{{ tx.amount|currency }}</span>
                 <form method="post"
                       action="{% url 'expense_unlink_transaction' expense.pk tx.pk %}"
                       class="bank-tx-action-form">
@@ -179,7 +179,7 @@
                     <span class="bank-tx-date">{{ tx.transaction_date|date:"d.m.Y" }}</span>
                     <span class="bank-tx-payer">{{ tx.payer_name }}</span>
                     <span class="bank-tx-ref sensitive-data">{{ tx.reference|truncatechars:60 }}</span>
-                    <span class="bank-tx-amount bank-tx-amount--negative">{{ tx.amount }} €</span>
+                    <span class="bank-tx-amount bank-tx-amount--negative">{{ tx.amount|currency }}</span>
                     <form method="post"
                           action="{% url 'expense_link_transaction' expense.pk %}"
                           class="bank-tx-action-form">
@@ -217,7 +217,7 @@
                     <option value="">{% trans "— Select source …" %}</option>
                     {% for candidate in merge_candidates %}
                     <option value="{{ candidate.pk }}">
-                        {{ candidate.date|date:"d.m.Y" }} – {{ candidate.amount }} € – {{ candidate.description|truncatechars:40|default:no_description }}
+                        {{ candidate.date|date:"d.m.Y" }} – {{ candidate.amount|currency }} – {{ candidate.description|truncatechars:40|default:no_description }}
                     </option>
                     {% endfor %}
                 </select>

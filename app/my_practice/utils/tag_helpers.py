@@ -45,28 +45,19 @@ def get_sessions_missing_log(*, practice: PracticeScope) -> QuerySet:
     """
     from datetime import timedelta
 
-    from ..models import InvoiceItem
     from ..models.session import Session
 
     today = timezone.localdate()
     cutoff = today - timedelta(days=SESSION_LOG_WINDOW_DAYS)
 
-    cancellation_fee_session_ids = InvoiceItem.objects.filter(
-        service_type__name__icontains="cancel",
-    ).values_list("session_id", flat=True)
-
-    qs = (
-        Session.objects.filter(
-            client__active=True,
-            session_date__gte=cutoff,
-            session_date__lt=today,
-            cancelled=False,
-            log__isnull=True,
-            duration__gt=SESSION_LOG_MIN_DURATION,
-        )
-        .exclude(pk__in=cancellation_fee_session_ids)
-        .select_related("client")
-    )
+    qs = Session.objects.filter(
+        client__active=True,
+        session_date__gte=cutoff,
+        session_date__lt=today,
+        cancelled=False,
+        log__isnull=True,
+        duration__gt=SESSION_LOG_MIN_DURATION,
+    ).select_related("client")
     qs = scope_to_practice(qs, practice, "client__practice")
     return qs
 

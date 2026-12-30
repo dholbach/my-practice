@@ -90,6 +90,23 @@ def _check_parts(bank_transaction: BankTransaction, parts: Sequence[tuple[Invoic
         raise AllocationError(_("One transfer can only be applied to one client's invoices."))
 
 
+def _spread(
+    bank_transaction: BankTransaction, invoices: Sequence[Invoice]
+) -> list[tuple[Invoice, Decimal]]:
+    """What is left of the transfer, put on ``invoices`` in order, each up to its open amount.
+
+    An invoice the transfer no longer reaches is not in the result.
+    """
+    parts = []
+    left = bank_transaction.unallocated_amount
+    for invoice in invoices:
+        part = min(left, invoice.amount_open)
+        if part > 0:
+            parts.append((invoice, part))
+            left -= part
+    return parts
+
+
 def _check_on_account_client(bank_transaction: BankTransaction, client_ids: set[int]) -> None:
     """Raise AllocationError if money on account would pay for more than its one client.
 
@@ -212,7 +229,6 @@ def settle_invoices(
     """
     if not invoices:
         raise ValueError("settle_invoices needs at least one invoice")
-    parts: list[tuple[Invoice, Decimal]] = []
     with db_transaction.atomic():
         _lock(bank_transaction, invoices)
         if not bank_transaction.is_income:
@@ -231,12 +247,7 @@ def settle_invoices(
                     _("Invoice %(number)s belongs to a different client than the transfer.")
                     % {"number": invoice.invoice_number}
                 )
-        left = bank_transaction.unallocated_amount
-        for invoice in invoices:
-            part = min(left, invoice.amount_open)
-            if part > 0:
-                parts.append((invoice, part))
-                left -= part
+        parts = _spread(bank_transaction, invoices)
         return _record(
             bank_transaction, parts, pay=list(invoices), confidence=confidence, notes=notes
         )
@@ -296,15 +307,9 @@ def apply_transfer(
     What the invoices cannot take stays on the transfer as money on account. Returns
     the invoices this made paid.
     """
-    parts: list[tuple[Invoice, Decimal]] = []
     with db_transaction.atomic():
         _lock(bank_transaction, invoices)
-        left = bank_transaction.unallocated_amount
-        for invoice in _oldest_first(invoices):
-            part = min(left, invoice.amount_open)
-            if part > 0:
-                parts.append((invoice, part))
-                left -= part
+        parts = _spread(bank_transaction, _oldest_first(invoices))
         if not parts:
             raise AllocationError(_("Nothing could be applied: no invoice has an open amount."))
         return allocate_payment(

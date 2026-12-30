@@ -1,0 +1,10 @@
+{# Says that this email will use the generic greeting; nothing if the client has a personal one. #}
+{# Required: client.                                                                          #}
+{% load i18n %}
+{% if not client.has_personal_salutation %}
+<div class="callout callout-warning mb-3">
+    <strong>⚠️ {% trans "No personal salutation stored for this client" %}</strong><br>
+    {% trans "The email uses a generic salutation. You can adjust the salutation in the text field below." %}
+    <a href="{% url 'client_edit' client.pk %}" target="_blank" rel="noopener" class="link-primary">{% trans "Edit client" %}</a>
+</div>
+{% endif %}

@@ -469,6 +469,14 @@ class InvoiceItemQuerySet(models.QuerySet):
         """
         return self.exclude(invoice__status=Invoice.Status.CANCELLED)
 
+    def cancellation_fees(self) -> Self:
+        """Items that bill a cancellation fee (ServiceType.is_cancellation)."""
+        return self.filter(service_type__code__icontains=ServiceType.CANCELLATION_CODE_PART)
+
+    def without_cancellation_fees(self) -> Self:
+        """The other items, free-form ones without a service type included."""
+        return self.exclude(service_type__code__icontains=ServiceType.CANCELLATION_CODE_PART)
+
 
 class InvoiceItem(models.Model):
     """Invoice line items"""
