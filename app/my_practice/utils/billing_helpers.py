@@ -236,14 +236,16 @@ def create_invoice_item_for_session(
 
 
 def follow_session_on_drafts(session, old_duration: int) -> list[Invoice]:
-    """Bring the session's draft invoices in line after its date or duration changed.
+    """Bring the session's draft invoices in line after the session changed.
 
     A draft has not left the practice, so it follows the session; an issued
     invoice freezes the session instead (signals.py). An item still at the fee
-    suggested for the old duration gets the type and fee for the new one. An
-    item whose rate was typed by hand, or with no type for the new length, is
-    left alone and its draft returned, so the caller can say so. Every draft is
-    recalculated, since its date follows the session dates.
+    suggested for the old duration gets the type and fee for the new one; a
+    cancellation fee stays one while the session is cancelled, and becomes the
+    session once it is not (the calendar entry came back). A rate typed by hand
+    is kept, as is an item with no type for the new length, and its draft
+    returned, so the caller can say so. Every draft is recalculated, since its
+    date follows the session dates.
     """
     items = list(
         InvoiceItem.objects.filter(
@@ -253,22 +255,34 @@ def follow_session_on_drafts(session, old_duration: int) -> list[Invoice]:
     if not items:
         return []
     left_alone = []
-    if session.duration != old_duration:
+    # Read before any item is saved: saving one updates session.cancelled (signals.py).
+    came_back = {
+        item.pk for item in items if item.service_type.is_cancellation and not session.cancelled
+    }
+    if session.duration != old_duration or came_back:
         type_map = build_service_type_maps(session.client.practice).for_session(session)
         old_type = service_type_for_minutes(type_map, old_duration)
         new_type = service_type_for_minutes(type_map, session.duration)
         for item in items:
+            if session.duration == old_duration and item.pk not in came_back:
+                continue
             client, group_size = item.invoice.client, session.group_size
             suggested = old_type and resolve_session_rate(
                 client, old_type, minutes=old_duration, group_size=group_size
             )
-            if new_type is None or item.rate != suggested:
+            if new_type is None:
                 left_alone.append(item.invoice)
                 continue
-            item.service_type = new_type
-            item.rate = resolve_session_rate(
-                client, new_type, minutes=session.duration, group_size=group_size
-            )
+            if item.rate == suggested:
+                item.rate = resolve_session_rate(
+                    client, new_type, minutes=session.duration, group_size=group_size
+                )
+            else:
+                left_alone.append(item.invoice)
+                if item.pk not in came_back:
+                    continue
+            if item.pk in came_back or not item.service_type.is_cancellation:
+                item.service_type = new_type
             item.save()
     for invoice in {item.invoice_id: item.invoice for item in items}.values():
         invoice.recalculate_and_save()

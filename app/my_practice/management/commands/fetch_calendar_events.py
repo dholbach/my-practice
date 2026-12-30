@@ -477,8 +477,8 @@ class Command(BaseCommand):
             for draft in follow_session_on_drafts(session, old_duration):
                 self.stdout.write(
                     self.style.WARNING(
-                        f"  ⚠️  {_code(obj.matched_client)} on {session.session_date} changed "
-                        f"length; draft {draft.invoice_number} kept its rate, check it"
+                        f"  ⚠️  {_code(obj.matched_client)} on {session.session_date} changed; "
+                        f"draft {draft.invoice_number} kept its rate, check it"
                     )
                 )
 

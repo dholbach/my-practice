@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:02+0100\n"
+"POT-Creation-Date: 2026-12-30 11:25+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -3541,71 +3541,75 @@ msgstr ""
 msgid "Auto-ignored: invoice %(number)s already paid"
 msgstr "Auto-ignored: invoice %(number)s already paid"
 
-#: my_practice/utils/calendar_import_helpers.py:50
+#: my_practice/utils/calendar_import_helpers.py:58
 #, python-format
 msgid "Client ID %(id)s not found for event %(summary)s"
 msgstr "Client ID %(id)s not found for event %(summary)s"
 
-#: my_practice/utils/calendar_import_helpers.py:58
+#: my_practice/utils/calendar_import_helpers.py:66
 #, python-format
 msgid "No client for event: %(summary)s"
 msgstr "No client for event: %(summary)s"
 
-#: my_practice/utils/calendar_import_helpers.py:70
+#: my_practice/utils/calendar_import_helpers.py:78
 #, python-format
 msgid "Service type ID %(id)s not found"
 msgstr "Service type ID %(id)s not found"
 
-#: my_practice/utils/calendar_import_helpers.py:79
+#: my_practice/utils/calendar_import_helpers.py:87
 #, python-format
 msgid "No default service type found for event: %(summary)s"
 msgstr "No default service type found for event: %(summary)s"
 
-#: my_practice/utils/calendar_import_helpers.py:109
+#: my_practice/utils/calendar_import_helpers.py:117
 #, python-format
 msgid "Invoice ID %(id)s not found for client %(code)s"
 msgstr ""
 
-#: my_practice/utils/calendar_import_helpers.py:133
+#: my_practice/utils/calendar_import_helpers.py:141
 #, python-format
 msgid "Client %(code)s has no hourly rate — set it in client settings"
 msgstr "Client %(code)s has no hourly rate — set it in client settings"
 
-#: my_practice/utils/calendar_import_helpers.py:235
+#: my_practice/utils/calendar_import_helpers.py:243
 #, python-format
 msgid "No date for event: %(summary)s"
 msgstr "No date for event: %(summary)s"
 
-#: my_practice/utils/calendar_import_helpers.py:246
+#: my_practice/utils/calendar_import_helpers.py:254
 #, python-format
 msgid "Duplicate: %(summary)s on %(date)s"
 msgstr "Duplicate: %(summary)s on %(date)s"
 
-#: my_practice/utils/calendar_import_helpers.py:280
+#: my_practice/utils/calendar_import_helpers.py:288
 #, python-format
 msgid "Error creating %(summary)s. Details are in the server log."
 msgstr "Error creating %(summary)s. Details are in the server log."
 
-#: my_practice/utils/calendar_import_helpers.py:404
+#: my_practice/utils/calendar_import_helpers.py:400
+msgid "The session was cancelled and no fee is due for it."
+msgstr "The session was cancelled and no fee is due for it."
+
+#: my_practice/utils/calendar_import_helpers.py:406
 #: my_practice/views/calendar_views.py:534
 msgid "No matching service type found."
 msgstr "No matching service type found."
 
-#: my_practice/utils/calendar_import_helpers.py:408
+#: my_practice/utils/calendar_import_helpers.py:409
 #: my_practice/views/calendar_views.py:539
 #, python-format
 msgid "No hourly rate set for %(code)s."
 msgstr "No hourly rate set for %(code)s."
 
-#: my_practice/utils/calendar_import_helpers.py:418
+#: my_practice/utils/calendar_import_helpers.py:415
 msgid "Session is already billed."
 msgstr "Session is already billed."
 
-#: my_practice/utils/calendar_import_helpers.py:431
+#: my_practice/utils/calendar_import_helpers.py:421
 msgid "The session could not be billed."
 msgstr "The session could not be billed."
 
-#: my_practice/utils/calendar_import_helpers.py:433
+#: my_practice/utils/calendar_import_helpers.py:423
 #, python-format
 msgid "Session on %(date)s was billed."
 msgstr "Session on %(date)s was billed."
@@ -4874,30 +4878,30 @@ msgstr ""
 msgid "Marked as no-show / cancellation."
 msgstr ""
 
-#: my_practice/views/session_views.py:150
+#: my_practice/views/session_views.py:149
 msgid "GebüH billing is not enabled for this client."
 msgstr ""
 
-#: my_practice/views/session_views.py:167
+#: my_practice/views/session_views.py:166
 msgid "Invalid input."
 msgstr ""
 
-#: my_practice/views/session_views.py:177
+#: my_practice/views/session_views.py:176
 #, python-format
 msgid "GebüH entries for %(date)s cleared."
 msgstr ""
 
-#: my_practice/views/session_views.py:191
+#: my_practice/views/session_views.py:190
 #, python-format
 msgid "Warning: Ziffer %(nr)s may only be billed as a standalone service and must not be combined with other Ziffern."
 msgstr ""
 
-#: my_practice/views/session_views.py:216
+#: my_practice/views/session_views.py:215
 #, python-format
 msgid "Warning: Ziffer %(nr)s – already billed %(count)s× within %(days)s days (maximum: %(max)s×)."
 msgstr ""
 
-#: my_practice/views/session_views.py:233
+#: my_practice/views/session_views.py:232
 #, python-format
 msgid "%(count)s GebüH code(s) saved for %(date)s."
 msgstr ""

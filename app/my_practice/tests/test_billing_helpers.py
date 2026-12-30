@@ -19,6 +19,7 @@ from ..utils.billing_helpers import (
     build_service_type_map,
     build_service_type_maps,
     create_invoice_item_for_session,
+    follow_session_on_drafts,
     is_session_already_billed,
     price_basis,
     resolve_session_rate,
@@ -488,3 +489,28 @@ class ServiceTypeIsGroupMigrationTests(TestCase):
         individual.refresh_from_db()
         self.assertTrue(group.is_group)
         self.assertFalse(individual.is_group)
+
+
+class FollowSessionOnDraftsTests(TestCase):
+    def test_a_cancellation_fee_stays_one_when_the_length_changes(self):
+        practice = create_test_practice(name="Fee Practice", slug="fee-follow")
+        _make_service_types(practice)
+        cancellation = ServiceType.objects.create(
+            code="cancellation", name="Cancellation", default_duration=0, practice=practice
+        )
+        client = _make_client(practice)
+        session = _make_session(client, duration=60)
+        Session.objects.update(cancelled=True, cancellation_fee_due=True)
+        session.refresh_from_db()
+        invoice = _make_invoice(client)
+        bill_sessions_on_invoice(invoice, [session], practice)
+        Session.objects.update(duration=45)
+        session.refresh_from_db()
+
+        self.assertEqual(follow_session_on_drafts(session, 60), [])
+
+        item = invoice.items.get()
+        self.assertEqual(item.service_type, cancellation)
+        self.assertEqual(item.rate, Decimal("75.00"))
+        session.refresh_from_db()
+        self.assertTrue(session.cancelled)

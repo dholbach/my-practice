@@ -104,8 +104,7 @@ def session_bill(request, pk, session_pk):
     """
     Add an unbilled Session to the client's draft invoice (P-036 Phase 2).
 
-    POST-only. Calls bill_session() helper which determines service type / rate
-    from the linked PendingCalendarEvent and creates InvoiceItem + PracticeTodo.
+    POST-only. bill_session() picks the service type and rate from the session itself.
     """
     from ..utils.calendar_import_helpers import bill_session as _bill_session
 

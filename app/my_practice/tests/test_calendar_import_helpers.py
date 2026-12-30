@@ -421,3 +421,44 @@ class BillSessionTest(TestCase):
         success, msg = bill_session(penniless_session, self.practice)
         self.assertFalse(success)
         self.assertIn("Stundensatz", msg)
+
+    def _bill(self, **fields):
+        """Bill a new session from the client page; returns its item."""
+        session = Session.objects.create(
+            client=self.client_obj, session_date=date_cls(2026, 4, 12), **fields
+        )
+        success, msg = bill_session(session, self.practice)
+        self.assertTrue(success, msg)
+        session.refresh_from_db()
+        return session.invoice_items.get()
+
+    def test_priced_by_the_sessions_own_length(self):
+        """Not as a scaled 60-minute session: the client has a 90-minute rate."""
+        therapy_90 = _make_service_type("therapy_90", 90)
+        Client.objects.update(hourly_rate_90=Decimal("120.00"))
+        self.client_obj.refresh_from_db()
+
+        item = self._bill(duration=90)
+
+        self.assertEqual(item.service_type, therapy_90)
+        self.assertEqual(item.rate, Decimal("120.00"))
+
+    def test_a_cancellation_fee_is_billed_as_one(self):
+        cancellation = _make_service_type("cancellation", 0)
+
+        item = self._bill(duration=60, cancelled=True, cancellation_fee_due=True)
+
+        self.assertEqual(item.service_type, cancellation)
+        self.assertEqual(item.rate, Decimal("90.00"))
+        self.assertTrue(item.session.cancelled)
+
+    def test_a_session_cancelled_without_a_fee_is_refused(self):
+        _make_service_type("cancellation", 0)
+        Session.objects.update(cancelled=True)
+        self.session.refresh_from_db()
+
+        success, msg = bill_session(self.session, self.practice)
+
+        self.assertFalse(success)
+        self.assertFalse(InvoiceItem.objects.exists())
+        self.assertFalse(Invoice.objects.exists())

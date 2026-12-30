@@ -32,6 +32,7 @@ from ..models import (
     ServiceType,
     Session,
 )
+from ..utils.billing_helpers import bill_sessions_on_invoice
 from ..utils.google_calendar import CalendarUnreachable, EventLookup
 from .test_helpers import create_test_invoice, create_test_practice
 
@@ -1637,6 +1638,40 @@ class CancellationFeeTest(UpsertEventTestBase):
         session = self._upsert(is_cancelled=True)
         self.assertTrue(session.cancelled)
         self.assertFalse(session.cancellation_fee_due)
+
+    def _fee_on_a_draft(self, session, rate=None) -> InvoiceItem:
+        invoice = create_test_invoice(self.test_client, "TC-1")
+        bill_sessions_on_invoice(invoice, [session], self.practice)
+        item = invoice.items.get()
+        if rate:
+            item.rate = rate
+            item.save()
+        return item
+
+    def test_renaming_back_turns_a_drafted_fee_into_the_session(self):
+        self._upsert()
+        item = self._fee_on_a_draft(self._upsert(is_cancelled=True))
+        self.assertEqual(item.service_type, self.cancellation)
+        rate = item.rate
+
+        session = self._upsert()
+
+        item.refresh_from_db()
+        self.assertEqual(item.service_type, self.st60)
+        self.assertEqual(item.rate, rate)
+        self.assertFalse(session.cancelled)
+
+    def test_renaming_back_keeps_a_rate_typed_by_hand_and_says_so(self):
+        self._upsert()
+        item = self._fee_on_a_draft(self._upsert(is_cancelled=True), rate=Decimal("33.00"))
+
+        session = self._upsert()
+
+        item.refresh_from_db()
+        self.assertEqual(item.service_type, self.st60)
+        self.assertEqual(item.rate, Decimal("33.00"))
+        self.assertFalse(session.cancelled)
+        self.assertIn("kept its rate", self.cmd.stdout.getvalue())
 
     def test_a_billed_fee_is_left_alone_without_a_warning(self):
         self._upsert()
