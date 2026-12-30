@@ -22,7 +22,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-30 — refactoring review 13** (#981): "To invoice" on the client page prices a session by its own length, and a drafted cancellation fee follows the session (#980); cleanup batch with one rule for what counts as a cancellation fee. Open: send-page base template, calendar sync split.
+- **2026-12-30 — refactoring review 13** (#981): "To invoice" on the client page prices a session by its own length, and a drafted cancellation fee follows the session (#980); cleanup batch with one rule for what counts as a cancellation fee. Then the calendar sync's session rules moved to `utils/calendar_session_sync.py` (#983), the double-billing check to `billing_helpers.py` (#984), two-factor settings got one method per action (#985), and the seven send pages share `_send_email_base.html`.
 - **2026-12-29 — preferred contact and permission to email** (#973): recorded per client; the send pages warn, never block. Warning about a missing permission is a practice setting (off by default), and an It's Complicated inquiry suggests that channel when it becomes a client. Open: the rules on when permission is needed, and wording in the intake form, contract and privacy notice.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)

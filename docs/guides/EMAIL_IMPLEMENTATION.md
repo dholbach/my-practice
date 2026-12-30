@@ -46,6 +46,7 @@ Complete implementation of invoice email sending functionality with Proton Bridg
 - `app/my_practice/email_forms.py` - InvoiceEmailForm for customization
 - `app/my_practice/utils/email_utils.py` - Template rendering utilities
 - `app/templates/my_practice/send_invoice_email.html` - Email customization form
+- `app/templates/my_practice/_send_email_base.html` - The compose page all `send_*.html` pages extend
 - `app/my_practice/migrations/0011_*.py` - Client.salutation + Practice email fields
 - `app/my_practice/migrations/0012_*.py` - Practice.email_from_name field
 

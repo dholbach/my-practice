@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% comment %}
+The compose page behind every "send this client an email" view (BaseClientEmailView and
+SendInvoiceEmailView): notices, recipient, subject, text, attachment, buttons.
+Context: client, form (InvoiceEmailForm), and filename if the attachment block is kept.
+
+A page fills in title, page_icon, page_title and page_subtitle, and overrides what differs:
+  before_form       above the box
+  heading           the box's own <h2>
+  body_help         hint below the text
+  attachment        the whole attachment box; empty for a mail without one
+    attachment_name, attachment_note   just its file name, or the line below it
+  send_label        text of the send button
+  cancel_url        where Cancel goes (the client's page)
+  after_form        below the box
+{% endcomment %}
+
+{% block content %}
+{% block before_form %}{% endblock %}
+<div class="email-preview">
+    {% block heading %}{% endblock %}
+    <form method="post">
+        {% csrf_token %}
+
+        {% include "includes/email_concern.html" with client=client only %}
+        {% include "includes/salutation_missing.html" with client=client only %}
+
+        {% for field in form %}
+        <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="error">{{ field.errors }}</div>{% endif %}
+            {% if field.name == "body" %}
+            <div class="help-text">
+                {% block body_help %}{% trans 'The text can be edited freely. The signature is separated by "-- ".' %}{% endblock %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        {% block attachment %}
+        <div class="attachment-preview">
+            <strong class="block mb-1">📎 {% trans "Attachment" %}</strong>
+            <span class="font-semibold">📄 {% block attachment_name %}{{ filename }}{% endblock %}</span>
+            <div class="mt-1 text-sm">
+                {% block attachment_note %}{% endblock %}
+            </div>
+        </div>
+        {% endblock %}
+
+        <div class="button-group">
+            <button type="submit" class="btn btn-primary">
+                📧 {% block send_label %}{% trans "Send" %}{% endblock %}
+            </button>
+            <a href="{% block cancel_url %}{% url 'client_detail' client.pk %}{% endblock %}" class="btn btn-secondary">
+                {% trans "Cancel" %}
+            </a>
+        </div>
+    </form>
+</div>
+{% block after_form %}{% endblock %}
+{% endblock %}

@@ -252,6 +252,7 @@ class SendInvoiceEmailView(View):
 
         context = {
             "invoice": invoice,
+            "client": invoice.client,
             "form": form,
         }
 
@@ -279,6 +280,7 @@ class SendInvoiceEmailView(View):
         # Form validation failed
         context = {
             "invoice": invoice,
+            "client": invoice.client,
             "form": form,
         }
         return render(request, "my_practice/send_invoice_email.html", context)
