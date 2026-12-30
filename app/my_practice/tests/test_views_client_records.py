@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client as TestClient
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from ..models import (
@@ -26,6 +26,7 @@ from ..models import (
     Practice,
     Session,
 )
+from ..views.client_views import _gdpr_cutoff
 from .test_helpers import (
     create_test_bank_transaction,
     create_test_practice,
@@ -237,6 +238,22 @@ class ClientDocumentUploadTest(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(missing.status_code, 404)
         self.assertTrue(ClientDocument.objects.filter(pk=doc.pk).exists())
+
+
+class GdprCutoffTests(SimpleTestCase):
+    """Ten full calendar years, however many leap days fall into them."""
+
+    def test_the_cutoff_is_the_same_day_ten_years_earlier(self):
+        for today, cutoff in (
+            (date(2027, 6, 1), date(2017, 6, 1)),  # two leap days in between
+            (date(2028, 3, 1), date(2018, 3, 1)),  # three
+            (date(2028, 2, 29), date(2018, 2, 28)),
+        ):
+            with (
+                self.subTest(today=today),
+                patch("my_practice.views.client_views.timezone.localdate", return_value=today),
+            ):
+                self.assertEqual(_gdpr_cutoff(), cutoff)
 
 
 class ClientGdprDeleteTest(TestCase):

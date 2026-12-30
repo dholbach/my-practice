@@ -22,6 +22,7 @@ from django.conf import settings
 from django.test import SimpleTestCase
 
 from ..models import BankTransaction
+from .source_scan import enclosing_functions
 
 APP_DIR = Path(settings.BASE_DIR) / "my_practice"
 
@@ -54,16 +55,6 @@ def _is_confidence_name(node: ast.AST) -> bool:
 
 def _mentions_confidence(node: ast.AST) -> bool:
     return any(_is_confidence_name(child) for child in ast.walk(node))
-
-
-def _enclosing_functions(tree: ast.AST) -> dict[int, str]:
-    """Line -> name of the function it sits in (module level: "<module>")."""
-    names: dict[int, str] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            for line in range(node.lineno, (node.end_lineno or node.lineno) + 1):
-                names[line] = node.name
-    return names
 
 
 def _assigned_values(node: ast.Assign) -> list[ast.AST]:
@@ -148,7 +139,7 @@ class BankConfidenceLiteralTests(SimpleTestCase):
             if rel.startswith(("tests/", "migrations/")):
                 continue
             source = path.read_text()
-            functions = _enclosing_functions(ast.parse(source))
+            functions = enclosing_functions(ast.parse(source))
             for line, word in confidence_literals_in(source):
                 hits.append((rel, line, word, functions.get(line, "<module>")))
         return hits

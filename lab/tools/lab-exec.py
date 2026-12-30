@@ -2,7 +2,7 @@
 """Run a command inside the lab VM through the QEMU guest agent (no network, no ssh).
 
 usage: lab-exec.py [--timeout S] [--user lab|root] -- 'shell command'
-Runs as root by default (the agent's own user); --user lab wraps it in `sudo -iu lab`.
+Runs as root by default (the agent's own user); --user lab runs it in a login shell of that user.
 Prints the command's stdout then stderr, and exits with its exit code.
 VM name and libvirt connection come from LAB_DOMAIN / LAB_CONN (default practice-lab /
 qemu:///system) so this script works unmodified against any lab built with build.sh.
@@ -10,7 +10,7 @@ qemu:///system) so this script works unmodified against any lab built with build
 
 import argparse
 import base64
-import json
+import shlex
 import sys
 import time
 
@@ -25,7 +25,8 @@ def main():
     a = ap.parse_args()
     cmd = a.cmd[0]
     if a.user != "root":
-        cmd = "sudo -iu %s bash -c %s" % (a.user, json.dumps(cmd))
+        # Quoted for the root shell the agent starts, which would expand $VAR itself.
+        cmd = "runuser -l %s -c %s" % (shlex.quote(a.user), shlex.quote(cmd))
     pid = agent(
         {
             "execute": "guest-exec",

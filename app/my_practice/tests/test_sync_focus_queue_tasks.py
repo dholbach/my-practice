@@ -18,22 +18,9 @@ from ..models import (
     SupervisionItem,
     allow_issued_invoice_writes,
 )
+from ..utils.date_helpers import checklist_period_start
 from .bases import TEST_FERNET_KEY
 from .test_helpers import create_test_bank_transaction, create_test_client, create_test_practice
-
-
-def _period_start(checklist_type: str) -> date:
-    """Return the current period start for a checklist type (mirrors ChecklistWidgetBuilder)."""
-    today = date.today()
-    if checklist_type == "weekly":
-        return today - timedelta(days=today.weekday())
-    elif checklist_type == "monthly":
-        return date(today.year, today.month, 1)
-    elif checklist_type == "quarterly":
-        q = ((today.month - 1) // 3) * 3 + 1
-        return date(today.year, q, 1)
-    else:  # annual
-        return date(today.year, 1, 1)
 
 
 def _make_client(practice, code="XX-1"):
@@ -329,7 +316,7 @@ class SyncOperationalChecklistTests(TestCase):
         for checklist_type in ("monthly", "weekly", "quarterly", "annual"):
             OperationalChecklistCompletion.objects.create(
                 checklist_type=checklist_type,
-                year_month=_period_start(checklist_type),
+                year_month=checklist_period_start(checklist_type),
                 completed_at=timezone.now(),
             )
         call_command("sync_focus_queue_tasks", stdout=StringIO())
