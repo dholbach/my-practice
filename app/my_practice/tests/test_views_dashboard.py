@@ -11,7 +11,6 @@ from django.test import TestCase
 from django.urls import reverse
 
 from ..models import (
-    Client,
     CompanyExpense,
     CompanyWithdrawal,
     Invoice,
@@ -19,7 +18,12 @@ from ..models import (
     ServiceType,
     Session,
 )
-from .test_helpers import create_test_practice, create_test_user, link_user_to_practice
+from .test_helpers import (
+    create_test_client,
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+)
 
 
 class DashboardViewTest(TestCase):
@@ -45,13 +49,7 @@ class DashboardViewTest(TestCase):
         )
 
         # Create test client
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", "Test Client")
 
         # Create invoices
         self.invoice1 = Invoice.objects.create(
@@ -159,12 +157,8 @@ class DashboardViewTest(TestCase):
     def test_dashboard_top_clients_ordering(self):
         """Test that top clients are ordered by revenue."""
         # Create another client with more revenue
-        high_value_client = Client.objects.create(
-            client_code="HV",
-            full_name="High Value Client",
-            email="hv@example.com",
-            hourly_rate_60=Decimal("120.00"),
-            practice=self.practice,
+        high_value_client = create_test_client(
+            self.practice, "HV", "High Value Client", hourly_rate_60=Decimal("120.00")
         )
 
         invoice2 = Invoice.objects.create(
@@ -201,12 +195,8 @@ class DashboardViewTest(TestCase):
         second_practice = create_test_practice(name="Second Practice", slug="views_dashboard-2")
         link_user_to_practice(self.user, second_practice)
 
-        other_client = Client.objects.create(
-            client_code="OP",
-            full_name="Other Practice Client",
-            email="op@example.com",
-            hourly_rate_60=Decimal("100.00"),
-            practice=second_practice,
+        other_client = create_test_client(
+            second_practice, "OP", "Other Practice Client", hourly_rate_60=Decimal("100.00")
         )
         Invoice.objects.create(
             client=other_client,
@@ -247,12 +237,8 @@ class DashboardPerformanceTest(TestCase):
         """Test dashboard with 10+ clients."""
         # Create 10 clients with invoices
         for i in range(10):
-            client = Client.objects.create(
-                client_code=f"C{i:02d}",
-                full_name=f"Client {i}",
-                email=f"client{i}@example.com",
-                hourly_rate_60=Decimal("90.00"),
-                practice=self.practice,
+            client = create_test_client(
+                self.practice, f"C{i:02d}", f"Client {i}", email=f"client{i}@example.com"
             )
 
             invoice = Invoice.objects.create(

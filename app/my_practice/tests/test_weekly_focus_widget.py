@@ -5,13 +5,12 @@ flag so it shares one signal with the Focus Queue (P-050).
 """
 
 from datetime import date, timedelta
-from decimal import Decimal
 
 from django.test import TestCase
 
-from ..models import Client, PracticeTodo, Session
+from ..models import PracticeTodo, Session
 from ..utils.weekly_focus_widget import WeeklyFocusWidgetBuilder
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class WeeklyFocusWidgetDueTodayTasksTest(TestCase):
@@ -66,13 +65,7 @@ class WeeklyFocusWidgetNextWeekTest(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(slug="weekly-focus-widget-2")
-        self.client_obj = Client.objects.create(
-            client_code="XX-1",
-            full_name="Max Mustermann",
-            email="mail@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "XX-1")
         # Wed 2026-11-11 and Fri 2026-11-13 are this week; Tue 2026-11-17 is next.
         for d in (date(2026, 11, 11), date(2026, 11, 13), date(2026, 11, 17)):
             Session.objects.create(client=self.client_obj, session_date=d, duration=60)

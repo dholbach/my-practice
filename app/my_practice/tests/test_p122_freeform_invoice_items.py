@@ -19,10 +19,10 @@ from django.urls import reverse
 
 from ..forms import ClientIntakeForm
 from ..invoice_forms import InvoiceItemForm
-from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
+from ..models import Invoice, InvoiceItem, ServiceType, Session
 from ..utils.calculations import count_sessions
 from ..utils.client_helpers import annotate_activity_status, group_clients_by_activity
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_client, create_test_practice, create_test_user
 
 
 class InvoiceItemFreeFormModelTests(TestCase):
@@ -31,12 +31,7 @@ class InvoiceItemFreeFormModelTests(TestCase):
         self.strict_practice = create_test_practice(
             slug="p122-model-strict", allows_free_form_items=False
         )
-        self.client_obj = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "TC")
         self.service_type = ServiceType.objects.create(
             code="day_rate",
             name="Consulting (day rate)",
@@ -113,12 +108,7 @@ class InvoiceItemFreeFormModelTests(TestCase):
             item.save()
 
     def test_description_only_rejected_when_practice_disallows(self):
-        client_obj = Client.objects.create(
-            client_code="SC",
-            full_name="Anna Schmidt",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.strict_practice,
-        )
+        client_obj = create_test_client(self.strict_practice, "SC", "Anna Schmidt")
         service_type = ServiceType.objects.create(
             code="therapy", name="Therapy", practice=self.strict_practice
         )
@@ -143,12 +133,7 @@ class InvoiceItemFreeFormModelTests(TestCase):
         the item's invoice FK isn't attached until immediately before save(),
         so clean() alone (invoice_id still None) can't catch this — save()
         must be the backstop that fires."""
-        client_obj = Client.objects.create(
-            client_code="SC",
-            full_name="Anna Schmidt",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.strict_practice,
-        )
+        client_obj = create_test_client(self.strict_practice, "SC", "Anna Schmidt")
         service_type = ServiceType.objects.create(
             code="therapy2", name="Therapy", practice=self.strict_practice
         )
@@ -186,12 +171,7 @@ class InvoiceItemFreeFormModelTests(TestCase):
 class CountSessionsFreeFormTests(TestCase):
     def setUp(self):
         self.practice = create_test_practice(slug="p122-count", allows_free_form_items=True)
-        self.client_obj = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "TC")
         self.session_service = ServiceType.objects.create(
             code="therapy_60", name="60 Min", practice=self.practice
         )
@@ -342,12 +322,7 @@ class InvoiceItemFormFreeFormTests(TestCase):
         would orphan that Session (no InvoiceItem left pointing to it, so it
         starts showing up as unbilled) — must be rejected, not silently
         allowed."""
-        client_obj = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.allowing_practice,
-        )
+        client_obj = create_test_client(self.allowing_practice, "TC")
         service_type = ServiceType.objects.create(
             code="therapy_60", name="60 Min", practice=self.allowing_practice
         )
@@ -397,13 +372,7 @@ class InvoiceCreateFreeFormViewTests(TestCase):
             name="Consulting (day rate)",
             practice=self.practice,
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-            active=True,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def _formset_data(self, **overrides):
         data = {
@@ -453,13 +422,7 @@ class InvoiceCreateFreeFormDisallowedTests(TestCase):
         self.service_type = ServiceType.objects.create(
             code="therapy_60", name="60 Min", practice=self.practice
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-            active=True,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def test_free_form_fields_ignored_when_not_allowed(self):
         """description isn't a form field for this practice, so posting it is a no-op
@@ -500,13 +463,7 @@ class InvoiceEditFreeFormViewTests(TestCase):
         self.service_type = ServiceType.objects.create(
             code="day_rate", name="Consulting (day rate)", practice=self.practice
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-            active=True,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.invoice = Invoice.objects.create(
             client=self.test_client,
             invoice_number="TC-1",
@@ -599,11 +556,7 @@ class GroupClientsByActivityFreeFormTests(TestCase):
 
     def test_track_session_inactivity_false_skips_the_inactivity_flag(self):
         practice = create_test_practice(slug="p122-group-activity", allows_free_form_items=True)
-        client_obj = Client.objects.create(
-            client_code="CO",
-            full_name="Training Institute GmbH",
-            practice=practice,
-        )
+        client_obj = create_test_client(practice, "CO", "Training Institute GmbH")
         annotate_activity_status([client_obj])
         self.assertEqual(client_obj.days_since_session, 9999)  # never had a session
 
@@ -619,11 +572,7 @@ class GroupClientsByActivityFreeFormTests(TestCase):
         from ..models import ClientTag
 
         practice = create_test_practice(slug="p122-group-activity-tag", allows_free_form_items=True)
-        client_obj = Client.objects.create(
-            client_code="CO2",
-            full_name="Another Corp",
-            practice=practice,
-        )
+        client_obj = create_test_client(practice, "CO2", "Another Corp")
         tag = ClientTag.objects.create(name="Urgent", slug="urgent-p122", category="attention")
         client_obj.tags.add(tag)
         annotate_activity_status([client_obj])

@@ -5,9 +5,9 @@ from decimal import Decimal
 
 from django.test import TestCase
 
-from ..models import Client, Invoice
+from ..models import Invoice
 from ..utils.dashboard_widgets import InvoiceActionsWidgetBuilder
-from .test_helpers import create_test_invoice, create_test_practice
+from .test_helpers import create_test_client, create_test_invoice, create_test_practice
 
 
 class GetOverdueInvoicesTest(TestCase):
@@ -18,13 +18,7 @@ class GetOverdueInvoicesTest(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="dashboard-widgets-1")
-        self.client_obj = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "TC", "Test Client")
 
     def _make_invoice(self, days_old: int) -> Invoice:
         return create_test_invoice(

@@ -2,15 +2,15 @@
 
 import re
 from datetime import date
-from decimal import Decimal
 
 from django.test import override_settings
 from django.urls import reverse
 
-from ..models import Client, ClinicalFact, Session, SessionLog
+from ..models import ClinicalFact, Session, SessionLog
 from ..utils.case_sheet import add_line
 from ..utils.session_log_helpers import build_log_context
 from .bases import TEST_FERNET_KEY, ClinicalTestBase
+from .test_helpers import create_test_client
 
 
 @override_settings(FERNET_KEY=TEST_FERNET_KEY)
@@ -62,13 +62,7 @@ class BuildLogContextTests(ClinicalTestBase):
         self.assertIsNone(context["previous_log"])
 
     def test_other_clients_logs_never_appear(self):
-        other = Client.objects.create(
-            client_code="XX-9",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        other = create_test_client(self.practice, "XX-9")
         self._log(1, client=other, summary="not yours", next_session_ideas="not yours")
         context = self._context()
         self.assertEqual(context["recent_logs"], [])

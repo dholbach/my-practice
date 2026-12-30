@@ -30,7 +30,12 @@ from ..models import (
 )
 from ..models.gebueh import GebuhZiffer, Leistungserfassung
 from ..utils.payment_allocation import allocate_payment
-from .test_helpers import BaseTestCase, create_test_bank_transaction, create_test_invoice
+from .test_helpers import (
+    BaseTestCase,
+    create_test_bank_transaction,
+    create_test_client,
+    create_test_invoice,
+)
 
 
 class InvoiceLockFixtureMixin:
@@ -44,12 +49,7 @@ class InvoiceLockFixtureMixin:
             default_duration=60,
             practice=self.practice,
         )
-        self.client_obj = Client.objects.create(
-            client_code="XX",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "XX")
         self._number = 0
 
     def make_invoice(self, status=Invoice.Status.DRAFT, invoice_date=None, with_item=True):
@@ -124,9 +124,7 @@ class InvoiceModelLockTests(InvoiceLockFixtureMixin, BaseTestCase):
 
     def test_issued_client_is_frozen(self):
         invoice = self.make_invoice(Invoice.Status.SENT)
-        other = Client.objects.create(
-            client_code="YY", full_name="Anna Schmidt", practice=self.practice
-        )
+        other = create_test_client(self.practice, "YY", "Anna Schmidt")
         invoice.client = other
         with self.assertRaises(InvoiceLockedError):
             invoice.save()
@@ -556,9 +554,7 @@ class SessionOnIssuedInvoiceLockTests(InvoiceLockFixtureMixin, BaseTestCase):
 
     def test_issued_session_date_duration_and_client_are_frozen(self):
         session = self.issued_session()
-        other = Client.objects.create(
-            client_code="YY", full_name="Anna Schmidt", practice=self.practice
-        )
+        other = create_test_client(self.practice, "YY", "Anna Schmidt")
         changes = {
             "session_date": session.session_date - timedelta(days=1),
             "duration": 90,

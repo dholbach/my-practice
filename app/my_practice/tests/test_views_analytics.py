@@ -26,7 +26,12 @@ from ..models import (
     Session,
     allow_issued_invoice_writes,
 )
-from .test_helpers import create_test_practice, create_test_user, link_user_to_practice
+from .test_helpers import (
+    create_test_client,
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+)
 
 
 class AnalyticsDashboardViewTest(TestCase):
@@ -49,13 +54,7 @@ class AnalyticsDashboardViewTest(TestCase):
             practice=self.practice,
         )
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", "Test Client")
 
         # Create invoices with different dates
         today = date.today()
@@ -395,12 +394,7 @@ class AnalyticsClientsTabHeatmapTest(TestCase):
         self.client_instance = TestClient()
         self.client_instance.login(username="heatmapuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         Session.objects.create(client=self.test_client, session_date=date.today(), duration=60)
 
     def test_clients_tab_includes_heatmap_context(self):
@@ -483,12 +477,7 @@ class RevenueReportTest(TestCase):
         self.client_instance = TestClient()
         self.client_instance.login(username="revenueuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def test_no_year_selected_defaults_to_current_year(self):
         current_year = timezone.localdate().year

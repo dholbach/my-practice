@@ -11,7 +11,6 @@ from django.utils import timezone
 
 from ..models import (
     ALL_PRACTICES,
-    Client,
     CompanyExpense,
     CompanyWithdrawal,
     Invoice,
@@ -41,14 +40,8 @@ class RevenueAnalyzerTests(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="analytics_classes-1")
 
-        self.client = Client.objects.create(
-            client_code="TEST",
-            full_name="Test Client",
-            email="test@example.com",
-            language="de",
-            hourly_rate_60=Decimal("90.00"),
-            hourly_rate_90=Decimal("130.00"),
-            practice=self.practice,
+        self.client = create_test_client(
+            self.practice, "TEST", "Test Client", language="de", hourly_rate_90=Decimal("130.00")
         )
 
     def test_get_monthly_trends_returns_correct_format(self):
@@ -242,14 +235,8 @@ class SessionAnalyzerTests(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="analytics_classes-2")
 
-        self.client = Client.objects.create(
-            client_code="TEST",
-            full_name="Test Client",
-            email="test@example.com",
-            language="de",
-            hourly_rate_60=Decimal("90.00"),
-            hourly_rate_90=Decimal("130.00"),
-            practice=self.practice,
+        self.client = create_test_client(
+            self.practice, "TEST", "Test Client", language="de", hourly_rate_90=Decimal("130.00")
         )
 
         self.service_type_60 = ServiceType.objects.create(
@@ -331,9 +318,7 @@ class CancellationTrendsTests(TestCase):
         self.practice = Practice.objects.create(
             name="Test Practice", slug="cancellation-trends", email="test@practice.com"
         )
-        self.client = Client.objects.create(
-            client_code="XX-1", full_name="Max Mustermann", practice=self.practice
-        )
+        self.client = create_test_client(self.practice, "XX-1")
         today = timezone.localdate()
         self.this_month = date(today.year, today.month, 1)
         self.last_month = DateRangeHelper.add_months(self.this_month, -1)
@@ -398,23 +383,9 @@ class ClientAnalyzerTests(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="analytics_classes-3")
 
-        self.client1 = Client.objects.create(
-            client_code="CL1",
-            full_name="Client One",
-            email="client1@example.com",
-            language="de",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client1 = create_test_client(self.practice, "CL1", "Client One", language="de")
 
-        self.client2 = Client.objects.create(
-            client_code="CL2",
-            full_name="Client Two",
-            email="client2@example.com",
-            language="de",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client2 = create_test_client(self.practice, "CL2", "Client Two", language="de")
 
     def test_get_top_by_revenue_empty(self):
         """Test top clients with no invoices"""
@@ -456,13 +427,12 @@ class ClientAnalyzerTests(TestCase):
         """Test that limit parameter works"""
         # Create 3 clients with invoices
         for i in range(3):
-            client = Client.objects.create(
-                client_code=f"CL{i + 10}",
-                full_name=f"Client {i + 10}",
+            client = create_test_client(
+                self.practice,
+                f"CL{i + 10}",
+                f"Client {i + 10}",
                 email=f"client{i + 10}@example.com",
                 language="de",
-                hourly_rate_60=Decimal("90.00"),
-                practice=self.practice,
             )
             Invoice.objects.create(
                 client=client,
@@ -602,14 +572,7 @@ class ProfitCalculatorTests(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="analytics_classes-4")
 
-        self.client = Client.objects.create(
-            client_code="TEST",
-            full_name="Test Client",
-            email="test@example.com",
-            language="de",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TEST", "Test Client", language="de")
 
     def test_calculate_yearly_basic(self):
         """Test basic profit calculation"""

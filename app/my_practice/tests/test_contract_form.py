@@ -4,7 +4,6 @@ Tests for contract_form.py — sig-label detection and AcroForm field overlay.
 
 import io
 from collections import defaultdict
-from decimal import Decimal
 
 from django.template.loader import render_to_string
 from django.test import TestCase
@@ -18,6 +17,7 @@ from ..utils.contract_form import (
     _detect_sig_fields,
     add_contract_form_fields,
 )
+from .test_helpers import create_test_client
 
 
 def _render_raw_contract_pdf(client: Client, practice: Practice, lang: str) -> bytes:
@@ -106,12 +106,7 @@ class DetectAndOverlaySigFieldsTest(TestCase):
             email="practice@example.com",
             city="Berlin",
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def test_detects_three_sig_fields_in_german_contract(self):
         pdf_bytes = _render_raw_contract_pdf(self.test_client, self.practice, "de")
@@ -168,12 +163,7 @@ class SignatureBlockPaginationTest(TestCase):
             email="practice@example.com",
             city="Berlin",
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def test_every_signature_line_shares_a_page_with_its_date_line(self):
         # Every signature column of every block pairs one date line with one

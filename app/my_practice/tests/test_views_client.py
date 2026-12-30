@@ -43,21 +43,9 @@ class ClientListViewTest(TestCase):
         self.client_instance.login(username="testuser", password="testpass123")
 
         # Create test clients
-        Client.objects.create(
-            client_code="CL1",
-            full_name="Client One",
-            email="client1@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        create_test_client(self.practice, "CL1", "Client One")
 
-        Client.objects.create(
-            client_code="CL2",
-            full_name="Client Two",
-            email="client2@example.com",
-            hourly_rate_60=Decimal("100.00"),
-            practice=self.practice,
-        )
+        create_test_client(self.practice, "CL2", "Client Two", hourly_rate_60=Decimal("100.00"))
 
     def test_client_list_loads(self):
         """Test that client list loads successfully."""
@@ -139,12 +127,8 @@ class ClientDetailViewTest(TestCase):
             practice=self.practice,
         )
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
+        self.test_client = create_test_client(
+            self.practice, "TC", "Test Client", email="test@example.com"
         )
 
         # Create invoice for client
@@ -275,12 +259,7 @@ class ClientCreateViewTest(TestCase):
     def test_client_create_duplicate_code(self):
         """Test that duplicate client codes are rejected."""
         # Create first client
-        Client.objects.create(
-            client_code="DUP001",
-            full_name="First Client",
-            email="first@example.com",
-            practice=self.practice,
-        )
+        create_test_client(self.practice, "DUP001", "First Client")
 
         # Try to create second client with same code
         data = {
@@ -306,11 +285,7 @@ class ClientIntakeEditTest(TestCase):
         self.http = TestClient()
         self.http.login(username="edituser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def test_edit_loads_existing_client(self):
         response = self.http.get(reverse("client_edit", kwargs={"pk": self.test_client.pk}))
@@ -365,11 +340,7 @@ class SuggestClientCodeTest(TestCase):
         self.assertIn("SC", suggestions)
 
     def test_taken_codes_are_excluded(self):
-        Client.objects.create(
-            practice=self.practice,
-            full_name="Max Mustermann",
-            client_code="AS",
-        )
+        create_test_client(self.practice, "AS")
         suggestions = self._get("Anna Schmidt").json()["suggestions"]
         self.assertNotIn("AS", suggestions)
         self.assertIn("AN", suggestions)
@@ -396,9 +367,7 @@ class ClientDeleteViewTest(TestCase):
         self.user = create_test_user(self.practice, username="testuser", password="testpass123")
         self.client_instance = TestClient()
         self.client_instance.login(username="testuser", password="testpass123")
-        self.client_obj = Client.objects.create(
-            client_code="XX-1", full_name="Max Mustermann", practice=self.practice
-        )
+        self.client_obj = create_test_client(self.practice, "XX-1")
 
     def _delete(self, pk=None):
         return self.client_instance.post(
@@ -457,9 +426,7 @@ class ClientDeleteViewTest(TestCase):
 
     def test_other_practices_client_is_404(self):
         other = create_test_practice(name="Other", slug="views_client-delete-other")
-        foreign = Client.objects.create(
-            client_code="YY-2", full_name="Anna Schmidt", practice=other
-        )
+        foreign = create_test_client(other, "YY-2", "Anna Schmidt")
         self.assertEqual(self._delete(foreign.pk).status_code, 404)
         self.assertTrue(Client.objects.filter(pk=foreign.pk).exists())
 

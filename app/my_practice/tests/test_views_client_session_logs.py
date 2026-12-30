@@ -10,7 +10,6 @@ from django.test import TestCase
 from django.urls import reverse
 
 from ..models import (
-    Client,
     Invoice,
     InvoiceItem,
     ServiceType,
@@ -18,7 +17,12 @@ from ..models import (
     allow_issued_invoice_writes,
 )
 from ..utils.tag_helpers import SESSION_LOG_MIN_DURATION
-from .test_helpers import create_test_practice, create_test_user, select_practice
+from .test_helpers import (
+    create_test_client,
+    create_test_practice,
+    create_test_user,
+    select_practice,
+)
 
 
 class ReminderUrgencyTest(TestCase):
@@ -34,13 +38,7 @@ class ReminderUrgencyTest(TestCase):
         self.client_instance = TestClient()
         self.client_instance.login(username="testuser2", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="RU",
-            full_name="Reminder Client",
-            email="reminder@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "RU", "Reminder Client")
 
     def _make_sent_invoice(self, days_old: int) -> None:
         Invoice.objects.create(
@@ -113,13 +111,7 @@ class NoLogNeededSessionIdsTest(TestCase):
         )
 
         # A cancellation billed at the regular session rate
-        self.pat = Client.objects.create(
-            client_code="NL1",
-            full_name="Max Mustermann",
-            email="nl@example.com",
-            hourly_rate_60=Decimal("80.00"),
-            practice=self.practice,
-        )
+        self.pat = create_test_client(self.practice, "NL1", hourly_rate_60=Decimal("80.00"))
 
         invoice = Invoice.objects.create(
             client=self.pat,
@@ -205,14 +197,7 @@ class SessionLogDurationThresholdTest(TestCase):
         self.http.login(username="duruser", password="testpass123")
         select_practice(self.http, self.practice)
 
-        self.pat = Client.objects.create(
-            client_code="DT1",
-            full_name="Anna Schmidt",
-            email="dur@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-            active=True,
-        )
+        self.pat = create_test_client(self.practice, "DT1", "Anna Schmidt")
 
         # Place both sessions well within the window (5 days ago)
         self.recent_date = date.today() - timedelta(days=5)

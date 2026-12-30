@@ -8,8 +8,8 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from ..models import Client, Invoice, ServiceType
-from .test_helpers import create_test_practice
+from ..models import Invoice, ServiceType
+from .test_helpers import create_test_client, create_test_practice
 
 
 class InvoiceValidationTests(TestCase):
@@ -20,14 +20,8 @@ class InvoiceValidationTests(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="invoice_validation-1")
 
-        self.client = Client.objects.create(
-            client_code="TEST",
-            full_name="Test Client",
-            email="test@example.com",
-            language="de",
-            hourly_rate_60=Decimal("90.00"),
-            hourly_rate_90=Decimal("130.00"),
-            practice=self.practice,
+        self.client = create_test_client(
+            self.practice, "TEST", "Test Client", language="de", hourly_rate_90=Decimal("130.00")
         )
 
         self.service_type = ServiceType.objects.create(

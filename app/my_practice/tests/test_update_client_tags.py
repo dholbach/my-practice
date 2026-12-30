@@ -11,9 +11,9 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from ..models import Client, ClientTag, Practice, Session
+from ..models import ClientTag, Practice, Session
 from ..utils.tag_helpers import RECENT_ACTIVITY_WINDOW_DAYS, sync_no_next_session_tag
-from .test_helpers import create_test_user
+from .test_helpers import create_test_client, create_test_user
 
 
 class UpdateClientTagsTestBase(TestCase):
@@ -27,13 +27,7 @@ class UpdateClientTagsTestBase(TestCase):
         )
         self.user = create_test_user(self.practice, username="tagtestuser", password="pass")
 
-        self.client_obj = Client.objects.create(
-            client_code="ZZ-1",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            practice=self.practice,
-            active=True,
-        )
+        self.client_obj = create_test_client(self.practice, "ZZ-1")
 
         self.today = timezone.localdate()
 

@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from ..models import ClientInquiry, InquiryStatus
 from ..tests.test_helpers import create_test_practice, link_user_to_practice
-from .test_helpers import login_to_practice
+from .test_helpers import create_test_client, login_to_practice
 
 
 def _make_inquiry(practice, name="Anna Schmidt", status=InquiryStatus.NEW):
@@ -179,13 +179,9 @@ class InquiryConvertViewTest(TestCase):
         self.assertIsNotNone(self.inquiry.converted_client)
 
     def test_post_duplicate_code_fails(self):
-        from ..models import Client
 
-        Client.objects.create(
-            practice=self.practice,
-            client_code="DUP-1",
-            full_name="Existing Client",
-            hourly_rate_60=Decimal("80.00"),
+        create_test_client(
+            self.practice, "DUP-1", "Existing Client", hourly_rate_60=Decimal("80.00")
         )
         data = {
             "client_code": "DUP-1",

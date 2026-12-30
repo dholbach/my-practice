@@ -13,7 +13,6 @@ from django.urls import reverse
 
 from my_practice.models import (
     BankTransaction,
-    Client,
     CompanyExpense,
     CompanyWithdrawal,
     Invoice,
@@ -24,7 +23,12 @@ from my_practice.models import (
     allow_issued_invoice_writes,
 )
 
-from .test_helpers import create_test_bank_transaction, create_test_practice, select_practice
+from .test_helpers import (
+    create_test_bank_transaction,
+    create_test_client,
+    create_test_practice,
+    select_practice,
+)
 
 
 class TaxYearSummaryViewTest(TestCase):
@@ -44,12 +48,7 @@ class TaxYearSummaryViewTest(TestCase):
         select_practice(self.client_http, self.practice)
 
         # Create test client
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", "Test Client")
 
         # Create invoices for 2025
         self.invoice_2025_paid = Invoice.objects.create(
@@ -437,13 +436,12 @@ class TaxYearSummaryRenderingTest(TestCase):
             practice=self.practice,
         )
 
-        self.client_obj = Client.objects.create(
-            client_code="TC1",
-            full_name="Test Client",
-            email="test@example.com",
+        self.client_obj = create_test_client(
+            self.practice,
+            "TC1",
+            "Test Client",
             hourly_rate_60=Decimal("120.00"),
             hourly_rate_90=Decimal("180.00"),
-            practice=self.practice,
         )
 
         # Create paid invoices for 2024
@@ -636,13 +634,7 @@ class TaxQuarterOverviewConsistencyTest(TestCase):
         self.practice.users.add(self.user)
         select_practice(self.client_instance, self.practice)
 
-        self.client_obj = Client.objects.create(
-            client_code="TQ1",
-            full_name="Max Mustermann",
-            email="mail@example.com",
-            hourly_rate_60=Decimal("100.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "TQ1", hourly_rate_60=Decimal("100.00"))
 
         # Paid in Q1 via paid_date
         Invoice.objects.create(

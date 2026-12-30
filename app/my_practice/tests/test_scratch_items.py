@@ -2,17 +2,16 @@
 
 import re
 from datetime import date
-from decimal import Decimal
 
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Client, ScratchItem, Session, SessionLog
+from ..models import ScratchItem, Session, SessionLog
 from ..utils.case_sheet import add_line
 from ..utils.for_next_time import COVERED_SHOWN, build_for_next_time, clean_reminder
 from .bases import TEST_FERNET_KEY, ClinicalTestBase
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 @override_settings(FERNET_KEY=TEST_FERNET_KEY)
@@ -68,9 +67,7 @@ class ScratchItemViewTests(ClinicalTestBase):
 
     def test_quick_add_ignores_another_practices_client(self):
         other = create_test_practice(name="Other Practice", slug="scratch-quick-other")
-        stranger = Client.objects.create(
-            client_code="OT-1", full_name="Anna Schmidt", email="mail@example.com", practice=other
-        )
+        stranger = create_test_client(other, "OT-1", "Anna Schmidt")
         response = self.http.post(
             reverse("scratch_quick_add"), {"code": stranger.client_code, "text": "x"}
         )
@@ -107,13 +104,7 @@ class ScratchItemViewTests(ClinicalTestBase):
         other_practice = create_test_practice(
             name="Other", slug="other-scratch", email="other@practice.example"
         )
-        other_client = Client.objects.create(
-            client_code="XX-9",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=other_practice,
-        )
+        other_client = create_test_client(other_practice, "XX-9")
         foreign = ScratchItem.objects.create(client=other_client, text="not yours")
         for name, args in (
             ("scratch_item_create", ()),
@@ -127,13 +118,7 @@ class ScratchItemViewTests(ClinicalTestBase):
         self.assertEqual(ScratchItem.objects.filter(client=other_client).count(), 1)
 
     def test_an_item_of_another_client_cannot_be_reached_through_this_one(self):
-        other = Client.objects.create(
-            client_code="XX-8",
-            full_name="Anna Schmidt",
-            email="anna2@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        other = create_test_client(self.practice, "XX-8", "Anna Schmidt")
         foreign = ScratchItem.objects.create(client=other, text="theirs")
         self.assertEqual(
             self.http.post(self._url("scratch_item_toggle", foreign.pk)).status_code, 404
@@ -250,13 +235,7 @@ class ForNextTimeCardAndLogFormTests(ClinicalTestBase):
         self.assertIsNotNone(item.done_at)
 
     def test_a_ticked_reminder_of_another_client_is_ignored(self):
-        other = Client.objects.create(
-            client_code="XX-8",
-            full_name="Anna Schmidt",
-            email="anna2@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        other = create_test_client(self.practice, "XX-8", "Anna Schmidt")
         foreign = ScratchItem.objects.create(client=other, text="theirs")
         self._post_log(
             reverse("session_log_create", kwargs={"pk": self.client_obj.pk}),
@@ -432,13 +411,7 @@ class EditAndHistoryTests(ClinicalTestBase):
     def test_update_only_accepts_post_and_this_clients_items(self):
         item = self._item()
         self.assertEqual(self.http.get(self._url("scratch_item_update", item.pk)).status_code, 405)
-        other = Client.objects.create(
-            client_code="XX-8",
-            full_name="Anna Schmidt",
-            email="anna2@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        other = create_test_client(self.practice, "XX-8", "Anna Schmidt")
         foreign = ScratchItem.objects.create(client=other, text="theirs")
         response = self.http.post(
             self._url("scratch_item_update", foreign.pk), {"text": "mine now"}
@@ -481,13 +454,7 @@ class EditAndHistoryTests(ClinicalTestBase):
 
     def test_edit_in_the_log_form_ignores_covered_and_foreign_reminders(self):
         covered = self._item("covered", done_at=timezone.now())
-        other = Client.objects.create(
-            client_code="XX-8",
-            full_name="Anna Schmidt",
-            email="anna2@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        other = create_test_client(self.practice, "XX-8", "Anna Schmidt")
         foreign = ScratchItem.objects.create(client=other, text="theirs")
         self.http.post(
             reverse("session_log_create", kwargs={"pk": self.client_obj.pk}),

@@ -1,7 +1,6 @@
 """Tests for Django admin configuration."""
 
 from datetime import date
-from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib import admin, messages
@@ -66,7 +65,7 @@ from my_practice.models import (
     TimeOff,
 )
 
-from .test_helpers import create_test_practice, mark_paid_fails_for
+from .test_helpers import create_test_client, create_test_practice, mark_paid_fails_for
 
 
 class MockRequest:
@@ -273,11 +272,8 @@ class AdminDisplayMethodsTestCase(TestCase):
         self.practice = create_test_practice(name="Test Practice", slug="admin-2")
 
         self.site = AdminSite()
-        self.client_obj = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
+        self.client_obj = create_test_client(
+            self.practice, "TC", "Test Client", email="test@example.com"
         )
         self.service_type = ServiceType.objects.create(
             code="therapy_60",
@@ -415,12 +411,7 @@ class InvoiceItemAdminFormTests(TestCase):
         self.service_type = ServiceType.objects.create(
             code="individual", name="60 Min Session", practice=self.practice
         )
-        self.client_obj = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "TC")
         self.invoice = Invoice.objects.create(
             client=self.client_obj,
             invoice_number="TC-1",
@@ -483,9 +474,7 @@ class InvoiceAdminStatusActionTests(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="admin-status")
-        self.client_obj = Client.objects.create(
-            client_code="XX-1", full_name="Max Mustermann", practice=self.practice
-        )
+        self.client_obj = create_test_client(self.practice, "XX-1")
         self.invoice = Invoice.objects.create(
             client=self.client_obj,
             invoice_number="XX-1-1",

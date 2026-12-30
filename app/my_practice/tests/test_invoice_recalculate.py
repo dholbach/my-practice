@@ -11,21 +11,14 @@ from decimal import Decimal
 from django.test import TestCase
 from django.utils import timezone
 
-from ..models import Client, Invoice, InvoiceItem, ServiceType, Session, allow_issued_invoice_writes
-from .test_helpers import create_test_practice
+from ..models import Invoice, InvoiceItem, ServiceType, Session, allow_issued_invoice_writes
+from .test_helpers import create_test_client, create_test_practice
 
 
 class InvoiceRecalculateAndSaveTests(TestCase):
     def setUp(self):
         self.practice = create_test_practice(slug="invoice-recalc-1")
-        self.client_obj = Client.objects.create(
-            client_code="XX-1",
-            full_name="Max Mustermann",
-            email="mail@example.com",
-            language="de",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "XX-1", language="de")
         self.service_type = ServiceType.objects.create(
             code="recalc_service",
             name="Recalc Service",

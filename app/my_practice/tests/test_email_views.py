@@ -14,9 +14,9 @@ from django.test import Client as TestClient
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from my_practice.models import Client, Invoice
+from my_practice.models import Invoice
 
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_client, create_test_practice, create_test_user
 
 User = get_user_model()
 
@@ -41,11 +41,8 @@ class SendInvoiceEmailViewTest(TestCase):
         self.client_http.login(username="emailuser", password="testpass123")
 
         # Create test client and invoice
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
+        self.test_client = create_test_client(
+            self.practice, "TC", "Test Client", email="test@example.com"
         )
 
         self.invoice = Invoice.objects.create(
@@ -291,12 +288,7 @@ class SendIntakeFormEmailViewTest(TestCase):
         )
         self.client_http.login(username="intakeemailuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", email="max@example.com")
 
     def test_form_loads_prefilled(self):
         """GET renders the form with default subject/body and recipient."""
@@ -388,23 +380,14 @@ class SendPaymentReminderViewTest(TestCase):
         return reverse("send_payment_reminder", kwargs={"pk": client_obj.pk})
 
     def test_no_open_invoices_redirects_with_warning(self):
-        test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
+        test_client = create_test_client(
+            self.practice, "TC", "Test Client", email="test@example.com"
         )
         response = self.client_http.get(self._url(test_client))
         self.assertRedirects(response, reverse("client_detail", kwargs={"pk": test_client.pk}))
 
     def test_english_client_singular_wording_and_bank_details(self):
-        test_client = Client.objects.create(
-            client_code="EN",
-            full_name="John Doe",
-            email="john@example.com",
-            practice=self.practice,
-            language="en",
-        )
+        test_client = create_test_client(self.practice, "EN", "John Doe", language="en")
         Invoice.objects.create(
             client=test_client,
             invoice_number="EN-1",
@@ -423,12 +406,7 @@ class SendPaymentReminderViewTest(TestCase):
         self.assertEqual(response.context["open_invoices_total"], 100.00)
 
     def test_german_client_plural_wording_and_total(self):
-        test_client = Client.objects.create(
-            client_code="DE",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            practice=self.practice,
-        )
+        test_client = create_test_client(self.practice, "DE", email="max@example.com")
         Invoice.objects.create(
             client=test_client,
             invoice_number="DE-1",
@@ -454,13 +432,7 @@ class SendPaymentReminderViewTest(TestCase):
         self.assertEqual(response.context["open_invoices_total"], 150.00)
 
     def _client_with_open_invoices(self, language, *totals):
-        test_client = Client.objects.create(
-            client_code="FM",
-            full_name="Anna Schmidt",
-            email="anna@example.com",
-            practice=self.practice,
-            language=language,
-        )
+        test_client = create_test_client(self.practice, "FM", "Anna Schmidt", language=language)
         for n, total in enumerate(totals, start=1):
             Invoice.objects.create(
                 client=test_client,
@@ -504,12 +476,7 @@ class SendPaymentReminderViewTest(TestCase):
     def test_no_iban_omits_bank_lines(self):
         self.practice.iban = ""
         self.practice.save()
-        test_client = Client.objects.create(
-            client_code="NB",
-            full_name="No Bank",
-            email="nb@example.com",
-            practice=self.practice,
-        )
+        test_client = create_test_client(self.practice, "NB", "No Bank")
         Invoice.objects.create(
             client=test_client,
             invoice_number="NB-1",
@@ -528,11 +495,8 @@ class SendPaymentReminderViewTest(TestCase):
         mock_email.return_value = mock_instance
         mock_instance.send.return_value = 1
 
-        test_client = Client.objects.create(
-            client_code="SD",
-            full_name="Send Client",
-            email="send@example.com",
-            practice=self.practice,
+        test_client = create_test_client(
+            self.practice, "SD", "Send Client", email="send@example.com"
         )
         Invoice.objects.create(
             client=test_client,
@@ -568,12 +532,7 @@ class SendCancellationEmailViewTest(TestCase):
         return reverse("send_cancellation_email", kwargs={"pk": client_obj.pk})
 
     def test_german_content_default(self):
-        test_client = Client.objects.create(
-            client_code="DE",
-            full_name="Anna Schmidt",
-            email="anna@example.com",
-            practice=self.practice,
-        )
+        test_client = create_test_client(self.practice, "DE", "Anna Schmidt")
         response = self.client_http.get(self._url(test_client))
         self.assertEqual(response.status_code, 200)
         form = response.context["form"]
@@ -581,25 +540,15 @@ class SendCancellationEmailViewTest(TestCase):
         self.assertIn("Liebe/r Anna,", form.initial["body"])
 
     def test_english_content(self):
-        test_client = Client.objects.create(
-            client_code="EN",
-            full_name="Jane Doe",
-            email="jane@example.com",
-            practice=self.practice,
-            language="en",
-        )
+        test_client = create_test_client(self.practice, "EN", "Jane Doe", language="en")
         response = self.client_http.get(self._url(test_client))
         form = response.context["form"]
         self.assertEqual(form.initial["subject"], "Cancellation of tomorrow's session")
         self.assertIn("Dear Jane,", form.initial["body"])
 
     def test_custom_salutation_overrides_default_greeting(self):
-        test_client = Client.objects.create(
-            client_code="SA",
-            full_name="Someone Else",
-            email="someone@example.com",
-            practice=self.practice,
-            salutation="Hallo Herr Else",
+        test_client = create_test_client(
+            self.practice, "SA", "Someone Else", salutation="Hallo Herr Else"
         )
         response = self.client_http.get(self._url(test_client))
         form = response.context["form"]
@@ -611,11 +560,8 @@ class SendCancellationEmailViewTest(TestCase):
         mock_email.return_value = mock_instance
         mock_instance.send.return_value = 1
 
-        test_client = Client.objects.create(
-            client_code="SD",
-            full_name="Send Client",
-            email="send@example.com",
-            practice=self.practice,
+        test_client = create_test_client(
+            self.practice, "SD", "Send Client", email="send@example.com"
         )
         response = self.client_http.post(
             self._url(test_client),
@@ -626,12 +572,7 @@ class SendCancellationEmailViewTest(TestCase):
 
     def test_post_invalid_form_rerenders(self):
         """Shared BaseClientEmailView.post(): invalid form re-renders instead of redirecting."""
-        test_client = Client.objects.create(
-            client_code="IV",
-            full_name="Invalid Client",
-            email="invalid@example.com",
-            practice=self.practice,
-        )
+        test_client = create_test_client(self.practice, "IV", "Invalid Client")
         response = self.client_http.post(
             self._url(test_client),
             {"recipient": "not-an-email", "subject": "", "body": ""},
@@ -646,11 +587,8 @@ class SendCancellationEmailViewTest(TestCase):
         mock_email.return_value = mock_instance
         mock_instance.send.return_value = 0
 
-        test_client = Client.objects.create(
-            client_code="FL",
-            full_name="Fail Client",
-            email="fail@example.com",
-            practice=self.practice,
+        test_client = create_test_client(
+            self.practice, "FL", "Fail Client", email="fail@example.com"
         )
         response = self.client_http.post(
             self._url(test_client),
@@ -667,11 +605,8 @@ class SendCancellationEmailViewTest(TestCase):
         mock_email.return_value = mock_instance
         mock_instance.send.side_effect = RuntimeError("smtp down")
 
-        test_client = Client.objects.create(
-            client_code="EX",
-            full_name="Exception Client",
-            email="exception@example.com",
-            practice=self.practice,
+        test_client = create_test_client(
+            self.practice, "EX", "Exception Client", email="exception@example.com"
         )
         response = self.client_http.post(
             self._url(test_client),
@@ -702,11 +637,8 @@ class SendQuestionnaireEmailViewTest(TestCase):
             self.practice, username="questionnaireemailuser", password="testpass123"
         )
         self.client_http.login(username="questionnaireemailuser", password="testpass123")
-        self.test_client = Client.objects.create(
-            client_code="QC",
-            full_name="Quest Client",
-            email="quest@example.com",
-            practice=self.practice,
+        self.test_client = create_test_client(
+            self.practice, "QC", "Quest Client", email="quest@example.com"
         )
         self._tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmpdir.cleanup)
@@ -771,11 +703,8 @@ class SendContractEmailViewTest(TestCase):
             self.practice, username="contractemailuser", password="testpass123"
         )
         self.client_http.login(username="contractemailuser", password="testpass123")
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Contract Client",
-            email="contract@example.com",
-            practice=self.practice,
+        self.test_client = create_test_client(
+            self.practice, "TC", "Contract Client", email="contract@example.com"
         )
 
     def test_form_loads_with_filename(self):
@@ -835,12 +764,7 @@ class SendQuestionnairePdfEmailViewTest(TestCase):
             self.practice, username="questionnairepdfemailuser", password="testpass123"
         )
         self.client_http.login(username="questionnairepdfemailuser", password="testpass123")
-        self.test_client = Client.objects.create(
-            client_code="QP",
-            full_name="Questionnaire Pdf Client",
-            email="qp@example.com",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "QP", "Questionnaire Pdf Client")
 
     def test_posting_an_unknown_questionnaire_code_redirects_instead_of_failing(self):
         response = self.client_http.post(

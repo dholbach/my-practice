@@ -19,9 +19,9 @@ from django.urls import reverse
 from PIL import Image
 
 from ..fields import EncryptionKeyError
-from ..models import Client, ClientDocument
+from ..models import ClientDocument
 from ..storage import EncryptedFileSystemStorage, is_encrypted
-from .test_helpers import BaseTestCase
+from .test_helpers import BaseTestCase, create_test_client
 
 LEGACY_PATH = "clients/xx-1/2026/intake-2026-01-15.pdf"
 LEGACY_BYTES = b"%PDF-1.4 intake form written before encryption"
@@ -43,9 +43,7 @@ class DocumentEncryptionTestBase(BaseTestCase):
         override.enable()
         self.addCleanup(override.disable)
 
-        self.client_obj = Client.objects.create(
-            client_code="XX-1", full_name="Max Mustermann", practice=self.practice
-        )
+        self.client_obj = create_test_client(self.practice, "XX-1")
         self.client.login(username="testuser", password="testpass123")
 
     def _on_disk(self, name: str) -> bytes:

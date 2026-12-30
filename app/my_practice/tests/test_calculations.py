@@ -8,7 +8,6 @@ from decimal import Decimal
 from django.test import TestCase
 
 from my_practice.models import (
-    Client,
     Invoice,
     InvoiceItem,
     ServiceType,
@@ -17,7 +16,7 @@ from my_practice.models import (
 )
 from my_practice.utils import count_sessions, count_sessions_rounded
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class _MockSession:
@@ -278,13 +277,8 @@ class DatabaseIntegrationTest(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="calculations-1")
 
-        self.client = Client.objects.create(
-            client_code="TEST",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            hourly_rate_90=Decimal("130.00"),
-            practice=self.practice,
+        self.client = create_test_client(
+            self.practice, "TEST", "Test Client", hourly_rate_90=Decimal("130.00")
         )
 
         self.service_60 = ServiceType.objects.create(

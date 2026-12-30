@@ -42,7 +42,12 @@ from ..views.crud_mixins import (
     PracticeScopedListView,
     PracticeScopedUpdateView,
 )
-from .test_helpers import create_test_practice, create_test_user, link_user_to_practice
+from .test_helpers import (
+    create_test_client,
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+)
 
 APP_DIR = Path(settings.BASE_DIR) / "my_practice"
 
@@ -294,8 +299,8 @@ class ScopeToPracticeTests(TestCase):
     def setUp(self):
         self.a = Practice.objects.create(name="A", slug="scope-a", title="T")
         self.b = Practice.objects.create(name="B", slug="scope-b", title="T")
-        Client.objects.create(client_code="XX", full_name="Max Mustermann", practice=self.a)
-        Client.objects.create(client_code="YY", full_name="Anna Schmidt", practice=self.b)
+        create_test_client(self.a, "XX")
+        create_test_client(self.b, "YY", "Anna Schmidt")
 
     def test_practice_none_and_all(self):
         qs = Client.objects.all()
@@ -319,9 +324,7 @@ class NoPracticeSeesNothingTests(TestCase):
 
     def setUp(self):
         self.practice = Practice.objects.create(name="A", slug="scope-data", title="T")
-        client = Client.objects.create(
-            client_code="XX", full_name="Max Mustermann", practice=self.practice
-        )
+        client = create_test_client(self.practice, "XX")
         today = date.today()
         Invoice.objects.create(
             practice=self.practice,
@@ -436,12 +439,8 @@ class AggregatesStayInTheirPracticeTests(TestCase):
             name="A", slug="agg-a", title="T", commute_distance_km=30, practice_weekdays=[0, 1]
         )
         self.b = Practice.objects.create(name="B", slug="agg-b", title="T")
-        self.client_a = Client.objects.create(
-            client_code="XX", full_name="Max Mustermann", practice=self.a
-        )
-        self.client_b = Client.objects.create(
-            client_code="YY", full_name="Anna Schmidt", practice=self.b
-        )
+        self.client_a = create_test_client(self.a, "XX")
+        self.client_b = create_test_client(self.b, "YY", "Anna Schmidt")
 
     def test_practice_days_ignore_other_practices_sessions(self):
         Session.objects.create(client=self.client_a, session_date=date(2026, 3, 2), duration=60)

@@ -14,7 +14,6 @@ from django.test import TestCase
 
 from ..models import (
     BankTransaction,
-    Client,
     ClientAlias,
     CompanyExpense,
     CompanyWithdrawal,
@@ -26,7 +25,7 @@ from ..models import (
     allow_issued_invoice_writes,
 )
 from ..utils import BankStatementImporter, build_counterparty_key
-from .test_helpers import create_test_practice, mark_paid_fails_for
+from .test_helpers import create_test_client, create_test_practice, mark_paid_fails_for
 
 PRACTICE_IBAN = "DE89370400440532013000"
 PRIVATE_IBAN = "DE73200400600056789000"
@@ -207,11 +206,7 @@ class ExtractInvoiceNumberTest(TestCase):
 class FindMatchingInvoiceTest(TestCase):
     def setUp(self):
         self.practice = _make_practice(slug="find-invoice")
-        self.client_obj = Client.objects.create(
-            practice=self.practice,
-            full_name="Anna Schmidt",
-            client_code="AS",
-        )
+        self.client_obj = create_test_client(self.practice, "AS", "Anna Schmidt")
         self.invoice = Invoice.objects.create(
             practice=self.practice,
             client=self.client_obj,
@@ -441,9 +436,7 @@ class BuildCounterpartyKeyTest(TestCase):
 class ProcessCSVTest(TestCase):
     def setUp(self):
         self.practice = _make_practice(slug="process-csv")
-        self.client_obj = Client.objects.create(
-            practice=self.practice, full_name="Max Mustermann", client_code="MM"
-        )
+        self.client_obj = create_test_client(self.practice, "MM")
         self.invoice = Invoice.objects.create(
             practice=self.practice,
             client=self.client_obj,
@@ -590,9 +583,7 @@ class ConfigurableCsvFormatTest(TestCase):
             csv_column_balance="Balance",
             csv_column_account_iban="AccountIBAN",
         )
-        self.client_obj = Client.objects.create(
-            practice=self.practice, full_name="Max Mustermann", client_code="MM"
-        )
+        self.client_obj = create_test_client(self.practice, "MM")
         self.invoice = Invoice.objects.create(
             practice=self.practice,
             client=self.client_obj,
@@ -654,9 +645,7 @@ class IngestTransactionTest(TestCase):
 
     def setUp(self):
         self.practice = _make_practice(slug="ingest-tx")
-        self.client_obj = Client.objects.create(
-            practice=self.practice, full_name="Anna Schmidt", client_code="AS"
-        )
+        self.client_obj = create_test_client(self.practice, "AS", "Anna Schmidt")
         self.invoice = Invoice.objects.create(
             practice=self.practice,
             client=self.client_obj,
@@ -758,9 +747,7 @@ class IngestFailureIsolationTest(TestCase):
 
     def setUp(self):
         self.practice = _make_practice(slug="ingest-failure")
-        self.client_obj = Client.objects.create(
-            practice=self.practice, full_name="Maria Musterfrau", client_code="MF"
-        )
+        self.client_obj = create_test_client(self.practice, "MF", "Maria Musterfrau")
         self.paid_ok = Invoice.objects.create(
             practice=self.practice,
             client=self.client_obj,

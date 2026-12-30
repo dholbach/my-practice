@@ -14,6 +14,7 @@ from django.test import TestCase, override_settings
 
 from ..fields import EncryptionKeyError, encrypted_fields, get_fernet
 from ..models import Client, ClientInquiry, GoogleCalendarToken, Practice, Session, SessionLog
+from .test_helpers import create_test_client
 
 # The fields that must never be stored in clear. A field leaving this set is a
 # privacy regression a reviewer cannot see: the page still renders the same.
@@ -51,11 +52,8 @@ def _raw(model, pk, field):
 class EncryptionTestBase(TestCase):
     def setUp(self):
         self.practice = Practice.objects.create(name="Test Practice")
-        self.client_obj = Client.objects.create(
-            practice=self.practice,
-            client_code="XX-1",
-            full_name="Max Mustermann",
-            notes="Sleeps badly since the accident",
+        self.client_obj = create_test_client(
+            self.practice, "XX-1", notes="Sleeps badly since the accident"
         )
 
 
@@ -99,7 +97,7 @@ class EncryptedStorageTests(EncryptionTestBase):
         self.assertEqual(token.client_secret, "client-secret-value")
 
     def test_blank_values_stay_blank(self):
-        client = Client.objects.create(practice=self.practice, client_code="YY-2")
+        client = create_test_client(self.practice, "YY-2")
         self.assertEqual(_raw(Client, client.pk, "notes"), "")
 
 
@@ -176,7 +174,7 @@ class MigrationTests(EncryptionTestBase):
             "my_practice.migrations.0005_encrypt_notes_and_calendar_credentials"
         )
         already_encrypted = _raw(Client, self.client_obj.pk, "notes")
-        plain = Client.objects.create(practice=self.practice, client_code="AB-3")
+        plain = create_test_client(self.practice, "AB-3")
         with connection.cursor() as cursor:
             cursor.execute(
                 f"UPDATE {Client._meta.db_table} SET notes = %s WHERE id = %s",  # noqa: S608

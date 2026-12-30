@@ -12,9 +12,9 @@ from django.test import TestCase
 from django.urls import reverse
 from PIL import Image
 
-from my_practice.models import Client, Invoice, Practice
+from my_practice.models import Invoice, Practice
 
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_client, create_test_practice, create_test_user
 
 User = get_user_model()
 
@@ -33,12 +33,7 @@ class NextInvoiceNumberAPITest(TestCase):
         self.client_http = TestClient()
         self.client_http.login(username="apiuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", "Test Client")
 
     def test_next_invoice_number_no_client_id(self):
         """Test API returns error when no client ID provided"""
@@ -130,12 +125,7 @@ class InvoicePDFViewTest(TestCase):
         self.client_http.login(username="testuser", password="testpass123")
 
         # Create test client and invoice
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", "Test Client")
 
         self.invoice = Invoice.objects.create(
             client=self.test_client,
@@ -165,13 +155,7 @@ class InvoicePDFViewTest(TestCase):
     def test_invoice_pdf_english_client(self):
         """Test PDF filename for English-speaking client"""
         # Create English client
-        english_client = Client.objects.create(
-            client_code="EN",
-            full_name="English Client",
-            email="english@example.com",
-            language="en",
-            practice=self.practice,
-        )
+        english_client = create_test_client(self.practice, "EN", "English Client", language="en")
 
         english_invoice = Invoice.objects.create(
             client=english_client,
@@ -198,11 +182,7 @@ class InvoicePDFViewTest(TestCase):
         self.practice.save()
 
         # Create another client and invoice to test with
-        client = Client.objects.create(
-            client_code="TC2",
-            full_name="Second Client",
-            practice=self.practice,
-        )
+        client = create_test_client(self.practice, "TC2", "Second Client")
         invoice = Invoice.objects.create(
             client=client,
             invoice_number="TC2-1",
@@ -228,13 +208,12 @@ class IntakeFormPdfTest(TestCase):
         self.client_http = TestClient()
         self.client_http.login(username="intakepdfuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
+        self.test_client = create_test_client(
+            self.practice,
+            "TC",
             email="max@example.com",
             phone="+49 123 456789",
             date_of_birth=date(1990, 1, 15),
-            practice=self.practice,
         )
 
     def _get_form_fields(self, pdf_bytes: bytes) -> dict:
@@ -307,12 +286,7 @@ class ContractPdfTest(TestCase):
         self.client_http = TestClient()
         self.client_http.login(username="contractpdfuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def test_contract_pdf_download_german_default(self):
         response = self.client_http.get(reverse("contract_pdf", kwargs={"pk": self.test_client.pk}))
@@ -355,13 +329,7 @@ class InvoicePdfGebuehTest(TestCase):
         self.client_http = TestClient()
         self.client_http.login(username="gebuehpdfuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-            needs_gebueh_invoice=True,
-        )
+        self.test_client = create_test_client(self.practice, "TC", needs_gebueh_invoice=True)
         self.invoice = Invoice.objects.create(
             client=self.test_client,
             invoice_number="TC-1",
@@ -385,11 +353,7 @@ class InvoiceBatchDownloadTest(TestCase):
         self.client_http = TestClient()
         self.client_http.login(username="batchuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def test_get_not_allowed(self):
         response = self.client_http.get(reverse("invoice_batch_download"))
@@ -442,11 +406,7 @@ class UpdateInvoiceStatusTest(TestCase):
         self.client_http = TestClient()
         self.client_http.login(username="statususer", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.invoice = Invoice.objects.create(
             client=self.test_client,
             invoice_number="TC-1",
@@ -539,11 +499,7 @@ class PracticeImagesTransparencyTest(TestCase):
         self.practice.signature = self._transparent_png("signature.png")
         self.practice.save()
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.invoice = Invoice.objects.create(
             client=self.test_client,
             invoice_number="TC-1",

@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from my_practice.models import Client
 
-from .test_helpers import create_test_practice, link_user_to_practice
+from .test_helpers import create_test_client, create_test_practice, link_user_to_practice
 
 
 class ClientPracticeAssignmentTest(TestCase):
@@ -64,13 +64,8 @@ class ClientPracticeAssignmentTest(TestCase):
     def test_existing_client_keeps_practice(self):
         """Test that editing an existing client doesn't change its practice."""
         # Create client with practice
-        existing_client = Client.objects.create(
-            client_code="EXIST",
-            full_name="Existing Client",
-            email="exist@example.com",
-            practice=self.practice,
-            hourly_rate_60=90,
-            hourly_rate_90=130,
+        existing_client = create_test_client(
+            self.practice, "EXIST", "Existing Client", hourly_rate_60=90, hourly_rate_90=130
         )
 
         # Edit the client

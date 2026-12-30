@@ -9,7 +9,6 @@ from decimal import Decimal
 from django.test import TestCase
 
 from my_practice.models import (
-    Client,
     Invoice,
     InvoiceItem,
     ServiceType,
@@ -18,7 +17,7 @@ from my_practice.models import (
 )
 from my_practice.utils.analytics_utils import ClientAnalyzer, SessionAnalyzer
 
-from .test_helpers import create_test_practice, heatmap_month_clients
+from .test_helpers import create_test_client, create_test_practice, heatmap_month_clients
 
 
 class HeatmapIntegrationTest(TestCase):
@@ -29,13 +28,8 @@ class HeatmapIntegrationTest(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="analytics_integration-1")
 
-        self.client = Client.objects.create(
-            client_code="HM",
-            full_name="Heatmap Test",
-            email="hm@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            hourly_rate_90=Decimal("130.00"),
-            practice=self.practice,
+        self.client = create_test_client(
+            self.practice, "HM", "Heatmap Test", hourly_rate_90=Decimal("130.00")
         )
 
         self.service_60 = ServiceType.objects.create(
@@ -139,13 +133,7 @@ class HeatmapIntegrationTest(TestCase):
     @allow_issued_invoice_writes()
     def test_heatmap_mixed_clients(self):
         """Test heatmap with multiple clients."""
-        client2 = Client.objects.create(
-            client_code="HM2",
-            full_name="Heatmap Test 2",
-            email="hm2@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        client2 = create_test_client(self.practice, "HM2", "Heatmap Test 2")
 
         invoice2 = Invoice.objects.create(
             client=client2,
@@ -194,13 +182,8 @@ class BusiestMonthsIntegrationTest(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="analytics_integration-2")
 
-        self.client = Client.objects.create(
-            client_code="BM",
-            full_name="Busiest Test",
-            email="bm@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            hourly_rate_90=Decimal("130.00"),
-            practice=self.practice,
+        self.client = create_test_client(
+            self.practice, "BM", "Busiest Test", hourly_rate_90=Decimal("130.00")
         )
 
         self.service_60 = ServiceType.objects.create(
@@ -344,22 +327,11 @@ class TopClientsIntegrationTest(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="analytics_integration-3")
 
-        self.client_a = Client.objects.create(
-            client_code="A",
-            full_name="Client A",
-            email="a@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            hourly_rate_90=Decimal("130.00"),
-            practice=self.practice,
+        self.client_a = create_test_client(
+            self.practice, "A", "Client A", hourly_rate_90=Decimal("130.00")
         )
 
-        self.client_b = Client.objects.create(
-            client_code="B",
-            full_name="Client B",
-            email="b@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_b = create_test_client(self.practice, "B", "Client B")
 
         self.service_60 = ServiceType.objects.create(
             code="individual",

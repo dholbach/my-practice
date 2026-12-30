@@ -7,7 +7,6 @@ from django.test import TestCase
 
 from ..models import (
     BankTransaction,
-    Client,
     ClientAlias,
     Invoice,
     InvoiceItem,
@@ -24,7 +23,7 @@ from ..utils.bank_review_helpers import (
     paid_invoice_matches,
     review_page_stats,
 )
-from .test_helpers import create_test_bank_transaction, create_test_practice
+from .test_helpers import create_test_bank_transaction, create_test_client, create_test_practice
 
 
 class AmountsMatchTests(TestCase):
@@ -47,9 +46,7 @@ class BankReviewHelperBase(TestCase):
         self, number, status="sent", rate="90.00", practice=None, payer="Max Mustermann"
     ):
         practice = practice or self.practice
-        client = Client.objects.create(
-            practice=practice, full_name=payer, client_code=number.split("-")[0]
-        )
+        client = create_test_client(practice, number.split("-")[0], payer)
         invoice = Invoice.objects.create(
             practice=practice,
             client=client,

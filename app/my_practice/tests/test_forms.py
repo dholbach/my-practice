@@ -8,9 +8,9 @@ from django.utils import translation
 
 from my_practice.email_forms import InvoiceEmailForm
 from my_practice.invoice_forms import InvoiceForm, InvoiceItemForm
-from my_practice.models import Client, ServiceType, Session
+from my_practice.models import ServiceType, Session
 
-from .test_helpers import create_test_practice, practice_request
+from .test_helpers import create_test_client, create_test_practice, practice_request
 
 
 class InvoiceFormTestCase(TestCase):
@@ -21,13 +21,7 @@ class InvoiceFormTestCase(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="forms-1")
 
-        self.client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            language="de",
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TC", "Test Client", language="de")
 
     def test_form_valid_data(self):
         """Test form with all valid data"""
@@ -61,13 +55,7 @@ class InvoiceFormTestCase(TestCase):
 
     def test_form_only_shows_active_clients(self):
         """Test that only active clients appear in queryset"""
-        inactive_client = Client.objects.create(
-            client_code="IC",
-            full_name="Inactive Client",
-            email="inactive@example.com",
-            active=False,
-            practice=self.practice,
-        )
+        inactive_client = create_test_client(self.practice, "IC", "Inactive Client", active=False)
         form = InvoiceForm(request=practice_request(self.practice))
         client_ids = [c.id for c in form.fields["client"].queryset]
         self.assertIn(self.client.id, client_ids)
@@ -75,7 +63,7 @@ class InvoiceFormTestCase(TestCase):
 
     def test_form_offers_only_the_current_practice_clients(self):
         other = create_test_practice(name="Other Practice", slug="forms-other")
-        stranger = Client.objects.create(client_code="ST", full_name="Anna Schmidt", practice=other)
+        stranger = create_test_client(other, "ST", "Anna Schmidt")
         form = InvoiceForm(request=practice_request(self.practice))
         self.assertNotIn(stranger.id, [c.id for c in form.fields["client"].queryset])
         submitted = InvoiceForm(
@@ -94,18 +82,14 @@ class InvoiceFormTestCase(TestCase):
             InvoiceForm()
 
     def test_preselected_inactive_client_stays_selectable(self):
-        inactive = Client.objects.create(
-            client_code="IC", full_name="Inactive Client", active=False, practice=self.practice
-        )
+        inactive = create_test_client(self.practice, "IC", "Inactive Client", active=False)
         form = InvoiceForm(initial={"client": inactive}, request=practice_request(self.practice))
         ids = [c.id for c in form.fields["client"].queryset]
         self.assertIn(inactive.id, ids)
         self.assertIn(self.client.id, ids)
 
     def test_submitted_inactive_client_stays_selectable(self):
-        inactive = Client.objects.create(
-            client_code="IC", full_name="Inactive Client", active=False, practice=self.practice
-        )
+        inactive = create_test_client(self.practice, "IC", "Inactive Client", active=False)
         form = InvoiceForm(
             data={
                 "client": inactive.id,
@@ -120,9 +104,7 @@ class InvoiceFormTestCase(TestCase):
     def test_editing_keeps_inactive_clients_of_the_practice(self):
         from my_practice.models import Invoice
 
-        inactive = Client.objects.create(
-            client_code="IC", full_name="Inactive Client", active=False, practice=self.practice
-        )
+        inactive = create_test_client(self.practice, "IC", "Inactive Client", active=False)
         invoice = Invoice.objects.create(
             practice=self.practice,
             client=inactive,
@@ -283,12 +265,7 @@ class InvoiceFormIntegrationTestCase(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="forms-4")
 
-        self.client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TC", "Test Client")
         self.service_type = ServiceType.objects.create(
             code="therapy_60",
             name="60-Min Session",

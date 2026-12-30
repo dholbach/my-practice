@@ -1,16 +1,16 @@
 """The "anything for the case sheet?" step after saving a log (P-006 PR 5)."""
 
 from datetime import date
-from decimal import Decimal
 
 from django.contrib.messages import get_messages
 from django.test import override_settings
 from django.urls import reverse
 
-from ..models import Client, ClinicalFact, Session, SessionLog
+from ..models import ClinicalFact, Session, SessionLog
 from ..models.case_sheet import CASE_SHEET_ROWS, cell_keys
 from ..utils.case_sheet import add_line
 from .bases import TEST_FERNET_KEY, ClinicalTestBase
+from .test_helpers import create_test_client
 
 
 @override_settings(FERNET_KEY=TEST_FERNET_KEY)
@@ -91,13 +91,7 @@ class DigestStepTests(ClinicalTestBase):
         self.assertNotIn("(", resources)
 
     def test_bad_session_values_show_no_card(self):
-        other = Client.objects.create(
-            client_code="XX-9",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        other = create_test_client(self.practice, "XX-9")
         foreign = Session.objects.create(client=other, session_date=date(2026, 3, 21), duration=60)
         for value in ("abc", "", "99999999", str(foreign.pk), "-1"):
             self.assertFalse(self._card(query={"digest": value})[1], value)
@@ -159,13 +153,7 @@ class DigestStepTests(ClinicalTestBase):
         self.assertFalse(ClinicalFact.objects.exists())
 
     def test_a_session_of_another_client_is_not_recorded_as_the_source(self):
-        other = Client.objects.create(
-            client_code="XX-9",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        other = create_test_client(self.practice, "XX-9")
         foreign = Session.objects.create(client=other, session_date=date(2026, 3, 21), duration=60)
         self._add(target="resources|", content="Hund", source_session=foreign.pk)
         self.assertIsNone(ClinicalFact.objects.get().source_session)

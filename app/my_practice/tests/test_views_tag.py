@@ -2,15 +2,13 @@
 Tests for tag views.
 """
 
-from decimal import Decimal
-
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from ..models import Client, ClientTag
+from ..models import ClientTag
 from ..tests.test_helpers import create_test_practice, link_user_to_practice
-from .test_helpers import login_to_practice
+from .test_helpers import create_test_client, login_to_practice
 
 
 class TagListViewTest(TestCase):
@@ -44,9 +42,7 @@ class TagCreateViewTest(TestCase):
         self.user = User.objects.create_user(username="taguser2", password="testpass123")
         link_user_to_practice(self.user, self.practice)
         self.tc = login_to_practice(self.user, self.practice)
-        self.client_obj = Client.objects.create(
-            client_code="MM", full_name="Max Mustermann", practice=self.practice
-        )
+        self.client_obj = create_test_client(self.practice, "MM")
 
     def test_get_renders_form(self):
         response = self.tc.get(reverse("tag_create"))
@@ -152,13 +148,7 @@ class ClientAddRemoveTagTest(TestCase):
         self.user = User.objects.create_user(username="tagapi", password="testpass123")
         link_user_to_practice(self.user, self.practice)
         self.tc = login_to_practice(self.user, self.practice)
-        self.client_obj = Client.objects.create(
-            client_code="TG-1",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "TG-1")
         self.tag = ClientTag.objects.create(name="api-test-tag", color="blue")
 
     def test_add_tag(self):

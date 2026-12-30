@@ -11,12 +11,11 @@ from django.utils import translation
 
 from ..models import (
     BankTransaction,
-    Client,
     ClientAlias,
     Invoice,
 )
 from .bank_import_helpers import PRACTICE_IBAN, BankImportViewBase, make_invoice_item
-from .test_helpers import create_test_bank_transaction, mark_paid_fails_for
+from .test_helpers import create_test_bank_transaction, create_test_client, mark_paid_fails_for
 
 
 class BankReviewViewBase(BankImportViewBase):
@@ -32,11 +31,7 @@ class BankReviewViewBase(BankImportViewBase):
     def _make_invoice(
         self, number="TS-1", status="sent", total=Decimal("90.00"), payer="Test Sender"
     ):
-        client_obj = Client.objects.create(
-            practice=self.practice,
-            full_name=payer,
-            client_code=number.split("-")[0],
-        )
+        client_obj = create_test_client(self.practice, number.split("-")[0], payer)
         invoice = Invoice.objects.create(
             practice=self.practice,
             client=client_obj,
@@ -74,7 +69,7 @@ class BankReviewViewGetTest(BankReviewViewBase):
         self.assertEqual(len(transactions), 1)
 
     def test_payer_name_known_when_matches_client_full_name(self):
-        Client.objects.create(practice=self.practice, full_name="Anna Schmidt", client_code="AS-1")
+        create_test_client(self.practice, "AS-1", "Anna Schmidt")
         self._make_unmatched(payer="anna schmidt")  # case-insensitive match
         response = self.http.get(reverse("bank_review"))
         transaction = response.context["transactions"][0]
@@ -82,9 +77,7 @@ class BankReviewViewGetTest(BankReviewViewBase):
         self.assertNotContains(response, "create_alias")
 
     def test_payer_name_known_when_alias_exists(self):
-        client_obj = Client.objects.create(
-            practice=self.practice, full_name="Anna Schmidt", client_code="AS-1"
-        )
+        client_obj = create_test_client(self.practice, "AS-1", "Anna Schmidt")
         ClientAlias.objects.create(client=client_obj, alias_name="A. Schmidt (Mutter)")
         self._make_unmatched(payer="a. schmidt (mutter)")
         response = self.http.get(reverse("bank_review"))
@@ -93,7 +86,7 @@ class BankReviewViewGetTest(BankReviewViewBase):
         self.assertNotContains(response, "create_alias")
 
     def test_payer_name_unknown_offers_alias_checkbox(self):
-        Client.objects.create(practice=self.practice, full_name="Anna Schmidt", client_code="AS-1")
+        create_test_client(self.practice, "AS-1", "Anna Schmidt")
         self._make_unmatched(payer="Hans Mueller")
         response = self.http.get(reverse("bank_review"))
         transaction = response.context["transactions"][0]

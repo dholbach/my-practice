@@ -3,16 +3,15 @@ Tests for practice management views.
 """
 
 from datetime import date
-from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.test import Client as TestClient
 from django.test import TestCase
 from django.urls import reverse
 
-from ..models import Client, Invoice, Practice, UserPractice
+from ..models import Invoice, Practice, UserPractice
 from ..tests.test_helpers import create_test_practice, link_user_to_practice
-from .test_helpers import login_to_practice
+from .test_helpers import create_test_client, login_to_practice
 
 
 class PracticeSwitchTest(TestCase):
@@ -72,12 +71,7 @@ class PracticeSwitchTest(TestCase):
         """A referer like /invoices/5451/ almost always 404s for the newly
         switched practice (that pk belongs to exactly one practice) — redirect
         to the list view instead of bouncing the user into a 404."""
-        client_obj = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice1,
-        )
+        client_obj = create_test_client(self.practice1, "TC")
         invoice = Invoice.objects.create(
             client=client_obj,
             invoice_number="TC-1",
@@ -94,12 +88,7 @@ class PracticeSwitchTest(TestCase):
     def test_switch_from_edit_subpage_goes_up_a_level(self):
         """/invoices/5451/edit/ must also collapse to /invoices/, not just
         the bare detail page — same reasoning, one level further."""
-        client_obj = Client.objects.create(
-            client_code="TC2",
-            full_name="Anna Schmidt",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice1,
-        )
+        client_obj = create_test_client(self.practice1, "TC2", "Anna Schmidt")
         invoice = Invoice.objects.create(
             client=client_obj,
             invoice_number="TC2-1",

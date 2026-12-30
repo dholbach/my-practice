@@ -24,7 +24,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from ..models import (
-    Client,
     Invoice,
     InvoiceItem,
     PracticeTodo,
@@ -34,6 +33,7 @@ from ..models import (
 )
 from .test_helpers import (
     QueryCountMixin,
+    create_test_client,
     create_test_practice,
     link_user_to_practice,
     select_practice,
@@ -63,12 +63,8 @@ class QueryCountTestBase(QueryCountMixin, TestCase):
         )
 
     def make_client(self, code):
-        return Client.objects.create(
-            practice=self.practice,
-            client_code=code,
-            full_name=f"Client {code}",
-            email=f"{code.lower()}@example.com",
-            hourly_rate_60=Decimal("90.00"),
+        return create_test_client(
+            self.practice, code, f"Client {code}", email=f"{code.lower()}@example.com"
         )
 
     @allow_issued_invoice_writes()

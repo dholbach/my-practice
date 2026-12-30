@@ -254,13 +254,7 @@ class CreateInvoiceItemsFromEventsTest(TestCase):
         self.assertTrue(errors)
 
     def test_no_rate_set_skips_with_error(self):
-        penniless = Client.objects.create(
-            client_code="NR",
-            full_name="No Rate",
-            email="no@example.com",
-            practice=self.practice,
-            hourly_rate_60=Decimal("0"),
-        )
+        penniless = create_test_client(self.practice, "NR", "No Rate", hourly_rate_60=Decimal("0"))
         event = self._make_event(client=penniless, event_id="ev-norat")
         created, skipped, errors = create_invoice_items_from_events([event], {}, self.request)
 
@@ -408,12 +402,8 @@ class BillSessionTest(TestCase):
 
     def test_no_rate_fails(self):
         penniless_session = Session.objects.create(
-            client=Client.objects.create(
-                client_code="PR",
-                full_name="Penniless",
-                email="p@example.com",
-                practice=self.practice,
-                hourly_rate_60=Decimal("0"),
+            client=create_test_client(
+                self.practice, "PR", "Penniless", hourly_rate_60=Decimal("0")
             ),
             session_date=datetime(2026, 4, 11).date(),
             duration=60,

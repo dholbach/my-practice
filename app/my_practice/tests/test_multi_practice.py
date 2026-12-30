@@ -7,7 +7,6 @@ from django.db import IntegrityError
 from django.test import TestCase
 
 from ..models import (
-    Client,
     CompanyExpense,
     CompanyWithdrawal,
     GoogleCalendarToken,
@@ -16,7 +15,12 @@ from ..models import (
     ServiceType,
     UserPractice,
 )
-from .test_helpers import create_test_practice, create_test_user, link_user_to_practice
+from .test_helpers import (
+    create_test_client,
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+)
 
 
 class PracticeModelTest(TestCase):
@@ -124,18 +128,8 @@ class PracticeScopedModelsTest(TestCase):
 
     def test_client_practice_scoping(self):
         """Test clients are scoped to practice"""
-        client1 = Client.objects.create(
-            practice=self.practice1,
-            client_code="CL1",
-            full_name="Client One",
-            email="client1@test.com",
-        )
-        client2 = Client.objects.create(
-            practice=self.practice2,
-            client_code="CL2",
-            full_name="Client Two",
-            email="client2@test.com",
-        )
+        client1 = create_test_client(self.practice1, "CL1", "Client One")
+        client2 = create_test_client(self.practice2, "CL2", "Client Two")
 
         # Practice 1 has only client1
         self.assertEqual(self.practice1.clients.count(), 1)
@@ -149,12 +143,7 @@ class PracticeScopedModelsTest(TestCase):
 
     def test_invoice_practice_scoping(self):
         """Test invoices are scoped to practice"""
-        client1 = Client.objects.create(
-            practice=self.practice1,
-            client_code="CL1",
-            full_name="Client One",
-            email="client1@test.com",
-        )
+        client1 = create_test_client(self.practice1, "CL1", "Client One")
 
         Invoice.objects.create(
             practice=self.practice1,
@@ -254,18 +243,8 @@ class MultiPracticeWorkflowTest(TestCase):
     def test_data_separation_between_practices(self):
         """Test data is properly separated between practices"""
         # Create clients in each practice
-        therapy_client = Client.objects.create(
-            practice=self.therapy,
-            client_code="TC1",
-            full_name="Therapy Client",
-            email="therapy@test.com",
-        )
-        coaching_client = Client.objects.create(
-            practice=self.coaching,
-            client_code="CC1",
-            full_name="Coaching Client",
-            email="coaching@test.com",
-        )
+        therapy_client = create_test_client(self.therapy, "TC1", "Therapy Client")
+        coaching_client = create_test_client(self.coaching, "CC1", "Coaching Client")
 
         # Therapy practice should only see therapy client
         self.assertEqual(self.therapy.clients.count(), 1)

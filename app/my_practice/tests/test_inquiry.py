@@ -20,6 +20,7 @@ from my_practice.models import (
 from my_practice.utils.inquiry_analytics import monthly_chart, open_inquiry_ageing
 
 from .test_helpers import (
+    create_test_client,
     create_test_practice,
     create_test_user,
     link_user_to_practice,
@@ -304,12 +305,7 @@ class InquiryConvertViewTestCase(TestCase):
 
     def test_convert_duplicate_client_code_shows_error(self):
         inquiry = _make_inquiry(self.practice)
-        Client.objects.create(
-            practice=self.practice,
-            full_name="Existing Client",
-            email="existing@example.com",
-            client_code="DUP-1",
-        )
+        create_test_client(self.practice, "DUP-1", "Existing Client")
         resp = self.http.post(
             reverse("inquiry_convert", kwargs={"pk": inquiry.pk}),
             {

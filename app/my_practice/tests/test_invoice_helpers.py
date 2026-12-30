@@ -6,10 +6,10 @@ from decimal import Decimal
 
 from django.test import TestCase
 
-from my_practice.models import Client, Invoice, ServiceType
+from my_practice.models import Invoice, ServiceType
 from my_practice.utils.invoice_helpers import get_next_invoice_number
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class GetNextInvoiceNumberTests(TestCase):
@@ -21,21 +21,19 @@ class GetNextInvoiceNumberTests(TestCase):
         self.practice = create_test_practice(name="Test Practice", slug="invoice_helpers-1")
 
         # Create test clients
-        self.client_xx = Client.objects.create(
-            client_code="XX",
-            full_name="Test Client XX",
-            email="xx@test.com",
+        self.client_xx = create_test_client(
+            self.practice,
+            "XX",
+            "Test Client XX",
             hourly_rate_60=Decimal("100.00"),
             hourly_rate_90=Decimal("150.00"),
-            practice=self.practice,
         )
-        self.client_yy = Client.objects.create(
-            client_code="YY",
-            full_name="Test Client YY",
-            email="yy@test.com",
+        self.client_yy = create_test_client(
+            self.practice,
+            "YY",
+            "Test Client YY",
             hourly_rate_60=Decimal("120.00"),
             hourly_rate_90=Decimal("180.00"),
-            practice=self.practice,
         )
 
         # Create service type
@@ -205,13 +203,12 @@ class GetNextInvoiceNumberTests(TestCase):
 
     def test_three_letter_client_code(self):
         """Test with 3-letter client code."""
-        client_abc = Client.objects.create(
-            client_code="ABC",
-            full_name="Test Client ABC",
-            email="abc@test.com",
+        client_abc = create_test_client(
+            self.practice,
+            "ABC",
+            "Test Client ABC",
             hourly_rate_60=Decimal("100.00"),
             hourly_rate_90=Decimal("150.00"),
-            practice=self.practice,
         )
 
         # First invoice

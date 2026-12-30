@@ -10,7 +10,6 @@ from django.test import TestCase
 from django.utils import timezone
 
 from my_practice.models import (
-    Client,
     Invoice,
     InvoiceItem,
     Practice,
@@ -18,7 +17,7 @@ from my_practice.models import (
     Session,
 )
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class InvoiceModelTestCase(TestCase):
@@ -29,12 +28,7 @@ class InvoiceModelTestCase(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="models-1")
 
-        self.client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TC", "Test Client")
 
     def test_invoice_creation(self):
         """Test creating an invoice"""
@@ -149,12 +143,7 @@ class InvoiceModelTestCase(TestCase):
             email="other@practice.com",
             city="Berlin",
         )
-        other_client = Client.objects.create(
-            client_code="OC",
-            full_name="Other Client",
-            email="other@example.com",
-            practice=other_practice,
-        )
+        other_client = create_test_client(other_practice, "OC", "Other Client")
         with self.assertRaises(ValidationError):
             Invoice.objects.create(
                 client=other_client,
@@ -242,12 +231,7 @@ class InvoiceItemModelTestCase(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="models-2")
 
-        self.client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TC", "Test Client")
         self.invoice = Invoice.objects.create(
             client=self.client,
             invoice_number="TC-1",
