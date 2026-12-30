@@ -13,7 +13,7 @@
 **Self-hosted practice management for independent, private-pay practices** — therapy, coaching, and similar.
 Invoicing, session tracking, notes, analytics — on your own hardware, under your own control.
 
-> **Pre-release.** The code is production-grade — 2,700+ tests, used daily since early 2026. But it has only been tested on one setup (Germany, GLS Bank, Berlin public holidays, single practitioner). No stable API is promised and there are no support guarantees. Issues and PRs welcome.
+> **Pre-release.** The code is production-grade — 3,000+ tests, used daily since early 2026. But it has only been tested on one setup (Germany, GLS Bank, Berlin public holidays, single practitioner). No stable API is promised and there are no support guarantees. Issues and PRs welcome.
 
 ---
 
@@ -142,13 +142,13 @@ Full feature list: [docs/FEATURES.md](docs/FEATURES.md)
 
 ## Architecture
 
-A conventional Django 6 monolith backed by PostgreSQL (psycopg3, async-capable), 2,700+ tests, no external services required beyond the database. A few non-obvious choices:
+A conventional Django 6 monolith backed by PostgreSQL (psycopg 3), 3,000+ tests, no external services required beyond the database. A few non-obvious choices:
 
 **Encrypted clinical fields**
 Session notes and sensitive client data use a custom [`EncryptedTextField`](app/my_practice/fields.py) backed by Fernet symmetric encryption (`cryptography` library). The key lives in `FERNET_KEY` (env var), separate from the LUKS full-disk-encryption key — two independent keys, two independent attack surfaces. A plain SQL `SELECT` on an encrypted column returns `gAAAAA...` ciphertext; the ORM is the only path to plaintext. Trade-off: no `.filter()`/`.exclude()` on encrypted columns — navigate clinical records by client, date, and tags instead.
 
 **Why PostgreSQL**
-Performance indexes on the invoice/client foreign keys (migrations 0013, 0014), and psycopg3's async driver for Django's async views. The load of a single-practitioner practice doesn't require it, but it keeps the deployment realistic and the door open for async features.
+Row locks keep two requests from billing the same session or allocating the same payment twice, and full-text search finds invoices by number or client. The load of a single-practitioner practice doesn't require it, but it keeps the deployment realistic.
 
 **Pattern layer**
 Views stay thin by delegating to builder classes (`AnalyticsDashboardBuilder`, `FinancialListContextBuilder`) and filter helpers (`InvoiceFilterHelper`). Models, views, and utils are split into domain-focused modules under `app/my_practice/{models,views,utils}/`. The full pattern catalogue — builder API, CRUD mixins, query helpers, and the contracts behind each guardrail test — is in [`CODEBASE_STANDARDS.md`](docs/guides/CODEBASE_STANDARDS.md); [`CLAUDE.md`](CLAUDE.md) is its one-page summary for AI assistants.
@@ -206,7 +206,7 @@ See [UPGRADING.md](UPGRADING.md) for the standard upgrade procedure and any vers
 
 ## Status and limitations
 
-- **Daily driver** — used in production for one practice since early 2026; 2,700+ tests
+- **Daily driver** — used in production for one practice since early 2026; 3,000+ tests
 - **Bilingual UI** — German (default) and English throughout, via Django i18n. A few document-facing exceptions are per-client/per-document by design (e.g. PDFs, invoice emails) rather than following the admin's UI-language toggle — see [P-039](docs/projects/done/P-039_DJANGO_I18N.md)
 - **One practice, one setup** — multi-practice support exists in the data model but the UX assumes a solo practitioner
 - **Some parts are mine** — the backup checklist items and treatment contract template reflect my specific setup; see [CUSTOMISATION.md](docs/guides/CUSTOMISATION.md)

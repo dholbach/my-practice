@@ -2,7 +2,7 @@
 
 *Einzelpraxis — Psychotherapeutische Praxis*
 
-**Stand**: Mai 2026
+**Stand**: Dezember 2026
 
 ---
 
@@ -79,7 +79,7 @@ lokal auf dem Praxis-Laptop.
 | **Wie lange** | Therapiedauer + 10 Jahre |
 
 Die Praxissoftware läuft ausschließlich auf dem lokalen Laptop der Praxis — kein
-Cloud-Server, kein Internetzugang der Anwendung. Klinische Notizen sind zusätzlich
+Cloud-Server, und sie ist aus dem Internet nicht erreichbar. Klinische Notizen sind zusätzlich
 zur Festplattenverschlüsselung auf Feldebene verschlüsselt.
 
 ---
@@ -88,10 +88,13 @@ zur Festplattenverschlüsselung auf Feldebene verschlüsselt.
 
 | | |
 |---|---|
-| **Was** | Name, Adresse, Leistungsdaten, Beträge |
+| **Was** | Name, Adresse, Leistungsdaten, Beträge; bei Rechnungen nach GebüH auch die Diagnose |
 | **Wo** | Lokal gespeichert; Rechnung per E-Mail versandt |
-| **Drittanbieter** | Nur Ihr E-Mail-Anbieter beim Versand |
+| **Drittanbieter** | Beim Versand: Proton AG und Ihr E-Mail-Anbieter |
 | **Wie lange** | 10 Jahre (§ 147 AO) |
+
+Rechnungen nach GebüH, etwa zur Erstattung durch Ihre Versicherung, enthalten eine Diagnose.
+Auf Wunsch lässt die Praxis sie weg oder sendet die Rechnung nicht per E-Mail.
 
 ---
 
@@ -114,8 +117,8 @@ und Datenschutzbestimmungen. Die Praxis erhält lediglich die Terminbestätigung
 | | |
 |---|---|
 | **Was** | Ihre Handynummer + kurzer generischer Text (keine klinischen Inhalte) |
-| **Wo** | seven.io, Berlin |
-| **Drittanbieter** | seven.io GmbH — DSGVO-konform, ISO 27001 |
+| **Wo** | seven.io (Kiel), Verarbeitung in der EU/im EWR |
+| **Drittanbieter** | seven communications GmbH & Co. KG — ISO 27001 |
 | **Wie lange** | Bis zum Widerruf der Einwilligung |
 
 Diese Funktion ist noch nicht aktiv. Wenn sie eingeführt wird, erhalten Sie vorab

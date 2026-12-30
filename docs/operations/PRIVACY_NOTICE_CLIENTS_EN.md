@@ -2,7 +2,7 @@
 
 *Single-practitioner therapy practice*
 
-**Last updated**: May 2026
+**Last updated**: December 2026
 
 ---
 
@@ -78,7 +78,7 @@ practice laptop.
 | **How long** | Duration of therapy + 10 years |
 
 The practice software runs exclusively on the local practice laptop — no cloud server,
-no internet access for the application. Clinical notes are encrypted at field level in
+and it cannot be reached from the internet. Clinical notes are encrypted at field level in
 addition to full-disk encryption.
 
 ---
@@ -87,10 +87,13 @@ addition to full-disk encryption.
 
 | | |
 |---|---|
-| **What** | Name, address, services rendered, amounts |
+| **What** | Name, address, services rendered, amounts; on GebüH invoices also the diagnosis |
 | **Where** | Stored locally; invoice delivered by email |
-| **Third party** | Only your email provider on delivery |
+| **Third party** | On delivery: Proton AG and your email provider |
 | **How long** | 10 years (§ 147 AO) |
+
+Invoices under the German GebüH fee schedule, for example for reimbursement by your insurer,
+contain a diagnosis. On request the practice leaves it out, or does not send the invoice by email.
 
 ---
 
@@ -113,8 +116,8 @@ The practice receives only the appointment confirmation.
 | | |
 |---|---|
 | **What** | Your mobile number + short generic text (no clinical content) |
-| **Where** | seven.io, Berlin |
-| **Third party** | seven.io GmbH — GDPR-compliant, ISO 27001 |
+| **Where** | seven.io (Kiel, Germany), processing in the EU/EEA |
+| **Third party** | seven communications GmbH & Co. KG — ISO 27001 |
 | **How long** | Until consent is withdrawn |
 
 This feature is not yet active. When introduced, you will receive a separate notice
