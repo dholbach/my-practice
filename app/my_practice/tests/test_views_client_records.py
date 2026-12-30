@@ -29,6 +29,7 @@ from ..models import (
 from ..views.client_views import _gdpr_cutoff
 from .test_helpers import (
     create_test_bank_transaction,
+    create_test_client,
     create_test_practice,
     create_test_user,
     make_pdf_bytes,
@@ -44,11 +45,7 @@ class ClientOnboardingStepTest(TestCase):
         self.http = TestClient()
         self.http.login(username="onboarduser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def test_get_not_allowed(self):
         response = self.http.get(
@@ -117,11 +114,7 @@ class ClientDocumentUploadTest(TestCase):
         self.http = TestClient()
         self.http.login(username="docuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def _pdf_file(self, name="beleg.pdf"):
         # Must be a real PDF: process_upload() rejects anything pypdf cannot read.
@@ -221,11 +214,7 @@ class ClientDocumentUploadTest(TestCase):
             email="other@practice.com",
             city="Hamburg",
         )
-        other_client = Client.objects.create(
-            client_code="OC",
-            full_name="Anna Schmidt",
-            practice=other_practice,
-        )
+        other_client = create_test_client(other_practice, "OC", "Anna Schmidt")
         doc = ClientDocument.objects.create(
             client=other_client,
             document_type=ClientDocument.DocumentType.OTHER,
@@ -266,12 +255,8 @@ class ClientGdprDeleteTest(TestCase):
         self.http.login(username="gdpruser", password="testpass123")
 
         self.old_date = date.today() - timedelta(days=365 * 11)
-        self.eligible_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            practice=self.practice,
-            active=False,
+        self.eligible_client = create_test_client(
+            self.practice, "TC", email="max@example.com", active=False
         )
         Session.objects.create(client=self.eligible_client, session_date=self.old_date, duration=60)
 
@@ -291,12 +276,7 @@ class ClientGdprDeleteTest(TestCase):
         self.assertRedirects(response, reverse("client_list"))
 
     def test_confirm_page_rejects_recent_session(self):
-        recent_client = Client.objects.create(
-            client_code="RC",
-            full_name="Anna Schmidt",
-            practice=self.practice,
-            active=False,
-        )
+        recent_client = create_test_client(self.practice, "RC", "Anna Schmidt", active=False)
         Session.objects.create(client=recent_client, session_date=date.today(), duration=60)
         response = self.http.get(
             reverse("client_gdpr_delete_confirm", kwargs={"pk": recent_client.pk})

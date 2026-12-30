@@ -15,6 +15,7 @@ from django.urls import reverse
 from ..models import Client, Session, TimeOff
 from ..utils.email_utils import render_with_marked_salutation
 from .test_helpers import (
+    create_test_client,
     create_test_practice,
     create_test_user,
     link_user_to_practice,
@@ -157,36 +158,16 @@ class SendTimeOffNoticeViewTest(TestCase):
             end_date=today + timedelta(days=105),
         )
 
-        self.client_de = Client.objects.create(
-            client_code="DE",
-            full_name="Anna Schmidt",
-            email="anna@example.com",
-            language="de",
-            active=True,
-            practice=self.practice,
+        self.client_de = create_test_client(
+            self.practice, "DE", "Anna Schmidt", email="anna@example.com", language="de"
         )
-        self.client_en = Client.objects.create(
-            client_code="EN",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            language="en",
-            active=True,
-            practice=self.practice,
+        self.client_en = create_test_client(
+            self.practice, "EN", email="max@example.com", language="en"
         )
-        self.client_inactive = Client.objects.create(
-            client_code="IN",
-            full_name="Inactive Client",
-            email="inactive@example.com",
-            active=False,
-            practice=self.practice,
+        self.client_inactive = create_test_client(
+            self.practice, "IN", "Inactive Client", active=False
         )
-        self.client_no_email = Client.objects.create(
-            client_code="NE",
-            full_name="No Email Client",
-            email="",
-            active=True,
-            practice=self.practice,
-        )
+        self.client_no_email = create_test_client(self.practice, "NE", "No Email Client", email="")
 
         self.today = today
         self.last_session_date = today - timedelta(days=14)

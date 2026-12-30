@@ -13,12 +13,13 @@ from my_practice.admin import ClientInquiryAdmin
 from my_practice.inquiry_forms import InquiryForm
 from my_practice.models import (
     INQUIRY_PERSONAL_FIELDS,
-    Client,
     ClientInquiry,
     InquirySource,
     InquiryStatus,
     Practice,
 )
+
+from .test_helpers import create_test_client
 
 TODAY = date(2026, 10, 21)
 
@@ -101,9 +102,7 @@ class TidyInquiriesTestCase(TestCase):
         self.assertEqual(inquiry.full_name, "")
 
     def test_onboarded_inquiries_are_never_anonymised(self):
-        client = Client.objects.create(
-            practice=self.practice, client_code="XX-1", full_name="Max Mustermann"
-        )
+        client = create_test_client(self.practice, "XX-1")
         inquiry = self._inquiry(400, status=InquiryStatus.CONVERTED, converted_client=client)
         self._run("--apply")
         inquiry.refresh_from_db()
@@ -187,9 +186,7 @@ class AnonymisedInquiryEditingTestCase(TestCase):
             status=InquiryStatus.CONVERTED,
             inquiry_date=TODAY,
         )
-        client = Client.objects.create(
-            practice=self.practice, client_code="XX-1", full_name="Anna Schmidt"
-        )
+        client = create_test_client(self.practice, "XX-1", "Anna Schmidt")
         inquiry.converted_client = client
         inquiry.save()
         client.delete()

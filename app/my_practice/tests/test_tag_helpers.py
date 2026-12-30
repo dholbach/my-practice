@@ -21,12 +21,13 @@ from datetime import timedelta
 from django.test import TestCase
 from django.utils import timezone
 
-from ..models import Client, Invoice, InvoiceItem, Practice, ServiceType, Session, SessionLog
+from ..models import Invoice, InvoiceItem, Practice, ServiceType, Session, SessionLog
 from ..utils.tag_helpers import (
     SESSION_LOG_MIN_DURATION,
     SESSION_LOG_WINDOW_DAYS,
     get_sessions_missing_log,
 )
+from .test_helpers import create_test_client
 
 
 class GetSessionsMissingLogTest(TestCase):
@@ -38,13 +39,7 @@ class GetSessionsMissingLogTest(TestCase):
             email="test@practice.example",
             city="Berlin",
         )
-        self.client_obj = Client.objects.create(
-            client_code="ZZ-1",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            practice=self.practice,
-            active=True,
-        )
+        self.client_obj = create_test_client(self.practice, "ZZ-1")
         self.today = timezone.localdate()
         self.recent = self.today - timedelta(days=SESSION_LOG_WINDOW_DAYS - 2)
         self.old = self.today - timedelta(days=SESSION_LOG_WINDOW_DAYS + 5)
@@ -138,12 +133,7 @@ class GetSessionsMissingLogTest(TestCase):
 
     def test_scoped_to_practice(self):
         other_practice = Practice.objects.create(name="Other", title="Other Therapeutin")
-        other_client = Client.objects.create(
-            client_code="ZZ-2",
-            full_name="Other Client",
-            practice=other_practice,
-            active=True,
-        )
+        other_client = create_test_client(other_practice, "ZZ-2", "Other Client")
         session = Session.objects.create(
             client=other_client,
             session_date=self.recent,

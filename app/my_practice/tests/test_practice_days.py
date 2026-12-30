@@ -7,13 +7,15 @@ from decimal import Decimal
 
 from django.test import TestCase
 
-from my_practice.models import Client, Practice, Session
+from my_practice.models import Practice, Session
 from my_practice.utils.holidays import berlin_public_holidays, berlin_public_holidays_between
 from my_practice.utils.practice_days import (
     HOME_OFFICE_MAX_DAYS,
     HomeOfficeDayCalculator,
     PracticeDayCalculator,
 )
+
+from .test_helpers import create_test_client
 
 
 class BerlinPublicHolidaysTestCase(TestCase):
@@ -166,11 +168,7 @@ class PracticeDayCalculatorSessionTestCase(TestCase):
             email="test@example.com",
             city="Berlin",
         )
-        self.client_obj = Client.objects.create(
-            client_code="FK-1",
-            full_name="Max Mustermann",
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "FK-1")
 
     def _make_practice(self, distance_km, weekdays):
         self.practice.commute_distance_km = distance_km

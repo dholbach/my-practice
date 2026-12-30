@@ -7,9 +7,10 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from my_practice.models import Client, Invoice, Practice, PracticeTodo, Session, SupervisionItem
+from my_practice.models import Invoice, Practice, PracticeTodo, Session, SupervisionItem
 
 from .bases import TEST_FERNET_KEY
+from .test_helpers import create_test_client
 
 
 class PracticeTodoModelTests(TestCase):
@@ -208,12 +209,7 @@ class PracticeTodoModelTests(TestCase):
         self.assertEqual(todo.related_object, other_practice)
 
     def test_related_object_url_for_client(self):
-        client = Client.objects.create(
-            practice=self.practice,
-            client_code="XX-1",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("100.00"),
-        )
+        client = create_test_client(self.practice, "XX-1", hourly_rate_60=Decimal("100.00"))
         todo = PracticeTodo.objects.create(
             practice=self.practice,
             title="XX-1",
@@ -236,12 +232,7 @@ class PracticeTodoModelTests(TestCase):
         self.assertIsNone(todo.related_object_url)
 
     def test_related_object_url_for_session_links_to_log_create(self):
-        client = Client.objects.create(
-            practice=self.practice,
-            client_code="XX-2",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("100.00"),
-        )
+        client = create_test_client(self.practice, "XX-2", hourly_rate_60=Decimal("100.00"))
         session_date = timezone.localdate() - timedelta(days=3)
         session = Session.objects.create(client=client, session_date=session_date, duration=60)
         todo = PracticeTodo.objects.create(
@@ -258,12 +249,7 @@ class PracticeTodoModelTests(TestCase):
 
     @override_settings(FERNET_KEY=TEST_FERNET_KEY)
     def test_related_object_url_for_supervision_item_links_to_client_detail(self):
-        client = Client.objects.create(
-            practice=self.practice,
-            client_code="XX-6",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("100.00"),
-        )
+        client = create_test_client(self.practice, "XX-6", hourly_rate_60=Decimal("100.00"))
         item = SupervisionItem.objects.create(client=client, content="Question")
         todo = PracticeTodo.objects.create(
             practice=self.practice,
@@ -276,12 +262,7 @@ class PracticeTodoModelTests(TestCase):
         )
 
     def test_reference_date_for_invoice_task_uses_invoice_date(self):
-        client = Client.objects.create(
-            practice=self.practice,
-            client_code="XX-3",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("100.00"),
-        )
+        client = create_test_client(self.practice, "XX-3", hourly_rate_60=Decimal("100.00"))
         invoice_date = timezone.localdate() - timedelta(days=10)
         invoice = Invoice.objects.create(
             practice=self.practice,
@@ -299,12 +280,7 @@ class PracticeTodoModelTests(TestCase):
         self.assertEqual(todo.reference_date, invoice_date)
 
     def test_reference_date_for_missing_session_log_uses_session_date(self):
-        client = Client.objects.create(
-            practice=self.practice,
-            client_code="XX-4",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("100.00"),
-        )
+        client = create_test_client(self.practice, "XX-4", hourly_rate_60=Decimal("100.00"))
         session_date = timezone.localdate() - timedelta(days=4)
         session = Session.objects.create(client=client, session_date=session_date, duration=60)
         todo = PracticeTodo.objects.create(
@@ -326,12 +302,7 @@ class PracticeTodoModelTests(TestCase):
         to linking Session) must fall back to created_at rather than crash
         trying to read session_date off a Client.
         """
-        client = Client.objects.create(
-            practice=self.practice,
-            client_code="XX-5",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("100.00"),
-        )
+        client = create_test_client(self.practice, "XX-5", hourly_rate_60=Decimal("100.00"))
         todo = PracticeTodo.objects.create(
             practice=self.practice,
             title="XX-5",

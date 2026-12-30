@@ -8,14 +8,13 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from my_practice.models import (
-    Client,
     GoogleCalendarToken,
     PendingCalendarEvent,
     Practice,
     TimeOff,
 )
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class TimeOffModelTestCase(TestCase):
@@ -127,12 +126,7 @@ class PendingCalendarEventModelTestCase(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="models-pce")
-        self.client_obj = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "TC", "Test Client")
 
     def test_matched_client_practice_mismatch_rejected(self):
         """A matched_client from another practice must fail validation (clean())."""
@@ -143,12 +137,7 @@ class PendingCalendarEventModelTestCase(TestCase):
             email="other@practice.com",
             city="Berlin",
         )
-        other_client = Client.objects.create(
-            client_code="OC",
-            full_name="Other Client",
-            email="other@example.com",
-            practice=other_practice,
-        )
+        other_client = create_test_client(other_practice, "OC", "Other Client")
         event = PendingCalendarEvent(
             practice=self.practice,
             google_event_id="evt-mismatch",

@@ -5,8 +5,8 @@ from decimal import Decimal
 from django.template.loader import render_to_string
 from django.test import TestCase
 
-from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
-from .test_helpers import create_test_practice
+from ..models import Invoice, InvoiceItem, ServiceType, Session
+from .test_helpers import create_test_client, create_test_practice
 
 
 class InvoicePdfTemplateTests(TestCase):
@@ -31,12 +31,7 @@ class InvoicePdfTemplateTests(TestCase):
             name_en="Single session",
             practice=self.practice,
         )
-        self.client_obj = Client.objects.create(
-            practice=self.practice,
-            client_code="PT",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-        )
+        self.client_obj = create_test_client(self.practice, "PT")
         self.invoice = Invoice.objects.create(
             practice=self.practice, client=self.client_obj, invoice_number="INV-001"
         )

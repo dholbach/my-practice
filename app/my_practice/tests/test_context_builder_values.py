@@ -19,7 +19,6 @@ from django.contrib.auth import get_user_model
 from django.test import RequestFactory
 
 from my_practice.models import (
-    Client,
     CompanyExpense,
     Session,
     TimeOff,
@@ -28,6 +27,7 @@ from my_practice.utils.dashboard_context_builder import DashboardContextAssemble
 from my_practice.utils.tax_context_builder import TaxYearContextBuilder, available_data_years
 
 from .bases import BuilderTestBase
+from .test_helpers import create_test_client
 
 User = get_user_model()
 
@@ -105,9 +105,7 @@ class TaxYearRevenueTest(TaxBuilderTestBase):
 
     def test_other_practices_revenue_is_excluded(self):
         other = self.make_practice("Coaching", "builder-other")
-        other_client = Client.objects.create(
-            client_code="CD-2", full_name="Anna Schmidt", practice=other
-        )
+        other_client = create_test_client(other, "CD-2", "Anna Schmidt")
         self.make_invoice(
             total="100.00", status="paid", invoice_date=date(YEAR, 3, 1), paid_date=date(YEAR, 3, 5)
         )
@@ -277,9 +275,7 @@ class TaxYearPracticeSplitTest(TaxBuilderTestBase):
 
     def _two_practice_setup(self):
         self.other = self.make_practice("Coaching", "builder-split-other")
-        self.other_client = Client.objects.create(
-            client_code="CD-2", full_name="Anna Schmidt", practice=self.other
-        )
+        self.other_client = create_test_client(self.other, "CD-2", "Anna Schmidt")
 
     def test_no_practice_selected_builds_without_a_split(self):
         # __init__ computed the split from self.practice.pk unguarded, so a
@@ -456,7 +452,7 @@ class DashboardStatisticsTest(DashboardBuilderTestBase):
         self.assertEqual(context["unpaid_count"], 2)
 
     def test_active_clients_counts_only_clients_with_invoices_once_each(self):
-        Client.objects.create(client_code="ZZ-9", full_name="No Invoices", practice=self.practice)
+        create_test_client(self.practice, "ZZ-9", "No Invoices")
         self.make_invoice(
             total="10.00", status="paid", invoice_date=date(YEAR, 5, 1), paid_date=date(YEAR, 5, 2)
         )
@@ -478,9 +474,7 @@ class DashboardStatisticsTest(DashboardBuilderTestBase):
 
     def test_statistics_are_scoped_to_the_current_practice(self):
         other = self.make_practice("Coaching", "dash-other")
-        other_client = Client.objects.create(
-            client_code="CD-2", full_name="Anna Schmidt", practice=other
-        )
+        other_client = create_test_client(other, "CD-2", "Anna Schmidt")
         self.make_invoice(
             total="100.00", status="paid", invoice_date=date(YEAR, 3, 1), paid_date=date(YEAR, 3, 5)
         )
@@ -560,9 +554,7 @@ class DashboardMultiPracticeTest(DashboardBuilderTestBase):
 
     def test_multi_practice_stats_are_per_practice_and_flag_the_current_one(self):
         other = self.make_practice("Coaching", "dash-multi-other")
-        other_client = Client.objects.create(
-            client_code="CD-2", full_name="Anna Schmidt", practice=other
-        )
+        other_client = create_test_client(other, "CD-2", "Anna Schmidt")
         self.make_invoice(
             total="100.00", status="paid", invoice_date=date(YEAR, 3, 1), paid_date=date(YEAR, 3, 5)
         )

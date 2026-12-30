@@ -7,7 +7,6 @@ from django.test import TestCase
 
 from my_practice.models import (
     CapacityPeriod,
-    Client,
     Invoice,
     InvoiceItem,
     ServiceType,
@@ -49,28 +48,16 @@ class PracticeAnalyzerTestCase(TestCase):
         )
 
         # Create clients
-        self.established_client = Client.objects.create(
-            client_code="EST",
-            full_name="Established Client",
-            email="est@test.com",
-            language="de",
-            practice=self.practice,
+        self.established_client = create_test_client(
+            self.practice, "EST", "Established Client", language="de"
         )
 
-        self.probatoric_client = Client.objects.create(
-            client_code="PRO",
-            full_name="Probatoric Client",
-            email="pro@test.com",
-            language="de",
-            practice=self.practice,
+        self.probatoric_client = create_test_client(
+            self.practice, "PRO", "Probatoric Client", language="de"
         )
 
-        self.dormant_client = Client.objects.create(
-            client_code="DOR",
-            full_name="Dormant Client",
-            email="dor@test.com",
-            language="de",
-            practice=self.practice,
+        self.dormant_client = create_test_client(
+            self.practice, "DOR", "Dormant Client", language="de"
         )
 
         # Create historical invoice for established client (Jan-Sep 2025)
@@ -381,13 +368,8 @@ class PracticeAnalyzerTestCase(TestCase):
     def test_online_client_counting(self):
         """Test online client counting"""
         # Add online client
-        online_client = Client.objects.create(
-            client_code="ONL",
-            full_name="Online Client",
-            email="onl@test.com",
-            language="en",
-            is_online_client=True,
-            practice=self.practice,
+        online_client = create_test_client(
+            self.practice, "ONL", "Online Client", language="en", is_online_client=True
         )
 
         # Create InvoiceItems for online client in analysis period (Q4 2025)
@@ -462,13 +444,7 @@ class CalculateQuarterTrendsTestCase(TestCase):
         )
 
         # Create client
-        self.client = Client.objects.create(
-            client_code="TRE",
-            full_name="Trend Client",
-            email="trend@test.com",
-            language="de",
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TRE", "Trend Client", language="de")
 
         # Create InvoiceItems for 4 quarters with increasing session counts
         trend_invoice = Invoice.objects.create(
@@ -588,13 +564,7 @@ class PracticeAnalyzerEdgeCasesTestCase(TestCase):
 
     def test_client_with_no_sessions(self):
         """Test client that exists but has no sessions"""
-        Client.objects.create(
-            client_code="NEW",
-            full_name="New Client",
-            email="new@test.com",
-            language="de",
-            practice=self.practice,
-        )
+        create_test_client(self.practice, "NEW", "New Client", language="de")
 
         analyzer = PracticeAnalyzer(date(2025, 10, 1), date(2025, 12, 31), practice=self.practice)
         analysis = analyzer.analyze()

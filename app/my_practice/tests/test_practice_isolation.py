@@ -15,7 +15,7 @@ from my_practice.models import (
     Practice,
 )
 
-from .test_helpers import link_user_to_practice
+from .test_helpers import create_test_client, link_user_to_practice
 
 
 class PracticeIsolationTestCase(TestCase):
@@ -62,21 +62,9 @@ class PracticeIsolationTestCase(TestCase):
         self.practice_b.users.add(self.user)
 
         # Create clients for each practice
-        self.client_a = Client.objects.create(
-            practice=self.practice_a,
-            client_code="CA",
-            full_name="Client A",
-            email="client_a@example.com",
-            active=True,
-        )
+        self.client_a = create_test_client(self.practice_a, "CA", "Client A")
 
-        self.client_b = Client.objects.create(
-            practice=self.practice_b,
-            client_code="CB",
-            full_name="Client B",
-            email="client_b@example.com",
-            active=True,
-        )
+        self.client_b = create_test_client(self.practice_b, "CB", "Client B")
 
         # Create request factory
         self.factory = RequestFactory()
@@ -239,12 +227,8 @@ class TagEndpointIsolationTestCase(TestCase):
         link_user_to_practice(self.user, self.practice_a)
         self.http.login(username="taguser", password="pw")
 
-        self.client_a = Client.objects.create(
-            practice=self.practice_a, client_code="TA", full_name="Client A"
-        )
-        self.client_b = Client.objects.create(
-            practice=self.practice_b, client_code="TB", full_name="Client B"
-        )
+        self.client_a = create_test_client(self.practice_a, "TA", "Client A")
+        self.client_b = create_test_client(self.practice_b, "TB", "Client B")
         self.tag = ClientTag.objects.create(name="test-tag", slug="test-tag", color="#aaaaaa")
 
     def test_add_tag_to_own_client_succeeds(self):
@@ -294,9 +278,7 @@ class SessionToggleIsolationTestCase(TestCase):
         link_user_to_practice(self.user, self.practice_a)
         self.http.login(username="toggleuser", password="pw")
 
-        self.client_b = Client.objects.create(
-            practice=self.practice_b, client_code="SB", full_name="Client B"
-        )
+        self.client_b = create_test_client(self.practice_b, "SB", "Client B")
         self.session_b = Session.objects.create(client=self.client_b, session_date=date.today())
 
     def test_toggle_other_practice_session_returns_404(self):
@@ -328,9 +310,7 @@ class InvoiceEmailIsolationTestCase(TestCase):
         link_user_to_practice(self.user, self.practice_a)
         self.http.login(username="emailisouser", password="pw")
 
-        client_b = Client.objects.create(
-            practice=self.practice_b, client_code="EB", full_name="Client B"
-        )
+        client_b = create_test_client(self.practice_b, "EB", "Client B")
         self.invoice_b = Invoice.objects.create(
             practice=self.practice_b,
             client=client_b,

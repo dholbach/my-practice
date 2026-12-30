@@ -13,7 +13,6 @@ from django.test import TestCase
 from django.urls import reverse
 
 from ..models import (
-    Client,
     Invoice,
     InvoiceItem,
     PendingCalendarEvent,
@@ -90,18 +89,8 @@ class BuildClientRowsTests(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="billing-rows")
-        self.client_a = Client.objects.create(
-            client_code="AA",
-            full_name="Anna Schmidt",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
-        self.client_b = Client.objects.create(
-            client_code="BB",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_a = create_test_client(self.practice, "AA", "Anna Schmidt")
+        self.client_b = create_test_client(self.practice, "BB")
 
     def test_skip_ok_filters_out_ok_rows(self):
         rows = _build_client_rows(
@@ -151,13 +140,7 @@ class InvoiceCreateFormValidTests(TestCase):
             default_duration=60,
             practice=self.practice,
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-            active=True,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def _formset_data(self, **overrides):
         data = {
@@ -262,13 +245,7 @@ class InvoiceEditFormValidTests(TestCase):
             default_duration=60,
             practice=self.practice,
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-            active=True,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.invoice = Invoice.objects.create(
             client=self.test_client,
             invoice_number="TC-1",
@@ -372,12 +349,7 @@ class InvoiceDeleteTests(TestCase):
         self.client_instance = TestClient()
         self.client_instance.login(username="testuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.invoice = Invoice.objects.create(
             client=self.test_client,
             invoice_number="TC-1",
@@ -431,12 +403,7 @@ class AddSessionsToInvoiceTests(TestCase):
             default_duration=60,
             practice=self.practice,
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.invoice = Invoice.objects.create(
             client=self.test_client,
             invoice_number="TC-1",
@@ -510,12 +477,7 @@ class CreateInvoiceWithSessionsTests(TestCase):
             default_duration=60,
             practice=self.practice,
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.session1 = Session.objects.create(
             client=self.test_client, session_date=date.today(), duration=60
         )
@@ -564,12 +526,7 @@ class MonthlyBillingOverviewTests(TestCase):
             default_duration=30,
             practice=self.practice,
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def test_invalid_month_redirects(self):
         response = self.client_instance.get(
@@ -720,12 +677,7 @@ class MonthlyBillingOverviewTests(TestCase):
             email="other@practice.example",
             city="Berlin",
         )
-        other_client = Client.objects.create(
-            client_code="YY-2",
-            full_name="Anna Schmidt",
-            hourly_rate_60=Decimal("90.00"),
-            practice=other_practice,
-        )
+        other_client = create_test_client(other_practice, "YY-2", "Anna Schmidt")
         session = Session.objects.create(client=other_client, session_date=day, duration=60)
         invoice = Invoice.objects.create(
             client=other_client,

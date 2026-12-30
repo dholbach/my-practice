@@ -1,13 +1,12 @@
 """The case review (P-006 PR 6): what happened since the last one, the page, and finishing."""
 
 from datetime import date, timedelta
-from decimal import Decimal
 
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import CaseReview, Client, ClinicalFact, Session, SessionLog, SupervisionItem
+from ..models import CaseReview, ClinicalFact, Session, SessionLog, SupervisionItem
 from ..utils.case_review import (
     INVITE_AFTER_SESSIONS,
     build_review,
@@ -18,7 +17,7 @@ from ..utils.case_review import (
 )
 from ..utils.case_sheet import add_line, change_line
 from .bases import TEST_FERNET_KEY, ClinicalTestBase
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 @override_settings(FERNET_KEY=TEST_FERNET_KEY)
@@ -40,13 +39,7 @@ class ReviewBase(ClinicalTestBase):
         )
 
     def _other_client(self):
-        return Client.objects.create(
-            client_code="XX-9",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        return create_test_client(self.practice, "XX-9")
 
 
 class SessionsSinceTests(ReviewBase):
@@ -287,13 +280,7 @@ class ReviewViewTests(ReviewBase):
         other_practice = create_test_practice(
             name="Other", slug="other-review", email="o@practice.example"
         )
-        foreign = Client.objects.create(
-            client_code="XX-7",
-            full_name="Max Mustermann",
-            email="max7@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=other_practice,
-        )
+        foreign = create_test_client(other_practice, "XX-7")
         self.assertEqual(
             self.http.get(reverse("case_review", kwargs={"pk": foreign.pk})).status_code, 404
         )

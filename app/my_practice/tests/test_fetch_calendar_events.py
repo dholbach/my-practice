@@ -34,7 +34,7 @@ from ..models import (
 )
 from ..utils.billing_helpers import bill_sessions_on_invoice
 from ..utils.google_calendar import CalendarUnreachable, EventLookup
-from .test_helpers import create_test_invoice, create_test_practice
+from .test_helpers import create_test_client, create_test_invoice, create_test_practice
 
 
 def _make_command() -> Command:
@@ -68,11 +68,7 @@ def _parsed_event(client, start, event_id, summary, is_cancelled=False) -> dict:
 class UpsertEventTestBase(TestCase):
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="upsert-event-test")
-        self.test_client = Client.objects.create(
-            practice=self.practice,
-            client_code="TC",
-            full_name="Max Mustermann",
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.cmd = _make_command()
 
     def _event(self, **overrides):
@@ -439,9 +435,7 @@ class DetermineFetchWindowTest(TestCase):
 class CancelStaleFutureEventsTest(TestCase):
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="cancel-stale-test")
-        self.test_client = Client.objects.create(
-            practice=self.practice, client_code="TC", full_name="Max Mustermann"
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.cmd = _make_command()
         self.future_date = date.today() + timedelta(days=5)
 
@@ -597,12 +591,8 @@ class SupersedeMovedEventsTest(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="supersede-moved-test")
-        self.test_client = Client.objects.create(
-            practice=self.practice, client_code="TC", full_name="Max Mustermann"
-        )
-        self.other_client = Client.objects.create(
-            practice=self.practice, client_code="AS", full_name="Anna Schmidt"
-        )
+        self.test_client = create_test_client(self.practice, "TC")
+        self.other_client = create_test_client(self.practice, "AS", "Anna Schmidt")
         self.cmd = _make_command()
         self.future_date = date.today() + timedelta(days=5)
         self.start = timezone.now()
@@ -974,9 +964,7 @@ class HandleAndFetchForPracticeTest(TestCase):
         self.assertIn("api down", out.getvalue())
 
     def test_fetch_for_practice_creates_events_end_to_end(self):
-        test_client = Client.objects.create(
-            practice=self.practice, client_code="TC", full_name="Max Mustermann"
-        )
+        test_client = create_test_client(self.practice, "TC")
         GoogleCalendarToken.objects.create(
             practice=self.practice,
             token="tok",
@@ -1006,9 +994,7 @@ class HandleAndFetchForPracticeTest(TestCase):
         self.assertTrue(PendingCalendarEvent.objects.filter(google_event_id="evt-1").exists())
 
     def test_dry_run_reports_would_create(self):
-        test_client = Client.objects.create(
-            practice=self.practice, client_code="TC", full_name="Max Mustermann"
-        )
+        test_client = create_test_client(self.practice, "TC")
         GoogleCalendarToken.objects.create(
             practice=self.practice,
             token="tok",
@@ -1130,12 +1116,7 @@ class UpsertEventReinstatementTest(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="reinstatement-test")
-        self.client = Client.objects.create(
-            practice=self.practice,
-            client_code="XX",
-            full_name="Max Mustermann",
-            email="max@example.com",
-        )
+        self.client = create_test_client(self.practice, "XX")
         self.session_date = date(2026, 6, 10)
         self.session = Session.objects.create(
             client=self.client,
@@ -1198,12 +1179,7 @@ class FetchTagSyncTest(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="fetch-tag-sync-test")
-        self.client_obj = Client.objects.create(
-            practice=self.practice,
-            client_code="XX-1",
-            full_name="Max Mustermann",
-            email="max@example.com",
-        )
+        self.client_obj = create_test_client(self.practice, "XX-1")
         self.tag = ClientTag.objects.create(
             slug="no-next-session",
             name="no-next-session",
@@ -1322,9 +1298,7 @@ class BilledSessionNotCancelledTest(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="billed-not-cancelled")
-        self.test_client = Client.objects.create(
-            practice=self.practice, client_code="TC", full_name="Max Mustermann"
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.cmd = _make_command()
         self.future_date = date.today() + timedelta(days=5)
         self.session = Session.objects.create(
@@ -1401,9 +1375,7 @@ class ResolvePastMissingEventsTest(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="past-missing")
-        self.test_client = Client.objects.create(
-            practice=self.practice, client_code="TC", full_name="Max Mustermann"
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.cmd = _make_command()
         self.past = date.today() - timedelta(days=30)
 

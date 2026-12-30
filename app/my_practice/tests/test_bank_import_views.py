@@ -10,11 +10,11 @@ from django.test import TestCase
 from django.urls import reverse
 
 from ..models import (
-    Client,
     Invoice,
     Practice,
 )
 from .bank_import_helpers import PRACTICE_IBAN, BankImportViewBase, csv_bytes, make_invoice_item
+from .test_helpers import create_test_client
 
 
 class BankImportViewGetTest(BankImportViewBase):
@@ -56,9 +56,7 @@ class TransactionMatchFormLabelTest(TestCase):
         from ..import_forms import TransactionMatchForm
 
         practice = Practice.objects.create(name="Label Practice", slug="label-practice", title="T")
-        client_obj = Client.objects.create(
-            client_code="LB", full_name="Max Mustermann", practice=practice
-        )
+        client_obj = create_test_client(practice, "LB")
         invoice = Invoice.objects.create(
             client=client_obj,
             invoice_number="LB-1",

@@ -14,7 +14,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from ..models import (
-    Client,
     GoogleCalendarToken,
     Invoice,
     InvoiceItem,
@@ -24,7 +23,7 @@ from ..models import (
 )
 from ..utils.google_calendar import CalendarUnreachable
 from ..views import calendar_views
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_client, create_test_practice, create_test_user
 
 
 class CalendarViewsTestBase(TestCase):
@@ -40,12 +39,7 @@ class CalendarViewsTestBase(TestCase):
             default_duration=60,
             practice=self.practice,
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
     def _create_calendar_token(self, calendar_id="cal-1"):
         return GoogleCalendarToken.objects.create(

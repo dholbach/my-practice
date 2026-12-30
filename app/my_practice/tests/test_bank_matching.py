@@ -6,7 +6,6 @@ from decimal import Decimal
 from django.test import TestCase
 
 from ..models import (
-    Client,
     ClientAlias,
     Invoice,
     InvoiceItem,
@@ -20,7 +19,12 @@ from ..utils.bank_matching import (
     record_payment,
 )
 from ..utils.payment_allocation import InvoiceNotPayableError
-from .test_helpers import create_test_bank_transaction, create_test_practice, mark_paid_fails_for
+from .test_helpers import (
+    create_test_bank_transaction,
+    create_test_client,
+    create_test_practice,
+    mark_paid_fails_for,
+)
 
 
 class BankMatchingFixtures:
@@ -32,9 +36,7 @@ class BankMatchingFixtures:
 
     @allow_issued_invoice_writes()
     def make_invoice(self, number, invoice_date=date(2026, 1, 1), payer="Max Mustermann"):
-        client = Client.objects.create(
-            practice=self.practice, full_name=payer, client_code=number.split("-")[0]
-        )
+        client = create_test_client(self.practice, number.split("-")[0], payer)
         invoice = Invoice.objects.create(
             practice=self.practice,
             client=client,

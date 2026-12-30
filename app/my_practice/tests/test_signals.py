@@ -9,7 +9,6 @@ from django.core.files.storage import default_storage
 from django.test import TestCase
 
 from my_practice.models import (
-    Client,
     Invoice,
     InvoiceItem,
     PendingCalendarEvent,
@@ -18,7 +17,7 @@ from my_practice.models import (
     allow_issued_invoice_writes,
 )
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class InvoiceSignalTests(TestCase):
@@ -29,12 +28,8 @@ class InvoiceSignalTests(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="signals-1")
 
-        self.client = Client.objects.create(
-            client_code="TEST001",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("100.00"),
-            practice=self.practice,
+        self.client = create_test_client(
+            self.practice, "TEST001", "Test Client", hourly_rate_60=Decimal("100.00")
         )
         self.service_type = ServiceType.objects.create(
             name="Test Service",
@@ -380,11 +375,7 @@ class CalendarEventImportedOnBillingTests(TestCase):
 
     def setUp(self):
         self.practice = create_test_practice(name="Test Practice", slug="signals-calendar")
-        self.client = Client.objects.create(
-            client_code="XX-1",
-            full_name="Max Mustermann",
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "XX-1")
         self.service_type = ServiceType.objects.create(
             name="Test Service",
             name_de="Testservice",
@@ -450,9 +441,7 @@ class CalendarEventImportedOnBillingTests(TestCase):
 
     def test_same_event_id_in_other_practice_left_alone(self):
         other = create_test_practice(name="Other Practice", slug="signals-calendar-other")
-        other_client = Client.objects.create(
-            client_code="YY-2", full_name="Anna Schmidt", practice=other
-        )
+        other_client = create_test_client(other, "YY-2", "Anna Schmidt")
         event = self._event(practice=other, matched_client=other_client)
         self._bill()
         event.refresh_from_db()

@@ -11,7 +11,8 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
 from ..management.commands.check_media import _models_with_file_fields
-from ..models import Client, ClientDocument, CompanyExpense, ExpenseReceipt, Practice
+from ..models import ClientDocument, CompanyExpense, ExpenseReceipt, Practice
+from .test_helpers import create_test_client
 
 
 class CheckMediaCommandTests(TestCase):
@@ -137,9 +138,7 @@ class CheckMediaCoverageTests(TestCase):
         )
 
     def test_a_stored_client_document_is_not_an_orphan(self):
-        client = Client.objects.create(
-            client_code="XX-1", full_name="Max Mustermann", practice=self.practice
-        )
+        client = create_test_client(self.practice, "XX-1")
         rel_path = "clients/xx-1/2026/contract.pdf"
         stored = self.media_root / rel_path
         stored.parent.mkdir(parents=True)

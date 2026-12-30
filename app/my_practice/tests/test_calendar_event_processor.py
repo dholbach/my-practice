@@ -11,14 +11,14 @@ from unittest.mock import MagicMock
 from django.test import RequestFactory, TestCase
 from django.utils import timezone
 
-from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
+from ..models import Invoice, InvoiceItem, ServiceType, Session
 from ..utils.calendar_event_processor import (
     CalendarImportProcessor,
     _ensure_aware,
     build_user_overrides,
     parse_date_range,
 )
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_client, create_test_practice, create_test_user
 
 
 def _fake_request(user, practice):
@@ -45,12 +45,7 @@ class CalendarImportProcessorTestBase(TestCase):
             default_duration=60,
             practice=self.practice,
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
 
 
 class PaginateAndFetchTest(CalendarImportProcessorTestBase):

@@ -7,10 +7,10 @@ from unittest.mock import Mock
 
 from django.test import TestCase
 
-from ..models import Client, Invoice, InvoiceItem, Practice, ServiceType, Session
+from ..models import Invoice, InvoiceItem, Practice, ServiceType, Session
 from ..utils.calendar_import_helpers import create_invoice_items_from_events
 from ..utils.google_calendar import CalendarEventParser
-from .test_helpers import create_test_user
+from .test_helpers import create_test_client, create_test_user
 
 
 class CalendarTimeImportTest(TestCase):
@@ -28,13 +28,8 @@ class CalendarTimeImportTest(TestCase):
         self.user = create_test_user(self.practice, username="testuser", password="testpass")
 
         # Create test client
-        self.client_obj = Client.objects.create(
-            client_code="TK",
-            full_name="Test Klient",
-            email="test@example.com",
-            hourly_rate_60=90,
-            hourly_rate_90=130,
-            practice=self.practice,
+        self.client_obj = create_test_client(
+            self.practice, "TK", "Test Klient", hourly_rate_60=90, hourly_rate_90=130
         )
 
         # Create service types

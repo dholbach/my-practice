@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from django.test import TestCase, override_settings
 
-from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
+from ..models import Invoice, InvoiceItem, ServiceType, Session
 from ..utils.session_log_helpers import (
     MAX_SESSION_MINUTES,
     DurationChange,
@@ -14,7 +14,7 @@ from ..utils.session_log_helpers import (
     set_session_duration,
 )
 from .bases import TEST_FERNET_KEY
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class ParseDurationTests(TestCase):
@@ -31,12 +31,7 @@ class ParseDurationTests(TestCase):
 class SessionFixtureMixin:
     def setUp(self):
         self.practice = create_test_practice(slug="session-log-helpers-1")
-        self.client_obj = Client.objects.create(
-            client_code="XX-1",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "XX-1")
         self.day = date(2026, 3, 20)
 
     def _bill(self, session):

@@ -11,7 +11,6 @@ from django.test import Client as TestClient
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from my_practice.models import Client
 from my_practice.utils.pdf_generation import (
     generate_questionnaire_pdf_bytes,
     resolve_questionnaire_section,
@@ -22,7 +21,7 @@ from my_practice.utils.questionnaire_content import (
     load_questionnaire,
 )
 
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_client, create_test_practice, create_test_user
 
 User = get_user_model()
 
@@ -175,12 +174,7 @@ class SendQuestionnairePdfEmailViewTest(TestCase):
         self.user = create_test_user(self.practice, username="qemailuser", password="testpass123")
         self.client_http.login(username="qemailuser", password="testpass123")
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", email="max@example.com")
 
     def test_form_loads_prefilled(self):
         response = self.client_http.get(

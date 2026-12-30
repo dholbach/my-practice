@@ -11,7 +11,6 @@ from django.test import TestCase
 from django.urls import reverse
 
 from ..models import (
-    Client,
     CompanyExpense,
     Invoice,
     InvoiceItem,
@@ -19,7 +18,7 @@ from ..models import (
     Session,
     allow_issued_invoice_writes,
 )
-from .test_helpers import create_test_practice, create_test_user
+from .test_helpers import create_test_client, create_test_practice, create_test_user
 
 
 class AnalyticsTimeFilterTest(TestCase):
@@ -39,13 +38,12 @@ class AnalyticsTimeFilterTest(TestCase):
         self.client_http.login(username="analyticsuser", password="testpass")
 
         # Create client and service type
-        self.client_obj = Client.objects.create(
-            client_code="TC1",
-            full_name="Test Client",
-            email="test@example.com",
+        self.client_obj = create_test_client(
+            self.practice,
+            "TC1",
+            "Test Client",
             hourly_rate_60=Decimal("120.00"),
             hourly_rate_90=Decimal("180.00"),
-            practice=self.practice,
         )
 
         self.service_type = ServiceType.objects.create(

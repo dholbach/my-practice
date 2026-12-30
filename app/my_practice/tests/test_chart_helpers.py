@@ -7,7 +7,6 @@ from datetime import date
 from django.test import TestCase
 
 from my_practice.models import (
-    Client,
     Invoice,
     InvoiceItem,
     ServiceType,
@@ -21,7 +20,7 @@ from my_practice.utils.chart_helpers import (
     prepare_monthly_chart_data,
 )
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class FormatMonthKeyTests(TestCase):
@@ -94,9 +93,7 @@ class AggregateInvoiceItemsByMonthTests(TestCase):
             name="Cancellation Fee",
             practice=self.practice,
         )
-        self.client = Client.objects.create(
-            client_code="TEST01", full_name="Test Client", practice=self.practice
-        )
+        self.client = create_test_client(self.practice, "TEST01", "Test Client")
         self.invoice = Invoice.objects.create(
             client=self.client,
             invoice_number="2025-001",

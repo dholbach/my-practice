@@ -29,13 +29,12 @@ class RevenueCalculatorTests(TestCase):
         self.practice = create_test_practice(name="Test Practice", slug="revenue_helpers-1")
 
         # Create test client
-        self.client = Client.objects.create(
-            client_code="TEST",
-            full_name="Test Client",
-            email="test@example.com",
+        self.client = create_test_client(
+            self.practice,
+            "TEST",
+            "Test Client",
             hourly_rate_60=Decimal("100.00"),
             hourly_rate_90=Decimal("150.00"),
-            practice=self.practice,
         )
 
         # Create invoices with different statuses and years
@@ -301,13 +300,7 @@ class RevenueCalculatorTests(TestCase):
             email="other@practice.com",
             city="Hamburg",
         )
-        other_client = Client.objects.create(
-            client_code="OTHERP",
-            full_name="Other Practice Client",
-            email="otherp@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=other_practice,
-        )
+        other_client = create_test_client(other_practice, "OTHERP", "Other Practice Client")
         Invoice.objects.create(
             client=other_client,
             invoice_number="OTHERP-1",
@@ -349,12 +342,8 @@ class RevenueCalculatorTests(TestCase):
     def test_multiple_clients(self):
         """Test that client filtering works correctly."""
         # Create another client with invoices
-        client2 = Client.objects.create(
-            client_code="OTHER",
-            full_name="Other Client",
-            email="other@example.com",
-            hourly_rate_60=Decimal("80.00"),
-            practice=self.practice,
+        client2 = create_test_client(
+            self.practice, "OTHER", "Other Client", hourly_rate_60=Decimal("80.00")
         )
 
         Invoice.objects.create(
@@ -387,12 +376,8 @@ class ApplyYearFilterTests(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="revenue_helpers-2")
 
-        self.client = Client.objects.create(
-            client_code="TEST",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("100.00"),
-            practice=self.practice,
+        self.client = create_test_client(
+            self.practice, "TEST", "Test Client", hourly_rate_60=Decimal("100.00")
         )
 
         # Invoice created in 2025, paid in 2026
@@ -467,12 +452,8 @@ class RevenueSubqueryTests(TestCase):
         from my_practice.models import InvoiceItem, ServiceType, Session
 
         # Create test client
-        self.client = Client.objects.create(
-            client_code="TST",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("80.00"),
-            practice=self.practice,
+        self.client = create_test_client(
+            self.practice, "TST", "Test Client", hourly_rate_60=Decimal("80.00")
         )
 
         # Create service type
@@ -579,12 +560,7 @@ class RevenueSubqueryTests(TestCase):
     def test_subqueries_with_no_data(self):
         """Test subqueries return None for clients with no invoices."""
         # Create client with no invoices
-        Client.objects.create(
-            client_code="EMPTY",
-            full_name="Empty Client",
-            email="empty@example.com",
-            practice=self.practice,
-        )
+        create_test_client(self.practice, "EMPTY", "Empty Client")
 
         result = Client.objects.annotate(
             total_revenue=RevenueCalculator.get_client_revenue_subquery(),

@@ -9,7 +9,6 @@ from decimal import Decimal
 from django.test import TestCase
 
 from ..models import (
-    Client,
     Invoice,
     InvoiceItem,
     PendingCalendarEvent,
@@ -17,7 +16,7 @@ from ..models import (
     Session,
 )
 from ..utils.calendar_preflight import CalendarPreflightChecker
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class CalendarPreflightCheckerTestBase(TestCase):
@@ -29,12 +28,7 @@ class CalendarPreflightCheckerTestBase(TestCase):
             default_duration=60,
             practice=self.practice,
         )
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Max Mustermann",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC")
         self.invoice = Invoice.objects.create(
             client=self.test_client,
             invoice_number="TC-1",
@@ -87,9 +81,7 @@ class HasCalendarEventsTest(CalendarPreflightCheckerTestBase):
         self.assertTrue(checker.has_calendar_events())
 
     def test_false_when_event_belongs_to_other_client(self):
-        other_client = Client.objects.create(
-            client_code="OC", full_name="Anna Schmidt", practice=self.practice
-        )
+        other_client = create_test_client(self.practice, "OC", "Anna Schmidt")
         PendingCalendarEvent.objects.create(
             practice=self.practice,
             google_event_id="evt-other",

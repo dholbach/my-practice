@@ -10,8 +10,13 @@ from django.contrib.auth import get_user_model
 from django.test import Client as TestClient
 from django.test import RequestFactory, TestCase
 
-from ..models import Client, Invoice, Practice, allow_issued_invoice_writes
-from .test_helpers import create_test_practice, create_test_user, link_user_to_practice
+from ..models import Invoice, Practice, allow_issued_invoice_writes
+from .test_helpers import (
+    create_test_client,
+    create_test_practice,
+    create_test_user,
+    link_user_to_practice,
+)
 
 User = get_user_model()
 
@@ -31,13 +36,7 @@ class ClinicalTestBase(TestCase):
             self.practice, username="clinicaltestuser", password="testpass123"
         )
 
-        self.client_obj = Client.objects.create(
-            client_code="AB-1",
-            full_name="Anna Schmidt",
-            email="anna@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client_obj = create_test_client(self.practice, "AB-1", "Anna Schmidt")
 
         self.http = TestClient()
         self.http.login(username="clinicaltestuser", password="testpass123")
@@ -52,9 +51,7 @@ class BuilderTestBase(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="builder-user", password="testpass123")
         self.practice = self.make_practice("Main Practice", "builder-main")
-        self.client_a = Client.objects.create(
-            client_code="AB-1", full_name="Max Mustermann", practice=self.practice
-        )
+        self.client_a = create_test_client(self.practice, "AB-1")
 
     def make_practice(self, name, slug, link_user=True):
         practice = Practice.objects.create(name=name, slug=slug, city="Berlin")

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from django.test import TestCase
 
-from my_practice.models import Client, Invoice, InvoiceItem, ServiceType, Session
+from my_practice.models import Invoice, InvoiceItem, ServiceType, Session
 from my_practice.utils.calculations import (
     count_sessions,
     count_sessions_rounded,
@@ -15,7 +15,7 @@ from my_practice.utils.calculations import (
 )
 from my_practice.utils.invoice_helpers import get_next_invoice_number
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class ToFloatTest(TestCase):
@@ -55,12 +55,7 @@ class CountSessionsTest(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="utils_helpers-1")
 
-        self.client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TC", "Test Client")
 
         self.invoice = Invoice.objects.create(
             client=self.client,
@@ -199,12 +194,7 @@ class GetNextInvoiceNumberTest(TestCase):
         # Create practice
         self.practice = create_test_practice(name="Test Practice", slug="utils_helpers-2")
 
-        self.client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TC", "Test Client")
 
     def test_first_invoice_number(self):
         """Test first invoice number for new client"""
@@ -264,12 +254,7 @@ class GetNextInvoiceNumberTest(TestCase):
     def test_multiple_clients(self):
         """Test invoice numbers are client-specific"""
         # Create another client
-        other_client = Client.objects.create(
-            client_code="OC",
-            full_name="Other Client",
-            email="other@example.com",
-            practice=self.practice,
-        )
+        other_client = create_test_client(self.practice, "OC", "Other Client")
 
         # Create invoices for both clients
         Invoice.objects.create(

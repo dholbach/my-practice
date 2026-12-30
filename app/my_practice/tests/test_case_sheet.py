@@ -2,14 +2,13 @@
 
 import importlib
 from datetime import date
-from decimal import Decimal
 
 from django.conf import settings
 from django.db import connection
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
-from ..models import Client, ClinicalFact, Session, SessionLog
+from ..models import ClinicalFact, Session, SessionLog
 from ..models.case_sheet import CASE_SHEET_ROWS, ROWS_BY_KIND, cell_keys
 from ..utils.case_sheet import (
     add_line,
@@ -22,7 +21,7 @@ from ..utils.case_sheet import (
     working_diagnosis,
 )
 from .bases import TEST_FERNET_KEY, ClinicalTestBase
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 migration = importlib.import_module("my_practice.migrations.0019_split_profile_notes_into_facts")
 
@@ -189,13 +188,7 @@ class BuildCaseSheetTests(ClinicalTestBase):
         self.assertEqual(next(c for c in row.cells if c.key == "until").current, None)
 
     def test_other_clients_lines_never_appear(self):
-        other = Client.objects.create(
-            client_code="XX-9",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        other = create_test_client(self.practice, "XX-9")
         add_line(other, "resources", "", "theirs")
         rows = build_case_sheet(self.client_obj)
         self.assertEqual([c.lines for r in rows for c in r.cells if c.lines], [])
@@ -294,13 +287,7 @@ class CaseSheetViewTests(ClinicalTestBase):
         other_practice = create_test_practice(
             name="Other", slug="other-sheet", email="o@practice.example"
         )
-        other_client = Client.objects.create(
-            client_code="XX-9",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=other_practice,
-        )
+        other_client = create_test_client(other_practice, "XX-9")
         foreign = add_line(other_client, "resources", "", "theirs")
         urls = [
             reverse("case_fact_add", args=[other_client.pk]),
@@ -316,13 +303,7 @@ class CaseSheetViewTests(ClinicalTestBase):
         self.assertEqual((foreign.status, ClinicalFact.objects.count()), ("active", 1))
 
     def test_a_line_of_another_client_cannot_be_reached_through_this_one(self):
-        other = Client.objects.create(
-            client_code="XX-8",
-            full_name="Anna Schmidt",
-            email="anna2@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        other = create_test_client(self.practice, "XX-8", "Anna Schmidt")
         foreign = add_line(other, "resources", "", "theirs")
         self.assertEqual(
             self.http.post(self._url("case_fact_update", foreign.pk), {"content": "x"}).status_code,

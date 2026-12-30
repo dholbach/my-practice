@@ -30,7 +30,7 @@ from my_practice.utils.google_calendar import (
     practice_clients,
 )
 
-from .test_helpers import create_test_practice
+from .test_helpers import create_test_client, create_test_practice
 
 
 class GoogleCalendarOAuthTest(TestCase):
@@ -261,48 +261,28 @@ class CalendarEventParserTest(TestCase):
 
     def test_match_client_exact_match(self):
         """Test matching client by code in event summary."""
-        client = Client.objects.create(
-            full_name="John Doe",
-            client_code="JD",
-            email="john@example.com",
-            practice=self.practice,
-        )
+        client = create_test_client(self.practice, "JD", "John Doe")
 
         result = CalendarEventParser.match_client("JD 60min session", Client.objects.all())
         self.assertEqual(result, client)
 
     def test_match_client_case_insensitive(self):
         """Test client matching is case-insensitive."""
-        client = Client.objects.create(
-            full_name="Jane Smith",
-            client_code="JS",
-            email="jane@example.com",
-            practice=self.practice,
-        )
+        client = create_test_client(self.practice, "JS", "Jane Smith")
 
         result = CalendarEventParser.match_client("js therapy session", Client.objects.all())
         self.assertEqual(result, client)
 
     def test_match_client_no_match(self):
         """Test client matching with no match."""
-        Client.objects.create(
-            full_name="Bob Brown",
-            client_code="BB",
-            email="bob@example.com",
-            practice=self.practice,
-        )
+        create_test_client(self.practice, "BB", "Bob Brown")
 
         result = CalendarEventParser.match_client("Unknown client XX", Client.objects.all())
         self.assertIsNone(result)
 
     def test_match_client_empty_code(self):
         """Test client matching when client has empty code."""
-        Client.objects.create(
-            full_name="Alice Johnson",
-            client_code="",
-            email="alice@example.com",
-            practice=self.practice,
-        )
+        create_test_client(self.practice, "", "Alice Johnson")
 
         result = CalendarEventParser.match_client("AJ session", Client.objects.all())
         self.assertIsNone(result)
@@ -310,11 +290,8 @@ class CalendarEventParserTest(TestCase):
     def _make_clients(self, *codes):
         """Create clients for the given codes, returned as a code -> Client map."""
         return {
-            code: Client.objects.create(
-                full_name=f"Client {code}",
-                client_code=code,
-                email=f"{code.lower()}@example.com",
-                practice=self.practice,
+            code: create_test_client(
+                self.practice, code, f"Client {code}", email=f"{code.lower()}@example.com"
             )
             for code in codes
         }
@@ -383,12 +360,7 @@ class CalendarEventParserTest(TestCase):
 
     def test_parse_event_complete(self):
         """Test parsing complete event with all fields."""
-        client = Client.objects.create(
-            full_name="Test Client",
-            client_code="TC",
-            email="test@example.com",
-            practice=self.practice,
-        )
+        client = create_test_client(self.practice, "TC", "Test Client")
 
         event = {
             "summary": "TC 60min therapy",
@@ -440,18 +412,8 @@ class CalendarEventParserTest(TestCase):
 
     def test_parse_events_multiple(self):
         """Test parsing multiple events."""
-        client1 = Client.objects.create(
-            full_name="Client One",
-            client_code="C1",
-            email="c1@example.com",
-            practice=self.practice,
-        )
-        client2 = Client.objects.create(
-            full_name="Client Two",
-            client_code="C2",
-            email="c2@example.com",
-            practice=self.practice,
-        )
+        client1 = create_test_client(self.practice, "C1", "Client One")
+        client2 = create_test_client(self.practice, "C2", "Client Two")
 
         events = [
             {
@@ -674,9 +636,7 @@ class PracticeScopedMatchingTests(TestCase):
     def setUp(self):
         self.own = Practice.objects.create(name="Own Practice", slug="own-calendar", title="T")
         other = Practice.objects.create(name="Test GmbH", slug="other-calendar", title="T")
-        self.foreign = Client.objects.create(
-            client_code="YY", full_name="Anna Schmidt", practice=other
-        )
+        self.foreign = create_test_client(other, "YY", "Anna Schmidt")
 
     def test_other_practices_client_code_does_not_match(self):
         event = {

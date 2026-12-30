@@ -19,7 +19,6 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from my_practice.models import (
-    Client,
     Invoice,
     InvoiceItem,
     Practice,
@@ -45,7 +44,7 @@ from my_practice.utils.email_utils import (
 from my_practice.utils.formatting import format_currency_de
 from my_practice.validators import validate_email_template_placeholders
 
-from .test_helpers import create_test_invoice, create_test_practice
+from .test_helpers import create_test_client, create_test_invoice, create_test_practice
 
 NBSP = "\u00a0"  # explicit: an invisible literal here is too easy to "tidy away"
 
@@ -187,20 +186,8 @@ class EmailContentBuilderTestBase(TestCase):
             email="practice@practice.example",
             email_signature="Viele Grüße\nAnna Schmidt",
         )
-        self.client_de = Client.objects.create(
-            client_code="AB-1",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            language="de",
-            practice=self.practice,
-        )
-        self.client_en = Client.objects.create(
-            client_code="CD-2",
-            full_name="Jane Doe",
-            email="jane@example.com",
-            language="en",
-            practice=self.practice,
-        )
+        self.client_de = create_test_client(self.practice, "AB-1", language="de")
+        self.client_en = create_test_client(self.practice, "CD-2", "Jane Doe", language="en")
 
 
 class SalutationTest(EmailContentBuilderTestBase):
@@ -215,9 +202,7 @@ class SalutationTest(EmailContentBuilderTestBase):
         self.assertEqual(get_salutation_for_client(self.client_de), "Hallo Max")
 
     def test_blank_full_name_falls_back_to_client(self):
-        nameless = Client.objects.create(
-            client_code="EF-3", full_name="", language="en", practice=self.practice
-        )
+        nameless = create_test_client(self.practice, "EF-3", "", language="en")
         self.assertEqual(get_salutation_for_client(nameless), "Dear Client")
 
 

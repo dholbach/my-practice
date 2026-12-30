@@ -15,9 +15,14 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from ..management.commands.check_media import _models_with_file_fields
-from ..models import Client, ClientDocument, CompanyExpense, ExpenseReceipt
+from ..models import ClientDocument, CompanyExpense, ExpenseReceipt
 from ..views.media_views import MEDIA_FILE_OWNERS
-from .test_helpers import BaseTestCase, create_test_practice, link_user_to_practice
+from .test_helpers import (
+    BaseTestCase,
+    create_test_client,
+    create_test_practice,
+    link_user_to_practice,
+)
 
 DOC_PATH = "clients/xx-1/2026/contract-2026-03-01.pdf"
 DOC_BYTES = b"%PDF-1.4 signed contract"
@@ -34,9 +39,7 @@ class ServeMediaTests(BaseTestCase):
         settings_override.enable()
         self.addCleanup(settings_override.disable)
 
-        self.client_obj = Client.objects.create(
-            client_code="XX-1", full_name="Max Mustermann", practice=self.practice
-        )
+        self.client_obj = create_test_client(self.practice, "XX-1")
         self._store(DOC_PATH, DOC_BYTES)
         ClientDocument.objects.create(
             client=self.client_obj,

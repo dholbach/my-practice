@@ -27,7 +27,7 @@ from my_practice.utils.capacity_helpers import _get_booked_hours
 from my_practice.utils.chart_helpers import aggregate_invoice_items_by_month
 from my_practice.utils.revenue_helpers import RevenueCalculator
 
-from .test_helpers import create_test_practice, heatmap_month_clients
+from .test_helpers import create_test_client, create_test_practice, heatmap_month_clients
 
 
 class SessionCountConsistencyTests(TestCase):
@@ -46,13 +46,7 @@ class SessionCountConsistencyTests(TestCase):
             practice=self.practice,
         )
 
-        self.client = Client.objects.create(
-            client_code="TEST",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TEST", "Test Client")
 
         # Create invoice with varied durations and quantities
         self.invoice = Invoice.objects.create(
@@ -193,13 +187,7 @@ class HeldSessionHoursTests(TestCase):
     @allow_issued_invoice_writes()
     def test_top_clients_count_held_sessions_not_invoiced_ones(self):
         practice = create_test_practice(name="Test Practice", slug="held-hours-1")
-        client = Client.objects.create(
-            client_code="HH-1",
-            full_name="Max Mustermann",
-            email="max@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=practice,
-        )
+        client = create_test_client(practice, "HH-1")
         today = timezone.localdate()
         invoice = Invoice.objects.create(
             client=client,
@@ -246,17 +234,9 @@ class RevenueConsistencyTests(TestCase):
             code="individual", name="60 Min Session", practice=self.practice
         )
 
-        self.client1 = Client.objects.create(
-            client_code="C1",
-            full_name="Client One",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
-        self.client2 = Client.objects.create(
-            client_code="C2",
-            full_name="Client Two",
-            hourly_rate_60=Decimal("100.00"),
-            practice=self.practice,
+        self.client1 = create_test_client(self.practice, "C1", "Client One")
+        self.client2 = create_test_client(
+            self.practice, "C2", "Client Two", hourly_rate_60=Decimal("100.00")
         )
 
         # Client 1: 2 paid invoices
@@ -373,12 +353,7 @@ class ClientViewsConsistencyTests(TestCase):
             code="individual", name="60 Min Session", practice=self.practice
         )
 
-        self.client = Client.objects.create(
-            client_code="TEST",
-            full_name="Test Client",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.client = create_test_client(self.practice, "TEST", "Test Client")
 
         # Create 3 paid invoices with different session counts
         for i in range(3):
@@ -463,9 +438,7 @@ class CancellationHandlingConsistencyTests(TestCase):
             code="cancel_fee", name="Cancellation Fee", practice=self.practice
         )
 
-        self.client = Client.objects.create(
-            client_code="CANC", full_name="Cancellation Test", practice=self.practice
-        )
+        self.client = create_test_client(self.practice, "CANC", "Cancellation Test")
 
         invoice = Invoice.objects.create(
             client=self.client,

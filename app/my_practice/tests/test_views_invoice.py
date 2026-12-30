@@ -12,7 +12,7 @@ from django.test import Client as TestClient
 from django.test import TestCase
 from django.urls import reverse
 
-from ..models import Client, Invoice, InvoiceItem, ServiceType, Session
+from ..models import Invoice, InvoiceItem, ServiceType, Session
 from .test_helpers import (
     create_test_client,
     create_test_invoice,
@@ -47,13 +47,7 @@ class InvoiceListViewTest(TestCase):
             practice=self.practice,
         )
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", "Test Client")
 
         # Create invoices
         self.invoice1 = Invoice.objects.create(
@@ -166,13 +160,7 @@ class InvoiceDetailViewTest(TestCase):
             practice=self.practice,
         )
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", "Test Client")
 
         self.invoice = Invoice.objects.create(
             client=self.test_client,
@@ -243,13 +231,7 @@ class InvoiceCreateViewTest(TestCase):
 
         link_user_to_practice(self.user, self.practice)
 
-        self.test_client = Client.objects.create(
-            client_code="TC",
-            full_name="Test Client",
-            email="test@example.com",
-            hourly_rate_60=Decimal("90.00"),
-            practice=self.practice,
-        )
+        self.test_client = create_test_client(self.practice, "TC", "Test Client")
 
     def test_invoice_create_loads_form(self):
         """Test that invoice create form loads."""
