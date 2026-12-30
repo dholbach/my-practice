@@ -11,11 +11,14 @@ already-billed detection:
 Keeping this logic in one place means bugs fixed here fix all four.
 """
 
+from collections.abc import Sequence
 from decimal import Decimal
 from typing import NamedTuple
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F, Q
+from django.utils.translation import gettext as _
 
 from ..models import ALL_PRACTICES, Invoice, InvoiceItem, ServiceType, Session
 from ..models.base import PracticeScope
@@ -180,6 +183,35 @@ def lock_sessions(sessions) -> None:
     """
     pks = [session.pk for session in sessions]
     list(Session.objects.select_for_update().filter(pk__in=pks).order_by("pk"))
+
+
+def refuse_double_billing(sessions: Sequence[Session], *, invoice: Invoice) -> None:
+    """Raise ValidationError if putting ``sessions`` on ``invoice`` bills one twice.
+
+    That is a session listed more than once, or one on another live invoice. The
+    invoice may be unsaved. Locks the sessions, so call it in the transaction that
+    writes the items.
+    """
+    if not sessions:
+        return
+    lock_sessions(sessions)
+    elsewhere = InvoiceItem.objects.filter(session__in=sessions).on_live_invoices()
+    if invoice.pk:
+        elsewhere = elsewhere.exclude(invoice=invoice)
+    billed_elsewhere = set(elsewhere.values_list("session_id", flat=True))
+    seen: set[int] = set()
+    for session in sessions:
+        if session.pk in seen:
+            raise ValidationError(
+                _("The session on %(date)s is listed on more than one line.")
+                % {"date": session.session_date}
+            )
+        seen.add(session.pk)
+        if session.pk in billed_elsewhere:
+            raise ValidationError(
+                _("The session on %(date)s is already billed on another invoice.")
+                % {"date": session.session_date}
+            )
 
 
 def is_session_already_billed(session) -> bool:

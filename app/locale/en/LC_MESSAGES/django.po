@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:27+0100\n"
+"POT-Creation-Date: 2026-12-30 11:47+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -3539,6 +3539,16 @@ msgstr ""
 msgid "Auto-ignored: invoice %(number)s already paid"
 msgstr "Auto-ignored: invoice %(number)s already paid"
 
+#: my_practice/utils/billing_helpers.py:206
+#, python-format
+msgid "The session on %(date)s is listed on more than one line."
+msgstr "The session on %(date)s is listed on more than one line."
+
+#: my_practice/utils/billing_helpers.py:212
+#, python-format
+msgid "The session on %(date)s is already billed on another invoice."
+msgstr "The session on %(date)s is already billed on another invoice."
+
 #: my_practice/utils/calendar_import_helpers.py:58
 #, python-format
 msgid "Client ID %(id)s not found for event %(summary)s"
@@ -4486,32 +4496,22 @@ msgstr ""
 msgid "Permission denied."
 msgstr ""
 
-#: my_practice/views/crud_mixins.py:210
-#, python-format
-msgid "The session on %(date)s is listed on more than one line."
-msgstr "The session on %(date)s is listed on more than one line."
-
-#: my_practice/views/crud_mixins.py:219
-#, python-format
-msgid "The session on %(date)s is already billed on another invoice."
-msgstr "The session on %(date)s is already billed on another invoice."
-
-#: my_practice/views/crud_mixins.py:230
+#: my_practice/views/crud_mixins.py:200
 #, python-format
 msgid "Item %(n)s - %(field)s: %(error)s"
 msgstr ""
 
-#: my_practice/views/crud_mixins.py:234
+#: my_practice/views/crud_mixins.py:204
 #, python-format
 msgid "Formset: %(error)s"
 msgstr ""
 
-#: my_practice/views/crud_mixins.py:243
+#: my_practice/views/crud_mixins.py:213
 #, python-format
 msgid "%(label)s: %(error)s"
 msgstr ""
 
-#: my_practice/views/crud_mixins.py:253
+#: my_practice/views/crud_mixins.py:223
 msgid "Please correct the errors in the form."
 msgstr ""
 
