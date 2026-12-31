@@ -236,6 +236,11 @@
 <p class="text-muted text-sm mt-2">
     🔒 {% trans "Issued invoices are kept unchanged. To fix a mistake, cancel the invoice and correct a copy." %}
 </p>
+{% if rebuilt_pdf %}
+<p class="text-muted text-sm mt-2">
+    📄 {% blocktrans with date=rebuilt_pdf.created_at|date:"d.m.Y" %}The PDF was stored on {{ date }} from the data as it was then, not when the invoice was issued. It may differ from what the client received.{% endblocktrans %}
+</p>
+{% endif %}
 {% endif %}
 
 <script src="{% static 'js/invoice_detail.js' %}"

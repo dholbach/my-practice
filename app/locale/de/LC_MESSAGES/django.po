@@ -10287,3 +10287,34 @@ msgstr "Geben Sie den 6-stelligen Code aus der App ein"
 #: templates/registration/two_factor_settings.html:90
 msgid "Turn on two-factor sign-in"
 msgstr "Zwei-Faktor-Anmeldung einschalten"
+
+#: my_practice/models/invoice.py
+msgid "Rebuilt later"
+msgstr "Nachträglich erstellt"
+
+#: my_practice/models/invoice.py
+msgid "Issued invoice PDF"
+msgstr "PDF einer ausgestellten Rechnung"
+
+#: my_practice/models/invoice.py
+msgid "Issued invoice PDFs"
+msgstr "PDFs ausgestellter Rechnungen"
+
+#: my_practice/utils/invoice_pdf_archive.py
+#, python-format
+msgid ""
+"The stored PDF of invoice %(number)s is missing. Restore the media files "
+"from a backup."
+msgstr ""
+"Das gespeicherte PDF der Rechnung %(number)s fehlt. Stellen Sie die "
+"Mediendateien aus einem Backup wieder her."
+
+#: templates/my_practice/invoice_detail.html
+#, python-format
+msgid ""
+"The PDF was stored on %(date)s from the data as it was then, not when the "
+"invoice was issued. It may differ from what the client received."
+msgstr ""
+"Das PDF wurde am %(date)s mit den damaligen Daten gespeichert, nicht beim "
+"Ausstellen der Rechnung. Es kann von dem abweichen, was die Klient:in "
+"erhalten hat."

@@ -18,12 +18,15 @@ from weasyprint.text.fonts import FontConfiguration
 from ..models import Client, Invoice, InvoiceStatusChangeError
 from ..typed_request import AuthenticatedRequest
 from ..utils import get_next_invoice_number
+from ..utils.invoice_pdf_archive import (
+    StoredInvoicePdfMissingError,
+    get_invoice_pdf,
+    missing_pdf_text,
+)
 from ..utils.pdf_generation import (
     generate_contract_pdf_bytes,
     generate_intake_form_pdf_bytes,
     generate_questionnaire_pdf_bytes,
-    prepare_practice_images,
-    render_invoice_pdf_bytes,
 )
 from ..utils.questionnaire_content import QuestionnaireNotFoundError
 from ..utils.view_helpers import get_scoped_client, is_partial_request, json_error, safe_next
@@ -46,12 +49,13 @@ def next_invoice_number(request: AuthenticatedRequest) -> JsonResponse:
 
 
 def invoice_pdf(request: AuthenticatedRequest, pk: int) -> HttpResponse:
-    """Generate and download PDF for a single invoice."""
+    """Download an invoice's PDF: as it was issued, or rendered now for a draft."""
     invoice = get_object_or_404(Invoice.objects.for_current_practice(request), pk=pk)
-    practice = invoice.practice
-
-    logo_data, signature_data = prepare_practice_images(practice)
-    pdf_bytes, filename = render_invoice_pdf_bytes(invoice, practice, logo_data, signature_data)
+    try:
+        pdf_bytes, filename = get_invoice_pdf(invoice)
+    except StoredInvoicePdfMissingError:
+        messages.error(request, missing_pdf_text(invoice))
+        return redirect("invoice_detail", pk=invoice.pk)
 
     response = HttpResponse(pdf_bytes, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -130,7 +134,7 @@ def invoice_batch_download(request: AuthenticatedRequest) -> HttpResponse:
     invoices = (
         Invoice.objects.for_current_practice(request)
         .filter(invoice_date__year=year, status=status)
-        .select_related("client")
+        .select_related("client", "practice")
         .order_by("invoice_date", "invoice_number")
     )
 
@@ -142,18 +146,18 @@ def invoice_batch_download(request: AuthenticatedRequest) -> HttpResponse:
         )
         return HttpResponse(status=204)
 
-    practice = request.current_practice
-    logo_data, signature_data = prepare_practice_images(practice)
-
     # Share FontConfiguration across all renders to avoid repeated font loading from disk.
     font_config = FontConfiguration()
 
     zip_buffer = BytesIO()
     with zipfile.ZipFile(zip_buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
         for invoice in invoices:
-            pdf_bytes, filename = render_invoice_pdf_bytes(
-                invoice, practice, logo_data, signature_data, font_config
-            )
+            try:
+                pdf_bytes, filename = get_invoice_pdf(invoice, font_config)
+            except StoredInvoicePdfMissingError:
+                # No archive rather than one that silently lacks an invoice.
+                messages.error(request, missing_pdf_text(invoice))
+                return redirect("invoice_list")
             # Prefix client code for easy sorting: AB-1_Rechnung_AB-001.pdf
             entry_name = f"{invoice.client.client_code}_{filename}"
             zf.writestr(entry_name, pdf_bytes)

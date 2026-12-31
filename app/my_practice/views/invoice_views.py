@@ -20,7 +20,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import DetailView
 
 from ..invoice_forms import InvoiceForm
-from ..models import Client, Invoice, Session, scope_to_practice
+from ..models import Client, Invoice, IssuedInvoicePdf, Session, scope_to_practice
 from ..typed_request import AuthenticatedRequest
 from ..utils import RevenueCalculator, get_next_invoice_number
 from ..utils.billing_helpers import (
@@ -277,6 +277,9 @@ class InvoiceDetailView(DetailView):
         """Add calendar pre-flight check for draft/sent invoices (P-013)."""
         context = super().get_context_data(**kwargs)
         invoice = self.object
+        context["rebuilt_pdf"] = IssuedInvoicePdf.objects.filter(
+            invoice=invoice, rebuilt=True
+        ).first()
         if invoice.status == Invoice.Status.SENT:
             # Instalments (P-008): what has arrived so far on a still-open invoice, and
             # the client's money on account that could pay it.

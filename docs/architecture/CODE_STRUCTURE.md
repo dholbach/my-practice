@@ -116,6 +116,7 @@ app/my_practice/
 │   ├── inquiry_analytics.py        # build_inquiry_analytics() — funnel, time in stage, sources, trend
 │   ├── invoice_filter_helper.py    # InvoiceFilterHelper
 │   ├── inquiry_email_templates.py  # Stage-appropriate copy-paste email templates for inquiries (P-037)
+│   ├── invoice_pdf_archive.py      # get_invoice_pdf(): an issued invoice's stored PDF, a draft's rendered one (ADR-0013)
 │   ├── invoice_helpers.py          # get_next_invoice_number()
 │   ├── login_throttle.py           # Failed-attempt counters for the sign-in and second-factor steps
 │   ├── name_search.py              # search_name(): German full-text name match + rank, shared by every search box

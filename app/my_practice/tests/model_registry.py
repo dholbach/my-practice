@@ -22,6 +22,7 @@ PRACTICE_PATH = {
     "GoogleCalendarToken": "practice",
     "Invoice": "practice",
     "InvoiceItem": "invoice__practice",
+    "IssuedInvoicePdf": "invoice__practice",
     "Leistungserfassung": "session__client__practice",
     "MarketingPeriod": "practice",
     "PaymentAllocation": "invoice__practice",
