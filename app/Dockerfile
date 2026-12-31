@@ -102,14 +102,18 @@ FROM production AS development
 
 # postgresql-client: only needed for `./dev.py psql`/`./dev.py sql`, which
 # exec into this (development-target) container — not shipped in production.
-# Node.js 26 (same major as the css-builder stage) for CSS rebuilding (npm run watch:css) and JS tests
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
     && apt-get update && apt-get install -y --no-install-recommends \
-    postgresql-client \
-    && curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
-    && apt-get install -y --no-install-recommends nodejs
+    postgresql-client
+
+# Node.js for CSS rebuilding (npm run watch:css) and JS tests, from the image the
+# css-builder stage uses. NodeSource's setup script ran as root here unchecked.
+COPY --from=css-builder /usr/local/bin/node /usr/local/bin/node
+COPY --from=css-builder /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 RUN --mount=type=cache,target=/root/.npm npm install --ignore-scripts
 
 # Dev Python dependencies (requirements-dev.txt already present from COPY . .).
