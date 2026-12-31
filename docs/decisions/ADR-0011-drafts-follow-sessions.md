@@ -1,5 +1,8 @@
 # ADR-0011: A draft invoice follows its sessions; an issued one freezes them
 
+> Changed by [ADR-0014](ADR-0014-cancelled-invoices-release-their-sessions.md): a cancelled
+> invoice stops freezing its sessions once its PDF is stored.
+
 ## Context
 
 A session on an invoice was guarded by two rules that disagreed:

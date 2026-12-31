@@ -401,6 +401,18 @@ class Invoice(TimestampedModel):
         a GDPR erasure)."""
         return self.is_locked and not self.retention_expired()
 
+    @property
+    def freezes_sessions(self) -> bool:
+        """Whether this invoice stops its sessions' date, length and client from changing.
+
+        An issued one does. A cancelled one only until its PDF is stored: from then on
+        the PDF shows what the client was sent, and the sessions must be free for the
+        corrected copy (ADR-0014).
+        """
+        if self.status == Invoice.Status.CANCELLED and hasattr(self, "issued_pdf"):
+            return False
+        return self.is_protected
+
     def computed_invoice_date(self) -> date:
         """Return the correct invoice_date for a draft: max(today, latest_session_date)."""
         today = timezone.localdate()

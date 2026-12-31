@@ -573,7 +573,7 @@ class SessionOnIssuedInvoiceLockTests(InvoiceLockFixtureMixin, BaseTestCase):
         with self.assertRaises(InvoiceLockedError):
             session.save(update_fields=["session_date"])
 
-    def test_cancelled_invoice_still_freezes_its_sessions(self):
+    def test_cancelled_invoice_without_a_stored_pdf_still_freezes_its_sessions(self):
         session = self.issued_session(Invoice.Status.CANCELLED)
         session.session_date -= timedelta(days=1)
         with self.assertRaises(InvoiceLockedError):

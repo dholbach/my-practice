@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-31 — domain rules** ([docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md)): what should hold between sessions, invoices and calendar entries. First fixes (ADR-0014): a date or length changed on the invoice form changes the session instead of leaving a second one unbilled, and "Cancel & correct" can correct both. Still to build: the rules marked "To build" there, SES-07 (drafts follow a cancellation) first.
 - **2026-12-31 — invoice PDFs are stored** (ADR-0013): an issued invoice keeps the PDF it was sent with; before, every download was rendered from current data. The hourly job stores the older ones.
-- **2026-12-31 — same review, third batch**: the commute deduction counts held sessions only (it counted cancelled ones); overlapping time off counts once in capacity and statistics; the yearly comparison always covers whole years and monthly charts whole months; the cancellation rate leaves out sessions still to come; a submitted note survives an expired session; a bank transaction linked to an expense leaves the focus queue.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

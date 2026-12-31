@@ -54,6 +54,41 @@ def find_or_create_session(
     return session
 
 
+def session_for_invoice_row(
+    current: Session | None, client: Client, session_date: date, duration: int
+) -> Session:
+    """The session an invoice form row bills, brought in line with the row.
+
+    A new date or length on an existing row changes its session, as a change in the
+    calendar does. Attaching another session instead would leave the first one listed
+    as unbilled. The exception is a date that already has an unbilled session: then
+    the wrong one was on the row, and that one takes its place, at its own length
+    unless a new length was typed too. The row's rate is not touched.
+
+    A session frozen by an issued invoice raises InvoiceLockedError (signals.py).
+    """
+    if current is None or current.client_id != client.pk:
+        return find_or_create_session(client, session_date, duration, free_of="invoice_items")
+    session = current
+    new_values: dict[str, date | int] = {}
+    if session_date != current.session_date:
+        same_day = Session.objects.filter(
+            client=client, session_date=session_date, cancelled=False
+        ).order_by("session_time", "pk")
+        other = next((s for s in same_day if not s.is_billed()), None)
+        if other is not None:
+            session = other
+        else:
+            new_values["session_date"] = session_date
+    if duration != current.duration:
+        new_values["duration"] = duration
+    if new_values:
+        for field, value in new_values.items():
+            setattr(session, field, value)
+        session.save(update_fields=list(new_values))
+    return session
+
+
 class DurationChange(NamedTuple):
     """What set_session_duration did."""
 

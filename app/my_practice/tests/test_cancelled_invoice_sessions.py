@@ -64,7 +64,7 @@ class CancelledInvoiceTest(CancelledInvoiceBase):
         self.assertContains(
             page, reverse("session_bill", args=[self.client_obj.pk, self.session.pk])
         )
-        # The cancelled invoice's PDF is rebuilt from the session: keep it frozen.
+        # Its PDF is not stored yet, so it would be rebuilt from the session: keep it frozen.
         self.assertNotContains(
             page, reverse("session_delete", args=[self.client_obj.pk, self.session.pk])
         )

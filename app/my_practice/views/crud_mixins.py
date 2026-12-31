@@ -157,9 +157,9 @@ class InvoiceFormsetMixin(_AuthenticatedView):
 
     @staticmethod
     def attach_sessions_to_formset(formset, client) -> None:
-        """Create/get a Session for each session-linked formset item from its
-        session_date + duration. Free-form items (description, no session_date)
-        are left without a session — see Practice.allows_free_form_items.
+        """Give each session-linked formset item its Session, with the row's date and
+        length (session_for_invoice_row). Free-form items (description, no
+        session_date) are left without a session — see Practice.allows_free_form_items.
 
         Raises ValidationError if that would bill a session twice (refuse_double_billing):
         find_or_create_session falls back to an existing, possibly billed session once a
@@ -167,7 +167,7 @@ class InvoiceFormsetMixin(_AuthenticatedView):
         into a form error, rolling back.
         """
         from ..utils.billing_helpers import refuse_double_billing
-        from ..utils.session_log_helpers import find_or_create_session
+        from ..utils.session_log_helpers import session_for_invoice_row
 
         sessions = []
         for item_form in formset.forms:
@@ -177,16 +177,12 @@ class InvoiceFormsetMixin(_AuthenticatedView):
             if not session_date:
                 item_form.instance.session = None
                 continue
-            current = item_form.instance.session
-            if not (
-                current and current.client_id == client.pk and current.session_date == session_date
-            ):
-                item_form.instance.session = find_or_create_session(
-                    client,
-                    session_date,
-                    item_form.cleaned_data.get("duration") or 60,
-                    free_of="invoice_items",
-                )
+            item_form.instance.session = session_for_invoice_row(
+                item_form.instance.session,
+                client,
+                session_date,
+                item_form.cleaned_data.get("duration") or 60,
+            )
             sessions.append(item_form.instance.session)
         refuse_double_billing(sessions, invoice=formset.instance)
 
