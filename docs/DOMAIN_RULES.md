@@ -39,14 +39,14 @@ The tables were checked on 2026-12-31 by running every combination against the c
 | SES-04 | A cancelled invoice stops freezing its sessions once its PDF is stored. | Decided 2026-12-31 | [ADR-0014](decisions/ADR-0014-cancelled-invoices-release-their-sessions.md), `test_a_new_date_and_length_move_the_session` |
 | SES-05 | A rate typed by hand on a draft is kept, and the user is told to check it. | Decided 2026-12-18 | ADR-0011, `test_draft_item_keeps_a_rate_typed_by_hand` |
 | SES-06 | A date or length changed on the invoice form changes the session. A date that already has an unbilled session picks that one. | Decided 2026-12-31 | ADR-0014, `test_invoice_form_sessions` |
-| SES-07 | A draft follows a cancellation: a fee due turns the line into a fee, a deletion removes it. | To build, decided 2026-12-31 | None yet |
-| SES-08 | A fee entered by hand on an invoice is treated like one from the calendar. Today it leaves the unbilled list when its invoice is cancelled, and becomes a held session when its line is removed. | To build, decided 2026-12-31 | None yet |
+| SES-07 | A draft follows a cancellation: a fee due turns the line into a fee at the same rate, a deletion removes the line. A fee already on the draft stays. | Decided 2026-12-31 | `test_drafts_follow_cancellations` |
+| SES-08 | A fee entered by hand on an invoice is treated like one from the calendar: it stays due when its line or invoice goes, until another type is picked for the line. | Decided 2026-12-31 | `FeeByHandTest` |
 | SES-09 | Whether a session can be charged depends on its service type being free, not on its length. Today nothing of 20 minutes or less is listed as unbilled. | To build, decided 2026-12-31 | None yet |
 | SES-10 | A new invoice line on a date with an unbilled session takes that session at its own length, and says so. Today a different length typed on the line is ignored without a message. | To build, decided 2026-12-31 | None yet |
 | CAL-01 | An entry renamed to "XX-1 (cancel)" makes a fee due, unless the session is free or the practice has no cancellation type. | Observed | #947, `CancellationFeeTest` |
 | CAL-02 | A deleted entry cancels the session without a fee. | Observed | #947, `test_a_deleted_entry_costs_nothing` |
 | CAL-03 | A future entry counts as deleted only after two fetches in a row without it. | Observed | `test_second_consecutive_miss_cancels` |
-| CAL-04 | A calendar change never cancels a billed session. Drafts will be the exception (SES-07). | Observed | `BilledSessionNotCancelledTest` |
+| CAL-04 | A calendar change never cancels a session on an issued invoice. | Observed | `BilledSessionNotCancelledTest` |
 | CAL-05 | A billed fee stays when the entry comes back, unless its invoice is a draft or cancelled. | Observed | `UpsertEventReinstateBilledFeeTest` |
 | CAL-06 | A new start time always reaches the session, even a frozen one; it is not on the invoice. | Observed | `test_new_time_still_reaches_issued_session` |
 | CAL-07 | When the entry of an invoiced session is deleted, the app says so. | To build, decided 2026-12-31 | None yet |
@@ -60,8 +60,8 @@ Columns are the state of the session's invoice when the calendar changes.
 
 | Calendar change | Not billed | Draft | Sent, paid, written off | Cancelled invoice |
 | --- | --- | --- | --- | --- |
-| Renamed "(cancel)" | Cancelled, fee due (CAL-01) | **To build (SES-07)**: stays held at full price, warns | Stays held, warns (CAL-04) | Cancelled, fee due (CAL-01) |
-| Deleted | Cancelled, no fee (CAL-02) | **To build (SES-07)**: nothing changes, no warning | **To build (CAL-07)**: nothing changes, no warning | **To build (CAL-07)**: stays unbilled, no warning |
+| Renamed "(cancel)" | Cancelled, fee due (CAL-01) | Line becomes a fee, warns (SES-07) | Stays held, warns (CAL-04) | Cancelled, fee due (CAL-01) |
+| Deleted | Cancelled, no fee (CAL-02) | Line removed, warns (SES-07); **open (Q11)** if the session has a log | **To build (CAL-07)**: nothing changes, no warning | Cancelled, no fee (CAL-02) |
 | New date or length | Session follows | Session and draft follow, priced again (SES-03) | Session keeps its old values, warns (SES-03) | Session follows (SES-04) |
 | Fee entry renamed back | Held, unbilled | Fee line becomes the session (CAL-05) | Fee and cancellation stay, warns (CAL-05) | Held, unbilled (CAL-05) |
 
@@ -69,13 +69,18 @@ Columns are the state of the session's invoice when the calendar changes.
 
 | Invoice change | Ordinary session | Fee from the calendar | Fee entered by hand on the invoice |
 | --- | --- | --- | --- |
-| Line removed from a draft | Unbilled again | Fee due again | **To build (SES-08)**: becomes a held session, unbilled |
-| Invoice cancelled | Unbilled again (SES-02) | Fee due again (SES-02) | **To build (SES-08)**: stays cancelled, not listed as unbilled |
+| Line removed from a draft | Unbilled again | Fee due again | Fee due again (SES-08) |
+| Invoice cancelled | Unbilled again (SES-02) | Fee due again (SES-02) | Fee due again (SES-08) |
 | Draft cancelled without being sent | **To build (INV-03)**: unbilled; the draft is kept ten years | Same | Same |
 | Date changed on the invoice form | Session moves (SES-06) | Same | Same |
 | Length changed on the invoice form | Session changes, typed rate kept (SES-06) | Same | Same |
 
 ## Open questions
 
-None at the moment. The first ten were decided on 2026-12-31. A new one goes here with what the
-code does today and a suggestion, until the practice owner has decided it.
+The first ten were decided on 2026-12-31. A new one goes here with what the code does today and
+a suggestion, until the practice owner has decided it.
+
+**Q11. What if the entry of a session with a session log is deleted?**
+The log says that the session took place. On a draft, the line stays and the fetch job warns.
+A session that is not billed yet is cancelled all the same, and leaves the unbilled list.
+*Suggestion:* a deleted entry never cancels a session with a log, billed or not.

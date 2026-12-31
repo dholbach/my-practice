@@ -1338,6 +1338,8 @@ class BilledSessionNotCancelledTest(TestCase):
         InvoiceItem.objects.create(
             invoice=invoice, service_type=service_type, session=self.session, rate=100
         )
+        invoice.refresh_from_db()
+        invoice.transition_to(Invoice.Status.SENT)
         # The billing signal imports the event; put it back in the queue to
         # model a row left pending before that signal existed.
         PendingCalendarEvent.objects.filter(pk=self.pce.pk).update(
@@ -1407,6 +1409,8 @@ class ResolvePastMissingEventsTest(TestCase):
             InvoiceItem.objects.create(
                 invoice=invoice, service_type=service_type, session=session, rate=100
             )
+            invoice.refresh_from_db()
+            invoice.transition_to(Invoice.Status.SENT)
         return PendingCalendarEvent.objects.create(
             practice=self.practice,
             google_event_id=event_id,

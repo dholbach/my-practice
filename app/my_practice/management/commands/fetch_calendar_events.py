@@ -342,20 +342,19 @@ class Command(BaseCommand):
         return start_dt, now + timedelta(days=future_days)
 
     @staticmethod
-    def _pending_events_in_window(practice, start_dt, end_dt):
-        """Future PENDING rows inside the fetch window — the set both the
-        supersede and the cancel pass reason about."""
-        return PendingCalendarEvent.objects.filter(
+    def _open_events_in_window(practice, start_dt, end_dt):
+        """Future rows inside the fetch window that still follow the calendar — the
+        set both the supersede and the cancel pass reason about."""
+        return PendingCalendarEvent.objects.open_to_calendar().filter(
             practice=practice,
             event_date__range=(start_dt.date(), end_dt.date()),
             event_date__gt=timezone.localdate(),
-            status=PendingCalendarEvent.Status.PENDING,
         )
 
     def supersede_moved_events(
         self, practice, start_dt, end_dt, parsed_events: list, live_ids: set, dry_run: bool
     ) -> int:
-        """Re-bind a pending event whose Google id changed but whose session is
+        """Re-bind an open event whose Google id changed but whose session is
         still on the calendar, same client and same day.
 
         Google mints a *new* event id when a recurring series is edited with
@@ -378,7 +377,7 @@ class Command(BaseCommand):
             return 0
 
         moved = 0
-        stale = self._pending_events_in_window(practice, start_dt, end_dt).exclude(
+        stale = self._open_events_in_window(practice, start_dt, end_dt).exclude(
             google_event_id__in=live_ids
         )
         for db_event in stale.select_related("matched_client"):
@@ -486,7 +485,7 @@ class Command(BaseCommand):
         dry_run: bool,
         affected_clients: set | None = None,
     ) -> tuple[int, int]:
-        """Cancel PENDING events missing from live_ids — but only on the second
+        """Cancel open events missing from live_ids — but only on the second
         consecutive miss. Google's events.list() can transiently omit an event
         right after it was edited server-side; requiring two misses avoids
         cancelling a still-live session on that kind of blip.
@@ -495,7 +494,7 @@ class Command(BaseCommand):
         """
         cancelled = 0
         flagged = 0
-        existing = self._pending_events_in_window(practice, start_dt, end_dt).select_related(
+        existing = self._open_events_in_window(practice, start_dt, end_dt).select_related(
             "matched_client"
         )
         for db_event in existing:
@@ -529,7 +528,7 @@ class Command(BaseCommand):
         *,
         fetched: tuple[date, set] | None = None,
     ) -> dict[str, int]:
-        """Settle pending events flagged missing whose date has passed (#750).
+        """Settle open events flagged missing whose date has passed (#750).
 
         cancel_stale_future_events only looks at future events, so one that
         missed a single fetch shortly before its date kept its flag forever.
@@ -550,12 +549,8 @@ class Command(BaseCommand):
             # The first day is only partly inside the window.
             missing |= Q(event_date__gt=window_start) & ~Q(google_event_id__in=live_ids)
         flagged = (
-            PendingCalendarEvent.objects.filter(
-                missing,
-                practice=practice,
-                status=PendingCalendarEvent.Status.PENDING,
-                event_date__lte=timezone.localdate(),
-            )
+            PendingCalendarEvent.objects.open_to_calendar()
+            .filter(missing, practice=practice, event_date__lte=timezone.localdate())
             .select_related("matched_client")
             .order_by("event_date")
         )
@@ -662,10 +657,10 @@ class Command(BaseCommand):
         *,
         in_title: bool = False,
     ) -> None:
-        """Cancel a pending row and its session, unless the session is already billed.
+        """Cancel a row and its session, unless the session is on an issued invoice.
 
         The one way every pass (cancelled in Google, missing twice, gone when
-        looked up by id) cancels an event, so the PENDING guard, the billed-session
+        looked up by id) cancels an event, so the row guard, the billed-session
         rule and the tag resync can't drift apart. The billed warning prints in a
         dry run too: it is what the real run would leave for the owner.
 
@@ -674,14 +669,25 @@ class Command(BaseCommand):
         gone was called off in time and costs nothing.
         """
         if not dry_run:
-            PendingCalendarEvent.objects.filter(
-                pk=db_event.pk, status=PendingCalendarEvent.Status.PENDING
-            ).update(status=PendingCalendarEvent.Status.CANCELLED)
             fee_due = in_title and cancellation_costs_a_fee(
                 db_event.practice, db_event.duration_minutes
             )
-            if cancel_event_session(db_event, fee_due=fee_due) and affected_clients is not None:
+            cancellation = cancel_event_session(db_event, fee_due=fee_due)
+            # After the session: saving the draft's line imports a pending row.
+            PendingCalendarEvent.objects.open_to_calendar().filter(pk=db_event.pk).update(
+                status=PendingCalendarEvent.Status.CANCELLED
+            )
+            if cancellation.changed and db_event.matched_client and affected_clients is not None:
                 affected_clients.add(db_event.matched_client)
+            if cancellation.draft is not None:
+                done = "now bills a cancellation fee" if fee_due else "no longer bills it"
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"  ⚠️  {_code(db_event.matched_client)} on {db_event.event_date} is "
+                        f"cancelled in the calendar; draft "
+                        f"{cancellation.draft.invoice_number} {done}"
+                    )
+                )
         self._warn_if_billed(db_event)
 
     def _warn_if_billed(self, obj: "PendingCalendarEvent") -> None:

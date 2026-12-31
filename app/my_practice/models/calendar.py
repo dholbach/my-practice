@@ -6,7 +6,7 @@ from typing import Self
 
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.utils.translation import gettext_lazy as _
 
 from ..fields import EncryptedCharField, EncryptedTextField
@@ -107,6 +107,22 @@ class PendingCalendarEventQuerySet(models.QuerySet):
     def not_billed(self) -> Self:
         """The other events, those without a matched client included."""
         return self.exclude(self._matching_live_item())
+
+    def open_to_calendar(self) -> Self:
+        """Events whose cancellation or move still changes something: those in the queue,
+        and imported ones whose session is not on an issued invoice. Billing a session
+        on a draft imports its event, but the draft still follows the calendar."""
+        from .invoice import Invoice, InvoiceItem
+
+        issued = InvoiceItem.objects.on_live_invoices().exclude(
+            invoice__status=Invoice.Status.DRAFT
+        )
+        status = PendingCalendarEvent.Status
+        return self.filter(
+            Q(status=status.PENDING)
+            | Q(status=status.IMPORTED, session__isnull=False)
+            & ~Exists(issued.filter(session=OuterRef("session")))
+        )
 
 
 class PendingCalendarEvent(models.Model):

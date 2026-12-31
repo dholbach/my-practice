@@ -3207,7 +3207,7 @@ msgid "Cancellation fee due"
 msgstr ""
 
 #: my_practice/models/session.py:90
-msgid "The calendar entry was renamed to \"(cancel)\": the session did not take place, but it is billed as a cancellation fee"
+msgid "The session did not take place, but it is billed as a cancellation fee (calendar entry renamed to \"(cancel)\", or the fee was picked on an invoice)"
 msgstr ""
 
 #: my_practice/models/session.py:98
