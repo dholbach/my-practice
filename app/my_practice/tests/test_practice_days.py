@@ -4,6 +4,7 @@ Tests for PracticeDayCalculator (P-027 Fahrtkosten).
 
 from datetime import date
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.test import TestCase
 
@@ -207,6 +208,21 @@ class PracticeDayCalculatorSessionTestCase(TestCase):
         practice = self._make_practice(distance_km=10, weekdays=[0])
         result = PracticeDayCalculator(practice, 2025).calculate()
         self.assertEqual(result.session_days, 1)
+
+    def test_only_held_sessions_are_days_driven(self):
+        """Nobody drove to a cancelled session, nor yet to one that is still to come."""
+        self._add_sessions([date(2025, 1, 6)])
+        Session.objects.create(
+            client=self.client_obj, session_date=date(2025, 1, 13), cancelled=True
+        )
+        self._add_sessions([date(2025, 1, 20)])
+        practice = self._make_practice(distance_km=10, weekdays=[0])
+        with patch(
+            "my_practice.utils.calculations.timezone.localdate", return_value=date(2025, 1, 14)
+        ):
+            result = PracticeDayCalculator(practice, 2025).calculate()
+        self.assertEqual(result.session_days, 1)
+        self.assertEqual(result.deduction_total, Decimal("3.00"))
 
     def test_session_on_wrong_weekday_excluded(self):
         """Session on Saturday is excluded even if it exists in DB."""

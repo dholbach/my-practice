@@ -64,25 +64,23 @@ def _build_monthly_series(
 def _get_year_financials(
     year: int,
     today: date,
-    start_date: date,
-    end_date: date,
     *,
     practice: PracticeScope,
 ) -> tuple["Decimal", "Decimal", "Decimal"]:
     """
     Return (revenue, expenses, withdrawals) for a single calendar year.
 
+    Always the whole year (this one up to today), whatever range the page shows:
+    expenses and withdrawals are booked by year, so revenue of a part of the year
+    beside them would look like a loss.
+
     Centralises the date-boundary logic and three querysets that were
     duplicated across RevenueAnalyzer.get_yearly_comparison() and
     ProfitCalculator.calculate_yearly().
     """
-    year_start = date(year, 1, 1) if year > start_date.year else start_date
-    if year < today.year:
-        year_end = date(year, 12, 31)
-    elif year == today.year:
-        year_end = today  # Use today for current year to avoid future dates
-    else:
-        year_end = end_date
+    year_start = date(year, 1, 1)
+    # Use today for current year to avoid future dates
+    year_end = today if year == today.year else date(year, 12, 31)
 
     revenue = RevenueCalculator.get_paid_revenue_for_range(year_start, year_end, practice=practice)
 
@@ -123,9 +121,7 @@ def get_yearly_financials_series(
 
     series = []
     for year in range(start_date.year, end_date.year + 1):
-        revenue, expenses, withdrawals = _get_year_financials(
-            year, today, start_date, end_date, practice=practice
-        )
+        revenue, expenses, withdrawals = _get_year_financials(year, today, practice=practice)
         series.append(
             {
                 "year": year,
@@ -432,7 +428,10 @@ class SessionAnalyzer:
         start = DateRangeHelper.add_months(date(today.year, today.month, 1), -(months - 1))
 
         qs = scope_to_practice(
-            Session.objects.filter(session_date__gte=start), practice, "client__practice"
+            # Up to today: a session still to come would lower the current rate.
+            Session.objects.filter(session_date__range=(start, today)),
+            practice,
+            "client__practice",
         )
 
         first_synced = qs.exclude(calendar_event_id="").aggregate(first=Min("session_date"))[
@@ -652,7 +651,7 @@ class ProfitCalculator:
             yearly_financials = []
             for year in range(start_date.year, end_year + 1):
                 revenue, expenses, withdrawals = _get_year_financials(
-                    year, today, start_date, end_date, practice=practice
+                    year, today, practice=practice
                 )
                 yearly_financials.append(
                     {

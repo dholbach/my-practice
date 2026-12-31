@@ -12,6 +12,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
@@ -157,7 +158,7 @@ class PracticeUpdateView(PracticeOwnerRequiredMixin, UpdateView):
     success_url = reverse_lazy("practice_management")
     slug_field = "slug"
     slug_url_kwarg = "slug"
-    permission_denied_message = _("You don't have permission to edit this practice.")
+    permission_denied_message = gettext_lazy("You don't have permission to edit this practice.")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -203,7 +204,7 @@ class PracticeDeleteView(PracticeOwnerRequiredMixin, DeleteView):
     success_url = reverse_lazy("practice_management")
     slug_field = "slug"
     slug_url_kwarg = "slug"
-    permission_denied_message = _("You don't have permission to delete this practice.")
+    permission_denied_message = gettext_lazy("You don't have permission to delete this practice.")
 
     def form_valid(self, form: Any) -> HttpResponse:
         """Soft delete: set is_active=False instead of deleting."""

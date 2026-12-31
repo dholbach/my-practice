@@ -564,7 +564,7 @@ Long-text forms (session logs, case notes) lose typed content if the user accide
 - Autosaves all named fields (text/textarea/select/checkbox/radio) to `localStorage` on input/change (debounced), keyed by URL path + form id
 - Offers a restore-or-discard banner (`.draft-restore-banner` in `tailwind.css`) on page load if a draft exists
 - Warns via the native `beforeunload` dialog while the form is dirty and unsubmitted
-- Clears the draft on successful submit
+- Keeps the submitted draft until the next signed-in page loads. If the session had expired, the answer is the sign-in page and the draft is offered again afterwards; the same after going back from an error page
 - The three `data-draft-*` label strings are reused verbatim across forms (see `session_log_form.html`, `client_detail.html`) — reuse the same msgids rather than minting new ones
 - Emits a bubbling `draftguard:dirty` CustomEvent on the form whenever its dirty state flips, with `event.detail.dirty` as a boolean. Use it when the form can be scrolled or tabbed out of view, since `beforeunload` alone can't tell the user *where* the unsaved edit is. `client_detail_tabs.js` listens for it and marks the owning tab button.
 

@@ -69,10 +69,10 @@ class PracticeOwnerRequiredMixin(_AuthenticatedView):
     Example:
         class PracticeUpdateView(PracticeOwnerRequiredMixin, UpdateView):
             model = Practice
-            permission_denied_message = _("You don't have permission to edit this practice.")
+            permission_denied_message = gettext_lazy("You don't have permission to edit this practice.")
     """
 
-    permission_denied_message: str | None = None
+    permission_denied_message: StrOrPromise | None = None
     permission_denied_redirect = "practice_management"
 
     # Provided by the view this is mixed into.

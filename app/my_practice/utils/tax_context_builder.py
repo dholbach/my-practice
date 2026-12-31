@@ -9,6 +9,7 @@ from typing import Any
 
 from ..models import CompanyExpense, Invoice, TaxYearNote
 from .aggregation_helpers import get_category_breakdown, get_grand_total
+from .calculations import held_sessions
 from .chart_helpers import format_month_key, format_month_label
 from .practice_days import HomeOfficeDayCalculator, PracticeDayCalculator
 from .revenue_helpers import RevenueCalculator
@@ -215,10 +216,8 @@ class TaxYearContextBuilder:
         this_session_days = 0
         for p in active_practices:
             days = (
-                Session.objects.filter(
-                    client__practice=p,
-                    session_date__year=self.year,
-                    cancelled=False,
+                held_sessions(
+                    Session.objects.filter(client__practice=p, session_date__year=self.year)
                 )
                 .dates("session_date", "day")
                 .count()

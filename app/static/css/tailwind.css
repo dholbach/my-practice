@@ -161,9 +161,10 @@
   .stat-card { background: linear-gradient(135deg, var(--color-brand-start) 0%, var(--color-brand-end) 100%); color: #ffffff; padding: 1.5rem; border-radius: 8px; text-align: center; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; border: 2px solid transparent; }
   .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px var(--color-shadow); }
   .stat-card.active { border-color: var(--color-link); background: linear-gradient(135deg, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.2) 100%); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2); }
-  .stat-card.active h3, .stat-card.active .value, .stat-card.active .label, .stat-card.active .stat-value, .stat-card.active .stat-label { color: var(--color-text-primary) !important; text-shadow: none !important; }
+  .stat-card.active h3, .stat-card.active .value, .stat-card.active .label, .stat-card.active .stat-value, .stat-card.active .stat-label, .stat-card.active .stat-amount { color: var(--color-text-primary) !important; text-shadow: none !important; }
   .stat-card h3 { font-size: 0.875rem; margin: 0 0 0.5rem; color: #ffffff; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; opacity: 0.95; }
   .stat-card .value, .stat-card .stat-value { font-size: 2rem; font-weight: 700; color: #ffffff; margin: 0.5rem 0; }
+  .stat-card .stat-amount { color: #ffffff; }
   .stat-card .label, .stat-card .stat-label { font-size: 0.875rem; color: #ffffff; margin-top: 0.25rem; opacity: 0.95; }
   .stat-card.secondary { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
   .stat-card.success   { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }

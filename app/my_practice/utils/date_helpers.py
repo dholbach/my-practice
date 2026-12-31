@@ -86,16 +86,19 @@ class DateRangeHelper:
     def complete_month_range(
         start_year: int = 2020, end_date: date | None = None, start_date: date | None = None
     ) -> tuple[date, date]:
-        """Bounds of a monthly trend series that ends with the last complete month.
+        """Bounds of a monthly trend series: whole months, the last one complete.
 
         The current month is cut off even when ``end_date`` lies inside it, so the
         last data point isn't anomalously low (two working days are not a month).
-        Without ``start_date`` the series starts on 1 January of ``start_year``.
+        A bound inside another month is moved out to that month's edge for the same
+        reason: every point stands for a full month. Without ``start_date`` the series
+        starts on 1 January of ``start_year``.
         """
         last_complete = timezone.localdate().replace(day=1) - timedelta(days=1)
         if end_date is None or end_date > last_complete:
             end_date = last_complete
-        return start_date or date(start_year, 1, 1), end_date
+        start_date = start_date or date(start_year, 1, 1)
+        return start_date.replace(day=1), DateRangeHelper.get_last_of_month(end_date)
 
     @staticmethod
     def iter_months(start_date: date, end_date: date) -> Iterator[date]:

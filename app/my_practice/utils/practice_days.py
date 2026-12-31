@@ -7,7 +7,7 @@ to the practice. Rates (as of 2024):
   - 0.38 €/km for every km beyond 20 km
 
 The deduction basis is the number of *actual session days* in the tax year —
-i.e. days where at least one session is recorded in the database — filtered to
+i.e. days on which at least one session was held (not cancelled) — filtered to
 the practitioner's configured weekdays. The calendar-based estimate
 (weekdays − public holidays − TimeOff) is also computed for reference but is
 not used for the deduction itself.
@@ -23,6 +23,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
+from .calculations import held_sessions
 from .holidays import berlin_public_holidays
 
 if TYPE_CHECKING:
@@ -66,7 +67,7 @@ class CommuteResult:
     year: int
     distance_km: int
     practice_days: int  # calendar-based (weekdays - holidays - timeoff)
-    session_days: int  # actual days with at least one session in the DB
+    session_days: int  # actual days with at least one held session
     deduction_total: Decimal
     deduction_first_20_km: Decimal
     deduction_above_20_km: Decimal
@@ -114,12 +115,15 @@ class PracticeDayCalculator:
         self.year = year
 
     def _session_dates(self) -> set[date]:
-        """Return all dates in this year with at least one session of this practice's clients."""
+        """The dates in this year on which a session of this practice's clients was held.
+
+        A cancelled or still-to-come session is not a day driven to the practice.
+        """
         from ..models import Session
         from ..models.base import scope_to_practice
 
         sessions = scope_to_practice(
-            Session.objects.filter(session_date__year=self.year),
+            held_sessions(Session.objects.filter(session_date__year=self.year)),
             self.practice,
             "client__practice",
         )
