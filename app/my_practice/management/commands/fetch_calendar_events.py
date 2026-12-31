@@ -21,6 +21,8 @@ from ...models import (
     Practice,
     ServiceType,
 )
+from ...utils.billing_helpers import is_session_already_billed
+from ...utils.calendar_notices import close_cancellation_notices, open_cancellation_notice
 from ...utils.calendar_session_sync import (
     SessionUpdate,
     book_event_session,
@@ -543,7 +545,8 @@ class Command(BaseCommand):
         deleted on the day or later, too late for a flag, and is looked up too.
         """
         counts = {"cancelled": 0, "cleared": 0, "unresolved": 0}
-        missing = Q(missing_since__isnull=False)
+        # Imported events only inside the window: an old invoiced one is settled.
+        missing = Q(missing_since__isnull=False, status=PendingCalendarEvent.Status.PENDING)
         if fetched:
             window_start, live_ids = fetched
             # The first day is only partly inside the window.
@@ -672,23 +675,30 @@ class Command(BaseCommand):
             fee_due = in_title and cancellation_costs_a_fee(
                 db_event.practice, db_event.duration_minutes
             )
-            cancellation = cancel_event_session(db_event, fee_due=fee_due)
+            cancellation = cancel_event_session(db_event, fee_due=fee_due, entry_gone=not in_title)
             # After the session: saving the draft's line imports a pending row.
             PendingCalendarEvent.objects.open_to_calendar().filter(pk=db_event.pk).update(
                 status=PendingCalendarEvent.Status.CANCELLED
             )
             if cancellation.changed and db_event.matched_client and affected_clients is not None:
                 affected_clients.add(db_event.matched_client)
-            if cancellation.draft is not None:
-                done = "now bills a cancellation fee" if fee_due else "no longer bills it"
-                self.stdout.write(
-                    self.style.WARNING(
-                        f"  ⚠️  {_code(db_event.matched_client)} on {db_event.event_date} is "
-                        f"cancelled in the calendar; draft "
-                        f"{cancellation.draft.invoice_number} {done}"
-                    )
+            # A row cancelled before was reported then.
+            if db_event.matched_client and db_event.status != PendingCalendarEvent.Status.CANCELLED:
+                self._report_cancellation(
+                    db_event.matched_client, db_event.event_date, db_event.event_time, cancellation
                 )
         self._warn_if_billed(db_event)
+
+    def _report_cancellation(self, client, event_date, event_time, cancellation) -> None:
+        """Print what a cancelled entry did to a draft, and open a Focus Queue notice."""
+        if cancellation.changed and cancellation.invoice is not None:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"  ⚠️  {_code(client)} on {event_date} is cancelled in the calendar; "
+                    f"draft {cancellation.invoice.invoice_number} was changed"
+                )
+            )
+        open_cancellation_notice(client, event_date, event_time, cancellation)
 
     def _warn_if_billed(self, obj: "PendingCalendarEvent") -> None:
         if is_billed_as_held(obj):
@@ -716,8 +726,16 @@ class Command(BaseCommand):
         very next run even though nothing actually changed.
         """
         new_duration = event.get("duration_minutes") or obj.duration_minutes
+        # Billed already, on whatever invoice: not back into the queue.
+        billed = obj.session_id is not None and is_session_already_billed(obj.session_id)
+        if obj.matched_client:
+            close_cancellation_notices(obj.matched_client, obj.event_date, obj.event_time)
         PendingCalendarEvent.objects.filter(pk=obj.pk).update(
-            status=PendingCalendarEvent.Status.PENDING,
+            status=(
+                PendingCalendarEvent.Status.IMPORTED
+                if billed
+                else PendingCalendarEvent.Status.PENDING
+            ),
             event_date=event_date,
             event_time=event_time,
             duration_minutes=new_duration,
@@ -885,7 +903,7 @@ class Command(BaseCommand):
             # pending event for the owner to approve instead of booking a
             # session for that client on its own.
             return None
-        session = book_event_session(
+        booking = book_event_session(
             matched_client,
             event_id=event_id,
             event_date=event_date,
@@ -893,4 +911,7 @@ class Command(BaseCommand):
             duration=event.get("duration_minutes", 60),
             cancelled=status == PendingCalendarEvent.Status.CANCELLED,
         )
-        return matched_client if session is not None else None
+        if booking is None:
+            return None
+        self._report_cancellation(matched_client, event_date, event_time, booking.cancellation)
+        return matched_client

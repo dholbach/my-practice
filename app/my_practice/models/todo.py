@@ -62,6 +62,9 @@ class PracticeTodo(TimestampedModel):
         RECURRING_REVIEW = "recurring_review"
         OPERATIONAL_CHECKLIST = "operational_checklist"
         BANK_UNMATCHED = "bank_unmatched"
+        # One-off notices from the calendar fetch, not a state (utils/calendar_notices.py)
+        CALENDAR_SESSION_KEPT = "calendar_session_kept"
+        CALENDAR_DRAFT_CHANGED = "calendar_draft_changed"
 
     TASK_TYPE_CHOICES = [
         (TaskType.MANUAL, _("Manual")),
@@ -72,6 +75,8 @@ class PracticeTodo(TimestampedModel):
         (TaskType.RECURRING_REVIEW, _("Recurring review")),
         (TaskType.OPERATIONAL_CHECKLIST, _("Operational checklist")),
         (TaskType.BANK_UNMATCHED, _("Unmatched bank transactions")),
+        (TaskType.CALENDAR_SESSION_KEPT, _("Cancelled in the calendar, session kept")),
+        (TaskType.CALENDAR_DRAFT_CHANGED, _("Cancelled in the calendar, draft changed")),
     ]
 
     # Aggregate task types carry no related_object — one row stands for a whole

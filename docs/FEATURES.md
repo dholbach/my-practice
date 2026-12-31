@@ -34,7 +34,8 @@ chronological record; this document only tracks current state.
 - ✅ Chronological unified log view (sessions + notes, newest first, collapse >10)
 - ✅ Unbilled session delete (blocked if already invoiced)
 - ✅ A session billed on an issued invoice keeps its date, duration and client (frozen in the admin and at model level, like the invoice itself); the calendar sync leaves them too and only moves its time, with a warning naming the invoice
-- ✅ A draft invoice follows a cancellation in the calendar: an entry renamed to "(cancel)" turns the line into a cancellation fee, a deleted entry removes the line (it stays if the session has a log)
+- ✅ A draft invoice follows a cancellation in the calendar: an entry renamed to "(cancel)" turns the line into a cancellation fee, a deleted entry removes the line
+- ✅ The Focus Queue shows when a cancelled or deleted calendar entry changed a draft, or left a session as it was because it is on a sent invoice or has a session log
 - ✅ "Cancel & correct" can correct a session's date and length; a change on the invoice form changes the session itself
 - ✅ A session on a draft invoice can still change its length: the draft's line is re-priced for it, from the protocol tab, the session log or a calendar move, unless its rate was typed by hand, which is kept with a warning (ADR-0011)
 - ✅ GebüH-recorded indicator on session rows — the GebüH button shows a visual marker once a code has been entered for that session

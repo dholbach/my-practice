@@ -109,19 +109,12 @@ class PendingCalendarEventQuerySet(models.QuerySet):
         return self.exclude(self._matching_live_item())
 
     def open_to_calendar(self) -> Self:
-        """Events whose cancellation or move still changes something: those in the queue,
-        and imported ones whose session is not on an issued invoice. Billing a session
-        on a draft imports its event, but the draft still follows the calendar."""
-        from .invoice import Invoice, InvoiceItem
-
-        issued = InvoiceItem.objects.on_live_invoices().exclude(
-            invoice__status=Invoice.Status.DRAFT
-        )
+        """Events whose cancellation or move still matters: those in the queue, and
+        imported ones with a session. Billing a session imports its event, but a draft
+        still follows the calendar, and for an issued invoice the owner is told."""
         status = PendingCalendarEvent.Status
         return self.filter(
-            Q(status=status.PENDING)
-            | Q(status=status.IMPORTED, session__isnull=False)
-            & ~Exists(issued.filter(session=OuterRef("session")))
+            Q(status=status.PENDING) | Q(status=status.IMPORTED, session__isnull=False)
         )
 
 
