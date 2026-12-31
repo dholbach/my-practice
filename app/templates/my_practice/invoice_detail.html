@@ -47,7 +47,7 @@
                     {% if not invoice.is_locked %}<option value="draft">{% trans "Draft" %}</option>{% endif %}
                     <option value="sent">{% trans "Sent" %}</option>
                     <option value="paid">{% trans "Paid" %}</option>
-                    <option value="cancelled">{% trans "Cancelled" %}</option>
+                    <option value="cancelled"{% if invoice.status == 'draft' %} hidden disabled{% endif %}>{% trans "Cancelled" %}</option>
                     <option value="written_off">{% trans "Written off" %}</option>
                 </select>
             </div>

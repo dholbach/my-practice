@@ -156,7 +156,7 @@ class InvoiceFormsetMixin(_AuthenticatedView):
         return context
 
     @staticmethod
-    def attach_sessions_to_formset(formset, client) -> None:
+    def attach_sessions_to_formset(formset, client) -> list[str]:
         """Give each session-linked formset item its Session, with the row's date and
         length (session_for_invoice_row). Free-form items (description, no
         session_date) are left without a session — see Practice.allows_free_form_items.
@@ -165,11 +165,15 @@ class InvoiceFormsetMixin(_AuthenticatedView):
         find_or_create_session falls back to an existing, possibly billed session once a
         day has no free one. The caller runs inside a transaction and turns the error
         into a form error, rolling back.
+
+        Returns a message for each row that bills an existing session of another length
+        than the one typed, to show once the invoice is saved.
         """
         from ..utils.billing_helpers import refuse_double_billing
         from ..utils.session_log_helpers import session_for_invoice_row
 
         sessions = []
+        notes = []
         for item_form in formset.forms:
             if not item_form.cleaned_data or item_form.cleaned_data.get("DELETE"):
                 continue
@@ -177,14 +181,26 @@ class InvoiceFormsetMixin(_AuthenticatedView):
             if not session_date:
                 item_form.instance.session = None
                 continue
-            item_form.instance.session = session_for_invoice_row(
-                item_form.instance.session,
-                client,
-                session_date,
-                item_form.cleaned_data.get("duration") or 60,
+            typed = item_form.cleaned_data.get("duration")
+            session = session_for_invoice_row(
+                item_form.instance.session, client, session_date, typed or 60
             )
-            sessions.append(item_form.instance.session)
+            item_form.instance.session = session
+            sessions.append(session)
+            if typed and session.duration != typed:
+                notes.append(
+                    _(
+                        "The line on %(date)s bills the existing session of %(actual)s minutes, "
+                        "not %(typed)s. Please check the service and the rate."
+                    )
+                    % {
+                        "date": session_date.strftime("%d.%m.%Y"),
+                        "actual": session.duration,
+                        "typed": typed,
+                    }
+                )
         refuse_double_billing(sessions, invoice=formset.instance)
+        return notes
 
     def emit_formset_errors(self, formset) -> None:
         """Report each item's field errors and the formset's own errors as messages."""

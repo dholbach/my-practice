@@ -31,12 +31,6 @@ logger = logging.getLogger(__name__)
 SCOPES = ["https://www.googleapis.com/auth/calendar.readonly"]
 
 
-# How far an event may be from a free type's duration and still count as one.
-# Billing never falls back to a free type (it takes the nearest charged one), so
-# without this slack a 19-minute intro call would be suggested as a check-in.
-FREE_TYPE_TOLERANCE_MINUTES = 2
-
-
 class CalendarUnreachable(Exception):
     """Google could not be reached to refresh the calendar token. Not a verdict
     on the token: try again later, on another network, before re-authorising."""
@@ -247,7 +241,7 @@ class CalendarEventParser:
         The same rule billing uses (ADR-0009, `service_type_for_minutes`): an
         exact duration match, else the nearest charged type, both read from the
         practice's own service types. An event within
-        FREE_TYPE_TOLERANCE_MINUTES of a free type's duration is that free type,
+        ServiceType.FREE_TOLERANCE_MINUTES of a free type's duration is that free type,
         so intro calls are still recognised (and skipped) when they run a
         minute short or long.
 
@@ -277,7 +271,7 @@ class CalendarEventParser:
             (
                 st
                 for st in free_types
-                if abs(st.default_duration - duration_minutes) <= FREE_TYPE_TOLERANCE_MINUTES
+                if abs(st.default_duration - duration_minutes) <= ServiceType.FREE_TOLERANCE_MINUTES
             ),
             None,
         ) or service_type_for_minutes(service_type_map, duration_minutes)

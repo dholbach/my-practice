@@ -13,6 +13,11 @@ class ServiceType(models.Model):
     # calendar events skipped) and the standard session (the default line item).
     INITIAL_CONSULTATION = "initial_consultation"
     THERAPY_60 = "therapy_60"
+    FREE_CODES = frozenset({INITIAL_CONSULTATION})
+    # How far a session may be from a free type's duration and still count as one.
+    # Billing never falls back to a free type (it takes the nearest charged one), so
+    # without this slack a 19-minute intro call would be charged as a check-in.
+    FREE_TOLERANCE_MINUTES = 2
     # A type with this in its code bills a cancellation fee (is_cancellation).
     CANCELLATION_CODE_PART = "cancel"
 

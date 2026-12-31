@@ -33,7 +33,6 @@ S = Invoice.Status
 DECIDED = {
     (S.DRAFT, S.SENT),
     (S.DRAFT, S.PAID),  # issued and paid on the spot
-    (S.DRAFT, S.CANCELLED),
     (S.SENT, S.PAID),
     (S.SENT, S.CANCELLED),
     (S.SENT, S.WRITTEN_OFF),
@@ -124,6 +123,26 @@ class StatusApiTests(TestCase):
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.status, S.CANCELLED)
 
+    def test_a_draft_is_deleted_not_cancelled(self):
+        """A cancelled invoice is kept for ten years; a draft was never sent (INV-03)."""
+        draft = create_test_invoice(self.invoice.client, "SA-2", S.DRAFT)
+        response = self.http.post(
+            reverse("update_invoice_status", kwargs={"pk": draft.pk}), {"status": S.CANCELLED}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("gelöscht", response.json()["error"])
+        draft.refresh_from_db()
+        self.assertEqual(draft.status, S.DRAFT)
+
+    def test_the_page_offers_a_draft_deletion_only(self):
+        draft = create_test_invoice(self.invoice.client, "SA-2", S.DRAFT)
+        page = self.http.get(reverse("invoice_detail", kwargs={"pk": draft.pk}))
+        self.assertContains(page, '<option value="cancelled" hidden disabled>')
+        self.assertContains(page, reverse("invoice_delete", kwargs={"pk": draft.pk}))
+        draft.transition_to(S.SENT)
+        page = self.http.get(reverse("invoice_detail", kwargs={"pk": draft.pk}))
+        self.assertContains(page, '<option value="cancelled">')
+
 
 class StatusChoicesTests(TestCase):
     def test_a_new_invoice_is_offered_what_a_draft_may_become(self):
@@ -135,7 +154,7 @@ class StatusChoicesTests(TestCase):
         form = InvoiceForm(request=request)
         self.assertEqual(
             [value for value, _label in form.fields["status"].choices],
-            [S.DRAFT, S.SENT, S.PAID, S.CANCELLED],
+            [S.DRAFT, S.SENT, S.PAID],
         )
 
 

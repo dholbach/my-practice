@@ -186,6 +186,8 @@ def update_invoice_status(request, pk):
                 "Cancel it and create a corrected copy instead."
             )
         )
+    if invoice.status == Invoice.Status.DRAFT and new_status == Invoice.Status.CANCELLED:
+        return json_error(_("A draft was never sent, so it is deleted instead of cancelled."))
 
     current_label = invoice.get_status_display()
     try:

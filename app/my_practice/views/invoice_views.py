@@ -223,7 +223,7 @@ class InvoiceCreateView(InvoiceFormsetMixin, PracticeScopedCreateView):
                 form.instance.status = Invoice.Status.DRAFT
                 self.object = form.save()
                 items.instance = self.object
-                self.attach_sessions_to_formset(items, self.object.client)
+                notes = self.attach_sessions_to_formset(items, self.object.client)
                 items.save()  # signals handle total + date recalculation
                 _issue_after_items(self.object, target_status, form.cleaned_data["invoice_date"])
                 self.object.refresh_from_db()
@@ -246,6 +246,8 @@ class InvoiceCreateView(InvoiceFormsetMixin, PracticeScopedCreateView):
             self.request,
             _("Invoice %(num)s created successfully!") % {"num": self.object.invoice_number},
         )
+        for note in notes:
+            messages.warning(self.request, note)
         return redirect(self.success_url)
 
 
@@ -361,7 +363,7 @@ class InvoiceEditView(NextRedirectMixin, InvoiceFormsetMixin, PracticeScopedUpda
                 target_status = form.instance.status
                 form.instance.status = Invoice.Status.DRAFT
                 invoice = form.save()
-                self.attach_sessions_to_formset(formset, invoice.client)
+                notes = self.attach_sessions_to_formset(formset, invoice.client)
 
                 # Save formset (this will trigger signals for each item)
                 formset.instance = invoice
@@ -391,6 +393,8 @@ class InvoiceEditView(NextRedirectMixin, InvoiceFormsetMixin, PracticeScopedUpda
             return self.form_invalid(form)
 
         self.object = invoice
+        for note in notes:
+            messages.warning(self.request, note)
         # Success message handled by PracticeScopedUpdateView
         return redirect(self.get_success_url())
 

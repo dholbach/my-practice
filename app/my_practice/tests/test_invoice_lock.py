@@ -65,6 +65,8 @@ class InvoiceLockFixtureMixin:
         invoice.refresh_from_db()
         if invoice_date or status != Invoice.Status.DRAFT:
             invoice.invoice_date = invoice_date or invoice.invoice_date
+            if status == Invoice.Status.CANCELLED:
+                invoice.transition_to(Invoice.Status.SENT)
             invoice.status = status
             invoice.save()
         return invoice

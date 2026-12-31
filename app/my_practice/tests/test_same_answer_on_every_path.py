@@ -5,7 +5,7 @@ have a rule of their own and disagree, so these ask the question on every path.
 """
 
 import json
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from django.test import TestCase
@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from ..models import Invoice, InvoiceItem, PendingCalendarEvent, ServiceType, Session
+from ..utils.calendar_event_processor import CalendarImportProcessor
 from ..utils.payment_allocation import apply_transfer
 from .test_helpers import (
     create_test_bank_transaction,
@@ -101,6 +102,53 @@ class IsTheEventBilledTest(SameAnswerBase):
         self.event()
         self.assertEqual(self.counts(), (0, 1, 0))
         self.assertEqual(self.skip_duplicates(), PendingCalendarEvent.Status.SKIPPED)
+
+    def test_a_second_session_that_day(self):
+        """Same day and length as a billed one, but a session of its own (CAL-09)."""
+        self.sent_invoice(self.session(session_time=time(8)))
+        event = self.event(session=self.session(session_time=time(10)))
+        self.assertEqual(self.counts(), (1, 0, 1))
+        self.assertEqual(self.skip_duplicates(), PendingCalendarEvent.Status.PENDING)
+
+        self.http.post(
+            reverse("calendar_event_quick_action", args=[event.pk]), {"action": "new_invoice"}
+        )
+        self.assertTrue(event.session.is_billed())
+
+    def test_a_second_session_that_day_on_the_import_page(self):
+        self.sent_invoice(self.session(session_time=time(8)))
+        self.event(session=self.session(session_time=time(10)))
+        start = timezone.make_aware(datetime.combine(self.day, time(10)))
+        parsed = {
+            "id": "event-1",
+            "start": start,
+            "duration_minutes": 60,
+            "matched_client": self.client_obj,
+            "suggested_service_type_obj": self.therapy_60,
+        }
+        request = self.http.get(reverse("calendar_approval_queue")).wsgi_request
+        CalendarImportProcessor(request).mark_duplicates([parsed])
+        self.assertFalse(parsed["is_duplicate"])
+
+    def test_two_sessions_that_day_go_on_one_invoice(self):
+        self.event(session=self.session(session_time=time(8)), event_time=time(8))
+        self.event(session=self.session(session_time=time(10)), google_event_id="event-2")
+        self.http.post(
+            reverse("calendar_queue_import"),
+            json.dumps(
+                {
+                    "event_ids": list(PendingCalendarEvent.objects.values_list("pk", flat=True)),
+                    "overrides": {},
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(Session.objects.billed().count(), 2)
+        self.assertEqual(Invoice.objects.count(), 1)
+
+    def test_its_own_session_is_billed_at_another_length(self):
+        self.event(session=self.sent_invoice(self.session(duration=90)).items.get().session)
+        self.assertEqual(self.counts(), (0, 1, 0))
 
     def test_on_a_cancelled_invoice(self):
         self.sent_invoice(self.session()).transition_to(Invoice.Status.CANCELLED)

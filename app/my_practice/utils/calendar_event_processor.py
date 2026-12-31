@@ -56,9 +56,18 @@ class CalendarImportProcessor:
                 status=PendingCalendarEvent.Status.IMPORTED,
             ).values_list("google_event_id", flat=True)
         )
+        # The session the calendar fetch made for an event answers for it (CAL-09).
+        with_session = PendingCalendarEvent.objects.filter(
+            practice=self.practice, session__isnull=False
+        )
+        linked_ids = set(with_session.values_list("google_event_id", flat=True))
+        billed_ids = set(with_session.already_billed().values_list("google_event_id", flat=True))
         for event in parsed_events:
-            event["already_imported"] = event.get("id") in imported_ids
-            event["is_duplicate"] = self._check_duplicate(event)
+            event_id = event.get("id")
+            event["already_imported"] = event_id in imported_ids
+            event["is_duplicate"] = (
+                event_id in billed_ids if event_id in linked_ids else self._check_duplicate(event)
+            )
 
     def _check_duplicate(self, event: dict) -> bool:
         if not (event.get("matched_client") and event.get("start")):
