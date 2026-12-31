@@ -9,7 +9,16 @@ to be told, and the command words it.
 from datetime import date, time
 from typing import Any, NamedTuple
 
-from ..models import Client, Invoice, PendingCalendarEvent, Session
+from django.db import transaction
+
+from ..models import (
+    Client,
+    Invoice,
+    InvoiceItem,
+    PendingCalendarEvent,
+    Session,
+    SessionLog,
+)
 from ..models.invoice import LOCKED_SESSION_FIELDS
 from .billing_helpers import (
     FREE_SERVICE_CODES,
@@ -35,6 +44,13 @@ class Reinstatement(NamedTuple):
     update: SessionUpdate | None = None
 
 
+class SessionCancellation(NamedTuple):
+    """What cancel_event_session did."""
+
+    changed: bool = False  # the session is cancelled now; the client's tags need a resync
+    draft: Invoice | None = None  # draft whose line became a fee or was removed
+
+
 def cancellation_costs_a_fee(practice, minutes: int) -> bool:
     """Whether a cancelled event of this length can be billed as a fee: the
     practice has a cancellation type, and the session itself isn't free."""
@@ -48,21 +64,55 @@ def cancellation_costs_a_fee(practice, minutes: int) -> bool:
     )
 
 
-def cancel_event_session(event: PendingCalendarEvent, *, fee_due: bool = False) -> bool:
-    """Mark the event's session cancelled, unless it is already on an invoice.
+def cancel_event_session(
+    event: PendingCalendarEvent, *, fee_due: bool = False
+) -> SessionCancellation:
+    """Mark the event's session cancelled, and bring its draft invoice along.
 
-    A calendar entry deleted or cancelled after the session was billed must
-    not silently flip a billed (maybe paid) session to cancelled; the owner
-    sorts that out on the invoice. Returns True when the session changed and
-    the client's tags need a resync.
+    On a draft the session's line becomes a cancellation fee at the same rate when one
+    is due, and is removed when not (SES-07 in docs/DOMAIN_RULES.md). Nothing changes when
+    the session is on an issued invoice, which the owner has to sort out, or when no fee
+    is due but the session has a log: that says it took place. A fee already on
+    the draft stays one, whoever put it there.
+
+    A row that was cancelled before leaves the draft alone, so a line the owner
+    changed back by hand is not changed again by the next fetch.
     """
-    if not event.session_id or is_session_already_billed(event.session_id):
-        return False
-    # Only ever set here: the row of an entry that was replaced by a renamed
-    # one is cancelled later, and must not take the fee back.
-    fee = {"cancellation_fee_due": True} if fee_due else {}
-    Session.objects.filter(pk=event.session_id).update(cancelled=True, **fee)
-    return event.matched_client is not None
+    if not event.session_id:
+        return SessionCancellation()
+    with transaction.atomic():
+        # Locked, so the draft cannot be sent while its line changes.
+        drafts = list(
+            Invoice.objects.select_for_update().filter(
+                practice=event.practice,
+                status=Invoice.Status.DRAFT,
+                pk__in=InvoiceItem.objects.filter(session=event.session).values("invoice"),
+            )
+        )
+        line = None
+        if event.status != PendingCalendarEvent.Status.CANCELLED:
+            line = (
+                InvoiceItem.objects.filter(session=event.session, invoice__in=drafts)
+                .without_cancellation_fees()
+                .select_related("invoice")
+                .first()
+            )
+        fee_type = cancellation_service_type(event.practice) if fee_due else None
+        if line is None:
+            if is_session_already_billed(event.session_id):
+                return SessionCancellation()
+        elif fee_type is not None:
+            line.service_type = fee_type
+            line.save()
+        elif SessionLog.objects.filter(session=event.session).exists():
+            return SessionCancellation()
+        else:
+            line.delete()
+        # Only ever set here: the row of an entry that was replaced by a renamed
+        # one is cancelled later, and must not take the fee back.
+        fee = {"cancellation_fee_due": True} if fee_due else {}
+        Session.objects.filter(pk=event.session_id).update(cancelled=True, **fee)
+    return SessionCancellation(changed=True, draft=line.invoice if line else None)
 
 
 def is_billed_as_held(event: PendingCalendarEvent) -> bool:

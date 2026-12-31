@@ -3207,8 +3207,8 @@ msgid "Cancellation fee due"
 msgstr "Ausfallhonorar offen"
 
 #: my_practice/models/session.py:90
-msgid "The calendar entry was renamed to \"(cancel)\": the session did not take place, but it is billed as a cancellation fee"
-msgstr "Der Kalendereintrag wurde in „(cancel)“ umbenannt: Die Sitzung fand nicht statt, wird aber als Ausfallhonorar berechnet"
+msgid "The session did not take place, but it is billed as a cancellation fee (calendar entry renamed to \"(cancel)\", or the fee was picked on an invoice)"
+msgstr "Die Sitzung fand nicht statt, wird aber als Ausfallhonorar berechnet (Kalendereintrag in „(cancel)“ umbenannt oder Honorar auf einer Rechnung gewählt)"
 
 #: my_practice/models/session.py:98
 msgid "Number of participants (>1 for group sessions); affects therapist-hours calculation"

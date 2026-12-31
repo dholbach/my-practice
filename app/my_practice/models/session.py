@@ -87,8 +87,8 @@ class Session(models.Model):
         db_default=False,
         verbose_name=_("Cancellation fee due"),
         help_text=_(
-            'The calendar entry was renamed to "(cancel)": the session did not take place, '
-            "but it is billed as a cancellation fee"
+            "The session did not take place, but it is billed as a cancellation fee "
+            '(calendar entry renamed to "(cancel)", or the fee was picked on an invoice)'
         ),
     )
     group_size = models.PositiveSmallIntegerField(

@@ -22,7 +22,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2026-12-31 — domain rules** ([docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md)): what should hold between sessions, invoices and calendar entries. First fixes (ADR-0014): a date or length changed on the invoice form changes the session instead of leaving a second one unbilled, and "Cancel & correct" can correct both. Still to build: the rules marked "To build" there, SES-07 (drafts follow a cancellation) first.
+- **2026-12-31 — domain rules** ([docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md)): what should hold between sessions, invoices and calendar entries. First fixes (ADR-0014): a date or length changed on the invoice form changes the session instead of leaving a second one unbilled, and "Cancel & correct" can correct both. Then SES-07 and SES-08: a draft follows a cancellation in the calendar, and a cancellation fee picked by hand is treated like one from the calendar. Still to build: the rules marked "To build" there.
 - **2026-12-31 — invoice PDFs are stored** (ADR-0013): an issued invoice keeps the PDF it was sent with; before, every download was rendered from current data. The hourly job stores the older ones.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)

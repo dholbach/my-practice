@@ -2,7 +2,7 @@
 Signals for automatic invoice total calculation
 ================================================
 Automatically recalculates Invoice.total when InvoiceItems are saved or deleted.
-Also syncs Session.cancelled and Session.group_size from InvoiceItems (P-035),
+Also syncs Session.cancelled, .cancellation_fee_due and .group_size from InvoiceItems (P-035),
 and marks a billed session's pending calendar event imported.
 
 Also guards issued invoices: once an Invoice leaves DRAFT its content and
@@ -306,10 +306,10 @@ def update_invoice_total_on_delete(
 
 def sync_session_fields(item: InvoiceItem) -> None:
     """
-    Sync Session.cancelled and Session.group_size from a saved InvoiceItem (P-035).
+    Sync a Session's cancellation and group size from a saved InvoiceItem (P-035).
 
     - cancelled is True if this item OR any sibling item on the same session
-      has a service_type with "cancel" in its code.
+      has a service_type with "cancel" in its code; cancellation_fee_due follows it.
     - group_size is the max group_size across all items on the same session.
     - Items on cancelled invoices don't count: a corrected copy replaces them.
 
@@ -321,7 +321,7 @@ def sync_session_fields(item: InvoiceItem) -> None:
 
 
 def _resync_session(session_id: int) -> None:
-    """Recompute and persist cancelled + group_size for a Session from its InvoiceItems."""
+    """Recompute a Session's cancelled, cancellation_fee_due and group_size from its InvoiceItems."""
     from django.db.models import F, Max
 
     from .models import Session
@@ -334,8 +334,8 @@ def _resync_session(session_id: int) -> None:
             # session keeps what was last known, so its group size survives until it
             # is billed again.
             return
-        # No items left — reset to clean defaults. A session cancelled in the
-        # calendar stays cancelled: its fee is open again, not a session held.
+        # No items left — reset to clean defaults. A session with a fee due stays
+        # cancelled: its fee is open again, not a session held.
         Session.objects.filter(id=session_id).update(
             cancelled=F("cancellation_fee_due"), group_size=1
         )
@@ -346,6 +346,9 @@ def _resync_session(session_id: int) -> None:
 
     Session.objects.filter(id=session_id).update(
         cancelled=is_cancelled,
+        # A fee picked by hand counts like one from the calendar (SES-08): it stays due
+        # when its line or its invoice goes, until another type is picked for it.
+        cancellation_fee_due=is_cancelled,
         group_size=max_group_size,
     )
 
