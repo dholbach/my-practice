@@ -530,21 +530,17 @@ def _event_already_billed(
 ) -> bool:
     """Whether the event is already on a non-cancelled invoice.
 
-    Three ways to tell, any one is enough:
-    - its slot (client, date, time) is billed, under any service type;
-    - the session the calendar fetch linked to it is billed;
-    - the client has the same service type billed that day, which catches a
-      session entered by hand without a time.
-
-    The first two are new (#751): the old check was only the third, so an
-    event billed under another type (say 90 min, or a cancellation fee) could
-    be charged twice. lock=True holds the slot's Session row, as the bulk
+    Its slot (client, date, time) is looked at first, under any service type, then
+    the session the calendar fetch linked to it. Only an event without a session is
+    compared with the client's same service type billed that day, which catches a
+    session entered by hand without a time; for the others that would be a second
+    session that day. lock=True holds the slot's Session row, as the bulk
     import does, so two quick actions can't both pass.
     """
     if session_slot_billed(client, event.event_date, event.event_time, lock=lock):
         return True
-    if event.session_id is not None and is_session_already_billed(event.session_id):
-        return True
+    if event.session_id is not None:
+        return is_session_already_billed(event.session_id)
     return (
         InvoiceItem.objects.filter(
             invoice__client=client,

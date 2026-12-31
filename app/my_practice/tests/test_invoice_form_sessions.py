@@ -109,6 +109,72 @@ class DraftTest(InvoiceFormSessionBase):
         self.assertEqual(self.invoice.items.get().session, self.session)
 
 
+class NewLineTest(InvoiceFormSessionBase):
+    """A new line on a date with an unbilled session bills that one, and says so (SES-10)."""
+
+    def create(self, *, day, minutes, **fields):
+        return self.client.post(
+            reverse("invoice_create"),
+            {
+                "client": str(self.client_obj.pk),
+                "invoice_number": "XX-2",
+                "invoice_date": timezone.localdate().isoformat(),
+                "status": Invoice.Status.DRAFT,
+                "tax_rate": "0.00",
+                "notes": "",
+                "items-TOTAL_FORMS": "1",
+                "items-INITIAL_FORMS": "0",
+                "items-MIN_NUM_FORMS": "1",
+                "items-MAX_NUM_FORMS": "1000",
+                "items-0-service_type": str(self.service_type.pk),
+                "items-0-rate": "90.00",
+                "items-0-session_date": day.isoformat(),
+                "items-0-duration": str(minutes),
+                **fields,
+            },
+            follow=True,
+        )
+
+    def warnings(self, response):
+        return [str(m) for m in response.context["messages"] if m.level_tag == "warning"]
+
+    def test_another_length_is_ignored_with_a_message(self):
+        other = self.make_session(self.day - timedelta(days=7), duration=90)
+
+        response = self.create(day=other.session_date, minutes=60)
+
+        self.assertEqual(Invoice.objects.get(invoice_number="XX-2").items.get().session, other)
+        other.refresh_from_db()
+        self.assertEqual(other.duration, 90)
+        (warning,) = self.warnings(response)
+        self.assertIn(f"{other.session_date:%d.%m.%Y}", warning)
+        self.assertIn("90", warning)
+        self.assertIn("60", warning)
+
+    def test_the_same_length_needs_no_message(self):
+        other = self.make_session(self.day - timedelta(days=7), duration=90)
+        self.assertEqual(self.warnings(self.create(day=other.session_date, minutes=90)), [])
+
+    def test_a_new_session_takes_the_typed_length(self):
+        response = self.create(day=self.day - timedelta(days=7), minutes=90)
+        item = Invoice.objects.get(invoice_number="XX-2").items.get()
+        self.assertEqual(item.session.duration, 90)
+        self.assertEqual(self.warnings(response), [])
+
+    def test_a_refused_invoice_shows_no_length_message(self):
+        """That date's only session is billed already, at another length."""
+        response = self.create(day=self.day, minutes=90)
+        self.assertFalse(Invoice.objects.filter(invoice_number="XX-2").exists())
+        self.assertEqual(self.warnings(response), [])
+
+    def test_a_line_moved_to_a_session_of_another_length_says_so(self):
+        other = self.make_session(self.day - timedelta(days=7), duration=90)
+        response = self.submit(self.invoice, day=other.session_date)
+        self.assertEqual(response.status_code, 302)
+        page = self.client.get(response.url)
+        self.assertEqual(len(self.warnings(page)), 1)
+
+
 class CorrectionTest(InvoiceFormSessionBase):
     """ "Cancel & correct" can correct the date and the length (ADR-0014)."""
 

@@ -125,11 +125,13 @@ class Invoice(TimestampedModel):
     # Which status may follow which (P-007 step 6, decided by the owner 2026-12-03).
     # Creating an invoice in any status is not a change; staying put always is
     # allowed. Back to draft is never allowed: an issued invoice is corrected by
-    # cancelling it and issuing a new one. A draft may be paid on the spot, a paid
+    # cancelling it and issuing a new one. A draft is deleted, not cancelled: it was
+    # never sent, and a cancelled invoice is kept for ten years (INV-03, decided by
+    # the owner 2026-12-31). A draft may be paid on the spot, a paid
     # invoice set back to sent (a mistaken "paid"), and a written-off one paid
     # after all (a late payment). Cancelled is final.
     ALLOWED_STATUS_CHANGES: dict[str, frozenset[str]] = {
-        Status.DRAFT: frozenset({Status.SENT, Status.PAID, Status.CANCELLED}),
+        Status.DRAFT: frozenset({Status.SENT, Status.PAID}),
         Status.SENT: frozenset({Status.PAID, Status.CANCELLED, Status.WRITTEN_OFF}),
         Status.PAID: frozenset({Status.SENT}),
         Status.WRITTEN_OFF: frozenset({Status.PAID}),

@@ -52,6 +52,9 @@
         badge.textContent = data.display;
         this.value = "";
         showPaidDate(data.paid_date);
+        // Hidden on a draft, which is deleted instead; nothing goes back to draft.
+        const cancelled = select.querySelector('option[value="cancelled"]');
+        if (cancelled) cancelled.hidden = cancelled.disabled = false;
         MPToast.show(`${text.statusChanged} ${data.display}`);
     });
 })();

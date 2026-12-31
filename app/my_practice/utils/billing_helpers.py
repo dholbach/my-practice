@@ -65,7 +65,7 @@ def cancellation_service_type(practice: PracticeScope) -> ServiceType | None:
     return service_types.order_by(F("practice").asc(nulls_last=True), "code").first()
 
 
-FREE_SERVICE_CODES = frozenset({ServiceType.INITIAL_CONSULTATION})
+FREE_SERVICE_CODES = ServiceType.FREE_CODES
 
 
 def _is_charged(service_type: ServiceType) -> bool:

@@ -263,3 +263,29 @@ class FeeByHandTest(DraftCancellationBase):
         held.refresh_from_db()
         self.assertTrue(self.session.cancellation_fee_due)
         self.assertFalse(held.cancellation_fee_due)
+
+
+class ReinstatedTest(DraftCancellationBase):
+    """An entry that comes back makes its session billable again (CAL-08)."""
+
+    def setUp(self):
+        super().setUp()
+        self.upsert()
+        self.session = Session.objects.get()
+
+    def test_a_waived_fee_is_cleared(self):
+        self.upsert(is_cancelled=True)
+        Session.objects.update(billable=False)
+        self.upsert()
+        self.session.refresh_from_db()
+        self.assertFalse(self.session.cancellation_fee_due)
+        self.assertQuerySetEqual(Session.objects.unbilled(), [self.session])
+
+    def test_a_session_marked_not_billable_stays_so(self):
+        """No fee was due, so the mark was about the session itself."""
+        Session.objects.update(billable=False)
+        self.delete_entry()
+        self.upsert()
+        self.session.refresh_from_db()
+        self.assertFalse(self.session.cancelled)
+        self.assertFalse(self.session.billable)

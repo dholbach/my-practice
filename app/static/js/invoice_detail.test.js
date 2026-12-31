@@ -43,6 +43,8 @@ function load({ response, throws = false }) {
     select._listeners = {};
     select.addEventListener = (type, fn) => (select._listeners[type] = fn);
     select.value = "paid";
+    const cancelled = { hidden: true, disabled: true };
+    select.querySelector = () => cancelled;
     const ids = {
         "invoice-detail-js": { dataset: { updateUrl: "/invoices/5/status/", statusChanged: "Status changed to:", error: "Error changing status" } },
         "status-select": select,
@@ -69,7 +71,7 @@ function load({ response, throws = false }) {
     vm.createContext(sandbox);
     vm.runInContext(POST_JSON, sandbox);
     vm.runInContext(SOURCE, sandbox);
-    return { select, ids, body, toasts, calls, timers };
+    return { select, cancelled, ids, body, toasts, calls, timers };
 }
 
 const ok = (data) => ({ ok: true, json: async () => data });
@@ -90,6 +92,7 @@ const ok = (data) => ({ ok: true, json: async () => data });
         const page = load({ response: ok({ status: "sent", display: "Sent", paid_date: null }) });
         await page.select._listeners.change.call(page.select);
         const dash = page.ids["paid-date-value"].children[0];
+        check("an issued invoice may be cancelled", !page.cancelled.hidden && !page.cancelled.disabled);
         check("no paid date shows a dash", dash.className === "text-muted" && dash.textContent === "-");
     }
     {
@@ -103,6 +106,7 @@ const ok = (data) => ({ ok: true, json: async () => data });
         await page.select._listeners.change.call(page.select);
         check("a refused change shows the server's reason and leaves the badge", page.toasts[0].kind === "error" && page.toasts[0].message === "An invoice cannot go from Paid to Draft." && page.ids["status-badge"].className === "");
         check("a refused change resets the dropdown", page.select.value === "");
+        check("a refused change does not offer cancelling", page.cancelled.hidden && page.cancelled.disabled);
     }
     {
         const page = load({ response: { ok: false, status: 502, json: async () => { throw new SyntaxError("not JSON"); } } });

@@ -7,6 +7,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.utils.translation import gettext_lazy as _
 
 from .client import Client
+from .service import ServiceType
 
 if TYPE_CHECKING:
     from .invoice import Invoice
@@ -20,6 +21,21 @@ class SessionQuerySet(models.QuerySet):
 
         return Exists(InvoiceItem.objects.filter(session=OuterRef("pk")).on_live_invoices())
 
+    def _of_a_free_length(self) -> Exists:
+        """As long as a free type of the practice. A session has no service type of its
+        own, so this is how the calendar fetch tells an intro call too
+        (CalendarEventParser.map_duration_to_service_type)."""
+        slack = ServiceType.FREE_TOLERANCE_MINUTES
+        return Exists(
+            ServiceType.objects.filter(
+                Q(practice__isnull=True) | Q(practice=OuterRef("client__practice")),
+                code__in=ServiceType.FREE_CODES,
+                default_duration__gt=0,
+                default_duration__gte=OuterRef("duration") - slack,
+                default_duration__lte=OuterRef("duration") + slack,
+            )
+        )
+
     def billed(self) -> Self:
         """Sessions with an item on an invoice that is not cancelled."""
         return self.filter(self._on_live_invoice())
@@ -31,16 +47,14 @@ class SessionQuerySet(models.QuerySet):
     def unbilled(self) -> Self:
         """Billable work not on a live invoice yet, cancellation fees included.
 
-        Chargeable, marked billable (a waived fee is not), longer than
-        MIN_BILLABLE_MINUTES, and with no item on a non-cancelled invoice: a
-        session on a cancelled invoice counts as unbilled again.
+        Chargeable, marked billable (a waived fee is not), not of a free length,
+        and with no item on a non-cancelled invoice: a session on a cancelled
+        invoice counts as unbilled again.
         """
         return (
             self.chargeable()
-            .filter(
-                billable=True,
-                duration__gt=Session.MIN_BILLABLE_MINUTES,
-            )
+            .filter(billable=True, duration__gt=0)
+            .exclude(self._of_a_free_length())
             .exclude(self._on_live_invoice())
         )
 
@@ -53,9 +67,6 @@ class Session(models.Model):
     A Session may exist without a linked InvoiceItem (e.g., cancelled session with a note)
     and without a SessionLog (e.g., historical billing data before P-009).
     """
-
-    # Sessions this short or shorter (minutes) are never billed or listed as unbilled.
-    MIN_BILLABLE_MINUTES = 20
 
     objects = SessionQuerySet.as_manager()
 

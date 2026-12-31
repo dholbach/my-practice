@@ -314,11 +314,19 @@ def _import_event(
     invoice = _resolve_invoice(client, overrides, new_invoices)
     if isinstance(invoice, Refusal):
         return invoice
-    if InvoiceItem.objects.filter(
-        invoice=invoice,
-        session__session_date=event_date.date(),
-        service_type=fee.service_type,
-    ).exists():
+    # Only for a slot without a session: one entered by hand without a time may be on
+    # the invoice. A slot with its own session, unbilled as checked above, is another one.
+    has_session = Session.objects.filter(
+        client=client, session_date=event_date.date(), session_time=session_time
+    ).exists()
+    if (
+        not has_session
+        and InvoiceItem.objects.filter(
+            invoice=invoice,
+            session__session_date=event_date.date(),
+            service_type=fee.service_type,
+        ).exists()
+    ):
         return duplicate
 
     try:

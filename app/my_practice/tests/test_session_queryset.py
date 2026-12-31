@@ -50,9 +50,8 @@ class SessionQuerySetTests(TestCase):
         self.assertQuerySetEqual(Session.objects.unbilled(), [session])
         self.assertFalse(Session.objects.billed().exists())
 
-    def test_cancelled_short_and_non_billable_sessions_are_not_unbilled_work(self):
+    def test_cancelled_and_non_billable_sessions_are_not_unbilled_work(self):
         self.session(cancelled=True)
-        self.session(duration=Session.MIN_BILLABLE_MINUTES)
         self.session(billable=False)
         self.assertFalse(Session.objects.unbilled().exists())
 
@@ -63,6 +62,28 @@ class SessionQuerySetTests(TestCase):
         session.save()
         self.assertFalse(Session.objects.unbilled().exists())
 
-    def test_just_over_the_floor_is_unbilled_work(self):
-        session = self.session(duration=Session.MIN_BILLABLE_MINUTES + 1)
+    def free_type(self, **fields):
+        return ServiceType.objects.create(
+            code=ServiceType.INITIAL_CONSULTATION, name="Intro", default_duration=20, **fields
+        )
+
+    def test_a_free_length_is_not_unbilled_work(self):
+        """The intro call, also when it ran two minutes short or long (SES-09)."""
+        self.free_type()
+        for minutes in (18, 20, 22):
+            self.session(duration=minutes)
+        self.assertFalse(Session.objects.unbilled().exists())
+
+    def test_a_short_session_is_unbilled_work(self):
+        self.free_type()
+        check_in, longer = self.session(duration=15), self.session(duration=23)
+        self.assertCountEqual(Session.objects.unbilled(), [check_in, longer])
+
+    def test_a_session_without_a_length_is_not_unbilled_work(self):
+        self.session(duration=0)
+        self.assertFalse(Session.objects.unbilled().exists())
+
+    def test_another_practices_free_type_does_not_count(self):
+        self.free_type(practice=create_test_practice(name="Other", slug="other-queryset"))
+        session = self.session(duration=20)
         self.assertQuerySetEqual(Session.objects.unbilled(), [session])

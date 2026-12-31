@@ -87,26 +87,33 @@ class GoogleCalendarToken(TimestampedModel):
 class PendingCalendarEventQuerySet(models.QuerySet):
     """The one answer to "is this event's session billed already?" for a set of events."""
 
-    def _matching_live_item(self) -> Exists:
+    def _billed(self) -> Q:
+        """An event's own session answers for it. Only one without a session is compared
+        by client, day and length (±5 min): a second session of the same length that
+        day would count as billed otherwise."""
         from .invoice import InvoiceItem
 
-        return Exists(
-            InvoiceItem.objects.filter(
-                invoice__client=OuterRef("matched_client"),
-                session__session_date=OuterRef("event_date"),
-                session__duration__gte=OuterRef("duration_minutes") - 5,
-                session__duration__lte=OuterRef("duration_minutes") + 5,
-            ).on_live_invoices()
+        items = InvoiceItem.objects.on_live_invoices()
+        return Q(Exists(items.filter(session=OuterRef("session")))) | (
+            Q(session__isnull=True)
+            & Exists(
+                items.filter(
+                    invoice__client=OuterRef("matched_client"),
+                    session__session_date=OuterRef("event_date"),
+                    session__duration__gte=OuterRef("duration_minutes") - 5,
+                    session__duration__lte=OuterRef("duration_minutes") + 5,
+                )
+            )
         )
 
     def already_billed(self) -> Self:
-        """Events whose client has a session of that day and length (±5 min) on an
-        invoice that is not cancelled. A cancelled invoice leaves the work billable."""
-        return self.filter(self._matching_live_item())
+        """Events whose session is on an invoice that is not cancelled. A cancelled
+        invoice leaves the work billable."""
+        return self.filter(self._billed())
 
     def not_billed(self) -> Self:
         """The other events, those without a matched client included."""
-        return self.exclude(self._matching_live_item())
+        return self.exclude(self._billed())
 
     def open_to_calendar(self) -> Self:
         """Events whose cancellation or move still matters: those in the queue, and
