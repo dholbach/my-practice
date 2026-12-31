@@ -301,7 +301,7 @@ class ClientDetailContextBuilder:
             self.client.sessions.filter(cancelled=False)
             .prefetch_related(
                 "log",
-                "invoice_items__invoice",
+                "invoice_items__invoice__issued_pdf",
                 "gebueh_leistungen__ziffer",
             )
             .order_by("-session_date")

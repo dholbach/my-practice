@@ -42,3 +42,4 @@ a new record and add a line at the top of the old one pointing at it.
 | [ADR-0011](ADR-0011-drafts-follow-sessions.md) | A draft invoice follows its sessions' date and length; only an issued invoice freezes them |
 | [ADR-0012](ADR-0012-instalments-are-income-when-received.md) | Instalments are income on the day they arrive |
 | [ADR-0013](ADR-0013-issued-invoice-pdfs-are-stored.md) | The PDF of an issued invoice is stored once, not rendered again |
+| [ADR-0014](ADR-0014-cancelled-invoices-release-their-sessions.md) | A cancelled invoice stops freezing its sessions once its PDF is stored |

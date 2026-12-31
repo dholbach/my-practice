@@ -183,7 +183,7 @@ def guard_session_of_issued_invoice(
     the item's rate was resolved from the duration at billing time, so editing
     the session would silently change a document the client already received.
     The views turn billed sessions away; this covers every other path (the admin,
-    scripts). Cancelled invoices count: they are kept for the retention period.
+    scripts). A cancelled invoice counts until its PDF is stored (ADR-0014).
     """
     if not instance.pk or issued_invoice_writes_allowed():
         return
