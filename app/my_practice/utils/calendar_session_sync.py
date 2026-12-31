@@ -24,7 +24,6 @@ from .billing_helpers import (
     FREE_SERVICE_CODES,
     cancellation_service_type,
     follow_session_on_drafts,
-    is_session_already_billed,
 )
 from .google_calendar import CalendarEventParser
 
@@ -45,10 +44,19 @@ class Reinstatement(NamedTuple):
 
 
 class SessionCancellation(NamedTuple):
-    """What cancel_event_session did."""
+    """What a cancelled entry did to its session."""
 
     changed: bool = False  # the session is cancelled now; the client's tags need a resync
-    draft: Invoice | None = None  # draft whose line became a fee or was removed
+    kept: bool = False  # the session still counts as held: the owner has to decide
+    # The draft whose line became a fee or was removed, or the invoice of a kept session.
+    invoice: Invoice | None = None
+
+
+class Booking(NamedTuple):
+    """What book_event_session did."""
+
+    session: Session
+    cancellation: SessionCancellation = SessionCancellation()
 
 
 def cancellation_costs_a_fee(practice, minutes: int) -> bool:
@@ -65,54 +73,67 @@ def cancellation_costs_a_fee(practice, minutes: int) -> bool:
 
 
 def cancel_event_session(
-    event: PendingCalendarEvent, *, fee_due: bool = False
+    event: PendingCalendarEvent, *, fee_due: bool, entry_gone: bool
 ) -> SessionCancellation:
     """Mark the event's session cancelled, and bring its draft invoice along.
-
-    On a draft the session's line becomes a cancellation fee at the same rate when one
-    is due, and is removed when not (SES-07 in docs/DOMAIN_RULES.md). Nothing changes when
-    the session is on an issued invoice, which the owner has to sort out, or when no fee
-    is due but the session has a log: that says it took place. A fee already on
-    the draft stays one, whoever put it there.
 
     A row that was cancelled before leaves the draft alone, so a line the owner
     changed back by hand is not changed again by the next fetch.
     """
-    if not event.session_id:
+    if event.session is None:
         return SessionCancellation()
+    return _cancel_session(
+        event.session,
+        fee_due=fee_due,
+        entry_gone=entry_gone,
+        change_draft=event.status != PendingCalendarEvent.Status.CANCELLED,
+    )
+
+
+def _cancel_session(
+    session: Session, *, fee_due: bool, entry_gone: bool, change_draft: bool
+) -> SessionCancellation:
+    """The rules for a cancelled entry (SES-07, CAL-02 and CAL-10 in docs/DOMAIN_RULES.md).
+
+    On a draft the session's line becomes a cancellation fee at the same rate when one
+    is due, and is removed when not. A fee already there stays, whoever put it there.
+    The session is kept as it is when it is on an issued invoice, or when the entry is
+    gone but the session has a log: that says it took place.
+    """
+    practice = session.client.practice
     with transaction.atomic():
         # Locked, so the draft cannot be sent while its line changes.
         drafts = list(
             Invoice.objects.select_for_update().filter(
-                practice=event.practice,
+                practice=practice,
                 status=Invoice.Status.DRAFT,
-                pk__in=InvoiceItem.objects.filter(session=event.session).values("invoice"),
+                pk__in=InvoiceItem.objects.filter(session=session).values("invoice"),
             )
         )
+        live_items = (
+            InvoiceItem.objects.filter(session=session).on_live_invoices().select_related("invoice")
+        )
         line = None
-        if event.status != PendingCalendarEvent.Status.CANCELLED:
-            line = (
-                InvoiceItem.objects.filter(session=event.session, invoice__in=drafts)
-                .without_cancellation_fees()
-                .select_related("invoice")
-                .first()
+        if change_draft:
+            line = live_items.filter(invoice__in=drafts).without_cancellation_fees().first()
+        has_log = entry_gone and SessionLog.objects.filter(session=session).exists()
+        billed = live_items.first()
+        if has_log or (billed is not None and line is None):
+            return SessionCancellation(
+                kept=Session.objects.filter(pk=session.pk, cancelled=False).exists(),
+                invoice=billed.invoice if billed else None,
             )
-        fee_type = cancellation_service_type(event.practice) if fee_due else None
-        if line is None:
-            if is_session_already_billed(event.session_id):
-                return SessionCancellation()
-        elif fee_type is not None:
+        fee_type = cancellation_service_type(practice) if fee_due else None
+        if line is not None and fee_type is not None:
             line.service_type = fee_type
             line.save()
-        elif SessionLog.objects.filter(session=event.session).exists():
-            return SessionCancellation()
-        else:
+        elif line is not None:
             line.delete()
         # Only ever set here: the row of an entry that was replaced by a renamed
         # one is cancelled later, and must not take the fee back.
         fee = {"cancellation_fee_due": True} if fee_due else {}
-        Session.objects.filter(pk=event.session_id).update(cancelled=True, **fee)
-    return SessionCancellation(changed=True, draft=line.invoice if line else None)
+        Session.objects.filter(pk=session.pk).update(cancelled=True, **fee)
+    return SessionCancellation(changed=True, invoice=line.invoice if line else None)
 
 
 def is_billed_as_held(event: PendingCalendarEvent) -> bool:
@@ -191,7 +212,7 @@ def book_event_session(
     event_time: time | None,
     duration: int,
     cancelled: bool,
-) -> Session | None:
+) -> Booking | None:
     """Get or create the session of a newly seen event, and link the event to it.
 
     An event first seen as "(cancel)" gets a cancelled one, if its
@@ -210,13 +231,14 @@ def book_event_session(
             "cancellation_fee_due": cancelled,
         },
     )
-    if cancelled and not created and not is_session_already_billed(session):
+    cancellation = SessionCancellation()
+    if cancelled and not created:
         # The slot was deleted and entered again as "(cancel)".
-        Session.objects.filter(pk=session.pk).update(cancelled=True, cancellation_fee_due=True)
+        cancellation = _cancel_session(session, fee_due=True, entry_gone=False, change_draft=True)
     if not PendingCalendarEvent.objects.filter(session=session).exists():
         # The client is one of the practice's own, so its practice is the one
         # whose row this is.
         PendingCalendarEvent.objects.filter(
             practice_id=client.practice_id, google_event_id=event_id
         ).update(session=session)
-    return session
+    return Booking(session, cancellation)

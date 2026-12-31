@@ -1975,6 +1975,8 @@
   .todo-badge.task-type-recurring_review    { background: var(--color-badge-blue-bg);   color: var(--color-badge-blue-text); }
   .todo-badge.task-type-operational_checklist { background: var(--color-badge-green-bg); color: var(--color-badge-green-text); }
   .todo-badge.task-type-bank_unmatched      { background: var(--color-badge-yellow-bg); color: var(--color-badge-yellow-text); }
+  .todo-badge.task-type-calendar_session_kept { background: var(--color-badge-red-bg); color: var(--color-badge-red-text); }
+  .todo-badge.task-type-calendar_draft_changed { background: var(--color-badge-orange-bg); color: var(--color-badge-orange-text); }
   /* Focus Queue type-filter pills — same palette as the task-type badges above,
      so a pill's color matches the badge on the rows it filters to. */
   .filter-pill { border: 2px solid transparent; }
@@ -1988,6 +1990,8 @@
   .filter-pill.filter-pill-recurring_review    { background: var(--color-badge-blue-bg);   color: var(--color-badge-blue-text); }
   .filter-pill.filter-pill-operational_checklist { background: var(--color-badge-green-bg); color: var(--color-badge-green-text); }
   .filter-pill.filter-pill-bank_unmatched      { background: var(--color-badge-yellow-bg); color: var(--color-badge-yellow-text); }
+  .filter-pill.filter-pill-calendar_session_kept { background: var(--color-badge-red-bg); color: var(--color-badge-red-text); }
+  .filter-pill.filter-pill-calendar_draft_changed { background: var(--color-badge-orange-bg); color: var(--color-badge-orange-text); }
   .todo-due-date { color: var(--color-text-secondary); font-size: 0.8125rem; }
   .todo-due-date.overdue { color: var(--color-badge-red-text); font-weight: 600; }
   .todo-reference-date { color: var(--color-text-secondary); font-size: 0.8125rem; }

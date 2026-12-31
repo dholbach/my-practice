@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:03+0100\n"
+"POT-Creation-Date: 2026-12-31 11:16+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -44,7 +44,7 @@ msgstr "Zuordnung"
 
 #: my_practice/admin/bank_statement.py:93 my_practice/admin/client.py:113
 #: my_practice/admin/timeoff.py:43 my_practice/admin/todo.py:50
-#: my_practice/models/calendar.py:174 my_practice/models/case_sheet.py:165
+#: my_practice/models/calendar.py:183 my_practice/models/case_sheet.py:165
 #: my_practice/models/clinical.py:188 my_practice/models/inquiry.py:131
 #: my_practice/models/invoice.py:171
 #: templates/includes/calendar_preflight_widget.html:28
@@ -134,7 +134,7 @@ msgstr "Rechnung"
 
 #: my_practice/admin/calendar.py:28 my_practice/admin/client_alias.py:37
 #: my_practice/admin/clinical.py:79 my_practice/import_forms.py:88
-#: my_practice/models/bank_statement.py:119 my_practice/models/calendar.py:160
+#: my_practice/models/bank_statement.py:119 my_practice/models/calendar.py:169
 #: my_practice/models/case_sheet.py:136 my_practice/models/case_sheet.py:201
 #: my_practice/models/client.py:206 my_practice/models/client.py:313
 #: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
@@ -284,7 +284,7 @@ msgid "Notes"
 msgstr "Notizen"
 
 #: my_practice/admin/clinical.py:23 my_practice/admin/invoice.py:307
-#: my_practice/models/calendar.py:182 my_practice/models/clinical.py:90
+#: my_practice/models/calendar.py:191 my_practice/models/clinical.py:90
 #: my_practice/models/gebueh.py:89 my_practice/models/invoice.py:550
 #: my_practice/models/session.py:116
 msgid "Session"
@@ -627,7 +627,7 @@ msgstr "Fokus-Warteschlange (P-050)"
 msgid "Set automatically for materialized tasks — not manually editable."
 msgstr "Wird für materialisierte Aufgaben automatisch gesetzt — nicht manuell editierbar."
 
-#: my_practice/admin/todo.py:73 my_practice/models/todo.py:160
+#: my_practice/admin/todo.py:73 my_practice/models/todo.py:165
 msgid "Task"
 msgstr "Aufgabe"
 
@@ -811,7 +811,7 @@ msgid "This date is in the future."
 msgstr "Dieses Datum liegt in der Zukunft."
 
 #: my_practice/forms.py:175 my_practice/forms.py:199
-#: my_practice/models/calendar.py:151 my_practice/models/clinical.py:237
+#: my_practice/models/calendar.py:160 my_practice/models/clinical.py:237
 #: my_practice/models/financial.py:56 my_practice/models/financial.py:144
 #: templates/my_practice/bank_import.html:84
 #: templates/my_practice/bank_review.html:187
@@ -1071,7 +1071,7 @@ msgstr "Interne Notizen"
 msgid "Session date"
 msgstr "Sitzungsdatum"
 
-#: my_practice/invoice_forms.py:136 my_practice/models/calendar.py:153
+#: my_practice/invoice_forms.py:136 my_practice/models/calendar.py:162
 #: my_practice/models/session.py:77
 #: templates/my_practice/session_log_form.html:41
 msgid "Duration (minutes)"
@@ -1135,13 +1135,13 @@ msgid "Auto-Created Correction (Fehlbuchung)"
 msgstr "Automatisch erstellte Korrektur (Fehlbuchung)"
 
 #: my_practice/models/bank_statement.py:56 my_practice/models/calendar.py:28
-#: my_practice/models/calendar.py:142 my_practice/models/client.py:75
+#: my_practice/models/calendar.py:151 my_practice/models/client.py:75
 #: my_practice/models/expense_category_rule.py:26
 #: my_practice/models/financial.py:53 my_practice/models/financial.py:141
 #: my_practice/models/financial.py:237 my_practice/models/inquiry.py:117
 #: my_practice/models/inquiry.py:266 my_practice/models/invoice.py:144
 #: my_practice/models/practice.py:397 my_practice/models/practice.py:437
-#: my_practice/models/service.py:24 my_practice/models/todo.py:106
+#: my_practice/models/service.py:24 my_practice/models/todo.py:111
 #: templates/base.html:90 templates/my_practice/tax_workday_audit.html:75
 msgid "Practice"
 msgstr "Praxis"
@@ -1348,20 +1348,20 @@ msgstr "Kalender Token"
 msgid "expires"
 msgstr "läuft ab"
 
-#: my_practice/models/calendar.py:132
+#: my_practice/models/calendar.py:141
 #: templates/my_practice/client_detail_tab_billing.html:45
 msgid "Pending"
 msgstr "Ausstehend"
 
-#: my_practice/models/calendar.py:133
+#: my_practice/models/calendar.py:142
 msgid "Imported"
 msgstr "Importiert"
 
-#: my_practice/models/calendar.py:134
+#: my_practice/models/calendar.py:143
 msgid "Skipped"
 msgstr "Übersprungen"
 
-#: my_practice/models/calendar.py:135 my_practice/models/invoice.py:121
+#: my_practice/models/calendar.py:144 my_practice/models/invoice.py:121
 #: my_practice/models/session.py:81
 #: templates/includes/calendar_preflight_widget.html:45
 #: templates/my_practice/analytics.html:33
@@ -1372,15 +1372,15 @@ msgstr "Übersprungen"
 msgid "Cancelled"
 msgstr "Storniert"
 
-#: my_practice/models/calendar.py:148
+#: my_practice/models/calendar.py:157
 msgid "Google Event ID"
 msgstr "Google Event ID"
 
-#: my_practice/models/calendar.py:150
+#: my_practice/models/calendar.py:159
 msgid "Summary"
 msgstr "Zusammenfassung"
 
-#: my_practice/models/calendar.py:152 my_practice/models/session.py:72
+#: my_practice/models/calendar.py:161 my_practice/models/session.py:72
 #: templates/my_practice/calendar_approval_queue.html:93
 #: templates/my_practice/calendar_import.html:94
 #: templates/my_practice/client_detail_tab_billing.html:37
@@ -1388,32 +1388,32 @@ msgstr "Zusammenfassung"
 msgid "Time"
 msgstr "Zeit"
 
-#: my_practice/models/calendar.py:168 my_practice/models/service.py:67
+#: my_practice/models/calendar.py:177 my_practice/models/service.py:67
 #: templates/my_practice/calendar_approval_queue.html:96
 msgid "Service type"
 msgstr "Leistungsart"
 
-#: my_practice/models/calendar.py:184
+#: my_practice/models/calendar.py:193
 msgid "Fetched on"
 msgstr "Abgerufen am"
 
-#: my_practice/models/calendar.py:188
+#: my_practice/models/calendar.py:197
 msgid "Missing since"
 msgstr "Fehlt seit"
 
-#: my_practice/models/calendar.py:189
+#: my_practice/models/calendar.py:198
 msgid "First fetch where the event was no longer found in the calendar"
 msgstr "Erster Fetch, bei dem der Termin nicht mehr im Kalender gefunden wurde"
 
-#: my_practice/models/calendar.py:196
+#: my_practice/models/calendar.py:205
 msgid "Pending calendar event"
 msgstr "Ausstehender Kalender-Termin"
 
-#: my_practice/models/calendar.py:197
+#: my_practice/models/calendar.py:206
 msgid "Pending calendar events"
 msgstr "Ausstehende Kalender-Termine"
 
-#: my_practice/models/calendar.py:231 my_practice/models/invoice.py:276
+#: my_practice/models/calendar.py:240 my_practice/models/invoice.py:276
 msgid "Client does not belong to the selected practice"
 msgstr "Klient:in gehört nicht zur ausgewählten Praxis"
 
@@ -1792,7 +1792,7 @@ msgstr "Überweisung"
 
 #: my_practice/models/client.py:306 my_practice/models/financial.py:32
 #: my_practice/models/financial.py:133 my_practice/models/inquiry.py:37
-#: my_practice/models/todo.py:91 my_practice/views/inquiry_views.py:139
+#: my_practice/models/todo.py:96 my_practice/views/inquiry_views.py:139
 #: templates/my_practice/bank_expense_review.html:24
 msgid "Other"
 msgstr "Sonstiges"
@@ -1850,7 +1850,7 @@ msgstr "Klienten-Aliase"
 msgid "Heavy"
 msgstr "Schwer"
 
-#: my_practice/models/clinical.py:45 my_practice/models/todo.py:96
+#: my_practice/models/clinical.py:45 my_practice/models/todo.py:101
 msgid "Medium"
 msgstr "Mittel"
 
@@ -2172,7 +2172,7 @@ msgstr "Software"
 msgid "Personal therapy (training)"
 msgstr "Selbsterfahrung"
 
-#: my_practice/models/financial.py:125 my_practice/models/todo.py:71
+#: my_practice/models/financial.py:125 my_practice/models/todo.py:74
 #: templates/my_practice/bank_expense_review.html:16
 #: templates/my_practice/client_detail_tab_protocol.html:60
 #: templates/my_practice/client_detail_tab_protocol.html:217
@@ -3346,104 +3346,112 @@ msgstr "Urlaubszeiträume"
 msgid "End date cannot be before start date."
 msgstr "Enddatum darf nicht vor dem Startdatum liegen."
 
-#: my_practice/models/todo.py:67 templates/my_practice/bank_import.html:113
+#: my_practice/models/todo.py:70 templates/my_practice/bank_import.html:113
 #: templates/my_practice/bank_review.html:124
 msgid "Manual"
 msgstr "Manuell"
 
-#: my_practice/models/todo.py:68
+#: my_practice/models/todo.py:71
 msgid "Missing session log"
 msgstr "Fehlendes Sitzungsprotokoll"
 
-#: my_practice/models/todo.py:69
+#: my_practice/models/todo.py:72
 msgid "Unpaid invoice"
 msgstr "Unbezahlte Rechnung"
 
-#: my_practice/models/todo.py:70
+#: my_practice/models/todo.py:73
 msgid "Unsent invoice"
 msgstr "Nicht versendete Rechnung"
 
-#: my_practice/models/todo.py:72
+#: my_practice/models/todo.py:75
 msgid "Recurring review"
 msgstr "Wiederkehrende Überprüfung"
 
-#: my_practice/models/todo.py:73
+#: my_practice/models/todo.py:76
 msgid "Operational checklist"
 msgstr "Betriebliche Checkliste"
 
-#: my_practice/models/todo.py:74
+#: my_practice/models/todo.py:77
 msgid "Unmatched bank transactions"
 msgstr "Nicht zugeordnete Bankbuchungen"
 
-#: my_practice/models/todo.py:86
+#: my_practice/models/todo.py:78
+msgid "Cancelled in the calendar, session kept"
+msgstr "Im Kalender abgesagt, Sitzung unverändert"
+
+#: my_practice/models/todo.py:79
+msgid "Cancelled in the calendar, draft changed"
+msgstr "Im Kalender abgesagt, Entwurf geändert"
+
+#: my_practice/models/todo.py:91
 msgid "Administrative"
 msgstr "Verwaltung"
 
-#: my_practice/models/todo.py:87
+#: my_practice/models/todo.py:92
 msgid "Learning/Research"
 msgstr "Lernen/Recherche"
 
-#: my_practice/models/todo.py:88
+#: my_practice/models/todo.py:93
 msgid "Financial/Accounting"
 msgstr "Finanzen/Buchhaltung"
 
-#: my_practice/models/todo.py:89
+#: my_practice/models/todo.py:94
 msgid "Client-related"
 msgstr "Klientenbezogen"
 
-#: my_practice/models/todo.py:90
+#: my_practice/models/todo.py:95
 msgid "Practice Management"
 msgstr "Praxisverwaltung"
 
-#: my_practice/models/todo.py:95
+#: my_practice/models/todo.py:100
 msgid "Low"
 msgstr "Niedrig"
 
-#: my_practice/models/todo.py:97
+#: my_practice/models/todo.py:102
 msgid "High"
 msgstr "Hoch"
 
-#: my_practice/models/todo.py:98
+#: my_practice/models/todo.py:103
 msgid "Urgent"
 msgstr "Dringend"
 
-#: my_practice/models/todo.py:110
+#: my_practice/models/todo.py:115
 msgid "Short description of the task"
 msgstr "Kurze Beschreibung der Aufgabe"
 
-#: my_practice/models/todo.py:111
+#: my_practice/models/todo.py:116
 msgid "Optional detailed notes"
 msgstr "Optionale ausführliche Notizen"
 
-#: my_practice/models/todo.py:116
+#: my_practice/models/todo.py:121
 msgid "Task category for organization"
 msgstr "Aufgabenkategorie zur Organisation"
 
-#: my_practice/models/todo.py:122
+#: my_practice/models/todo.py:127
 msgid "Task priority level"
 msgstr "Aufgabenpriorität"
 
-#: my_practice/models/todo.py:125
+#: my_practice/models/todo.py:130
 msgid "Optional due date"
 msgstr "Optionales Fälligkeitsdatum"
 
-#: my_practice/models/todo.py:127
+#: my_practice/models/todo.py:132
 msgid "When the task was completed"
 msgstr "Wann die Aufgabe abgeschlossen wurde"
 
-#: my_practice/models/todo.py:132
+#: my_practice/models/todo.py:137
 msgid "Hide from the focus queue until this date"
 msgstr "Bis zu diesem Datum aus der Fokus-Warteschlange ausblenden"
 
-#: my_practice/models/todo.py:142
+#: my_practice/models/todo.py:147
 msgid "Manual entry, or a materialized system signal (unpaid invoice, missing session log, etc.)"
 msgstr "Manueller Eintrag oder ein materialisiertes Systemsignal (unbezahlte Rechnung, fehlendes Sitzungsprotokoll usw.)"
 
-#: my_practice/models/todo.py:151
+#: my_practice/models/todo.py:156
 msgid "Related object type, for materialized tasks (e.g. Client, Invoice)"
 msgstr "Typ des verknüpften Objekts, für materialisierte Aufgaben (z. B. Klient, Rechnung)"
 
-#: my_practice/models/todo.py:161
+#: my_practice/models/todo.py:166
 msgid "Tasks"
 msgstr "Aufgaben"
 

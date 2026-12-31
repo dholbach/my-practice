@@ -44,24 +44,26 @@ The tables were checked on 2026-12-31 by running every combination against the c
 | SES-09 | Whether a session can be charged depends on its service type being free, not on its length. Today nothing of 20 minutes or less is listed as unbilled. | To build, decided 2026-12-31 | None yet |
 | SES-10 | A new invoice line on a date with an unbilled session takes that session at its own length, and says so. Today a different length typed on the line is ignored without a message. | To build, decided 2026-12-31 | None yet |
 | CAL-01 | An entry renamed to "XX-1 (cancel)" makes a fee due, unless the session is free or the practice has no cancellation type. | Observed | #947, `CancellationFeeTest` |
-| CAL-02 | A deleted entry cancels the session without a fee. | Observed | #947, `test_a_deleted_entry_costs_nothing` |
+| CAL-02 | A deleted entry cancels the session without a fee, unless CAL-04 or CAL-10 applies. | Observed | #947, `test_a_deleted_entry_costs_nothing` |
 | CAL-03 | A future entry counts as deleted only after two fetches in a row without it. | Observed | `test_second_consecutive_miss_cancels` |
 | CAL-04 | A calendar change never cancels a session on an issued invoice. | Observed | `BilledSessionNotCancelledTest` |
 | CAL-05 | A billed fee stays when the entry comes back, unless its invoice is a draft or cancelled. | Observed | `UpsertEventReinstateBilledFeeTest` |
 | CAL-06 | A new start time always reaches the session, even a frozen one; it is not on the invoice. | Observed | `test_new_time_still_reaches_issued_session` |
-| CAL-07 | When the entry of an invoiced session is deleted, the app says so. | To build, decided 2026-12-31 | None yet |
+| CAL-07 | The Focus Queue shows once when a cancelled or deleted entry left a session as it was, or changed a draft. The notice goes when it is ticked off or the entry comes back. | Decided 2026-12-31 | `test_calendar_notices` |
 | CAL-08 | An entry that comes back clears a waived fee, so the session is billable again. Today it stays not billable. | To build, decided 2026-12-31 | None yet |
 | CAL-09 | Whether an entry is billed is read from its own session; date and length are compared only if it has none. Today a second session of the same length that day counts as billed in the queue. | To build, decided 2026-12-31 | None yet |
+| CAL-10 | A deleted entry never cancels a session with a session log, billed or not. An entry renamed to "(cancel)" does. | Decided 2026-12-31 | `UnbilledSessionTest` |
 
 ## What a calendar change does
 
 Columns are the state of the session's invoice when the calendar changes.
-"Warns" means a line in the output of the fetch job. The app itself shows nothing.
+"Warns" means a line in the output of the fetch job. "Notice" means a task in the Focus Queue (CAL-07).
+A deleted entry leaves a session with a log as it was in every column, with a notice (CAL-10).
 
 | Calendar change | Not billed | Draft | Sent, paid, written off | Cancelled invoice |
 | --- | --- | --- | --- | --- |
-| Renamed "(cancel)" | Cancelled, fee due (CAL-01) | Line becomes a fee, warns (SES-07) | Stays held, warns (CAL-04) | Cancelled, fee due (CAL-01) |
-| Deleted | Cancelled, no fee (CAL-02) | Line removed, warns (SES-07); **open (Q11)** if the session has a log | **To build (CAL-07)**: nothing changes, no warning | Cancelled, no fee (CAL-02) |
+| Renamed "(cancel)" | Cancelled, fee due (CAL-01) | Line becomes a fee, notice (SES-07) | Stays held, notice (CAL-04) | Cancelled, fee due (CAL-01) |
+| Deleted | Cancelled, no fee (CAL-02) | Line removed, notice (SES-07) | Stays held, notice (CAL-04) | Cancelled, no fee (CAL-02) |
 | New date or length | Session follows | Session and draft follow, priced again (SES-03) | Session keeps its old values, warns (SES-03) | Session follows (SES-04) |
 | Fee entry renamed back | Held, unbilled | Fee line becomes the session (CAL-05) | Fee and cancellation stay, warns (CAL-05) | Held, unbilled (CAL-05) |
 
@@ -77,10 +79,5 @@ Columns are the state of the session's invoice when the calendar changes.
 
 ## Open questions
 
-The first ten were decided on 2026-12-31. A new one goes here with what the code does today and
-a suggestion, until the practice owner has decided it.
-
-**Q11. What if the entry of a session with a session log is deleted?**
-The log says that the session took place. On a draft, the line stays and the fetch job warns.
-A session that is not billed yet is cancelled all the same, and leaves the unbilled list.
-*Suggestion:* a deleted entry never cancels a session with a log, billed or not.
+None at the moment. The first eleven were decided on 2026-12-31. A new one goes here with what
+the code does today and a suggestion, until the practice owner has decided it.
