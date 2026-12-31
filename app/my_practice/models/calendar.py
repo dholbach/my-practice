@@ -94,9 +94,9 @@ class PendingCalendarEventQuerySet(models.QuerySet):
         from .invoice import InvoiceItem
 
         items = InvoiceItem.objects.on_live_invoices()
-        return Q(Exists(items.filter(session=OuterRef("session")))) | (
-            Q(session__isnull=True)
-            & Exists(
+        own_session = Q(Exists(items.filter(session=OuterRef("session"))))
+        same_day_and_length = Q(
+            Exists(
                 items.filter(
                     invoice__client=OuterRef("matched_client"),
                     session__session_date=OuterRef("event_date"),
@@ -105,6 +105,7 @@ class PendingCalendarEventQuerySet(models.QuerySet):
                 )
             )
         )
+        return own_session | (Q(session__isnull=True) & same_day_and_length)
 
     def already_billed(self) -> Self:
         """Events whose session is on an invoice that is not cancelled. A cancelled
