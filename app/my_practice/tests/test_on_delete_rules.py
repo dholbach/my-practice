@@ -52,6 +52,7 @@ ON_DELETE = {
     "InvoiceItem.invoice": "CASCADE",
     "InvoiceItem.service_type": "PROTECT",
     "InvoiceItem.session": "PROTECT",
+    "IssuedInvoicePdf.invoice": "CASCADE",
     "Leistungserfassung.session": "PROTECT",
     "Leistungserfassung.ziffer": "PROTECT",
     "MarketingPeriod.practice": "CASCADE",

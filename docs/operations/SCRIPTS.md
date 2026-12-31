@@ -216,11 +216,12 @@ Run as `./dev.py manage <command>` (or `./prod.py manage <command>` on a self-ho
 | --- | --- |
 | `setup_practice` | First-run wizard: creates a practice and links it to every superuser |
 | `seed_sample_data` | Fills a demo practice with fictional clients, sessions and invoices (`--clear` drops it first) |
-| `run_scheduled_jobs` | The hourly timer's entry point: calendar sync, tag recalculation, Focus Queue sync, `tidy_inquiries` |
+| `run_scheduled_jobs` | The hourly timer's entry point: calendar sync, tag recalculation, Focus Queue sync, `tidy_inquiries`, `store_invoice_pdfs` |
 | `fetch_calendar_events` | Fetches Google Calendar events into the pending queue and marks vanished ones cancelled |
 | `update_client_tags` | Recalculates the system tags (no next session, incomplete intake) |
 | `sync_focus_queue_tasks` | Materialises the derived Focus Queue tasks and closes resolved ones |
 | `tidy_inquiries` | Lapses inquiries after 60 days and anonymises them after 180 (`--apply`) |
+| `store_invoice_pdfs` | Stores the PDF of every issued invoice that has none yet (ADR-0013). The first run renders all older invoices, at under a second each |
 | `encryption` | Checks or rotates the field-encryption keys: `check` (do the keys open every value?) and `rotate` |
 | `two_factor_reset <username>` | Turns two-factor sign-in off for a user who lost phone and recovery codes |
 | `check_media` | Lists media files with no database record and records whose file is gone |

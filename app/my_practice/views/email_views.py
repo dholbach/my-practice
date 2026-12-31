@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Callable
 from decimal import Decimal
+from functools import partial
 
 from django.conf import settings
 from django.contrib import messages
@@ -29,12 +30,16 @@ from ..utils.email_utils import (
     get_questionnaire_email_content,
     get_questionnaire_pdf_email_content,
 )
+from ..utils.invoice_pdf_archive import (
+    StoredInvoicePdfMissingError,
+    get_invoice_pdf,
+    missing_pdf_text,
+    store_invoice_pdf,
+)
 from ..utils.pdf_generation import (
     generate_contract_pdf_bytes,
     generate_intake_form_pdf_bytes,
     generate_questionnaire_pdf_bytes,
-    prepare_practice_images,
-    render_invoice_pdf_bytes,
 )
 from ..utils.questionnaire_content import QuestionnaireNotFoundError, load_questionnaire
 from ..utils.view_helpers import get_scoped_client
@@ -330,24 +335,28 @@ class SendInvoiceEmailView(View):
             )
 
         try:
-            pdf_content = self._generate_pdf(invoice, practice)
+            pdf_content, filename = get_invoice_pdf(invoice)
             logger.info(f"PDF generated ({len(pdf_content)} bytes)")
+        except StoredInvoicePdfMissingError:
+            messages.error(request, missing_pdf_text(invoice))
+            return redirect("invoice_detail", pk=invoice.id)
         except Exception as e:
             logger.exception(f"PDF generation failed: {e}")
             messages.error(request, _("Error creating the PDF. Details are in the server log."))
             return redirect("invoice_detail", pk=invoice.id)
 
-        filename = (
-            f"Rechnung_{invoice.invoice_number}.pdf"
-            if invoice.client.language == Client.Language.DE
-            else f"Invoice_{invoice.invoice_number}.pdf"
-        )
         msg = build_email(
             practice, recipient, subject, body, [(filename, pdf_content, "application/pdf")]
         )
 
         def _mark_invoice_sent() -> None:
             if invoice.status == Invoice.Status.DRAFT:
+                # Registered before the status change registers its own rendering:
+                # the attached bytes are the ones to keep.
+                transaction.on_commit(
+                    partial(store_invoice_pdf, invoice, pdf_content, filename, rebuilt=False),
+                    robust=True,
+                )
                 invoice.transition_to(Invoice.Status.SENT)
                 logger.info("Invoice status updated to 'sent'")
 
@@ -358,14 +367,6 @@ class SendInvoiceEmailView(View):
             redirect_url=reverse("invoice_detail", kwargs={"pk": invoice.id}),
             record_sent=_mark_invoice_sent,
         )
-
-    def _generate_pdf(self, invoice: Invoice, practice: Practice) -> bytes:
-        """Generate PDF bytes for invoice via the shared pdf_generation helpers."""
-        logo_data, signature_data = prepare_practice_images(practice)
-        pdf_bytes, _filename = render_invoice_pdf_bytes(
-            invoice, practice, logo_data, signature_data
-        )
-        return pdf_bytes
 
 
 class SendPaymentReminderView(BaseClientEmailView):

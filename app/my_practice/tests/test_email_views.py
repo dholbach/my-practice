@@ -208,7 +208,7 @@ class SendInvoiceEmailViewTest(TestCase):
         )
         self.assertRedirects(response, reverse("invoice_detail", kwargs={"pk": self.invoice.pk}))
 
-    @patch("my_practice.views.email_views.SendInvoiceEmailView._generate_pdf")
+    @patch("my_practice.views.email_views.get_invoice_pdf")
     def test_pdf_generation_failure_shows_error(self, mock_generate_pdf):
         mock_generate_pdf.side_effect = RuntimeError("boom")
 

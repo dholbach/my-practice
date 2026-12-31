@@ -32,7 +32,9 @@ Uploaded **client documents** (intake forms, questionnaires, contracts, doctors'
 letters) are encrypted too: each file under `media/clients/` is stored as a single
 Fernet token under the same `FERNET_KEY` (`my_practice/storage.py`), and is decrypted
 only when an authorised user opens it. Documents uploaded before this existed are
-encrypted in place by migration `0006` on the next start. Expense receipts and the
+encrypted in place by migration `0006` on the next start. The stored PDFs of issued
+invoices (`media/invoices/`, ADR-0013) are encrypted the same way, since a GebüH invoice
+prints the diagnosis. Expense receipts and the
 practice logo/signature are not health data and stay plain files.
 
 Database dumps and the media archive in a backup therefore hold ciphertext for all of

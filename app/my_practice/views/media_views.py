@@ -27,7 +27,7 @@ from django.http import FileResponse, Http404
 from django.utils._os import safe_join
 from django.views.decorators.http import require_safe
 
-from ..models import ClientDocument, ExpenseReceipt, Practice
+from ..models import ClientDocument, ExpenseReceipt, IssuedInvoicePdf, Practice
 from ..typed_request import AuthenticatedRequest
 
 # (model, file field) -> lookup from that model to the owning practice's id.
@@ -37,6 +37,7 @@ from ..typed_request import AuthenticatedRequest
 MEDIA_FILE_OWNERS: dict[tuple[type[models.Model], str], str] = {
     (ClientDocument, "file"): "client__practice_id",
     (ExpenseReceipt, "file"): "expense__practice_id",
+    (IssuedInvoicePdf, "file"): "invoice__practice_id",
     (Practice, "logo"): "pk",
     (Practice, "signature"): "pk",
 }

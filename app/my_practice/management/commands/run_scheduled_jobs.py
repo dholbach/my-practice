@@ -1,7 +1,8 @@
 """
 Management command that runs the practice's hourly background jobs in
 sequence: calendar sync, client tag recalculation, Focus Queue
-materialization, and the inquiry retention pass.
+materialization, the inquiry retention pass, and storing the PDFs of
+issued invoices that have none.
 
 Consolidates what used to be three separately-timed systemd units into one
 (scripts/my-practice-scheduled-jobs.timer/.service, see
@@ -34,13 +35,14 @@ JOBS = [
     ("update_client_tags",),
     ("sync_focus_queue_tasks",),
     ("tidy_inquiries", "--apply"),
+    ("store_invoice_pdfs",),
 ]
 
 
 class Command(BaseCommand):
     help = (
         "Run the hourly background jobs (calendar sync, client tag "
-        "recalculation, Focus Queue materialization, inquiry retention) in sequence."
+        "recalculation, Focus Queue materialization, inquiry retention, invoice PDFs) in sequence."
     )
 
     def handle(self, *args, **options):

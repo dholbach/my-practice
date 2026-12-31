@@ -10,6 +10,9 @@ line items are frozen, and it can only be deleted after the § 147 AO
 retention period (see LOCKED_INVOICE_FIELDS in models/invoice.py). Signals
 rather than model methods, so queryset deletes and the admin are covered too.
 
+Also stores the PDF of an invoice when it leaves DRAFT, and removes the file
+with the invoice (ADR-0013).
+
 Also anonymises the inquiry a client was converted from when the client is
 deleted, by whatever path: the link is SET_NULL, and an unlinked converted
 inquiry would otherwise keep the person's details until the retention pass.
@@ -19,6 +22,9 @@ doesn't do this on its own, so without these signals every re-upload in
 Practice settings leaves the previous file behind forever.
 """
 
+from functools import partial
+
+from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 from django.utils.translation import gettext as _
@@ -30,6 +36,7 @@ from .models import (
     InvoiceItem,
     InvoiceLockedError,
     InvoiceStatusChangeError,
+    IssuedInvoicePdf,
     Practice,
     Session,
 )
@@ -71,6 +78,10 @@ def guard_issued_invoice_content(
                 "to": instance.get_status_display(),
             }
         )
+    # Read by store_pdf_of_issued_invoice once the save has gone through.
+    instance.leaves_draft = not stored.is_locked and (
+        update_fields is None or "status" in update_fields
+    )
     if not stored.is_protected:
         return
 
@@ -81,6 +92,39 @@ def guard_issued_invoice_content(
         fields = tuple(f for f in fields if f.removesuffix("_id") in written)
     if any(getattr(instance, field) != getattr(stored, field) for field in fields):
         raise InvoiceLockedError(locked_message(stored.invoice_number))
+
+
+@receiver(post_save, sender=Invoice)
+def store_pdf_of_issued_invoice(
+    sender,
+    instance,
+    created,
+    **kwargs,  # noqa: ARG001, vulture
+):  # pylint: disable=unused-argument
+    """Keep the PDF of an invoice that has just been issued, whichever way (ADR-0013).
+
+    After the commit, so the status change neither waits for a rendering nor fails
+    with it: a failure is logged, and store_invoice_pdfs catches up within the hour.
+    """
+    leaves_draft = created or instance.__dict__.pop("leaves_draft", False)
+    if not (leaves_draft and instance.is_locked) or issued_invoice_writes_allowed():
+        return
+    # Imported here: it loads WeasyPrint, which most commands never need.
+    from .utils.invoice_pdf_archive import store_newly_issued_pdf
+
+    transaction.on_commit(partial(store_newly_issued_pdf, instance.pk), robust=True)
+
+
+@receiver(post_delete, sender=IssuedInvoicePdf)
+def delete_issued_pdf_file(
+    sender,
+    instance,
+    **kwargs,  # noqa: ARG001, vulture
+):  # pylint: disable=unused-argument
+    """Remove the file once the invoice it belonged to is deleted (retention over)."""
+    storage, name = instance.file.storage, instance.file.name
+    if name:
+        transaction.on_commit(partial(storage.delete, name), robust=True)
 
 
 @receiver(pre_delete, sender=Invoice)
@@ -135,7 +179,7 @@ def guard_session_of_issued_invoice(
 ):  # pylint: disable=unused-argument
     """Refuse changing date, duration or client of a session on an issued invoice.
 
-    The invoice PDF reads the date from the session each time it is rendered and
+    The invoice page reads the date from the session each time it is shown and
     the item's rate was resolved from the duration at billing time, so editing
     the session would silently change a document the client already received.
     The views turn billed sessions away; this covers every other path (the admin,
@@ -174,8 +218,7 @@ def guard_gebueh_lines_of_issued_invoice(
 ):  # pylint: disable=unused-argument
     """Refuse adding, changing or moving a GebüH line of a session on an issued invoice.
 
-    A GebüH invoice prints the session's lines and their total from these rows
-    each time it is rendered, so they are frozen like the session's date.
+    The invoice page shows the session's lines and their total from these rows, so they are frozen like the session's date.
     """
     _raise_if_session_frozen(instance.session_id)
     if instance.pk:

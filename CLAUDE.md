@@ -47,6 +47,7 @@ Never put real personal data in docs, code, examples, commit messages, comments,
 | Revenue / date-filtered invoice figures (M-PAT-02) | `RevenueCalculator`, never hand-built `invoice_date__year`/`status` filters |
 | Invoice search/filter | `InvoiceFilterHelper(qs).apply_filters(...)` |
 | Invoice status change | `invoice.transition_to()` / `mark_paid()`, never `.status =` |
+| Invoice PDF (ADR-0013) | `get_invoice_pdf(invoice)`, never `render_invoice_pdf_bytes` |
 | Unbilled / billed sessions | `Session.objects.unbilled()` / `.billed()`, never hand-built filters |
 | Session counts | `count_sessions(items)` |
 | Working days (M-PAT-05) | `DateRangeHelper.count_working_days` with Berlin holidays, never `days * 5/7` |

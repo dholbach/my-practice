@@ -6,6 +6,7 @@ from contextvars import ContextVar
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
 from django.core.exceptions import ValidationError
@@ -16,6 +17,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from ..storage import EncryptedFileSystemStorage
 from ..type_aliases import StrOrPromise
 from .base import PracticeScopedManager, TimestampedModel
 from .client import Client
@@ -620,3 +622,49 @@ class InvoiceItem(models.Model):
         self.validate_free_form_allowed(has_description, self.invoice.practice)
         self.total = self.rate * self.quantity
         super().save(*args, **kwargs)
+
+
+def issued_invoice_pdf_storage() -> EncryptedFileSystemStorage:
+    """Storage for IssuedInvoicePdf.file (a callable, so migrations record a reference)."""
+    return EncryptedFileSystemStorage()
+
+
+def issued_invoice_pdf_path(instance: "IssuedInvoicePdf", filename: str) -> str:
+    """invoices/<invoice year>/<filename>; the number in it is free text, so no slashes."""
+    return f"invoices/{instance.invoice.invoice_date.year}/{filename.replace('/', '-')}"
+
+
+class IssuedInvoicePdf(TimestampedModel):
+    """The PDF of an issued invoice as the client got it, kept with the invoice (ADR-0013).
+
+    Written once by utils/invoice_pdf_archive.py and never replaced. A row of its own
+    rather than a field on Invoice, so saving an Invoice object that was loaded before
+    the PDF was stored cannot blank it.
+    """
+
+    invoice = models.OneToOneField(
+        Invoice,
+        on_delete=models.CASCADE,
+        related_name="issued_pdf",
+        verbose_name=gettext_lazy("Invoice"),
+    )
+    # Encrypted at rest: a GebüH invoice prints the diagnosis.
+    file = models.FileField(
+        upload_to=issued_invoice_pdf_path,
+        storage=issued_invoice_pdf_storage,
+        verbose_name=gettext_lazy("File"),
+    )
+    # True: rendered later than the invoice was issued, so it may differ from what was sent.
+    rebuilt = models.BooleanField(default=False, verbose_name=gettext_lazy("Rebuilt later"))
+
+    class Meta:
+        verbose_name = gettext_lazy("Issued invoice PDF")
+        verbose_name_plural = gettext_lazy("Issued invoice PDFs")
+
+    def __str__(self) -> str:
+        return f"PDF {self.invoice.invoice_number}"
+
+    @property
+    def filename(self) -> str:
+        """The download name, without the directory."""
+        return Path(self.file.name or "").name

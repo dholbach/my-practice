@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2026-12-31 — invoice PDFs are stored** (ADR-0013): an issued invoice keeps the PDF it was sent with; before, every download was rendered from current data. The hourly job stores the older ones.
 - **2026-12-31 — same review, third batch**: the commute deduction counts held sessions only (it counted cancelled ones); overlapping time off counts once in capacity and statistics; the yearly comparison always covers whole years and monthly charts whole months; the cancellation rate leaves out sessions still to come; a submitted note survives an expired session; a bank transaction linked to an expense leaves the focus queue.
-- **2026-12-30 — same answer on every path**: a review found screens that disagreed about the same session. A pending event of a session on a cancelled invoice stays billable in the queue; the calendar import and quick action price by the session's own length (ADR-0009); a session follows the corrected copy of a cancelled invoice; the open amount on the client and reminder pages takes instalments off. `tests/test_same_answer_on_every_path.py` asks each question on every path. Same review, second batch: only a draft or paid invoice can be emailed, and its status is saved before the mail goes out; deleting a session log keeps a calendar session; booked sessions no longer hide a crisis tag in the triage overview; the client list counts held sessions; written-off invoices can be filtered; converting an inquiry asks for the 90-minute fee.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
