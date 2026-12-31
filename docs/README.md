@@ -23,6 +23,7 @@ How the codebase is structured — useful for contributors and for onboarding:
 
 - [architecture/CODE_STRUCTURE.md](architecture/CODE_STRUCTURE.md) — Models, views, utils, patterns
 - [architecture/PERFORMANCE.md](architecture/PERFORMANCE.md) — Query optimisation, indexes, N+1 fixes
+- [DOMAIN_RULES.md](DOMAIN_RULES.md) — What should hold between sessions, invoices and calendar entries, and what is still undecided
 
 ---
 
