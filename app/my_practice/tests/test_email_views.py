@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import Client as TestClient
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -218,6 +219,34 @@ class SendInvoiceEmailViewTest(TestCase):
         )
         self.assertRedirects(response, reverse("invoice_detail", kwargs={"pk": self.invoice.pk}))
         self.assertFalse(any("boom" in str(m) for m in response.context["messages"]))
+
+    def test_only_a_draft_or_paid_invoice_can_be_sent(self):
+        url = reverse("send_invoice_email", kwargs={"invoice_id": self.invoice.pk})
+        detail = reverse("invoice_detail", kwargs={"pk": self.invoice.pk})
+        for status, sendable in (
+            ("draft", True),
+            ("paid", True),
+            ("sent", False),
+            ("cancelled", False),
+            ("written_off", False),
+        ):
+            with self.subTest(status=status):
+                Invoice.objects.filter(pk=self.invoice.pk).update(
+                    status=status, paid_date=date.today() if status == "paid" else None
+                )
+                mail.outbox.clear()
+                self.assertEqual(url in self.client_http.get(detail).content.decode(), sendable)
+                self.client_http.post(url, {"quick_send": "true"})
+                self.assertEqual(len(mail.outbox), int(sendable))
+
+    def test_nothing_is_mailed_when_the_status_cannot_be_saved(self):
+        """A mail cannot be taken back, so the status comes first."""
+        url = reverse("send_invoice_email", kwargs={"invoice_id": self.invoice.pk})
+        with patch.object(Invoice, "transition_to", side_effect=RuntimeError("db down")):
+            self.client_http.post(url, {"quick_send": "true"})
+        self.assertEqual(mail.outbox, [])
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.status, "draft")
 
     @patch("my_practice.utils.email_utils.EmailMessage")
     def test_send_exception_shows_error(self, mock_email):

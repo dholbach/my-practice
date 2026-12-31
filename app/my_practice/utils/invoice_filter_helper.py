@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.db.models import Q, QuerySet, Sum
 
+from ..models import Invoice
 from .name_search import search_name
 
 
@@ -49,7 +50,7 @@ class InvoiceFilterHelper:
 
         Args:
             search_query: Search text for invoice number/client name/code
-            status_filter: Single status filter (draft/sent/paid/cancelled)
+            status_filter: Single status filter (an Invoice.Status value)
             multi_status: Comma-separated status list
             year_filter: Filter by year
             start_date: Start date (YYYY-MM-DD format)
@@ -94,8 +95,7 @@ class InvoiceFilterHelper:
         if not status_filter:
             return qs
 
-        valid_statuses = ["draft", "sent", "paid", "cancelled"]
-        if status_filter in valid_statuses:
+        if status_filter in {status.value for status in Invoice.Status}:
             return qs.filter(status=status_filter)
 
         return qs

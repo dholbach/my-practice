@@ -290,6 +290,19 @@ class BankReviewSingleActionsTest(BankReviewViewBase):
         self.assertRedirects(response, reverse("bank_review"))
 
 
+class BankReviewHandledTransactionTest(BankReviewViewBase):
+    def test_a_matched_transaction_is_left_alone(self):
+        """A page still open in another tab must not overwrite the match."""
+        trans = create_test_bank_transaction(
+            self.practice, processed=True, match_confidence=BankTransaction.Confidence.MANUAL
+        )
+        self.http.post(
+            reverse("bank_review"), {"transaction_id": str(trans.pk), "action": "ignore"}
+        )
+        trans.refresh_from_db()
+        self.assertEqual(trans.match_confidence, BankTransaction.Confidence.MANUAL)
+
+
 class BankReviewStoredNotesTest(BankReviewViewBase):
     """Notes the review writes to the database follow the user's language."""
 

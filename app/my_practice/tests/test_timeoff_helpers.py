@@ -12,7 +12,7 @@ from my_practice.utils.timeoff_helpers import (
     calculate_timeoff_for_year,
     overlap,
     workdays_by_type,
-    workdays_within,
+    workdays_off,
 )
 
 from .test_helpers import create_test_practice
@@ -259,7 +259,7 @@ class CalculateTimeoffForPeriodTestCase(TestCase):
 
 
 class OverlapHelperTests(TestCase):
-    """overlap, workdays_within and workdays_by_type clamp a time-off to a period."""
+    """overlap, workdays_off and workdays_by_type clamp a time-off to a period."""
 
     def setUp(self):
         # Mon 2025-08-04 to Sun 2025-08-17: ten workdays, fourteen days.
@@ -276,16 +276,27 @@ class OverlapHelperTests(TestCase):
     def test_overlap_is_none_when_the_period_is_missed(self):
         self.assertIsNone(overlap(self.off, date(2025, 9, 1), date(2025, 9, 30)))
 
-    def test_workdays_within_counts_only_the_overlap(self):
-        self.assertEqual(workdays_within(self.off, date(2025, 8, 11), date(2025, 8, 31), set()), 5)
+    def test_workdays_off_counts_only_the_overlap(self):
+        self.assertEqual(workdays_off([self.off], date(2025, 8, 11), date(2025, 8, 31), set()), 5)
 
-    def test_workdays_within_skips_holidays(self):
+    def test_workdays_off_skips_holidays(self):
         self.assertEqual(
-            workdays_within(self.off, date(2025, 8, 4), date(2025, 8, 8), {date(2025, 8, 6)}), 4
+            workdays_off([self.off], date(2025, 8, 4), date(2025, 8, 8), {date(2025, 8, 6)}), 4
         )
 
-    def test_workdays_within_is_zero_without_overlap(self):
-        self.assertEqual(workdays_within(self.off, date(2025, 9, 1), date(2025, 9, 30), set()), 0)
+    def test_workdays_off_is_zero_without_overlap(self):
+        self.assertEqual(workdays_off([self.off], date(2025, 9, 1), date(2025, 9, 30), set()), 0)
+
+    def test_a_day_covered_by_two_entries_is_one_day_off(self):
+        for start, end in ((4, 15), (6, 7), (13, 19)):
+            TimeOff.objects.create(
+                title="x", start_date=date(2025, 8, start), end_date=date(2025, 8, end)
+            )
+        august = date(2025, 8, 1), date(2025, 8, 31)
+        result = calculate_timeoff_for_period(*august)
+        self.assertEqual((result["total_days"], result["total_workdays"]), (16, 12))
+        self.assertEqual(len(result["entries"]), 3)
+        self.assertEqual(workdays_off(TimeOff.objects.all(), *august, set()), 12)
 
     def test_workdays_by_type_sums_entries_of_one_type(self):
         entries = [

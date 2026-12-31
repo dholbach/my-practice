@@ -95,9 +95,11 @@
         return "form_draft:" + window.location.pathname + window.location.search + "#" + (form.id || "form");
     }
 
-    function saveDraft(form, key) {
+    function saveDraft(form, key, submitted) {
+        const draft = { fields: collectFields(form), savedAt: Date.now() };
+        if (submitted) draft.submitted = true;
         try {
-            localStorage.setItem(key, JSON.stringify({ fields: collectFields(form), savedAt: Date.now() }));
+            localStorage.setItem(key, JSON.stringify(draft));
         } catch (e) {
             /* localStorage unavailable (private mode, quota) — autosave is best-effort */
         }
@@ -108,6 +110,40 @@
             localStorage.removeItem(key);
         } catch (e) {
             /* ignore */
+        }
+    }
+
+    // A submitted draft is kept until the server has answered, because the answer may
+    // be the sign-in page (the session had expired) and the text would be gone. Any
+    // signed-in page means it arrived; the sign-in page, or coming back with the
+    // browser's back button from an error page, means it may not have.
+    function settleSubmittedDrafts() {
+        try {
+            const navigation =
+                typeof performance !== "undefined" && performance.getEntriesByType
+                    ? performance.getEntriesByType("navigation")[0]
+                    : null;
+            const wentBack = Boolean(navigation) && navigation.type === "back_forward";
+            const arrived = Boolean(document.body.dataset.signedIn) && !wentBack;
+            const keys = [];
+            for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+            keys.filter((key) => key.startsWith("form_draft:")).forEach(function (key) {
+                let draft;
+                try {
+                    draft = JSON.parse(localStorage.getItem(key));
+                } catch (e) {
+                    return; // initForm drops it when its form is opened
+                }
+                if (!draft || !draft.submitted) return;
+                if (arrived) {
+                    localStorage.removeItem(key);
+                } else {
+                    delete draft.submitted;
+                    localStorage.setItem(key, JSON.stringify(draft));
+                }
+            });
+        } catch (e) {
+            /* localStorage unavailable */
         }
     }
 
@@ -194,12 +230,16 @@
         });
 
         form.addEventListener("submit", function () {
+            clearTimeout(saveTimer);
+            // Kept until the next page shows whether it arrived (settleSubmittedDrafts).
+            if (dirtyForms.has(form)) saveDraft(form, key, true);
+            else clearDraft(key);
             markClean(form);
-            clearDraft(key);
         });
     }
 
     document.addEventListener("DOMContentLoaded", function () {
+        settleSubmittedDrafts();
         document.querySelectorAll("form[data-draft-guard]").forEach(initForm);
     });
 

@@ -20,23 +20,30 @@
     <a href="{% url 'invoice_list' %}{% if current_year != 'all' %}?year={{ current_year }}{% endif %}" class="stat-card link-plain {% if current_status == 'all' %}active{% endif %}">
         <div class="stat-label">{% trans "Total" %}</div>
         <div class="stat-value">{{ stats.total }}</div>
-        <div class="text-muted text-sm mt-1">{{ stats.total_amount|currency }}</div>
+        <div class="stat-amount text-sm mt-1">{{ stats.total_amount|currency }}</div>
     </a>
     <a href="{% url 'invoice_list' %}?status=draft{% if current_year != 'all' %}&year={{ current_year }}{% endif %}" class="stat-card link-plain {% if current_status == 'draft' %}active{% endif %}">
         <div class="stat-label">{% trans "Draft" %}</div>
         <div class="stat-value">{{ stats.draft }}</div>
-        <div class="text-muted text-sm mt-1">{{ stats.draft_amount|currency }}</div>
+        <div class="stat-amount text-sm mt-1">{{ stats.draft_amount|currency }}</div>
     </a>
     <a href="{% url 'invoice_list' %}?status=sent{% if current_year != 'all' %}&year={{ current_year }}{% endif %}" class="stat-card link-plain {% if current_status == 'sent' %}active{% endif %}">
         <div class="stat-label">{% trans "Sent" %}</div>
         <div class="stat-value">{{ stats.sent }}</div>
-        <div class="text-muted text-sm mt-1">{{ stats.sent_amount|currency }}</div>
+        <div class="stat-amount text-sm mt-1">{{ stats.sent_amount|currency }}</div>
     </a>
     <a href="{% url 'invoice_list' %}?status=paid{% if current_year != 'all' %}&year={{ current_year }}{% endif %}" class="stat-card link-plain {% if current_status == 'paid' %}active{% endif %}">
         <div class="stat-label">{% trans "Paid" %}</div>
         <div class="stat-value">{{ stats.paid }}</div>
-        <div class="text-muted text-sm mt-1">{{ stats.paid_amount|currency }}</div>
+        <div class="stat-amount text-sm mt-1">{{ stats.paid_amount|currency }}</div>
     </a>
+    {% if stats.written_off or current_status == 'written_off' %}
+    <a href="{% url 'invoice_list' %}?status=written_off{% if current_year != 'all' %}&year={{ current_year }}{% endif %}" class="stat-card link-plain {% if current_status == 'written_off' %}active{% endif %}">
+        <div class="stat-label">{% trans "Written off" %}</div>
+        <div class="stat-value">{{ stats.written_off }}</div>
+        <div class="stat-amount text-sm mt-1">{{ stats.written_off_amount|currency }}</div>
+    </a>
+    {% endif %}
 </div>
 
 <!-- Advanced Filters Section -->

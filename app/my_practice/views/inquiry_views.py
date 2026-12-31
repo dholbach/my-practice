@@ -1,5 +1,6 @@
 """Views for client inquiry / lead tracking (P-031)."""
 
+from decimal import Decimal
 from itertools import groupby
 
 from django.contrib import messages
@@ -294,6 +295,10 @@ class InquiryConvertView(View):
         self, request: AuthenticatedRequest, inquiry: ClientInquiry, form: InquiryConvertForm
     ) -> Client:
         """Create the Client from the inquiry and mark the inquiry converted."""
+        rate_60 = form.cleaned_data["default_hourly_rate"]
+        rate_90 = form.cleaned_data["hourly_rate_90"]
+        if rate_90 is None:
+            rate_90 = (rate_60 * Decimal("1.5")).quantize(Decimal("0.01"))
         client = Client.objects.create(
             practice=request.current_practice,
             full_name=inquiry.full_name,
@@ -301,8 +306,8 @@ class InquiryConvertView(View):
             phone=inquiry.phone,
             client_code=form.cleaned_data["client_code"],
             first_seen_date=form.cleaned_data.get("first_seen_date"),
-            hourly_rate_60=form.cleaned_data["default_hourly_rate"],
-            hourly_rate_90=form.cleaned_data["default_hourly_rate"],
+            hourly_rate_60=rate_60,
+            hourly_rate_90=rate_90,
             language=inquiry.language,
             contact_channel=form.cleaned_data["contact_channel"],
         )

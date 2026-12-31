@@ -6,7 +6,7 @@ import contextlib
 import logging
 import os
 from datetime import date
-from typing import cast
+from typing import Any, cast
 
 from dateutil.relativedelta import relativedelta
 from django.contrib import messages
@@ -29,6 +29,7 @@ from ..models import (
     InvoiceItem,
     Leistungserfassung,
     PendingCalendarEvent,
+    Session,
 )
 from ..typed_request import AuthenticatedRequest
 from ..utils import (
@@ -37,6 +38,7 @@ from ..utils import (
     annotate_client_counts,
     sort_tags_by_category,
 )
+from ..utils.calculations import held_sessions
 from ..utils.email_utils import build_email, get_gdpr_deletion_email_content
 from ..utils.file_processing import process_upload
 from ..utils.google_calendar import CalendarEventParser
@@ -85,12 +87,35 @@ class ClientListView(PracticeScopedListView):
         queryset = queryset.prefetch_related("tags")
 
         queryset = queryset.annotate(
-            last_session_date=models.Max("sessions__session_date"),
             total_revenue=RevenueCalculator.get_client_revenue_subquery(),
-            total_sessions=RevenueCalculator.get_client_sessions_subquery(),
+            **self._session_annotations(),
         )
 
         return queryset
+
+    @staticmethod
+    def _session_annotations() -> dict[str, Any]:
+        """Last session, session count and "one is booked", as the client page means them.
+
+        ``latest_session_date`` is the exception: any session at all, cancelled and future
+        ones included, because GDPR deletion is checked against that.
+        """
+        today = timezone.localdate()
+        own = Session.objects.filter(client=models.OuterRef("pk"))
+        held = held_sessions(own, today=today)
+        count = held.order_by().values("client").annotate(n=models.Count("pk")).values("n")
+        return {
+            "last_session_date": models.Subquery(
+                held.order_by("-session_date").values("session_date")[:1]
+            ),
+            "total_sessions": models.Subquery(count),
+            "has_upcoming_session": models.Exists(
+                own.filter(cancelled=False, session_date__gt=today)
+            ),
+            "latest_session_date": models.Subquery(
+                own.order_by("-session_date").values("session_date")[:1]
+            ),
+        }
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -144,7 +169,7 @@ class ClientListView(PracticeScopedListView):
         clients_deletion_eligible = [
             c
             for c in clients_inactive
-            if c.last_session_date and c.last_session_date <= retention_cutoff
+            if c.latest_session_date and c.latest_session_date <= retention_cutoff
         ]
         context["clients_deletion_eligible"] = clients_deletion_eligible
 
@@ -238,7 +263,8 @@ def client_detail(request, pk):
                     Prefetch(
                         "items",
                         queryset=InvoiceItem.objects.select_related("session", "service_type"),
-                    )
+                    ),
+                    "allocations",
                 ),
             ),
             "tags",

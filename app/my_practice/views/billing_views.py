@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 from dateutil.relativedelta import relativedelta
-from django.db.models import Exists, OuterRef, Q, Sum
+from django.db.models import Q, Sum
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -182,13 +182,6 @@ def _gather_billing_data(practice, year, month_num):
     ):
         unbilled_sessions_by_client.setdefault(session.client_id, []).append(session)
 
-    already_billed_subquery = InvoiceItem.objects.filter(
-        invoice__client=OuterRef("matched_client"),
-        session__session_date=OuterRef("event_date"),
-        session__duration__gte=OuterRef("duration_minutes") - 5,
-        session__duration__lte=OuterRef("duration_minutes") + 5,
-    ).on_live_invoices()
-
     pending_by_client: dict[int, int] = {}
     for pending_row in (
         PendingCalendarEvent.objects.filter(
@@ -198,7 +191,7 @@ def _gather_billing_data(practice, year, month_num):
             status=PendingCalendarEvent.Status.PENDING,
             matched_client__isnull=False,
         )
-        .exclude(Exists(already_billed_subquery))
+        .not_billed()
         .values("matched_client_id")
     ):
         cid = pending_row["matched_client_id"]

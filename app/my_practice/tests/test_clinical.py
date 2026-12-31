@@ -9,11 +9,12 @@ Covers:
   (the supervision and one-session views are in test_supervision_views / test_session_views)
 """
 
-from datetime import date, time
+from datetime import date, time, timedelta
 from decimal import Decimal
 
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from ..models import (
     ClientNote,
@@ -383,6 +384,21 @@ class TriageSummaryViewTests(ClinicalTestBase):
         response = self.http.get(reverse("client_triage"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "my_practice/client_triage.html")
+
+    def test_booked_sessions_do_not_hide_a_crisis(self):
+        today = timezone.localdate()
+        noted = Session.objects.create(
+            client=self.client_obj, session_date=today - timedelta(days=2)
+        )
+        SessionLog.objects.create(session=noted, mood_tags=["krise"])
+        for week in range(1, 6):
+            Session.objects.create(
+                client=self.client_obj, session_date=today + timedelta(weeks=week)
+            )
+        Session.objects.create(client=self.client_obj, session_date=today, cancelled=True)
+        entry = self.http.get(reverse("client_triage")).context["triage_data"][0]
+        self.assertTrue(entry["has_crisis_tag_recent"])
+        self.assertEqual([s["date"] for s in entry["sessions"]], [noted.session_date])
 
     def test_triage_uses_only_unencrypted_fields(self):
         """Triage context contains session_type and mood_tags (unencrypted), not content."""

@@ -18,17 +18,36 @@ def overlap(time_off, start_date, end_date):
     return (actual_start, actual_end) if actual_start <= actual_end else None
 
 
-def workdays_within(time_off, start_date, end_date, holidays) -> int:
-    """Workdays (Mon-Fri, minus ``holidays``) of ``time_off`` that fall inside the period."""
-    period = overlap(time_off, start_date, end_date)
-    if period is None:
-        return 0
-    period_start, period_end = period
-    return DateRangeHelper.count_working_days(period_start, period_end, holidays)
+def merged_periods(time_offs, start_date, end_date) -> list[tuple[date, date]]:
+    """The parts of ``time_offs`` inside the period as (start, end) pairs that never overlap.
+
+    Two entries may cover the same days (a training week inside a longer leave); a day
+    off is one day off, so totals are counted over these and not entry by entry.
+    """
+    parts = sorted(filter(None, (overlap(t, start_date, end_date) for t in time_offs)))
+    merged: list[tuple[date, date]] = []
+    for start, end in parts:
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def workdays_off(time_offs, start_date, end_date, holidays) -> int:
+    """Workdays (Mon-Fri, minus ``holidays``) in the period covered by any of ``time_offs``."""
+    return sum(
+        DateRangeHelper.count_working_days(start, end, holidays)
+        for start, end in merged_periods(time_offs, start_date, end_date)
+    )
 
 
 def workdays_by_type(entries: list[dict]) -> dict[str, int]:
-    """Sum the ``period_workdays`` of ``calculate_timeoff_for_period`` entries by time-off type."""
+    """Sum the ``period_workdays`` of ``calculate_timeoff_for_period`` entries by time-off type.
+
+    A day covered by entries of two types counts for both, so the types can add up to
+    more than ``total_workdays``.
+    """
     by_type: dict[str, int] = {}
     for entry in entries:
         by_type[entry["type"]] = by_type.get(entry["type"], 0) + entry["period_workdays"]
@@ -45,7 +64,8 @@ def calculate_timeoff_for_period(start_date, end_date):
     Calculate total time-off days, weeks, and workdays for a specific date range.
 
     Handles time-off periods that span beyond the date range by only
-    counting the days that actually fall within the specified range.
+    counting the days that actually fall within the specified range. A day covered
+    by two entries counts once in the totals.
 
     Args:
         start_date (date): Start of the period
@@ -68,13 +88,18 @@ def calculate_timeoff_for_period(start_date, end_date):
     from ..models import TimeOff
 
     # Get all timeoff that overlaps with this period
-    timeoff_filtered = TimeOff.objects.filter(start_date__lte=end_date, end_date__gte=start_date)
+    timeoff_filtered = list(
+        TimeOff.objects.filter(start_date__lte=end_date, end_date__gte=start_date)
+    )
 
     # Build holiday set once, covering all years in the range
     _holidays = berlin_public_holidays_between(start_date.year, end_date.year)
 
-    total_days_off = 0
-    total_workdays_off = 0
+    total_days_off = sum(
+        (end - start).days + 1
+        for start, end in merged_periods(timeoff_filtered, start_date, end_date)
+    )
+    total_workdays_off = workdays_off(timeoff_filtered, start_date, end_date, _holidays)
     entries = []
 
     for t in timeoff_filtered:
@@ -84,8 +109,6 @@ def calculate_timeoff_for_period(start_date, end_date):
         actual_start, actual_end = period
         days_in_period = (actual_end - actual_start).days + 1
         workdays_in_period = DateRangeHelper.count_working_days(actual_start, actual_end, _holidays)
-        total_days_off += days_in_period
-        total_workdays_off += workdays_in_period
 
         entries.append(
             {

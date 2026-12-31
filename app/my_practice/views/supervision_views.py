@@ -73,6 +73,7 @@ def supervision_item_toggle(request, pk, item_pk):
     item = get_object_or_404(SupervisionItem, pk=item_pk, client=client)
     if item.status == SupervisionItem.Status.OFFEN:
         item.status = SupervisionItem.Status.BESPROCHEN
+        item.resolved_date = timezone.localdate()
     else:
         item.status = SupervisionItem.Status.OFFEN
         item.resolution_notes = ""

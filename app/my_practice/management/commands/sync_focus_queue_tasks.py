@@ -151,7 +151,8 @@ class Command(BaseCommand):
 
         The predicate is the one the conditional nav badge used to compute in
         PracticeScopeMiddleware (removed along with the badge in this change):
-        unprocessed, unmatched, and not deliberately ignored.
+        unprocessed, unmatched, and not deliberately ignored. MANUAL without an
+        invoice is a transaction linked to an expense by hand; no review page lists it.
         """
         count = (
             BankTransaction.objects.filter(
@@ -159,7 +160,12 @@ class Command(BaseCommand):
                 processed=False,
                 matched_invoice__isnull=True,
             )
-            .exclude(match_confidence=BankTransaction.Confidence.IGNORED)
+            .exclude(
+                match_confidence__in=[
+                    BankTransaction.Confidence.IGNORED,
+                    BankTransaction.Confidence.MANUAL,
+                ]
+            )
             .count()
         )
 

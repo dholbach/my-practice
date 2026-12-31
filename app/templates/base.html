@@ -41,6 +41,7 @@
     <script src="{% static 'js/alpine-csp.min.js' %}" defer></script>
 </head>
 <body data-csrf-token="{{ csrf_token }}"
+    data-signed-in="{% if user.is_authenticated %}1{% endif %}"
     data-kbd-help="{% trans 'Help' %}"
     data-kbd-command-palette="{% trans 'Open command palette' %}"
     data-kbd-new-client="{% trans 'New client' %}"

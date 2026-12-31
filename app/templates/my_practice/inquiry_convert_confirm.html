@@ -72,9 +72,16 @@
             </div>
         </div>
 
-        <div class="form-group">
-            <label for="{{ form.default_hourly_rate.id_for_label }}">{{ form.default_hourly_rate.label }}</label>
-            {{ form.default_hourly_rate }}
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.default_hourly_rate.id_for_label }}">{{ form.default_hourly_rate.label }}</label>
+                {{ form.default_hourly_rate }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.hourly_rate_90.id_for_label }}">{{ form.hourly_rate_90.label }}</label>
+                {{ form.hourly_rate_90 }}
+                <small class="help-text">{{ form.hourly_rate_90.help_text }}</small>
+            </div>
         </div>
 
         <div class="form-group">

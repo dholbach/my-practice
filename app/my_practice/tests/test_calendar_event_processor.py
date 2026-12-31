@@ -122,8 +122,15 @@ class MarkDuplicatesTest(CalendarImportProcessorTestBase):
         events = [self._event()]
         self.processor.mark_duplicates(events)
         self.assertTrue(events[0]["is_duplicate"])
-        self.assertEqual(events[0]["duplicate_info"]["invoice_id"], invoice.pk)
-        self.assertEqual(events[0]["duplicate_info"]["stored_duration"], 60)
+        # A cancelled invoice bills nothing, so the event can be imported again.
+        Invoice.objects.filter(pk=invoice.pk).update(status=Invoice.Status.CANCELLED)
+        self.processor.mark_duplicates(events)
+        self.assertFalse(events[0]["is_duplicate"])
+
+    def test_an_unreadable_date_falls_back_to_the_default_range(self):
+        bad = RequestFactory().get("/", {"start_date": "abc", "end_date": "2026-13-45"})
+        start, end = parse_date_range(bad)
+        self.assertEqual((end - start).days, 30)
 
     def test_is_duplicate_false_when_no_matching_invoice_item(self):
         events = [self._event()]

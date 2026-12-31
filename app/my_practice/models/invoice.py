@@ -353,7 +353,13 @@ class Invoice(TimestampedModel):
 
     @property
     def amount_received(self) -> Decimal:
-        """Sum of the bank transfers allocated to this invoice."""
+        """Sum of the bank transfers allocated to this invoice.
+
+        Reads prefetched ``allocations`` when the caller has them, so a list of
+        invoices can show it without a query per row.
+        """
+        if "allocations" in getattr(self, "_prefetched_objects_cache", {}):
+            return sum((a.amount for a in self.allocations.all()), Decimal("0.00"))
         return self.allocations.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
 
     @property
@@ -362,6 +368,12 @@ class Invoice(TimestampedModel):
         if self.status != Invoice.Status.SENT:
             return Decimal("0.00")
         return max(self.total - self.amount_received, Decimal("0.00"))
+
+    @property
+    def can_be_emailed(self) -> bool:
+        """A draft, or an invoice paid on the spot. A sent one went out already; a
+        cancelled or written-off one must not reach the client as a request to pay."""
+        return self.status in (Invoice.Status.DRAFT, Invoice.Status.PAID)
 
     @property
     def is_locked(self) -> bool:

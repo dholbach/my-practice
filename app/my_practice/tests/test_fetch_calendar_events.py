@@ -319,6 +319,14 @@ class UpsertEventReinstateBilledFeeTest(UpsertEventTestBase):
         self.assertTrue(self.session.cancelled, "the billed cancellation is kept")
         self.assertTrue(self.session.cancellation_fee_due)
 
+    def test_reinstate_clears_the_cancellation_when_the_fee_invoice_was_cancelled(self):
+        Invoice.objects.get().transition_to(Invoice.Status.CANCELLED)
+        self.cmd.upsert_event(self._event(), self.practice, dry_run=False)
+
+        self.session.refresh_from_db()
+        self.assertFalse(self.session.cancelled)
+        self.assertFalse(self.session.cancellation_fee_due)
+
 
 class ResolveEventStatusTest(TestCase):
     def test_cancelled_event(self):

@@ -132,9 +132,9 @@ class ExpenseUpdateView(NextRedirectMixin, PracticeScopedUpdateView):
 
         # Available transactions: unlinked negatives, filtered by search params
         tx_search = self.request.GET.get("tx_search", "").strip()
-        tx_year = self.request.GET.get("tx_year", "").strip()
+        tx_year = get_year_from_request(self.request, "tx_year", None)
         context["tx_search"] = tx_search
-        context["tx_year"] = tx_year
+        context["tx_year"] = tx_year or ""
 
         # Base without linked_expense constraint — search path adds it back selectively.
         _base = (
@@ -268,6 +268,7 @@ def expense_link_transaction(request: AuthenticatedRequest, pk: int) -> HttpResp
 
     transaction.linked_expense = expense
     transaction.match_confidence = BankTransaction.Confidence.MANUAL
+    transaction.processed = True  # decided here, nothing left to review
     transaction.save()
 
     _sync_expense_amount(expense)

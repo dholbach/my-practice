@@ -6,6 +6,7 @@ from datetime import date
 
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from ..models import (
     Session,
@@ -40,6 +41,7 @@ class SupervisionViewTests(ClinicalTestBase):
         self.http.post(url)
         item.refresh_from_db()
         self.assertEqual(item.status, SupervisionItem.Status.BESPROCHEN)
+        self.assertEqual(item.resolved_date, timezone.localdate())
 
     def test_toggle_ajax_returns_json(self):
         """AJAX POST to supervision_item_toggle returns JSON."""

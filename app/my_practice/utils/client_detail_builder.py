@@ -148,9 +148,8 @@ class ClientDetailContextBuilder:
         return first_session_date, last_session_date, is_recently_active
 
     def _open_amount(self) -> Decimal:
-        return sum(
-            (inv.total for inv in self.invoices if inv.status == Invoice.Status.SENT), Decimal("0")
-        )
+        """What the client still owes on sent invoices, instalments taken off."""
+        return sum((inv.amount_open for inv in self.invoices), Decimal("0"))
 
     def _monthly_chart_data(self) -> list[dict]:
         monthly_aggregation = aggregate_invoice_items_by_month(

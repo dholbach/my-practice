@@ -300,6 +300,15 @@ class MonthSeriesTests(TestCase):
             date(2026, 3, 1),
         )
 
+    @patch("my_practice.utils.date_helpers.timezone.localdate", return_value=date(2026, 5, 14))
+    def test_a_range_inside_months_covers_them_whole(self, _today):
+        """Or the first month is half empty, and one ending early in a month drops it."""
+        bounds = DateRangeHelper.complete_month_range(
+            start_date=date(2026, 1, 20), end_date=date(2026, 3, 10)
+        )
+        self.assertEqual(bounds, (date(2026, 1, 1), date(2026, 3, 31)))
+        self.assertEqual(len(list(DateRangeHelper.iter_months(*bounds))), 3)
+
     def test_iter_months_steps_one_month_up_to_the_end(self):
         self.assertEqual(
             list(DateRangeHelper.iter_months(date(2025, 11, 1), date(2026, 2, 28))),

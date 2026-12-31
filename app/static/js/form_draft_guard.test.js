@@ -122,6 +122,7 @@ function setupPage(options = {}) {
         return form;
     });
 
+    document_.body = { dataset: { signedIn: options.signedIn === false ? "" : "1" } };
     document_.createElement = (tag) => new FakeNode(tag);
     document_.querySelectorAll = (selector) =>
         selector === "form[data-draft-guard]" ? formNodes : [];
@@ -137,7 +138,12 @@ function setupPage(options = {}) {
             getItem: (k) => (store.has(k) ? store.get(k) : null),
             setItem: (k, v) => store.set(k, String(v)),
             removeItem: (k) => store.delete(k),
+            get length() {
+                return store.size;
+            },
+            key: (i) => [...store.keys()][i],
         },
+        performance: { getEntriesByType: () => [{ type: options.navigation || "navigate" }] },
         setTimeout: (fn) => {
             timers.push(fn);
             return timers.length - 1;
@@ -516,12 +522,56 @@ test("checkbox state is restored, including unchecking boxes not in the draft", 
 
 // --- submit and navigation guard -------------------------------------------
 
-test("submit clears the stored draft", () => {
+function submittedDraft() {
+    const body = makeField("body", "");
+    const page = setupPage({ forms: [basicForm([body])] });
+    typeInto(body, "text");
+    page.form.dispatchEvent(new FakeEvent("input", { bubbles: true }));
+    page.form.dispatchEvent(new FakeEvent("submit", { bubbles: true }));
+    return Object.fromEntries(page.store);
+}
+
+test("a submitted draft is dropped on the next signed-in page", () => {
+    const stored = submittedDraft();
+    assertTrue(KEY in stored, "kept until the answer is known");
+    const elsewhere = setupPage({ pathname: "/clients/", storage: stored });
+    assertEquals(elsewhere.store.size, 0, "the server answered with a page of the app");
+    const samePage = setupPage({ forms: [basicForm()], storage: stored });
+    assertNull(samePage.banner(), "nothing to restore after a save that came back here");
+});
+
+test("a submitted draft survives an expired session", () => {
+    const signIn = setupPage({ pathname: "/login/", signedIn: false, storage: submittedDraft() });
+    const back = setupPage({
+        forms: [basicForm([makeField("body", "")])],
+        storage: Object.fromEntries(signIn.store),
+    });
+    back.banner().querySelector('[data-action="restore"]')._listeners.click[0]();
+    assertEquals(back.form.elements[0].value, "text", "the typed text is offered again");
+});
+
+test("a submitted draft is offered after going back from an error page", () => {
+    const page = setupPage({
+        forms: [basicForm([makeField("body", "")])],
+        navigation: "back_forward",
+        storage: submittedDraft(),
+    });
+    assertTrue(page.banner(), "should offer the draft");
+});
+
+test("an unreadable entry does not keep the others from being settled", () => {
+    const page = setupPage({ storage: { "form_draft:/x/#form": "{", ...submittedDraft() } });
+    assertNull(page.store.get(KEY), "the submitted draft is dropped");
+});
+
+test("submitting a form edited back to its first state clears the draft", () => {
     const body = makeField("body", "");
     const page = setupPage({ forms: [basicForm([body])] });
     typeInto(body, "text");
     page.form.dispatchEvent(new FakeEvent("change", { bubbles: true }));
     assertTrue(page.store.has(KEY), "draft exists before submit");
+    typeInto(body, "");
+    page.form.dispatchEvent(new FakeEvent("input", { bubbles: true }));
     page.form.dispatchEvent(new FakeEvent("submit", { bubbles: true }));
     assertNull(page.store.get(KEY), "submitting should clear the draft");
 });

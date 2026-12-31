@@ -4,18 +4,22 @@ Tests for expense views.
 
 from datetime import date
 from decimal import Decimal
+from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.test import Client as TestClient
 from django.test import TestCase
 from django.urls import reverse
 
 from my_practice.models import (
+    BankTransaction,
     CompanyExpense,
     ExpenseCategoryRule,
     ExpenseReceipt,
     Practice,
+    PracticeTodo,
 )
 from my_practice.tests.test_helpers import (
     create_test_bank_transaction,
@@ -761,6 +765,26 @@ class ExpenseTransactionLinkTest(TestCase):
         self.assertEqual(response.status_code, 404)
         incoming.refresh_from_db()
         self.assertIsNone(incoming.linked_expense)
+
+    def test_a_linked_transaction_needs_no_more_review(self):
+        """No review page lists it, so the focus queue must not count it as open."""
+        outgoing = self._transaction("-30.00")
+        self.http.post(
+            reverse("expense_link_transaction", args=[self.expense.pk]),
+            {"transaction_id": outgoing.pk},
+        )
+        outgoing.refresh_from_db()
+        self.assertTrue(outgoing.processed)
+        # One linked before that was saved.
+        BankTransaction.objects.filter(pk=outgoing.pk).update(processed=False)
+        call_command("sync_focus_queue_tasks", stdout=StringIO())
+        self.assertFalse(
+            PracticeTodo.objects.filter(task_type=PracticeTodo.TaskType.BANK_UNMATCHED).exists()
+        )
+
+    def test_a_search_year_that_is_no_number_is_ignored(self):
+        url = reverse("expense_update", args=[self.expense.pk])
+        self.assertEqual(self.http.get(url, {"tx_year": "abc"}).status_code, 200)
 
     def test_unlink_returns_transaction_to_review(self):
         outgoing = self._transaction(

@@ -805,6 +805,10 @@ msgstr ""
 msgid "Fee 90 min (€)"
 msgstr ""
 
+#: my_practice/inquiry_forms.py:111
+msgid "Left blank: one and a half times the hourly rate"
+msgstr ""
+
 #: my_practice/forms.py:168
 msgid "This date is in the future."
 msgstr ""
@@ -4121,6 +4125,10 @@ msgstr ""
 msgid "No transaction selected."
 msgstr "No transaction selected."
 
+#: my_practice/views/bank_import_views.py:207
+msgid "This transaction has already been handled."
+msgstr ""
+
 #: my_practice/views/bank_import_views.py:250
 #, python-format
 msgid "✅ %(count)s transaction with already-paid invoice ignored."
@@ -4515,10 +4523,15 @@ msgstr ""
 msgid "Please correct the errors in the form."
 msgstr ""
 
-#: my_practice/views/email_views.py:55
+#: my_practice/views/email_views.py:64
 #, python-format
-msgid "Invoice %(number)s has already been sent. Change the status to send it again."
-msgstr "Invoice %(number)s has already been sent. Change the status to send it again."
+msgid "Invoice %(number)s has already been sent. To send it again, download the PDF and attach it to an email."
+msgstr ""
+
+#: my_practice/views/email_views.py:68
+#, python-format
+msgid "Invoice %(number)s cannot be sent. Its status is: %(status)s."
+msgstr ""
 
 #: my_practice/views/email_views.py:98
 #, python-format
@@ -4865,6 +4878,11 @@ msgstr ""
 #: my_practice/views/session_views.py:79
 #, python-format
 msgid "Session of %(date)s cannot be deleted: it has already been billed. Remove the invoice item first."
+msgstr ""
+
+#: my_practice/views/session_views.py:84
+#, python-format
+msgid "Session of %(date)s cannot be deleted: it has GebüH entries. Clear those first."
 msgstr ""
 
 #: my_practice/views/session_views.py:87

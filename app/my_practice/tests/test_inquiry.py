@@ -3,6 +3,7 @@ Tests for ClientInquiry model and views (P-031).
 """
 
 from datetime import date, timedelta
+from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -275,6 +276,22 @@ class InquiryConvertViewTestCase(TestCase):
         self.assertEqual(client.full_name, "Maria Musterfrau")
         self.assertEqual(client.email, "maria@example.com")
         self.assertEqual(client.practice, self.practice)
+
+    def test_the_90_minute_fee_is_not_the_60_minute_one(self):
+        for code, posted, expected in (("AB-1", "", "135.00"), ("AB-2", "120.00", "120.00")):
+            with self.subTest(posted=posted):
+                inquiry = _make_inquiry(self.practice)
+                self.http.post(
+                    reverse("inquiry_convert", kwargs={"pk": inquiry.pk}),
+                    {
+                        "client_code": code,
+                        "default_hourly_rate": "90.00",
+                        "hourly_rate_90": posted,
+                    },
+                )
+                client = Client.objects.get(client_code=code)
+                self.assertEqual(client.hourly_rate_60, Decimal("90.00"))
+                self.assertEqual(client.hourly_rate_90, Decimal(expected))
 
     def test_convert_links_inquiry_to_client(self):
         inquiry = _make_inquiry(self.practice, full_name="Test Convert")

@@ -7,6 +7,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib import messages
 from django.core.mail import EmailMessage
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -44,19 +45,32 @@ logger = logging.getLogger("my_practice.email")
 # ── Module-level helpers ────────────────────────────────────────────────────
 
 
-def _load_unsent_invoice(
-    request: AuthenticatedRequest, invoice_id: int
+def _load_sendable_invoice(
+    request: AuthenticatedRequest, invoice_id: int, *, lock: bool = False
 ) -> tuple[Invoice, HttpResponse | None]:
-    """The practice's invoice, and a redirect to its detail page if it was already sent."""
-    invoice = get_object_or_404(Invoice.objects.for_current_practice(request), pk=invoice_id)
+    """The practice's invoice, and a redirect to its detail page if it can't be emailed.
+
+    ``lock`` holds the row until the transaction ends, so a double click waits for the
+    first send and then finds the invoice sent.
+    """
+    invoices = Invoice.objects.for_current_practice(request)
+    if lock:
+        invoices = invoices.select_for_update(of=("self",))
+    invoice = get_object_or_404(invoices, pk=invoice_id)
+    if invoice.can_be_emailed:
+        return invoice, None
     if invoice.status == Invoice.Status.SENT:
-        messages.warning(
-            request,
-            _("Invoice %(number)s has already been sent. Change the status to send it again.")
-            % {"number": invoice.invoice_number},
-        )
-        return invoice, redirect("invoice_detail", pk=invoice_id)
-    return invoice, None
+        text = _(
+            "Invoice %(number)s has already been sent. To send it again, download the "
+            "PDF and attach it to an email."
+        ) % {"number": invoice.invoice_number}
+    else:
+        text = _("Invoice %(number)s cannot be sent. Its status is: %(status)s.") % {
+            "number": invoice.invoice_number,
+            "status": invoice.get_status_display(),
+        }
+    messages.warning(request, text)
+    return invoice, redirect("invoice_detail", pk=invoice_id)
 
 
 def _success_html(text: str, recipient: str) -> str:
@@ -71,32 +85,40 @@ def _success_html(text: str, recipient: str) -> str:
     )
 
 
+class _EmailNotSent(Exception):
+    """The mail backend accepted no message; undoes what was recorded for it."""
+
+
 def _dispatch_email(
     request: AuthenticatedRequest,
     msg: "EmailMessage",
     *,
     success_html: str,
     redirect_url: str,
-    on_success: Callable[[], None] | None = None,
+    record_sent: Callable[[], None] | None = None,
 ) -> HttpResponse:
     """
     Send *msg*, set a Django message for the result, and redirect.
 
     Returns an HttpResponse redirect in all cases (success, soft failure,
     or exception), so callers can ``return _dispatch_email(...)`` directly.
-    *on_success*, if given, runs after a successful send but before the
-    success message/redirect — for side effects like updating invoice status.
+
+    *record_sent*, if given, writes down that the mail went out (an invoice's status,
+    a sent date). It runs first, in a transaction that a failed send rolls back: a mail
+    cannot be taken back, so nothing that can still fail may come after it.
     """
     try:
-        result = msg.send()
-        if result == 1:
-            if on_success is not None:
-                on_success()
-            messages.success(request, success_html)
-        else:
-            messages.error(
-                request, _("Email sending failed (result: %(result)s).") % {"result": result}
-            )
+        with transaction.atomic():
+            if record_sent is not None:
+                record_sent()
+            result = msg.send()
+            if result != 1:
+                raise _EmailNotSent
+        messages.success(request, success_html)
+    except _EmailNotSent:
+        messages.error(
+            request, _("Email sending failed (result: %(result)s).") % {"result": result}
+        )
     except Exception as e:
         logger.exception(f"Failed to send email: {e}")
         messages.error(request, _("Error while sending. Details are in the server log."))
@@ -149,8 +171,8 @@ class BaseClientEmailView(View):
         """
         return None
 
-    def after_send(self, client: Client) -> None:
-        """Optional side-effect, run once the email has been sent successfully."""
+    def record_sent(self, client: Client) -> None:
+        """Optional: write down that the email went out (see _dispatch_email)."""
 
     # ── shared machinery ───────────────────────────────────────────────────
 
@@ -215,7 +237,7 @@ class BaseClientEmailView(View):
             msg,
             success_html=self.get_success_html(recipient),
             redirect_url=reverse("client_detail", kwargs={"pk": client.pk}),
-            on_success=lambda: self.after_send(client),
+            record_sent=lambda: self.record_sent(client),
         )
 
 
@@ -231,9 +253,9 @@ class SendInvoiceEmailView(View):
 
     def get(self, request: AuthenticatedRequest, invoice_id: int) -> HttpResponse:
         """Show email customization form"""
-        invoice, already_sent = _load_unsent_invoice(request, invoice_id)
-        if already_sent:
-            return already_sent
+        invoice, refused = _load_sendable_invoice(request, invoice_id)
+        if refused:
+            return refused
         practice = invoice.practice
 
         invoice.sync_invoice_date()
@@ -258,11 +280,12 @@ class SendInvoiceEmailView(View):
 
         return render(request, "my_practice/send_invoice_email.html", context)
 
+    @transaction.atomic
     def post(self, request: AuthenticatedRequest, invoice_id: int) -> HttpResponse:
         """Send email - either quick or custom"""
-        invoice, already_sent = _load_unsent_invoice(request, invoice_id)
-        if already_sent:
-            return already_sent
+        invoice, refused = _load_sendable_invoice(request, invoice_id, lock=True)
+        if refused:
+            return refused
         practice = invoice.practice
 
         if "quick_send" in request.POST:
@@ -333,7 +356,7 @@ class SendInvoiceEmailView(View):
             msg,
             success_html=_success_html(_("✅ Invoice successfully sent to {recipient}"), recipient),
             redirect_url=reverse("invoice_detail", kwargs={"pk": invoice.id}),
-            on_success=_mark_invoice_sent,
+            record_sent=_mark_invoice_sent,
         )
 
     def _generate_pdf(self, invoice: Invoice, practice: Practice) -> bytes:
@@ -359,7 +382,9 @@ class SendPaymentReminderView(BaseClientEmailView):
                     client=client,
                     practice=practice,
                     status=Invoice.Status.SENT,
-                ).order_by("invoice_date")
+                )
+                .prefetch_related("allocations")
+                .order_by("invoice_date")
             )
         return self._open_invoices_cache
 
@@ -380,7 +405,7 @@ class SendPaymentReminderView(BaseClientEmailView):
 
     def get_extra_context(self, client: Client, practice: Practice) -> dict:
         open_invoices = self._get_open_invoices(client, practice)
-        total = sum((inv.total for inv in open_invoices), Decimal("0"))
+        total = sum((inv.amount_open for inv in open_invoices), Decimal("0"))
         return {
             "open_invoices": open_invoices,
             "open_invoices_total": total,
@@ -461,7 +486,7 @@ class SendQuestionnaireEmailView(BaseClientEmailView):
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         )
 
-    def after_send(self, client: Client) -> None:
+    def record_sent(self, client: Client) -> None:
         client.questionnaire_sent_date = timezone.localdate()
         client.save(update_fields=["questionnaire_sent_date"])
 
@@ -523,7 +548,7 @@ class SendIntakeFormEmailView(BaseClientEmailView):
         pdf_bytes, _filename = generate_intake_form_pdf_bytes(client, practice, lang)
         return (self._get_filename(client), pdf_bytes, "application/pdf")
 
-    def after_send(self, client: Client) -> None:
+    def record_sent(self, client: Client) -> None:
         client.mark_onboarding_step("intake", timezone.localdate())
 
     def get_success_html(self, recipient: str) -> str:

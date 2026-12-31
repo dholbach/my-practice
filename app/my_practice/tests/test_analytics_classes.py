@@ -176,6 +176,24 @@ class RevenueAnalyzerTests(TestCase):
         self.assertEqual(data_2025["withdrawals"], 100.0)
         self.assertEqual(data_2025["remaining"], 300.0)
 
+    def test_a_range_from_mid_year_still_compares_whole_years(self):
+        """Half a year's revenue beside the whole year's expenses looked like a loss."""
+        create_test_invoice(
+            self.client,
+            number="TEST-1",
+            status="paid",
+            total=Decimal("450.00"),
+            invoice_date=date(2024, 2, 1),
+            paid_date=date(2024, 2, 1),
+        )
+        CompanyExpense.objects.create(
+            date=date(2024, 1, 15), amount=Decimal("50.00"), practice=self.practice
+        )
+        [year] = RevenueAnalyzer.get_yearly_comparison(
+            start_date=date(2024, 7, 1), end_date=date(2024, 9, 30), practice=self.practice
+        )
+        self.assertEqual((year["revenue"], year["expenses"]), (450.0, 50.0))
+
 
 class DaysToPaymentTrendsTests(TestCase):
     """RevenueAnalyzer.get_days_to_payment_trends: average days to payment per paid month."""
@@ -320,7 +338,8 @@ class CancellationTrendsTests(TestCase):
         )
         self.client = create_test_client(self.practice, "XX-1")
         today = timezone.localdate()
-        self.this_month = date(today.year, today.month, 1)
+        # The last complete month, so that every day of it has passed.
+        self.this_month = DateRangeHelper.add_months(date(today.year, today.month, 1), -1)
         self.last_month = DateRangeHelper.add_months(self.this_month, -1)
 
     def _session(self, day, *, cancelled=False, synced=True):
@@ -340,6 +359,15 @@ class CancellationTrendsTests(TestCase):
 
         [row] = self._trends()
         self.assertEqual((row["total"], row["cancelled"], row["rate"]), (2, 1, 50.0))
+
+    def test_sessions_still_to_come_do_not_lower_the_rate(self):
+        today = timezone.localdate()
+        self._session(today)
+        self._session(today, cancelled=True)
+        for days in (1, 40):
+            self._session(today + timedelta(days=days))
+
+        self.assertEqual([row["rate"] for row in self._trends()], [50.0])
 
     def test_cancellation_during_time_off_is_not_counted(self):
         """Clearing the diary for a vacation is not a client cancelling."""

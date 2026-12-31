@@ -41,6 +41,7 @@ def group_clients_by_activity(clients, use_attention_category=True, track_sessio
     - active: boolean field
     - days_since_session: int attribute (use annotate_activity_status first)
     - tags: prefetched relation
+    - has_upcoming_session: bool, optional (a booked session counts as activity)
 
     Args:
         clients: List of Client objects with required attributes
@@ -90,7 +91,11 @@ def group_clients_by_activity(clients, use_attention_category=True, track_sessio
                 needs_attention = any(slug in client_tag_slugs for slug in attention_tag_slugs)
 
             # Also check days since session
-            if needs_attention or (track_session_inactivity and client.days_since_session > 90):
+            # (a client with a session booked, like a new one before the first, is not idle)
+            idle = client.days_since_session > 90 and not getattr(
+                client, "has_upcoming_session", False
+            )
+            if needs_attention or (track_session_inactivity and idle):
                 clients_needs_attention.append(client)
             else:
                 clients_active_ok.append(client)

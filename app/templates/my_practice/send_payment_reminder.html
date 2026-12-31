@@ -19,6 +19,7 @@
                     <th>{% trans "Date" %}</th>
                     <th>{% trans "Status" %}</th>
                     <th class="text-right">{% trans "Amount" %}</th>
+                    <th class="text-right">{% trans "Still open" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -32,13 +33,14 @@
                     </td>
                     <td>{{ invoice.invoice_date|date:"d.m.Y" }}</td>
                     <td>{% include 'includes/invoice_status_badge.html' with invoice=invoice static_only=True %}</td>
-                    <td class="text-right font-semibold">{{ invoice.total|currency }}</td>
+                    <td class="text-right">{{ invoice.total|currency }}</td>
+                    <td class="text-right font-semibold">{{ invoice.amount_open|currency }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
             <tfoot>
                 <tr class="total-row">
-                    <td colspan="3">{% trans "Total open" %}</td>
+                    <td colspan="4">{% trans "Total open" %}</td>
                     <td class="text-right"><strong>{{ open_invoices_total|currency }}</strong></td>
                 </tr>
             </tfoot>

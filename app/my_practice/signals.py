@@ -268,6 +268,7 @@ def sync_session_fields(item: InvoiceItem) -> None:
     - cancelled is True if this item OR any sibling item on the same session
       has a service_type with "cancel" in its code.
     - group_size is the max group_size across all items on the same session.
+    - Items on cancelled invoices don't count: a corrected copy replaces them.
 
     This ensures Session always reflects the latest billing state.
     """
@@ -282,8 +283,14 @@ def _resync_session(session_id: int) -> None:
 
     from .models import Session
 
-    sibling_items = InvoiceItem.objects.filter(session_id=session_id)
+    all_items = InvoiceItem.objects.filter(session_id=session_id)
+    sibling_items = all_items.on_live_invoices()
     if not sibling_items.exists():
+        if all_items.exists():
+            # Only cancelled invoices left (a correction's draft was deleted): the
+            # session keeps what was last known, so its group size survives until it
+            # is billed again.
+            return
         # No items left — reset to clean defaults. A session cancelled in the
         # calendar stays cancelled: its fee is open again, not a session held.
         Session.objects.filter(id=session_id).update(
