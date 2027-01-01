@@ -113,17 +113,17 @@ class AnalyticsDashboardViewTest(TestCase):
 
     def test_analytics_dashboard_with_expenses(self):
         """Test analytics dashboard includes expense data and expense_trends is populated."""
-        # Create expenses in different months
-        today = date.today()
+        # Last year's: the trends cover complete months only, and in January this year has none
+        last_year = date.today().year - 1
         CompanyExpense.objects.create(
-            date=date(today.year, 1, 15),
+            date=date(last_year, 1, 15),
             amount=Decimal("500.00"),
             category="software",
             description="Software subscription",
             practice=self.practice,
         )
         CompanyExpense.objects.create(
-            date=date(today.year, 2, 20),
+            date=date(last_year, 2, 20),
             amount=Decimal("300.00"),
             category="office",
             description="Office supplies",
