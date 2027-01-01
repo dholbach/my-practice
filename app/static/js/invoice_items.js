@@ -8,8 +8,8 @@
  * and the invoice-number suggestion URL from data-next-number-url.
  *
  * new:  the invoice date follows the latest session date of a draft, the invoice
- *       number is suggested when a client is picked, and a client change refreshes
- *       the rates.
+ *       number is suggested when a client is picked and follows a changed client,
+ *       and a client change refreshes the rates.
  * edit: rows ticked for deletion are marked, and a cloned row has no delete box.
  */
 
@@ -98,13 +98,22 @@
         });
     }
 
+    // The number starts with the client's code, so a suggested one goes when the
+    // client changes. One typed by hand stays.
+    let suggestedNumber = null;
+    let latestNumberRequest = 0;
+
     async function suggestInvoiceNumber(clientId) {
+        const request = ++latestNumberRequest;
+        if (invoiceNumberField.value === suggestedNumber) invoiceNumberField.value = "";
         if (!clientId || invoiceNumberField.value) return;
         try {
             const response = await fetch(addButton.dataset.nextNumberUrl + "?client=" + clientId);
             const data = await MPHttp.readJson(response);
+            // Another client was picked meanwhile: this number is the previous one's
+            if (request !== latestNumberRequest) return;
             if (data.suggested_number && !invoiceNumberField.value) {
-                invoiceNumberField.value = data.suggested_number;
+                suggestedNumber = invoiceNumberField.value = data.suggested_number;
             }
         } catch (error) {
             console.log("Could not fetch next invoice number:", error);
@@ -236,6 +245,9 @@
             updateAllRates();
         });
         if (clientSelect.value) clientSelect.dispatchEvent(new Event("change"));
+        // Opened from a client's page, the form comes with that client's next number
+        const rates = ratesForClient();
+        if (rates && invoiceNumberField.value.startsWith(rates.code + "-")) suggestedNumber = invoiceNumberField.value;
         if (invoiceDateField && !invoiceDateField.value) invoiceDateField.value = today();
     }
 })();

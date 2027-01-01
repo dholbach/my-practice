@@ -30,7 +30,7 @@ class FakeNode {
     }
 }
 
-function load({ withStrip = true } = {}) {
+function load({ withStrip = true, answer = () => Promise.resolve(["AB-1"]) } = {}) {
     const ids = {
         "inquiry-form-js": Object.assign(new FakeNode(), { dataset: { suggestUrl: "/suggest/", label: "Available codes:" } }),
         id_status: new FakeNode(),
@@ -53,7 +53,7 @@ function load({ withStrip = true } = {}) {
         MPCodeSuggestions: {
             load: (url, name) => {
                 loads.push({ url, name });
-                return Promise.resolve(["AB-1"]);
+                return answer(name);
             },
             render: (strip, options) => renders.push(options),
             // Same shape as code_suggestions.js, on this sandbox's fake timers.
@@ -107,6 +107,21 @@ function load({ withStrip = true } = {}) {
         ids.id_full_name.value = "   ";
         ids.id_full_name._listeners.input.call(ids.id_full_name);
         check("an empty name clears the strip without asking", ids["inquiry-code-suggestions"].children.length === 0 && timers.length === 0);
+    }
+    {
+        // Two names asked for, the older answer arrives last
+        const answers = {};
+        const { ids, timers, renders } = load({ answer: (name) => new Promise((resolve) => (answers[name] = resolve)) });
+        for (const name of ["Max", "Max Mustermann"]) {
+            ids.id_full_name.value = name;
+            ids.id_full_name._listeners.input.call(ids.id_full_name);
+            timers[timers.length - 1].fn();
+        }
+        answers["Max Mustermann"](["MM-1"]);
+        await new Promise(setImmediate);
+        answers.Max(["MX-1"]);
+        await new Promise(setImmediate);
+        check("a late answer for an older name is dropped", renders.length === 1 && renders[0].codes[0] === "MM-1");
     }
     {
         const { ids } = load({ withStrip: false });
