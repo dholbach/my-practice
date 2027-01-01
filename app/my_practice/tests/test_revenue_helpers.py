@@ -411,6 +411,8 @@ class ApplyYearFilterTests(TestCase):
             status="draft",
             practice=self.practice,
         )
+        # A new draft is always dated today, whatever date it is given
+        Invoice.objects.filter(pk=self.invoice_draft_2026.pk).update(invoice_date=date(2026, 1, 10))
 
     def test_apply_year_filter_paid_status_uses_paid_date(self):
         """Test that paid invoices are filtered by paid_date."""

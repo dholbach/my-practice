@@ -50,15 +50,15 @@ class RevenueAnalyzerTests(TestCase):
         Invoice.objects.create(
             client=self.client,
             invoice_number="TEST-1",
-            invoice_date=date.today(),
-            paid_date=date.today(),
+            invoice_date=date(2025, 3, 10),
+            paid_date=date(2025, 3, 20),
             status="paid",
             total=Decimal("90.00"),
             practice=self.practice,
         )
 
         trends = RevenueAnalyzer.get_monthly_trends(
-            start_year=date.today().year, end_date=date.today(), practice=self.practice
+            start_year=2025, end_date=date(2025, 6, 30), practice=self.practice
         )
 
         self.assertIsInstance(trends, list)
@@ -75,7 +75,7 @@ class RevenueAnalyzerTests(TestCase):
     def test_get_monthly_trends_with_no_data(self):
         """Test that get_monthly_trends works with no invoices"""
         trends = RevenueAnalyzer.get_monthly_trends(
-            start_year=date.today().year, end_date=date.today(), practice=self.practice
+            start_year=2025, end_date=date(2025, 6, 30), practice=self.practice
         )
 
         self.assertIsInstance(trends, list)
@@ -522,7 +522,7 @@ class ExpenseAnalyzerTests(TestCase):
     def test_get_monthly_trends_returns_correct_structure(self):
         """Test monthly expense trends structure"""
         trends = ExpenseAnalyzer.get_monthly_trends(
-            start_year=date.today().year, end_date=date.today(), practice=self.practice
+            start_year=2025, end_date=date(2025, 6, 30), practice=self.practice
         )
 
         self.assertIsInstance(trends, list)
