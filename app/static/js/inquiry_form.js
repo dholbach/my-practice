@@ -37,8 +37,8 @@
 
     const suggestSoon = MPCodeSuggestions.debounce(function (name) {
         MPCodeSuggestions.load(text.suggestUrl, name).then(function (codes) {
-            // Typing went on and cleared the field meanwhile: keep the strip empty
-            if (!nameEl.value.trim()) return;
+            // Typing went on meanwhile: codes for an older name must not be offered
+            if (nameEl.value.trim() !== name) return;
             MPCodeSuggestions.render(strip, { label: text.label, codes: codes });
         });
     }, 400);

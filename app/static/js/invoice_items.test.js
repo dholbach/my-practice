@@ -22,7 +22,7 @@ vm.runInContext(POST_JSON, httpContext);
 const MPHttp = httpContext.MPHttp;
 
 
-const RATES = { 1: { code: "XX-1", rate_60: 100, rate_90: 140 } };
+const RATES = { 1: { code: "XX-1", rate_60: 100, rate_90: 140 }, 2: { code: "YY-2", rate_60: 100, rate_90: 140 } };
 
 // The options as ServiceTypeSelect renders them; "Other" is the empty choice, without data
 function type(text, duration, priceBasis, group = "false") {
@@ -52,9 +52,9 @@ function select(options, index) {
     return field("items-0-service_type", { options, selectedIndex: index, value: "", matches: (sel) => sel === "[data-item-service]", closest: () => null, dispatchEvent() {} });
 }
 
-function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = "", DateImpl = Date } = {}) {
+function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = "", number = "", DateImpl = Date, fetch = () => Promise.resolve({ ok: false, status: 404, json: async () => ({}) }) } = {}) {
     const clientSelect = field("client", { value: clientId, dispatchEvent(e) { (this.listeners[e.type] || (() => {}))(); } });
-    const invoiceNumber = field("invoice_number");
+    const invoiceNumber = field("invoice_number", { value: number });
     const invoiceDateField = field("invoice_date", { value: invoiceDate });
     const statusField = field("status", { value: status });
     const addButton = field("add", { dataset: { mode, itemLabel: "Item", nextNumberUrl: "/next/" } });
@@ -71,8 +71,8 @@ function load({ mode = "new", clientId = "1", status = "draft", invoiceDate = ""
         querySelector: (sel) => (sel === 'input[name="invoice_date"]' ? invoiceDateField : sel === 'select[name="status"]' ? statusField : null),
         querySelectorAll: (sel) => (sel === 'input[name*="session_date"]' ? sessionDates : []),
     };
-    vm.runInNewContext(SOURCE, { document, fetch: () => Promise.resolve({ ok: false, status: 404, json: async () => ({}) }), MPHttp, console, Event: class { constructor(type) { this.type = type; } }, Date: DateImpl, Array, RegExp, parseInt, JSON });
-    return { change: (target) => docListeners.change({ target }), service, row, invoiceDateField, sessionDates, statusField, clientSelect, addButton };
+    vm.runInNewContext(SOURCE, { document, fetch, MPHttp, console, Event: class { constructor(type) { this.type = type; } }, Date: DateImpl, Array, RegExp, parseInt, JSON });
+    return { change: (target) => docListeners.change({ target }), service, row, invoiceDateField, sessionDates, statusField, clientSelect, invoiceNumber, addButton };
 }
 
 console.log("invoice_items.js");
@@ -210,4 +210,49 @@ console.log("invoice_items.js");
     check("add item prices the row by that type", duration.value === "60" && rate.value === "100.00");
 })();
 
-done();
+(async function () {
+    // The suggested number starts with the client's code, so it has to follow the client
+    const answer = (number) => ({ ok: true, status: 200, json: async () => ({ suggested_number: number }) });
+    const settle = () => new Promise(setImmediate);
+    const NEXT = { "/next/?client=1": "XX-1-5", "/next/?client=2": "YY-2-8" };
+    const byClient = (url) => Promise.resolve(answer(NEXT[url]));
+    const pick = (page, clientId) => {
+        page.clientSelect.value = clientId;
+        page.clientSelect.listeners.change();
+    };
+
+    let page = load({ fetch: byClient });
+    await settle();
+    check("a picked client fills in its next number", page.invoiceNumber.value === "XX-1-5");
+    pick(page, "2");
+    await settle();
+    check("another client replaces the suggested number", page.invoiceNumber.value === "YY-2-8");
+    pick(page, "");
+    check("no client, no suggested number", page.invoiceNumber.value === "");
+
+    page = load({ fetch: byClient });
+    await settle();
+    page.invoiceNumber.value = "2026-7";
+    pick(page, "2");
+    await settle();
+    check("a number typed by hand is kept", page.invoiceNumber.value === "2026-7");
+
+    page = load({ fetch: byClient, number: "XX-1-5" });
+    await settle();
+    check("a number the server filled in stays on load", page.invoiceNumber.value === "XX-1-5");
+    pick(page, "2");
+    await settle();
+    check("and follows a changed client", page.invoiceNumber.value === "YY-2-8");
+
+    const waiting = {};
+    page = load({ fetch: (url) => new Promise((resolve) => (waiting[url] = resolve)) });
+    pick(page, "2");
+    waiting["/next/?client=1"](answer("XX-1-5"));
+    await settle();
+    check("a late answer for the previous client is dropped", page.invoiceNumber.value === "");
+    waiting["/next/?client=2"](answer("YY-2-8"));
+    await settle();
+    check("the picked client's answer is used", page.invoiceNumber.value === "YY-2-8");
+
+    done();
+})();

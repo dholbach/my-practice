@@ -2,6 +2,10 @@
 
 Major features and milestones in chronological order.
 
+## 2026-12-31 — invoice PDFs are stored
+
+An issued invoice keeps the PDF it was sent with (ADR-0013); before, every download was rendered from current data. The hourly job stores the older ones.
+
 ## 2026-12-30 — same answer on every path
 
 A review found screens that disagreed about the same session. A pending event of a session on a cancelled invoice stays billable in the queue; the calendar import and quick action price by the session's own length (ADR-0009); a session follows the corrected copy of a cancelled invoice; the open amount on the client and reminder pages takes instalments off. `tests/test_same_answer_on_every_path.py` asks each question on every path. Same review, second batch: only a draft or paid invoice can be emailed, and its status is saved before the mail goes out; deleting a session log keeps a calendar session; booked sessions no longer hide a crisis tag in the triage overview; the client list counts held sessions; written-off invoices can be filtered; converting an inquiry asks for the 90-minute fee.

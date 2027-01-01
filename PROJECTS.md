@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2027-01-01 — suggested invoice number follows the client**: on a new invoice, picking another client kept the first one's number. A number typed by hand stays. Late answers no longer replace newer ones there or in the inquiry form's code suggestions.
 - **2026-12-31 — domain rules** ([docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md)): what should hold between sessions, invoices and calendar entries. First fixes (ADR-0014): a date or length changed on the invoice form changes the session instead of leaving a second one unbilled, and "Cancel & correct" can correct both. Then SES-07 and SES-08: a draft follows a cancellation in the calendar, and a cancellation fee picked by hand is treated like one from the calendar. CAL-07 and CAL-10: the Focus Queue shows what a cancelled entry changed or left, and a deleted entry never cancels a session with a log. Last, SES-09, SES-10, INV-03, CAL-08 and CAL-09, so every decided rule is built.
-- **2026-12-31 — invoice PDFs are stored** (ADR-0013): an issued invoice keeps the PDF it was sent with; before, every download was rendered from current data. The hourly job stores the older ones.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
