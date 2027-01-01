@@ -2,23 +2,32 @@
 
 Major features and milestones in chronological order.
 
-## 2026-12-31 — invoice PDFs are stored
+## 2027-01-01 — v0.28.0 minor release
 
-An issued invoice keeps the PDF it was sent with (ADR-0013); before, every download was rendered from current data. The hourly job stores the older ones.
+An issued invoice keeps the PDF it was sent with, drafts follow cancellations in the calendar, and every screen gives the same answer about the same session.
 
-## 2026-12-30 — same answer on every path
+**Upgrading:** download the new `prod.py` **and** `docker-compose.prod.yml` (`./prod.py update` prints the commands), then run `./prod.py update`. It backs up first. Five migrations (0034–0038) run on the first start; 0037 marks cancellation fees that are already on a live invoice as due, and changes no invoice. To go back to v0.27.0, restore the backup from before the update together with the old image. Things to know:
 
-A review found screens that disagreed about the same session. A pending event of a session on a cancelled invoice stays billable in the queue; the calendar import and quick action price by the session's own length (ADR-0009); a session follows the corrected copy of a cancelled invoice; the open amount on the client and reminder pages takes instalments off. `tests/test_same_answer_on_every_path.py` asks each question on every path. Same review, second batch: only a draft or paid invoice can be emailed, and its status is saved before the mail goes out; deleting a session log keeps a calendar session; booked sessions no longer hide a crisis tag in the triage overview; the client list counts held sessions; written-off invoices can be filtered; converting an inquiry asks for the 90-minute fee.
+- **PDFs of older invoices are made once, from today's data.** What was really sent cannot be recovered, so their page says the PDF was made later. The hourly job stores them, or the first download does; without the hourly timer, run `./prod.py manage store_invoice_pdfs`. Do that before you change your address, bank details or signature.
+- **A restore needs the media archive as well as the database**, because the invoice PDFs are stored there.
+- **Short paid sessions may turn up as unbilled.** Sessions of 20 minutes or less used to be left out; now only the length of a free service type is.
+- **The commute deduction can be lower.** Cancelled and still-to-come sessions were counted as days driven. Check a tax year you have already worked out.
 
-Third batch (2026-12-31): the commute deduction counts held sessions only (it counted cancelled ones); overlapping time off counts once in capacity and statistics; the yearly comparison always covers whole years and monthly charts whole months; the cancellation rate leaves out sessions still to come; a submitted note survives an expired session; a bank transaction linked to an expense leaves the focus queue.
-
-## 2026-12-30 — refactoring reviews 13 and 14
-
-(#981): "To invoice" on the client page prices a session by its own length, and a drafted cancellation fee follows the session (#980); cleanup batch with one rule for what counts as a cancellation fee. Then the calendar sync's session rules moved to `utils/calendar_session_sync.py` (#983), the double-billing check to `billing_helpers.py` (#984), two-factor settings got one method per action (#985), and the seven send pages share `_send_email_base.html` (#986). Review 14 (#987) brought the privacy documents in line with the app and cleaned up tests and lab tools.
-
-## 2026-12-29 — preferred contact and permission to email
-
-Recorded per client (#973); the send pages warn, never block. Warning about a missing permission is a practice setting (off by default), and an It's Complicated inquiry suggests that channel when it becomes a client. Open: the rules on when permission is needed, and wording in the intake form, contract and privacy notice.
+- **Feature — stored invoice PDFs**: download, email and the year archive hand out the PDF as it was sent, encrypted on disk (ADR-0013, #992).
+- **Feature — cancellations reach the draft**: an entry renamed to "(cancel)" turns the draft's line into a fee, a deleted entry removes it. The Focus Queue shows what a cancelled entry changed, or left because the session is on a sent invoice or has a log. A deleted entry no longer cancels a session with a log (#994, #995).
+- **Feature — "Cancel & correct" for dates and lengths**: a cancelled invoice releases its sessions once its PDF is stored (ADR-0014). A date or length changed on the invoice form changes the session, instead of leaving a second one unbilled (#993).
+- **Feature — preferred contact and permission to email**, recorded per client. The send pages warn and never block; the warning about a missing permission is a practice setting, off by default. An It's Complicated inquiry suggests that channel when it becomes a client (#974, #978).
+- **Feature — remaining domain rules** ([DOMAIN_RULES.md](DOMAIN_RULES.md)): a draft is deleted, not cancelled; an invoice line says so when the session it bills has another length than the one typed; a calendar entry that comes back clears a waived fee (#997).
+- **Fix — pricing**: "To invoice" on the client page, the calendar import and the quick action price a session by its own length (#980, #991).
+- **Fix — same answer on every screen**: a session on a cancelled invoice stays billable in the approval queue, and the open amount on the client and reminder pages takes instalments off (#991).
+- **Fix — sending invoices**: only a draft or paid invoice can be emailed, and its status is saved before the mail goes out, so a double click sends once (#991).
+- **Fix — figures**: overlapping time off counts once, the yearly comparison covers whole years and monthly charts whole months, and the cancellation rate leaves out sessions still to come (#991).
+- **Fix — clinical**: text sent after the session expired is offered again after signing in, deleting a session log keeps a calendar session, and booked sessions no longer hide a crisis tag in the triage overview (#991).
+- **Fix — smaller ones**: a suggested invoice number follows the picked client (#998); written-off invoices can be filtered, converting an inquiry asks for the 90-minute fee, and a bank transaction linked to an expense leaves the Focus Queue (#991); client erasure counts ten calendar years, where it could open a day early (#989); the scheduled jobs wait for DNS after a resume — run `sudo bash scripts/install-system-jobs.sh` again to get it (#979).
+- **Refactor** (no visible change): reviews 13 and 14 — the calendar sync's session rules and the double-billing check moved to `utils/`, one method per two-factor action, one base template for the seven send pages (#982–#986, #989, #990).
+- **Docs**: the privacy documents match what the app does (#988); a security-header check for a real HTTPS instance (#971, #972).
+- **Build / tests**: the development image takes node from the official image (#996); six tests no longer fail on New Year's Day (#999).
+- **Deps**: psycopg 3.3.11, markdown 3.11.5, python-dotenv 1.2.5, pypdf 7.4.2, a newer PostgreSQL 18 image (#975–#977).
 
 ## 2026-12-28 — v0.27.0 minor release
 
