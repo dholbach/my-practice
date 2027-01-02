@@ -11,6 +11,7 @@ from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import override
 
 from ..models import (
     INVOICE_RETENTION_YEARS,
@@ -23,6 +24,8 @@ from .race_helpers import RaceTestCase
 from .test_helpers import (
     BaseTestCase,
     create_test_bank_transaction,
+    create_test_client,
+    create_test_invoice,
     create_test_practice,
 )
 from .test_invoice_lock import InvoiceLockFixtureMixin
@@ -295,6 +298,66 @@ class WhoTest(HistoryBase):
         ):
             self.email(draft)
         self.assertEqual(self.history(), [])
+
+
+class HistorySectionTest(HistoryBase):
+    """The collapsed "History" on the invoice page."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.login(username="testuser", password="testpass123")
+
+    def page(self, invoice):
+        return self.client.get(reverse("invoice_detail", args=[invoice.pk]))
+
+    def rows(self, invoice):
+        """(action, change) as shown, newest first."""
+        history = self.page(invoice).context["history"]
+        with override("en"):
+            return [(str(event.get_action_display()), event.change) for event in history]
+
+    def test_entries_are_readable_and_newest_first(self):
+        invoice = self.make_invoice(Status.SENT)
+        transfer = create_test_bank_transaction(self.practice, "90.00", day=date(2027, 1, 15))
+        allocate_payment(transfer, [(invoice, Decimal("90.00"))], confidence="manual")
+
+        self.assertEqual(
+            self.rows(invoice),
+            [
+                ("Payment date changed", "– → 15.01.2027"),
+                ("Status changed", "Sent → Paid"),
+                ("Payment applied or removed", "– → 90,00\u00a0€"),
+                ("Issued", "Sent"),
+            ],
+        )
+
+    def test_notes_and_emails_have_no_change_to_show(self):
+        invoice = self.sent()
+        invoice.notes = "Called, pays next week"
+        invoice.save()
+        ((_action, change),) = self.rows(invoice)
+        self.assertEqual(change, "")
+
+    def test_the_page_names_the_user(self):
+        invoice = self.sent()
+        self.client.post(reverse("update_invoice_status", args=[invoice.pk]), {"status": "paid"})
+        page = self.page(invoice)
+        self.assertContains(page, 'id="invoice-history"')
+        self.assertContains(page, "testuser")
+
+    def test_an_invoice_issued_earlier_says_since_when_changes_are_recorded(self):
+        complete = self.make_invoice(Status.SENT)
+        self.assertNotContains(self.page(complete), 'id="history-starts-later"')
+        self.assertContains(self.page(self.sent()), 'id="history-starts-later"')
+
+    def test_a_draft_has_no_history(self):
+        self.assertNotContains(self.page(self.make_invoice()), 'id="invoice-history"')
+
+    def test_another_practice_sees_nothing(self):
+        other = create_test_practice(name="Other Practice", slug="other-practice")
+        client = create_test_client(other, "YY", "Anna Schmidt")
+        invoice = create_test_invoice(client, "YY-1", status=Status.SENT)
+        self.assertEqual(self.page(invoice).status_code, 404)
 
 
 class CommittedTest(InvoiceLockFixtureMixin, RaceTestCase):

@@ -1,9 +1,12 @@
 """What happened to an issued invoice, as recorded by the database (ADR-0018)."""
 
+from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Self
 
 from django.db import models
+from django.db.migrations.recorder import MigrationRecorder
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -77,6 +80,38 @@ class InvoiceEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.invoice_number}: {self.action}"
+
+    @property
+    def change(self) -> str:
+        """What changed, as shown on the invoice page: "Sent → Paid"; empty if only that it did."""
+        if self.action == self.Action.ISSUED:
+            return self._readable(self.new)
+        if not (self.old or self.new):
+            return ""
+        return f"{self._readable(self.old)} → {self._readable(self.new)}"
+
+    def _readable(self, value: str) -> str:
+        if not value:
+            return "–"
+        if self.action == self.Action.PAID_DATE:
+            return date.fromisoformat(value).strftime("%d.%m.%Y")
+        if self.action == self.Action.PAYMENT:
+            # Imported here: the utils package imports the models.
+            from ..utils.formatting import format_currency_de
+
+            return format_currency_de(Decimal(value))
+        return str(dict(Invoice.STATUS_CHOICES)[Invoice.Status(value)])
+
+    @staticmethod
+    def recorded_since() -> datetime | None:
+        """When this database began to record: when it got the triggers."""
+        return (
+            MigrationRecorder.Migration.objects.filter(
+                app="my_practice", name="0043_invoice_history"
+            )
+            .values_list("applied", flat=True)
+            .first()
+        )
 
     @classmethod
     def record_email(cls, invoice: Invoice, actor: str) -> None:

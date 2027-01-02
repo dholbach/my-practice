@@ -1,6 +1,6 @@
 # P-048: Issued invoices protected by the database, with a history
 
-**Status**: Steps 1 and 2 built 2027-01-02 (ADR-0017, ADR-0018); step 3 open
+**Status**: Steps 1 and 2 and the History section built 2027-01-02 (ADR-0017, ADR-0018); open: the CSV export, which waits for the tax advisor's answer
 **Priority**: Medium (nothing is broken; it gets more useful the earlier it starts recording)
 **Size**: three PRs, one per step below
 **Issue**: [#513](https://github.com/dholbach/my-practice/issues/513)
