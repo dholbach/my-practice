@@ -71,6 +71,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "config.middleware.DatabaseActorMiddleware",  # Who made a change (invoice history)
     "config.middleware.PracticeScopeMiddleware",  # Set current practice in request
     "config.middleware.TwoFactorRequiredMiddleware",  # Only with REQUIRE_TWO_FACTOR
     "django.contrib.messages.middleware.MessageMiddleware",

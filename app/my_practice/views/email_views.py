@@ -18,7 +18,7 @@ from django.utils.translation import gettext as _
 from django.views import View
 
 from ..email_forms import InvoiceEmailForm
-from ..models import Client, Invoice, Practice
+from ..models import Client, Invoice, InvoiceEvent, Practice
 from ..typed_request import AuthenticatedRequest
 from ..utils.email_utils import (
     build_email,
@@ -349,7 +349,7 @@ class SendInvoiceEmailView(View):
             practice, recipient, subject, body, [(filename, pdf_content, "application/pdf")]
         )
 
-        def _mark_invoice_sent() -> None:
+        def _record_invoice_sent() -> None:
             if invoice.status == Invoice.Status.DRAFT:
                 # Registered before the status change registers its own rendering:
                 # the attached bytes are the ones to keep.
@@ -359,13 +359,14 @@ class SendInvoiceEmailView(View):
                 )
                 invoice.transition_to(Invoice.Status.SENT)
                 logger.info("Invoice status updated to 'sent'")
+            InvoiceEvent.record_email(invoice, request.user.get_username())
 
         return _dispatch_email(
             request,
             msg,
             success_html=_success_html(_("✅ Invoice successfully sent to {recipient}"), recipient),
             redirect_url=reverse("invoice_detail", kwargs={"pk": invoice.id}),
-            record_sent=_mark_invoice_sent,
+            record_sent=_record_invoice_sent,
         )
 
 

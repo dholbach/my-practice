@@ -38,6 +38,7 @@ from .invoice import (
     IssuedInvoicePdf,
     allow_issued_invoice_writes,
 )
+from .invoice_event import InvoiceEvent
 from .operational import ChecklistItemPause, OperationalChecklistCompletion
 from .practice import CapacityPeriod, Practice, UserPractice
 from .service import ServiceType
@@ -73,6 +74,7 @@ __all__ = [
     "ALL_PRACTICES",
     "INVOICE_RETENTION_YEARS",
     "Invoice",
+    "InvoiceEvent",
     "InvoiceItem",
     "IssuedInvoicePdf",
     "InvoiceLockedError",

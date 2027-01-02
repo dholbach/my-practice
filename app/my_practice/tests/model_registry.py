@@ -21,6 +21,7 @@ PRACTICE_PATH = {
     "ExpenseReceipt": "expense__practice",
     "GoogleCalendarToken": "practice",
     "Invoice": "practice",
+    "InvoiceEvent": "client__practice",
     "InvoiceItem": "invoice__practice",
     "IssuedInvoicePdf": "invoice__practice",
     "Leistungserfassung": "session__client__practice",

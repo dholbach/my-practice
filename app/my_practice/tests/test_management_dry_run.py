@@ -17,6 +17,7 @@ DATA_CHANGING_COMMANDS = (
     "fetch_calendar_events",
     "remove_financial_duplicates",
     "tidy_inquiries",
+    "tidy_invoice_history",
 )
 
 
