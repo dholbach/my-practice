@@ -467,7 +467,8 @@ class InvoiceAdminLockTests(InvoiceLockFixtureMixin, BaseTestCase):
     def test_saving_status_keeps_stored_totals_even_if_items_disagree(self):
         invoice = self.make_invoice(Invoice.Status.SENT)
         # Older data: a stored total that no longer matches the items.
-        Invoice.objects.filter(pk=invoice.pk).update(total=Decimal("80.00"))
+        with allow_issued_invoice_writes():
+            Invoice.objects.filter(pk=invoice.pk).update(total=Decimal("80.00"))
         invoice.refresh_from_db()
         invoice.status = Invoice.Status.PAID
         invoice.paid_date = timezone.localdate()

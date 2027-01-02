@@ -13,6 +13,7 @@ from ..models import (
     BankTransaction,
     ClientAlias,
     Invoice,
+    allow_issued_invoice_writes,
 )
 from .bank_import_helpers import PRACTICE_IBAN, BankImportViewBase, make_invoice_item
 from .test_helpers import create_test_bank_transaction, create_test_client, mark_paid_fails_for
@@ -345,7 +346,8 @@ class BankReviewMatchTest(BankReviewViewBase):
         )
 
     def _date_invoice(self, invoice, day):
-        Invoice.objects.filter(pk=invoice.pk).update(invoice_date=day)
+        with allow_issued_invoice_writes():
+            Invoice.objects.filter(pk=invoice.pk).update(invoice_date=day)
 
     def test_match_marks_every_invoice_paid_and_links_the_newest_first(self):
         older = self._make_invoice(number="MA-1", payer="Max Mustermann")

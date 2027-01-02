@@ -252,7 +252,8 @@ class ArchiveAndDeletionTests(InvoicePdfArchiveTestBase):
         self.issue(invoice)
         path = self.media_root / invoice.issued_pdf.file.name
         self.assertTrue(path.exists())
-        Invoice.objects.filter(pk=invoice.pk).update(invoice_date=date(2010, 1, 1))
+        with allow_issued_invoice_writes():
+            Invoice.objects.filter(pk=invoice.pk).update(invoice_date=date(2010, 1, 1))
         with self.captureOnCommitCallbacks(execute=True):
             Invoice.objects.get(pk=invoice.pk).delete()
 

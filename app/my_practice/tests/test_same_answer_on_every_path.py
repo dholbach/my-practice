@@ -12,7 +12,14 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Invoice, InvoiceItem, PendingCalendarEvent, ServiceType, Session
+from ..models import (
+    Invoice,
+    InvoiceItem,
+    PendingCalendarEvent,
+    ServiceType,
+    Session,
+    allow_issued_invoice_writes,
+)
 from ..utils.calendar_event_processor import CalendarImportProcessor
 from ..utils.payment_allocation import apply_transfer
 from .test_helpers import (
@@ -286,9 +293,10 @@ class WrittenOffInvoiceTest(SameAnswerBase):
         create_test_invoice(self.client_obj, number="INV-002")
         for query in ("?status=written_off", f"?status=written_off&year={self.day.year}"):
             if "year" in query:
-                Invoice.objects.filter(status=Invoice.Status.WRITTEN_OFF).update(
-                    invoice_date=self.day
-                )
+                with allow_issued_invoice_writes():
+                    Invoice.objects.filter(status=Invoice.Status.WRITTEN_OFF).update(
+                        invoice_date=self.day
+                    )
             with self.subTest(query=query):
                 page = self.http.get(reverse("invoice_list") + query)
                 numbers = [i.invoice_number for i in page.context["invoices"]]

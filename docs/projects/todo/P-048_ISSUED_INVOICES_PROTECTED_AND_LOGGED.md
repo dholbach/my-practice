@@ -1,6 +1,6 @@
 # P-048: Issued invoices protected by the database, with a history
 
-**Status**: TODO (planned January 2027)
+**Status**: Step 1 built 2027-01-02 (ADR-0017); steps 2 and 3 open
 **Priority**: Medium (nothing is broken; it gets more useful the earlier it starts recording)
 **Size**: three PRs, one per step below
 **Issue**: [#513](https://github.com/dholbach/my-practice/issues/513)
@@ -40,9 +40,9 @@ Decided by the practice owner on 2027-01-02:
 | How long? | **Ten years**, like the invoices | [ADR-0007](../../decisions/ADR-0007-invoice-retention-ten-years.md) |
 | Exceptions | After the retention period, and when restoring a backup | See [Exceptions](#exceptions) |
 
-Proposed here, to be confirmed with this plan:
+Proposed with this plan and confirmed the same day:
 
-| Question | Proposal | Why |
+| Question | Decision | Why |
 |---|---|---|
 | Where do protection and recording live? | In PostgreSQL triggers, as in [ADR-0015](../../decisions/ADR-0015-one-live-invoice-line-per-session.md) and [ADR-0016](../../decisions/ADR-0016-payment-rules-in-the-database.md) | `update()` can't skip them, which is the gap #513 names. The Python checks stay for the readable messages |
 | What happens to an invoice's history when the invoice is deleted after ten years? | It is deleted with it | Otherwise the client's code would outlive a GDPR deletion inside the invoice number |
@@ -175,4 +175,3 @@ A table `InvoiceEvent`, written by triggers:
 1. **Tax advisor:** does the practice need this history at all, and is this list enough? Worth asking
    together with the question about income on receipt (P-008). Step 1 is useful either way; steps 2
    and 3 can wait for the answer, but anything that happens before step 2 is not recorded.
-2. **The proposals** in the second table above.

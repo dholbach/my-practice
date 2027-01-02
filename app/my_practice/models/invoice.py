@@ -1,7 +1,7 @@
 """Invoice and invoice item models"""
 
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from datetime import date
 from decimal import Decimal
@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-from django.db import models
+from django.db import DatabaseError, connection, models
 from django.db.models import Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -66,20 +66,36 @@ _issued_invoice_writes_allowed: ContextVar[bool] = ContextVar(
 )
 
 
+def _set_database_switch(value: str) -> None:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT set_config('my_practice.allow_issued_writes', %s, false)", [value])
+
+
 @contextmanager
 def allow_issued_invoice_writes() -> Iterator[None]:
     """Suspend the issued-invoice lock while writing historical data as-is.
 
     For loading invoices that were issued elsewhere and earlier — sample-data
     seeding and test fixtures, which create a "paid" invoice and then its
-    items. Never use it in a request path: there the lock is the point.
-    Usable as a decorator too.
+    items — and for a data migration that has to correct old rows. Never use it
+    in a request path: there the lock is the point. Usable as a decorator too.
+
+    Switches off the signals and the database triggers (ADR-0017), the latter for
+    this connection only.
     """
+    if _issued_invoice_writes_allowed.get():
+        yield
+        return
     token = _issued_invoice_writes_allowed.set(True)
     try:
+        _set_database_switch("on")
         yield
     finally:
         _issued_invoice_writes_allowed.reset(token)
+        # After a database error inside a transaction no query runs any more. The rollback
+        # that has to follow also takes the switch back, as it was set in there.
+        with suppress(DatabaseError):
+            _set_database_switch("")
 
 
 def issued_invoice_writes_allowed() -> bool:
@@ -90,8 +106,9 @@ def issued_invoice_writes_allowed() -> bool:
 class InvoiceLockedError(ValidationError):
     """Raised when something tries to alter or delete an issued invoice.
 
-    Enforced by pre_save/pre_delete signals (signals.py), so it holds for every
-    write path — views, admin, helpers and queryset deletes alike.
+    Enforced by pre_save/pre_delete signals (signals.py) for views, admin, helpers
+    and queryset deletes. ``update()`` and the bulk methods skip signals; there the
+    database refuses with an IntegrityError (ADR-0017).
     """
 
 
