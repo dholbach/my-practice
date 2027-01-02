@@ -40,6 +40,9 @@ Never put real personal data in docs, code, examples, commit messages, comments,
 - Relative imports in app code. Python 3.15 type hints (`str | None`, `list[str]`).
 - Docstrings on public functions/classes; comments explain *why*. No dead or commented-out code.
 - Models, views and utils are split by domain under `app/my_practice/`: `models/<domain>.py`, `views/<feature>_views.py`, `utils/<purpose>.py` (update the package's `__init__.py`), `tests/test_<module>.py`. Reusable templates go in `app/templates/includes/`.
+- **Fix the cause, not the path that showed it.** The second bug of the same kind moves the rule into the model or the database. Keep simple bug fixes simple.
+- A cache, cap or timeout that hides slow code needs its reason in a comment. Limits for security, input validation and external services are fine.
+- Performance changes need before/after numbers in the commit message.
 - **Check `utils/` before writing new logic** ([module map](docs/architecture/CODE_STRUCTURE.md)):
 
 | Need | Use |
