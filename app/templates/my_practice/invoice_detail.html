@@ -246,6 +246,40 @@
     📄 {% blocktrans with date=rebuilt_pdf.created_at|date:"d.m.Y" %}The PDF was stored on {{ date }} from the data as it was then, not when the invoice was issued. It may differ from what the client received.{% endblocktrans %}
 </p>
 {% endif %}
+
+<details class="mt-4" id="invoice-history">
+    <summary class="cursor-pointer text-link">🕘 {% trans "History" %} ({{ history|length }})</summary>
+    <p class="text-muted text-sm mt-2" id="history-stale" hidden>{% trans "Reload the page to see the latest change." %}</p>
+    {% if history %}
+    <div class="table-container mt-2">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>{% trans "Date" %}</th>
+                    <th>{% trans "Action" %}</th>
+                    <th>{% trans "Change" %}</th>
+                    <th>{% trans "User" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in history %}
+                <tr>
+                    <td>{{ event.at|date:"d.m.Y H:i" }}</td>
+                    <td>{{ event.get_action_display }}</td>
+                    <td>{{ event.change }}</td>
+                    <td>{{ event.actor }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    {% if history_since %}
+    <p class="text-muted text-sm mt-2" id="history-starts-later">
+        {% blocktrans with date=history_since|date:"d.m.Y" %}Changes are recorded since {{ date }}. Earlier ones are not listed.{% endblocktrans %}
+    </p>
+    {% endif %}
+</details>
 {% endif %}
 
 <script src="{% static 'js/invoice_detail.js' %}"

@@ -50,6 +50,7 @@ function load({ response, throws = false }) {
         "status-select": select,
         "status-badge": new FakeNode(),
         "paid-date-value": new FakeNode(),
+        "history-stale": Object.assign(new FakeNode(), { hidden: true }),
     };
     const body = new FakeNode();
     body.dataset = { csrfToken: "tok123" };
@@ -85,6 +86,7 @@ const ok = (data) => ({ ok: true, json: async () => data });
         check("posts form-encoded to the configured URL with the token", page.calls[0].url === "/invoices/5/status/" && String(page.calls[0].options.body) === "status=paid" && page.calls[0].options.headers["X-CSRFToken"] === "tok123");
         check("the badge gets the new class and text", page.ids["status-badge"].className === "status-badge paid" && page.ids["status-badge"].textContent === "Paid <b>");
         check("the dropdown resets", page.select.value === "");
+        check("the history says that a reload shows the change", page.ids["history-stale"].hidden === false);
         check("the paid date is shown", page.ids["paid-date-value"].textContent === "15.11.2026");
         check("a toast names the new status", page.toasts.length === 1 && page.toasts[0].kind === "success" && page.toasts[0].message === "Status changed to: Paid <b>");
     }

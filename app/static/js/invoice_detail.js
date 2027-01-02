@@ -1,7 +1,8 @@
 /**
  * Invoice detail page: change the invoice status from the dropdown without a
  * reload, then update the badge and the "Paid on" date and show a toast
- * (MPToast, toast.js); a refused change shows the server's reason instead.
+ * (MPToast, toast.js); a refused change shows the server's reason instead. The history
+ * below is not updated, so it says that a reload shows the change.
  *
  * The update URL and the texts come from data-* attributes on this file's own
  * <script> tag (see invoice_detail.html), so the strings stay inside the template
@@ -52,6 +53,8 @@
         badge.textContent = data.display;
         this.value = "";
         showPaidDate(data.paid_date);
+        const stale = document.getElementById("history-stale");
+        if (stale) stale.hidden = false;
         // Hidden on a draft, which is deleted instead; nothing goes back to draft.
         const cancelled = select.querySelector('option[value="cancelled"]');
         if (cancelled) cancelled.hidden = cancelled.disabled = false;

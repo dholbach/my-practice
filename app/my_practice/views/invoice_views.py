@@ -20,7 +20,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import DetailView
 
 from ..invoice_forms import InvoiceForm
-from ..models import Client, Invoice, IssuedInvoicePdf, Session, scope_to_practice
+from ..models import Client, Invoice, InvoiceEvent, IssuedInvoicePdf, Session, scope_to_practice
 from ..typed_request import AuthenticatedRequest
 from ..utils import RevenueCalculator, get_next_invoice_number
 from ..utils.billing_helpers import (
@@ -279,6 +279,11 @@ class InvoiceDetailView(DetailView):
         """Add calendar pre-flight check for draft/sent invoices (P-013)."""
         context = super().get_context_data(**kwargs)
         invoice = self.object
+        if invoice.is_locked:
+            history = list(invoice.events.all())
+            context["history"] = history
+            if not any(event.action == InvoiceEvent.Action.ISSUED for event in history):
+                context["history_since"] = InvoiceEvent.recorded_since()
         context["rebuilt_pdf"] = IssuedInvoicePdf.objects.filter(
             invoice=invoice, rebuilt=True
         ).first()
