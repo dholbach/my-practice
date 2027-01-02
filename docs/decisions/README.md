@@ -43,3 +43,4 @@ a new record and add a line at the top of the old one pointing at it.
 | [ADR-0012](ADR-0012-instalments-are-income-when-received.md) | Instalments are income on the day they arrive |
 | [ADR-0013](ADR-0013-issued-invoice-pdfs-are-stored.md) | The PDF of an issued invoice is stored once, not rendered again |
 | [ADR-0014](ADR-0014-cancelled-invoices-release-their-sessions.md) | A cancelled invoice stops freezing its sessions once its PDF is stored |
+| [ADR-0015](ADR-0015-one-live-invoice-line-per-session.md) | A database trigger refuses a second live invoice line for a session; the checks in Python only word the message |

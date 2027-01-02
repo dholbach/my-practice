@@ -8,7 +8,8 @@ from django.core.exceptions import ValidationError
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy, ngettext
 
-from ..models import Invoice, InvoiceItem
+from ..models import Invoice, InvoiceItem, Session
+from ..utils.billing_helpers import refuse_double_billing
 from ..utils.formatting import format_currency_de
 
 
@@ -50,9 +51,44 @@ class InvoiceItemAdminForm(forms.ModelForm):
         return cleaned_data
 
 
+class InvoiceItemStandaloneForm(InvoiceItemAdminForm):
+    """The item's own admin page: checks the line against the rest of its invoice."""
+
+    def clean(self):
+        cleaned_data = super().clean()
+        session, invoice = cleaned_data.get("session"), cleaned_data.get("invoice")
+        if session and invoice:
+            others = invoice.items.exclude(pk=self.instance.pk).filter(session=session)
+            _check_sessions([session, *(item.session for item in others)], invoice)
+        return cleaned_data
+
+
+class InvoiceItemInlineFormSet(forms.BaseInlineFormSet):
+    """The lines on the invoice's admin page, checked together."""
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        rows = [form.cleaned_data for form in self.forms if not form.cleaned_data.get("DELETE")]
+        _check_sessions([row["session"] for row in rows if row.get("session")], self.instance)
+
+
+def _check_sessions(sessions: list[Session], invoice: Invoice) -> None:
+    """Raise ValidationError for a session of another client or one billed twice.
+
+    The model and the database refuse both anyway, but as an error page.
+    """
+    for session in sessions:
+        InvoiceItem.validate_session_client(session, invoice.client_id)
+    if invoice.status != Invoice.Status.CANCELLED:
+        refuse_double_billing(sessions, invoice=invoice)
+
+
 class InvoiceItemInline(admin.TabularInline):
     model = InvoiceItem
     form = InvoiceItemAdminForm
+    formset = InvoiceItemInlineFormSet
     extra = 1
     fields = ["session", "description", "service_type", "rate", "quantity", "group_size", "total"]
     readonly_fields = ["total"]
@@ -248,6 +284,9 @@ class InvoiceAdmin(admin.ModelAdmin):
             # What the client was sent (LOCKED_INVOICE_FIELDS); status,
             # paid_date and notes stay editable.
             readonly += ["invoice_number", "client", "invoice_date", "tax_rate"]
+        elif obj and obj.items.filter(session__isnull=False).exists():
+            # Its lines bill this client's sessions.
+            readonly.append("client")
         return readonly
 
     def has_delete_permission(self, request, obj=None):
@@ -281,7 +320,7 @@ class InvoiceAdmin(admin.ModelAdmin):
 
 @admin.register(InvoiceItem)
 class InvoiceItemAdmin(admin.ModelAdmin):
-    form = InvoiceItemAdminForm
+    form = InvoiceItemStandaloneForm
     list_display = [
         "invoice",
         "session",
