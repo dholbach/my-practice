@@ -5,8 +5,12 @@ Centralized logic for calculating vacation days, workdays off, and
 other time-off statistics.
 """
 
+from collections.abc import Sequence
 from datetime import date
 
+from django.utils import timezone
+
+from ..models import Client, TimeOff, TimeOffNotice
 from .date_helpers import DateRangeHelper
 from .holidays import berlin_public_holidays_between
 
@@ -132,3 +136,31 @@ def calculate_timeoff_for_period(start_date, end_date):
         "total_workdays": total_workdays_off,
         "entries": entries,
     }
+
+
+def record_notice(client: Client, time_offs: Sequence[TimeOff], opened_at: float | None) -> bool:
+    """Note that ``client`` is being told about ``time_offs``; False if that is done already.
+
+    ``opened_at`` (a timestamp) is when the form was opened. Whoever was told after that
+    is refused: the same form was sent twice, or again after an interruption. Whoever was
+    told before was shown as such and ticked on purpose. Without it everyone told counts
+    as done.
+
+    Call it in the transaction that sends the email, which undoes the record if sending
+    fails. It holds the client's row until then, so a second request waits for the first.
+    """
+    Client.objects.select_for_update(of=("self",), no_key=True).get(pk=client.pk)
+    sent_at = TimeOffNotice.objects.told([client], time_offs).get(client.pk)
+    if sent_at is not None and (opened_at is None or sent_at.timestamp() >= opened_at):
+        return False
+    for time_off in time_offs:
+        TimeOffNotice.objects.update_or_create(
+            client=client,
+            time_off=time_off,
+            defaults={
+                "start_date": time_off.start_date,
+                "end_date": time_off.end_date,
+                "sent_at": timezone.now(),
+            },
+        )
+    return True

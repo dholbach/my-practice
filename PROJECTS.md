@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2027-01-02 — time-off emails once per client**: the app records who was told about which dates, so a double click or a retry no longer mails anyone twice.
 - **2027-01-02 — rules in the database** (ADR-0015, ADR-0016): triggers refuse billing a session twice and payment allocations that exceed the transfer or the invoice, or pay another practice's or client's invoice.
-- **2027-01-02 — two sessions on one day** (SES-11): two lines for one date on the invoice form bill two sessions, with a notice, where the form used to refuse them.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

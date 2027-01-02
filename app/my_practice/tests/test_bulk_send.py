@@ -3,9 +3,9 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.test import TestCase
 
-from ..utils.email_utils import send_individually
+from ..utils import email_utils
 
 
 def _msg(result=1, error=None):
@@ -35,7 +35,11 @@ class FakeMailer:
         return message.result
 
 
-class SendIndividuallyTest(SimpleTestCase):
+def send_individually(items, *, record=lambda label: True, **options):
+    return email_utils.send_individually(items, record=record, **options)
+
+
+class SendIndividuallyTest(TestCase):
     def setUp(self):
         self.mailer = FakeMailer()
         patcher = patch("my_practice.utils.email_utils.mailers", default=self.mailer)
@@ -85,3 +89,12 @@ class SendIndividuallyTest(SimpleTestCase):
         result = send_individually([("AB-1", boom), ("AB-2", _msg())], pause=0)
         self.assertEqual(result.failed, ["AB-1"])
         self.assertEqual(result.sent, ["AB-2"])
+
+    @patch("my_practice.utils.email_utils.time.sleep")
+    def test_what_went_out_before_is_skipped_without_a_pause(self, sleep):
+        items = [("AB-1", _msg()), ("AB-2", _msg()), ("AB-3", _msg())]
+        result = send_individually(items, pause=2, record=lambda label: label == "AB-3")
+        self.assertEqual(result.already_sent, ["AB-1", "AB-2"])
+        self.assertEqual(result.sent, ["AB-3"])
+        self.assertEqual(self.mailer.attempted, [items[2][1]])
+        sleep.assert_not_called()

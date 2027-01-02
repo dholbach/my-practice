@@ -2,6 +2,8 @@
 Forms for email sending.
 """
 
+import math
+from collections.abc import Sequence
 from typing import cast
 
 from django import forms
@@ -10,7 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .forms import StyledFormMixin
-from .models import Client, Practice, Session
+from .models import Client, Practice, Session, TimeOff, TimeOffNotice
 
 
 class InvoiceEmailForm(StyledFormMixin, forms.Form):
@@ -52,8 +54,13 @@ class TimeOffNoticeForm(StyledFormMixin, forms.Form):
         label=_("Message (English)"), widget=forms.Textarea(attrs={"rows": 8})
     )
 
-    def __init__(self, *args, practice: Practice, **kwargs):
+    # When the page was opened, so that sending it twice mails nobody twice (record_notice).
+    opened_at = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, practice: Practice, time_offs: Sequence[TimeOff], **kwargs):
         super().__init__(*args, **kwargs)
+        # Before looking up who was told: a mail going out meanwhile counts as later.
+        self.fields["opened_at"].initial = str(timezone.now().timestamp())
         today = timezone.localdate()
         # Separate, non-overlapping subqueries — a plain Max("sessions__session_date")
         # would return a future session as "last session" too, since it's just the
@@ -98,11 +105,26 @@ class TimeOffNoticeForm(StyledFormMixin, forms.Form):
             for client, concern in concerns.items()
             if concern == Client.EmailConcern.OTHER_CHANNEL
         ]
+        # Told about all of these periods already, so left unticked too.
+        told = TimeOffNotice.objects.told(field.queryset, time_offs)
+        for client in field.queryset:
+            client.told_on = told.get(client.pk)  # type: ignore[attr-defined]
+        self.told_count = len(told)
         self.preselected = [
-            client for client in field.queryset if client not in self.other_channel_clients
+            client
+            for client in field.queryset
+            if client not in self.other_channel_clients and client.pk not in told
         ]
         if not self.is_bound:
             self.fields["recipients"].initial = self.preselected
+
+    def clean_opened_at(self) -> float | None:
+        """The timestamp, or None if it is missing or none: then nobody is mailed again."""
+        try:
+            opened_at = float(self.cleaned_data["opened_at"])
+        except ValueError:
+            return None
+        return opened_at if math.isfinite(opened_at) else None
 
     def language_blocks(self) -> list[dict]:
         """One compose block per language: its subject and body fields."""

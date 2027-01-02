@@ -40,7 +40,9 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
         dataset: { language: "de", url: "/preview/", subjectField: "id_subject_de", bodyField: "id_body_de", error: "no preview" },
         querySelector: (selector) => parts[selector],
     };
-    const fields = { id_subject_de: element({ value: "Closed" }), id_body_de: element({ value: "{salutation}, hi" }) };
+    const form = element();
+    const sendButton = element({ disabled: false });
+    const fields = { "time-off-notice-form": form, "send-notice": sendButton, id_subject_de: element({ value: "Closed" }), id_body_de: element({ value: "{salutation}, hi" }) };
     const requests = [];
     const timers = [];
     let onReady = null;
@@ -67,13 +69,24 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
         setTimeout: (fn) => { timers.push(fn); return timers.length; },
         clearTimeout: () => {},
     };
+    // In a browser the window is the global object, and post_json.js hangs MPHttp on it.
+    const onWindow = {};
+    sandbox.window = sandbox;
+    sandbox.addEventListener = (type, fn) => (onWindow[type] = fn);
     vm.createContext(sandbox);
     // The page's real order: this script first, post_json.js (MPHttp) after it, then the document is ready.
     vm.runInContext(SOURCE, sandbox);
     vm.runInContext(POST_JSON, sandbox);
     if (onReady) onReady();
     const settle = () => new Promise((r) => setImmediate(r));
-    return { selectAll, boxes, parts, fields, requests, timers, settle };
+    return { selectAll, boxes, parts, fields, requests, timers, settle, form, sendButton, onWindow };
+}
+{
+    const { form, sendButton, onWindow } = load();
+    form._listeners.submit();
+    check("sending switches the button off", sendButton.disabled === true);
+    onWindow.pageshow();
+    check("coming back to the page switches it on again", sendButton.disabled === false);
 }
 {
     const { selectAll, boxes } = load();

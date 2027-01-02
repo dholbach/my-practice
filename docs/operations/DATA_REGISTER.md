@@ -91,7 +91,9 @@ condition under Art. 9(2) GDPR, as above.
 ### Payment reminder, cancellation, time-off and deletion emails
 
 **What the app does**: Pre-fills an email, which the user reviews, and sends it through the
-configured mail server. A time-off notice goes to each selected client separately. The
+configured mail server. A time-off notice goes to each selected client separately, and the
+app records which client was told about which dates and when; that record is deleted with the
+client or the time-off entry. The
 confirmation that a client's data was deleted is sent without a review step.
 
 **What travels externally**: To/from address, subject line, body text (salutation, invoice

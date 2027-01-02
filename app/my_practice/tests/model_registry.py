@@ -34,6 +34,7 @@ PRACTICE_PATH = {
     "SessionLog": "session__client__practice",
     "SupervisionItem": "client__practice",
     "TaxYearNote": "practice",
+    "TimeOffNotice": "client__practice",
     "UserPractice": "practice",
 }
 
