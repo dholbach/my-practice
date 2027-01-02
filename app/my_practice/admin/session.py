@@ -29,10 +29,13 @@ class SessionAdmin(admin.ModelAdmin):
     readonly_fields = ["calendar_event_id"]
 
     def get_readonly_fields(self, request, obj=None):
-        """Date, duration and client are frozen once the session is on an issued invoice."""
+        """Date, duration and client are frozen once the session is on an issued invoice;
+        the client already on a draft, whose lines are all one client's."""
         readonly = list(super().get_readonly_fields(request, obj))
         if obj is not None and obj.protected_invoice() is not None:
             readonly += ["session_date", "duration", "client"]
+        elif obj is not None and obj.is_billed():
+            readonly.append("client")
         return readonly
 
     def get_queryset(self, request):

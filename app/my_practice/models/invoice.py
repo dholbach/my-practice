@@ -25,6 +25,7 @@ from .service import ServiceType
 
 if TYPE_CHECKING:
     from .practice import Practice
+    from .session import Session
 
 
 # Invoices are kept for ten years, counted from the end of the calendar year
@@ -602,6 +603,13 @@ class InvoiceItem(models.Model):
                 {"description": _("This practice doesn't allow free-form invoice items.")}
             )
 
+    @staticmethod
+    def validate_session_client(session: "Session", client_id: int | None) -> None:
+        """The session must be the invoiced client's own. Shared by save() below and the
+        admin forms (admin/invoice.py)."""
+        if session.client_id != client_id:
+            raise ValidationError(_("The session belongs to a different client than the invoice."))
+
     def clean(self) -> None:
         """Check the free-form-items flag, when reachable.
 
@@ -623,9 +631,13 @@ class InvoiceItem(models.Model):
             self.validate_free_form_allowed(bool(self.description), self.invoice.practice)
 
     def save(self, *args: Any, **kwargs: Any) -> None:
-        """Auto-calculate total; enforce exactly one of session/description.
+        """Auto-calculate total; enforce exactly one of session/description, and that
+        the session is the invoice's client's.
 
-        Runs both checks unconditionally: by save() time the invoice FK is
+        A session's second live line is refused by the database itself, on any write
+        (migration 0039, ADR-0015); refuse_double_billing() says so readably beforehand.
+
+        Runs the checks unconditionally: by save() time the invoice FK is
         always set, making this the one point that reliably sees a complete
         instance on every path (create, edit, admin) — see clean()'s
         docstring for why it can only cover part of this at that point.
@@ -634,6 +646,8 @@ class InvoiceItem(models.Model):
         has_description = bool(self.description)
         self.validate_exclusive_session_or_description(has_session, has_description)
         self.validate_free_form_allowed(has_description, self.invoice.practice)
+        if self.session is not None:
+            self.validate_session_client(self.session, self.invoice.client_id)
         self.total = self.rate * self.quantity
         super().save(*args, **kwargs)
 

@@ -33,7 +33,7 @@ The tables were checked on 2026-12-31 by running every combination against the c
 | INV-01 | An invoice changes status only as `ALLOWED_STATUS_CHANGES` permits; cancelled is final. | Decided 2026-12-03 | `test_the_table_is_the_decided_one` |
 | INV-02 | An issued invoice keeps its content. A mistake is corrected by cancelling it and issuing a new one. | Decided 2026-12-03 | Comment on `ALLOWED_STATUS_CHANGES`, `test_invoice_lock` |
 | INV-03 | A draft was never sent, so it is deleted, not cancelled. A cancelled invoice is kept for ten years. | Decided 2026-12-31 | `test_a_draft_is_deleted_not_cancelled` |
-| SES-01 | A session is on at most one live invoice. | Observed | `test_create_refuses_a_session_already_billed_elsewhere` |
+| SES-01 | A session is on at most one live invoice. | Observed | [ADR-0015](decisions/ADR-0015-one-live-invoice-line-per-session.md), `test_one_live_item_per_session` |
 | SES-02 | A session whose only invoice is cancelled is unbilled again. | Observed | `test_a_session_on_a_cancelled_invoice_is_unbilled_again` |
 | SES-03 | An issued invoice freezes its sessions; a draft follows them. | Decided 2026-12-18 | [ADR-0011](decisions/ADR-0011-drafts-follow-sessions.md) |
 | SES-04 | A cancelled invoice stops freezing its sessions once its PDF is stored. | Decided 2026-12-31 | [ADR-0014](decisions/ADR-0014-cancelled-invoices-release-their-sessions.md), `test_a_new_date_and_length_move_the_session` |

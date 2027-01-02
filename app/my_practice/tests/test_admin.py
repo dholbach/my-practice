@@ -199,7 +199,7 @@ class RemainingAdminConfigTestCase(TestCase):
         admin_instance = InvoiceItemAdmin(InvoiceItem, self.site)
         self.assertIn("invoice", admin_instance.list_display)
         self.assertIn("service_type", admin_instance.list_display)
-        self.assertEqual(admin_instance.form, InvoiceItemAdminForm)
+        self.assertTrue(issubclass(admin_instance.form, InvoiceItemAdminForm))
 
     def test_practice_todo_admin_registered(self):
         admin_instance = PracticeTodoAdmin(PracticeTodo, self.site)

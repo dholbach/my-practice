@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 12:49+0100\n"
+"POT-Creation-Date: 2027-01-02 11:06+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -44,9 +44,9 @@ msgstr "Zuordnung"
 
 #: my_practice/admin/bank_statement.py:93 my_practice/admin/client.py:113
 #: my_practice/admin/timeoff.py:43 my_practice/admin/todo.py:50
-#: my_practice/models/calendar.py:190 my_practice/models/case_sheet.py:165
+#: my_practice/models/calendar.py:191 my_practice/models/case_sheet.py:165
 #: my_practice/models/clinical.py:188 my_practice/models/inquiry.py:131
-#: my_practice/models/invoice.py:173
+#: my_practice/models/invoice.py:174
 #: templates/includes/calendar_preflight_widget.html:28
 #: templates/my_practice/analytics_tab_clients.html:62
 #: templates/my_practice/bank_import.html:88
@@ -118,9 +118,9 @@ msgstr "Betrag"
 msgid "Match"
 msgstr "Zuordnung"
 
-#: my_practice/admin/bank_statement.py:191 my_practice/admin/session.py:51
-#: my_practice/models/bank_statement.py:283 my_practice/models/invoice.py:215
-#: my_practice/models/invoice.py:518 my_practice/models/invoice.py:663
+#: my_practice/admin/bank_statement.py:191 my_practice/admin/session.py:54
+#: my_practice/models/bank_statement.py:283 my_practice/models/invoice.py:216
+#: my_practice/models/invoice.py:519 my_practice/models/invoice.py:677
 #: templates/my_practice/bank_review.html:264
 #: templates/my_practice/bank_review.html:385
 #: templates/my_practice/billing_open_overview.html:63
@@ -134,12 +134,12 @@ msgstr "Rechnung"
 
 #: my_practice/admin/calendar.py:28 my_practice/admin/client_alias.py:37
 #: my_practice/admin/clinical.py:79 my_practice/import_forms.py:88
-#: my_practice/models/bank_statement.py:119 my_practice/models/calendar.py:176
+#: my_practice/models/bank_statement.py:119 my_practice/models/calendar.py:177
 #: my_practice/models/case_sheet.py:136 my_practice/models/case_sheet.py:201
 #: my_practice/models/client.py:206 my_practice/models/client.py:313
 #: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
 #: my_practice/models/clinical.py:233 my_practice/models/clinical.py:271
-#: my_practice/models/invoice.py:160 my_practice/models/session.py:77
+#: my_practice/models/invoice.py:161 my_practice/models/session.py:77
 #: templates/includes/instalment_income_table.html:11
 #: templates/my_practice/billing_open_overview.html:59
 #: templates/my_practice/calendar_import.html:97
@@ -211,13 +211,13 @@ msgstr "Organisation"
 msgid "Tags for organizing and categorizing clients"
 msgstr "Tags zur Organisation und Kategorisierung von Klienten"
 
-#: my_practice/admin/client.py:96 my_practice/admin/invoice.py:234
+#: my_practice/admin/client.py:96 my_practice/admin/invoice.py:270
 msgid "Additional"
 msgstr "Zusätzliches"
 
 #: my_practice/admin/client.py:108 my_practice/admin/clinical.py:30
 #: my_practice/admin/clinical.py:56 my_practice/admin/clinical.py:83
-#: my_practice/admin/invoice.py:236 my_practice/admin/tag.py:35
+#: my_practice/admin/invoice.py:272 my_practice/admin/tag.py:35
 msgid "Timestamps"
 msgstr "Zeitstempel"
 
@@ -266,7 +266,7 @@ msgid "Assignment"
 msgstr "Zuordnung"
 
 #: my_practice/admin/client_alias.py:30 my_practice/admin/financial.py:21
-#: my_practice/admin/financial.py:97 my_practice/admin/invoice.py:309
+#: my_practice/admin/financial.py:97 my_practice/admin/invoice.py:348
 msgid "Details"
 msgstr "Details"
 
@@ -275,7 +275,7 @@ msgstr "Details"
 #: my_practice/import_forms.py:96 my_practice/models/bank_statement.py:151
 #: my_practice/models/client.py:119 my_practice/models/client_alias.py:41
 #: my_practice/models/financial.py:64 my_practice/models/inquiry.py:146
-#: my_practice/models/invoice.py:209 my_practice/models/operational.py:55
+#: my_practice/models/invoice.py:210 my_practice/models/operational.py:55
 #: my_practice/models/timeoff.py:54 templates/my_practice/checklist.html:119
 #: templates/my_practice/time_off_confirm_delete.html:15
 #: templates/my_practice/withdrawal_list.html:63
@@ -283,9 +283,9 @@ msgstr "Details"
 msgid "Notes"
 msgstr "Notizen"
 
-#: my_practice/admin/clinical.py:23 my_practice/admin/invoice.py:307
-#: my_practice/models/calendar.py:198 my_practice/models/clinical.py:90
-#: my_practice/models/gebueh.py:89 my_practice/models/invoice.py:552
+#: my_practice/admin/clinical.py:23 my_practice/admin/invoice.py:346
+#: my_practice/models/calendar.py:199 my_practice/models/clinical.py:90
+#: my_practice/models/gebueh.py:89 my_practice/models/invoice.py:553
 #: my_practice/models/session.py:127
 msgid "Session"
 msgstr "Sitzung"
@@ -374,7 +374,7 @@ msgstr "Allgemein"
 #: my_practice/admin/financial.py:102 my_practice/forms.py:192
 #: my_practice/forms.py:219 my_practice/models/client.py:335
 #: my_practice/models/financial.py:151 my_practice/models/gebueh.py:29
-#: my_practice/models/inquiry.py:277 my_practice/models/invoice.py:560
+#: my_practice/models/inquiry.py:277 my_practice/models/invoice.py:561
 #: my_practice/models/tag.py:84
 #: templates/my_practice/expense_confirm_delete.html:11
 #: templates/my_practice/expense_list.html:79
@@ -386,66 +386,66 @@ msgstr "Allgemein"
 msgid "Description"
 msgstr "Beschreibung"
 
-#: my_practice/admin/invoice.py:99 my_practice/views/api_views.py:185
+#: my_practice/admin/invoice.py:135 my_practice/views/api_views.py:185
 msgid "An issued invoice cannot be set back to draft. Cancel it and create a corrected copy instead."
 msgstr "Eine ausgestellte Rechnung kann nicht zurück in den Entwurf gesetzt werden. Bitte stornieren Sie sie und erstellen Sie stattdessen eine korrigierte Kopie."
 
-#: my_practice/admin/invoice.py:105 my_practice/views/api_views.py:198
+#: my_practice/admin/invoice.py:141 my_practice/views/api_views.py:198
 #, python-format
 msgid "An invoice cannot go from %(from)s to %(to)s."
 msgstr "Eine Rechnung kann nicht von „%(from)s“ auf „%(to)s“ wechseln."
 
-#: my_practice/admin/invoice.py:160
+#: my_practice/admin/invoice.py:196
 #, python-format
 msgid "Invoice %(number)s could not be changed: %(error)s"
 msgstr "Rechnung %(number)s konnte nicht geändert werden: %(error)s"
 
-#: my_practice/admin/invoice.py:168
+#: my_practice/admin/invoice.py:204
 msgid "Mark as sent"
 msgstr "Als versendet markieren"
 
-#: my_practice/admin/invoice.py:176
+#: my_practice/admin/invoice.py:212
 #, python-format
 msgid "%(count)s invoice marked as sent."
 msgid_plural "%(count)s invoices marked as sent."
 msgstr[0] "%(count)s Rechnung als versendet markiert."
 msgstr[1] "%(count)s Rechnungen als versendet markiert."
 
-#: my_practice/admin/invoice.py:182
+#: my_practice/admin/invoice.py:218
 msgid "Mark as paid"
 msgstr "Als bezahlt markieren"
 
-#: my_practice/admin/invoice.py:190
+#: my_practice/admin/invoice.py:226
 #, python-format
 msgid "%(count)s invoice marked as paid."
 msgid_plural "%(count)s invoices marked as paid."
 msgstr[0] "%(count)s Rechnung als bezahlt markiert."
 msgstr[1] "%(count)s Rechnungen als bezahlt markiert."
 
-#: my_practice/admin/invoice.py:196
+#: my_practice/admin/invoice.py:232
 msgid "Mark as cancelled"
 msgstr "Als storniert markieren"
 
-#: my_practice/admin/invoice.py:204
+#: my_practice/admin/invoice.py:240
 #, python-format
 msgid "%(count)s invoice marked as cancelled."
 msgid_plural "%(count)s invoices marked as cancelled."
 msgstr[0] "%(count)s Rechnung als storniert markiert."
 msgstr[1] "%(count)s Rechnungen als storniert markiert."
 
-#: my_practice/admin/invoice.py:214
+#: my_practice/admin/invoice.py:250
 msgid "Invoice Information"
 msgstr "Rechnungsinformationen"
 
-#: my_practice/admin/invoice.py:226
+#: my_practice/admin/invoice.py:262
 msgid "Amounts"
 msgstr "Beträge"
 
-#: my_practice/admin/invoice.py:230
+#: my_practice/admin/invoice.py:266
 msgid "Amounts are calculated automatically from invoice items"
 msgstr "Beträge werden automatisch aus den Rechnungspositionen berechnet"
 
-#: my_practice/admin/invoice.py:241 my_practice/models/invoice.py:532
+#: my_practice/admin/invoice.py:277 my_practice/models/invoice.py:533
 #: templates/includes/heatmap.html:75 templates/includes/heatmap.html:83
 #: templates/my_practice/bank_review.html:72
 #: templates/my_practice/invoice_detail.html:95
@@ -454,14 +454,14 @@ msgstr "Beträge werden automatisch aus den Rechnungspositionen berechnet"
 msgid "Total"
 msgstr "Gesamt"
 
-#: my_practice/admin/invoice.py:263
+#: my_practice/admin/invoice.py:302
 #, python-format
 msgid "%(count)s issued invoice was kept: it is still within its retention period."
 msgid_plural "%(count)s issued invoices were kept: they are still within their retention period."
 msgstr[0] "%(count)s ausgestellte Rechnung wurde behalten: Sie liegt noch innerhalb ihrer Aufbewahrungsfrist."
 msgstr[1] "%(count)s ausgestellte Rechnungen wurden behalten: Sie liegen noch innerhalb ihrer Aufbewahrungsfrist."
 
-#: my_practice/admin/invoice.py:308 templates/includes/command_palette.html:55
+#: my_practice/admin/invoice.py:347 templates/includes/command_palette.html:55
 msgid "Billing"
 msgstr "Abrechnung"
 
@@ -558,7 +558,7 @@ msgstr "Unterschrift Vorschau"
 msgid "No signature uploaded"
 msgstr "Keine Unterschrift hochgeladen"
 
-#: my_practice/admin/service.py:20 my_practice/models/invoice.py:521
+#: my_practice/admin/service.py:20 my_practice/models/invoice.py:522
 msgid "Service Type"
 msgstr "Leistungsart"
 
@@ -574,7 +574,7 @@ msgstr "Geltungsbereich"
 msgid "GLOBAL"
 msgstr "GLOBAL"
 
-#: my_practice/admin/session.py:47
+#: my_practice/admin/session.py:50
 msgid "Log"
 msgstr "Protokoll"
 
@@ -811,7 +811,7 @@ msgid "This date is in the future."
 msgstr "Dieses Datum liegt in der Zukunft."
 
 #: my_practice/forms.py:175 my_practice/forms.py:199
-#: my_practice/models/calendar.py:167 my_practice/models/clinical.py:237
+#: my_practice/models/calendar.py:168 my_practice/models/clinical.py:237
 #: my_practice/models/financial.py:56 my_practice/models/financial.py:144
 #: templates/my_practice/bank_import.html:84
 #: templates/my_practice/bank_review.html:187
@@ -1044,19 +1044,19 @@ msgstr "z.B. \"Google Ads 5 €/Tag\""
 msgid "The end date must be after the start date."
 msgstr "Das Enddatum muss nach dem Startdatum liegen."
 
-#: my_practice/invoice_forms.py:23 my_practice/models/invoice.py:165
+#: my_practice/invoice_forms.py:23 my_practice/models/invoice.py:166
 #: templates/my_practice/revenue_report.html:57
 #: templates/my_practice/tax_year_summary.html:142
 msgid "Invoice date"
 msgstr "Rechnungsdatum"
 
-#: my_practice/invoice_forms.py:29 my_practice/models/invoice.py:179
+#: my_practice/invoice_forms.py:29 my_practice/models/invoice.py:180
 #: templates/my_practice/invoice_detail.html:24
 #: templates/my_practice/tax_year_summary.html:143
 msgid "Paid on"
 msgstr "Bezahlt am"
 
-#: my_practice/invoice_forms.py:47 my_practice/models/invoice.py:154
+#: my_practice/invoice_forms.py:47 my_practice/models/invoice.py:155
 msgid "Auto-generated (e.g., JL-5) or enter manually"
 msgstr "Automatisch generiert (z.B. JL-5) oder manuell eingeben"
 
@@ -1071,7 +1071,7 @@ msgstr "Interne Notizen"
 msgid "Session date"
 msgstr "Sitzungsdatum"
 
-#: my_practice/invoice_forms.py:136 my_practice/models/calendar.py:169
+#: my_practice/invoice_forms.py:136 my_practice/models/calendar.py:170
 #: my_practice/models/session.py:88
 #: templates/my_practice/session_log_form.html:41
 msgid "Duration (minutes)"
@@ -1135,11 +1135,11 @@ msgid "Auto-Created Correction (Fehlbuchung)"
 msgstr "Automatisch erstellte Korrektur (Fehlbuchung)"
 
 #: my_practice/models/bank_statement.py:56 my_practice/models/calendar.py:28
-#: my_practice/models/calendar.py:158 my_practice/models/client.py:75
+#: my_practice/models/calendar.py:159 my_practice/models/client.py:75
 #: my_practice/models/expense_category_rule.py:26
 #: my_practice/models/financial.py:53 my_practice/models/financial.py:141
 #: my_practice/models/financial.py:237 my_practice/models/inquiry.py:117
-#: my_practice/models/inquiry.py:266 my_practice/models/invoice.py:146
+#: my_practice/models/inquiry.py:266 my_practice/models/invoice.py:147
 #: my_practice/models/practice.py:397 my_practice/models/practice.py:437
 #: my_practice/models/service.py:29 my_practice/models/todo.py:111
 #: templates/base.html:90 templates/my_practice/tax_workday_audit.html:75
@@ -1348,20 +1348,20 @@ msgstr "Kalender Token"
 msgid "expires"
 msgstr "läuft ab"
 
-#: my_practice/models/calendar.py:148
+#: my_practice/models/calendar.py:149
 #: templates/my_practice/client_detail_tab_billing.html:45
 msgid "Pending"
 msgstr "Ausstehend"
 
-#: my_practice/models/calendar.py:149
+#: my_practice/models/calendar.py:150
 msgid "Imported"
 msgstr "Importiert"
 
-#: my_practice/models/calendar.py:150
+#: my_practice/models/calendar.py:151
 msgid "Skipped"
 msgstr "Übersprungen"
 
-#: my_practice/models/calendar.py:151 my_practice/models/invoice.py:121
+#: my_practice/models/calendar.py:152 my_practice/models/invoice.py:122
 #: my_practice/models/session.py:92
 #: templates/includes/calendar_preflight_widget.html:45
 #: templates/my_practice/analytics.html:33
@@ -1372,15 +1372,15 @@ msgstr "Übersprungen"
 msgid "Cancelled"
 msgstr "Storniert"
 
-#: my_practice/models/calendar.py:164
+#: my_practice/models/calendar.py:165
 msgid "Google Event ID"
 msgstr "Google Event ID"
 
-#: my_practice/models/calendar.py:166
+#: my_practice/models/calendar.py:167
 msgid "Summary"
 msgstr "Zusammenfassung"
 
-#: my_practice/models/calendar.py:168 my_practice/models/session.py:83
+#: my_practice/models/calendar.py:169 my_practice/models/session.py:83
 #: templates/my_practice/calendar_approval_queue.html:93
 #: templates/my_practice/calendar_import.html:94
 #: templates/my_practice/client_detail_tab_billing.html:37
@@ -1388,32 +1388,32 @@ msgstr "Zusammenfassung"
 msgid "Time"
 msgstr "Zeit"
 
-#: my_practice/models/calendar.py:184 my_practice/models/service.py:72
+#: my_practice/models/calendar.py:185 my_practice/models/service.py:72
 #: templates/my_practice/calendar_approval_queue.html:96
 msgid "Service type"
 msgstr "Leistungsart"
 
-#: my_practice/models/calendar.py:200
+#: my_practice/models/calendar.py:201
 msgid "Fetched on"
 msgstr "Abgerufen am"
 
-#: my_practice/models/calendar.py:204
+#: my_practice/models/calendar.py:205
 msgid "Missing since"
 msgstr "Fehlt seit"
 
-#: my_practice/models/calendar.py:205
+#: my_practice/models/calendar.py:206
 msgid "First fetch where the event was no longer found in the calendar"
 msgstr "Erster Fetch, bei dem der Termin nicht mehr im Kalender gefunden wurde"
 
-#: my_practice/models/calendar.py:212
+#: my_practice/models/calendar.py:213
 msgid "Pending calendar event"
 msgstr "Ausstehender Kalender-Termin"
 
-#: my_practice/models/calendar.py:213
+#: my_practice/models/calendar.py:214
 msgid "Pending calendar events"
 msgstr "Ausstehende Kalender-Termine"
 
-#: my_practice/models/calendar.py:247 my_practice/models/invoice.py:278
+#: my_practice/models/calendar.py:248 my_practice/models/invoice.py:279
 msgid "Client does not belong to the selected practice"
 msgstr "Klient:in gehört nicht zur ausgewählten Praxis"
 
@@ -1802,7 +1802,7 @@ msgid "Document type"
 msgstr "Dokumententyp"
 
 #: my_practice/models/client.py:327 my_practice/models/financial.py:210
-#: my_practice/models/invoice.py:669
+#: my_practice/models/invoice.py:683
 msgid "File"
 msgstr "Datei"
 
@@ -2517,74 +2517,74 @@ msgstr "Marketing-Zeiträume"
 msgid "ongoing"
 msgstr "laufend"
 
-#: my_practice/models/invoice.py:58 my_practice/views/invoice_views.py:322
+#: my_practice/models/invoice.py:59 my_practice/views/invoice_views.py:322
 #, python-format
 msgid "Invoice %(number)s has been issued and can no longer be changed. Cancel it and create a corrected copy instead."
 msgstr "Rechnung %(number)s wurde bereits ausgestellt und kann nicht mehr geändert werden. Bitte stornieren Sie sie und erstellen Sie stattdessen eine korrigierte Kopie."
 
-#: my_practice/models/invoice.py:118 my_practice/views/billing_views.py:244
+#: my_practice/models/invoice.py:119 my_practice/views/billing_views.py:244
 #: templates/my_practice/dashboard.html:109
 #: templates/my_practice/invoice_detail.html:47
 #: templates/my_practice/invoice_list.html:26
 msgid "Draft"
 msgstr "Entwurf"
 
-#: my_practice/models/invoice.py:119 my_practice/views/billing_views.py:246
+#: my_practice/models/invoice.py:120 my_practice/views/billing_views.py:246
 #: templates/my_practice/dashboard.html:114
 #: templates/my_practice/invoice_detail.html:48
 #: templates/my_practice/invoice_list.html:31
 msgid "Sent"
 msgstr "Versendet"
 
-#: my_practice/models/invoice.py:120 my_practice/views/billing_views.py:248
+#: my_practice/models/invoice.py:121 my_practice/views/billing_views.py:248
 #: templates/my_practice/dashboard.html:119
 #: templates/my_practice/invoice_detail.html:49
 #: templates/my_practice/invoice_list.html:36
 msgid "Paid"
 msgstr "Bezahlt"
 
-#: my_practice/models/invoice.py:122
+#: my_practice/models/invoice.py:123
 #: templates/my_practice/invoice_detail.html:51
 #: templates/my_practice/invoice_list.html:42
 msgid "Written off"
 msgstr "Abgeschrieben"
 
-#: my_practice/models/invoice.py:153
+#: my_practice/models/invoice.py:154
 #: templates/my_practice/invoice_confirm_delete.html:11
 msgid "Invoice number"
 msgstr "Rechnungsnummer"
 
-#: my_practice/models/invoice.py:166
+#: my_practice/models/invoice.py:167
 msgid "Defaults to today"
 msgstr "Standardmäßig heute"
 
-#: my_practice/models/invoice.py:180
+#: my_practice/models/invoice.py:181
 msgid "Date of payment"
 msgstr "Datum der Bezahlung"
 
-#: my_practice/models/invoice.py:187
+#: my_practice/models/invoice.py:188
 msgid "Subtotal"
 msgstr "Zwischensumme"
 
-#: my_practice/models/invoice.py:193
+#: my_practice/models/invoice.py:194
 msgid "Tax rate (%)"
 msgstr "Steuersatz (%)"
 
-#: my_practice/models/invoice.py:194
+#: my_practice/models/invoice.py:195
 msgid "Kleinunternehmer = 0%"
 msgstr "Kleinunternehmer = 0%"
 
-#: my_practice/models/invoice.py:200
+#: my_practice/models/invoice.py:201
 msgid "Tax amount"
 msgstr "Steuerbetrag"
 
-#: my_practice/models/invoice.py:206
+#: my_practice/models/invoice.py:207
 #: templates/my_practice/bank_financial_review.html:19
 #: templates/my_practice/invoice_confirm_delete.html:20
 msgid "Total amount"
 msgstr "Gesamtbetrag"
 
-#: my_practice/models/invoice.py:216 templates/base.html:135
+#: my_practice/models/invoice.py:217 templates/base.html:135
 #: templates/includes/command_palette.html:96
 #: templates/my_practice/analytics.html:31
 #: templates/my_practice/analytics_tab_clients.html:16
@@ -2596,71 +2596,75 @@ msgstr "Gesamtbetrag"
 msgid "Invoices"
 msgstr "Rechnungen"
 
-#: my_practice/models/invoice.py:227
+#: my_practice/models/invoice.py:228
 msgid "This invoice number already exists."
 msgstr "Diese Rechnungsnummer existiert bereits."
 
-#: my_practice/models/invoice.py:251
+#: my_practice/models/invoice.py:252
 #, python-format
 msgid "Invoice number \"%(number)s\" already exists (invoice for %(client_code)s dated %(date)s)"
 msgstr "Rechnungsnummer \"%(number)s\" existiert bereits (Rechnung für %(client_code)s vom %(date)s)"
 
-#: my_practice/models/invoice.py:272
+#: my_practice/models/invoice.py:273
 msgid "Payment date must not be before the invoice date"
 msgstr "Zahlungsdatum darf nicht vor dem Rechnungsdatum liegen"
 
-#: my_practice/models/invoice.py:524
+#: my_practice/models/invoice.py:525
 #: templates/my_practice/invoice_detail.html:94
 msgid "Rate"
 msgstr "Honorar"
 
-#: my_practice/models/invoice.py:530
+#: my_practice/models/invoice.py:531
 #: templates/my_practice/invoice_edit.html:119
 msgid "Quantity"
 msgstr "Menge"
 
-#: my_practice/models/invoice.py:536 my_practice/models/session.py:107
+#: my_practice/models/invoice.py:537 my_practice/models/session.py:107
 msgid "Group size"
 msgstr "Gruppengröße"
 
-#: my_practice/models/invoice.py:538
+#: my_practice/models/invoice.py:539
 msgid "Number of participants for group offerings (default 1 = individual session). Affects the calculation of therapist hours in analytics."
 msgstr "Anzahl Teilnehmer bei Gruppenangeboten (default 1 = Einzelsitzung). Beeinflusst die Berechnung der Therapeutenstunden in der Analytik."
 
-#: my_practice/models/invoice.py:554
+#: my_practice/models/invoice.py:555
 msgid "Linked session (central reference for clinical documentation + billing)"
 msgstr "Verknüpfte Sitzung (zentrale Referenz für Klinik + Abrechnung)"
 
-#: my_practice/models/invoice.py:562
+#: my_practice/models/invoice.py:563
 msgid "Free-text line item label, used instead of a linked session (day-rate/project billing) — only available when the practice allows free-form invoice items"
 msgstr "Freitext-Bezeichnung der Position, anstelle einer verknüpften Sitzung (Tagessatz-/Projektabrechnung) — nur verfügbar, wenn die Praxis Freitext-Rechnungspositionen erlaubt"
 
-#: my_practice/models/invoice.py:573
+#: my_practice/models/invoice.py:574
 msgid "Invoice item"
 msgstr "Rechnungsposition"
 
-#: my_practice/models/invoice.py:574 templates/my_practice/invoice_edit.html:67
+#: my_practice/models/invoice.py:575 templates/my_practice/invoice_edit.html:67
 #: templates/my_practice/invoice_form.html:68
 msgid "Invoice items"
 msgstr "Rechnungspositionen"
 
-#: my_practice/models/invoice.py:590
+#: my_practice/models/invoice.py:591
 msgid "Invoice item needs either a linked session or a description, not both or neither."
 msgstr "Rechnungsposition benötigt entweder eine verknüpfte Sitzung oder eine Beschreibung, nicht beides und nicht keins von beidem."
 
-#: my_practice/models/invoice.py:602
+#: my_practice/models/invoice.py:603
 msgid "This practice doesn't allow free-form invoice items."
 msgstr "Diese Praxis erlaubt keine Freitext-Rechnungspositionen."
 
-#: my_practice/models/invoice.py:672
+#: my_practice/models/invoice.py:611
+msgid "The session belongs to a different client than the invoice."
+msgstr "Die Sitzung gehört zu einer anderen Klientin bzw. einem anderen Klienten als die Rechnung."
+
+#: my_practice/models/invoice.py:686
 msgid "Rebuilt later"
 msgstr "Nachträglich erstellt"
 
-#: my_practice/models/invoice.py:675
+#: my_practice/models/invoice.py:689
 msgid "Issued invoice PDF"
 msgstr "PDF einer ausgestellten Rechnung"
 
-#: my_practice/models/invoice.py:676
+#: my_practice/models/invoice.py:690
 msgid "Issued invoice PDFs"
 msgstr "PDFs ausgestellter Rechnungen"
 
