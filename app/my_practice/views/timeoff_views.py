@@ -23,6 +23,7 @@ from ..utils.email_utils import (
     render_with_marked_salutation,
     send_individually,
 )
+from ..utils.timeoff_helpers import record_notice
 from ..utils.view_helpers import json_error
 from .crud_mixins import (
     NextRedirectMixin,
@@ -157,6 +158,7 @@ class SendTimeOffNoticeView(View):
         )
         form = TimeOffNoticeForm(
             practice=practice,
+            time_offs=time_offs,
             initial={
                 "subject_de": subject_de,
                 "body_de": body_de,
@@ -164,7 +166,7 @@ class SendTimeOffNoticeView(View):
                 "body_en": body_en,
             },
         )
-        # Pre-checked except for clients who prefer another channel — the
+        # Pre-checked except for clients who prefer another channel or were told — the
         # template renders the recipient table by hand, so it needs the checked
         # set spelled out explicitly rather than relying on widget iteration.
         checked_ids = {str(client.pk) for client in form.preselected}
@@ -180,7 +182,7 @@ class SendTimeOffNoticeView(View):
             return self._nothing_selected(request)
         practice = request.current_practice
 
-        form = TimeOffNoticeForm(request.POST, practice=practice)
+        form = TimeOffNoticeForm(request.POST, practice=practice, time_offs=time_offs)
         if not form.is_valid():
             checked_ids = set(request.POST.getlist("recipients"))
             return render(
@@ -206,13 +208,23 @@ class SendTimeOffNoticeView(View):
             )
             items.append((client.client_code, build_email(practice, client.email, subject, body)))
 
-        result = send_individually(items)
+        by_code = {client.client_code: client for client in recipients}
+        opened_at = form.cleaned_data["opened_at"]
+        result = send_individually(
+            items, record=lambda code: record_notice(by_code[code], time_offs, opened_at)
+        )
 
         if result.sent:
             messages.success(
                 request,
                 gettext("Heads-up email sent to %(count)d of %(total)d clients.")
                 % {"count": len(result.sent), "total": len(recipients)},
+            )
+        if result.already_sent:
+            messages.info(
+                request,
+                gettext("Already had this email, not sent again: %(clients)s")
+                % {"clients": ", ".join(result.already_sent)},
             )
         if result.failed:
             messages.error(

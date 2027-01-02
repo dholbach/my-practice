@@ -4,12 +4,14 @@ Email utility functions for invoice sending.
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
 from django.core.mail import EmailMessage, mailers
+from django.db import transaction
 
 from ..models import Client
 from ..validators import PLACEHOLDER_RE
@@ -56,15 +58,26 @@ class BulkSendResult:
     sent: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
     not_attempted: list[str] = field(default_factory=list)
+    already_sent: list[str] = field(default_factory=list)
+
+
+class _MailRefused(Exception):
+    """The mail backend accepted no message; undoes what was recorded for it."""
 
 
 def send_individually(
     items: "list[tuple[str, EmailMessage]]",
     *,
+    record: Callable[[str], bool],
     pause: float | None = None,
     max_consecutive_failures: int | None = None,
 ) -> BulkSendResult:
-    """Send each ``(label, message)`` on one shared connection, politely.
+    """Send each ``(label, message)`` on one shared connection, politely and once.
+
+    ``record(label)`` writes down that this message goes out, or returns False if it did
+    already, which skips it. It runs before each send, in a transaction of its own that
+    a failed send rolls back: an interrupted batch can be sent again and reaches only
+    the rest.
 
     Pauses between messages and stops after ``max_consecutive_failures`` failures in a
     row (a provider that is refusing mail will refuse the rest too). The labels of
@@ -90,19 +103,24 @@ def send_individually(
                     len(result.not_attempted),
                 )
                 break
-            if index and pause:
+            if pause and (result.sent or result.failed):
                 time.sleep(pause)
             try:
-                ok = backend.send_messages([message]) == 1
-            except Exception:
-                logger.exception("Failed to send bulk email to %s", label)
-                ok = False
-            if ok:
+                with transaction.atomic():
+                    is_new = record(label)
+                    if is_new and backend.send_messages([message]) != 1:
+                        raise _MailRefused
+            except Exception as exc:
+                if not isinstance(exc, _MailRefused):
+                    logger.exception("Failed to send bulk email to %s", label)
+                result.failed.append(label)
+                consecutive_failures += 1
+                continue
+            if is_new:
                 result.sent.append(label)
                 consecutive_failures = 0
             else:
-                result.failed.append(label)
-                consecutive_failures += 1
+                result.already_sent.append(label)
     return result
 
 

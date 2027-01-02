@@ -43,7 +43,7 @@ from .practice import CapacityPeriod, Practice, UserPractice
 from .service import ServiceType
 from .session import Session
 from .tag import ClientTag
-from .timeoff import TimeOff
+from .timeoff import TimeOff, TimeOffNotice
 from .todo import PracticeTodo
 from .two_factor import LoginThrottle, RecoveryCode, TwoFactorDevice
 
@@ -92,6 +92,7 @@ __all__ = [
     "GoogleCalendarToken",
     "PendingCalendarEvent",
     "TimeOff",
+    "TimeOffNotice",
     "PracticeTodo",
     "BankTransaction",
     "PaymentAllocation",

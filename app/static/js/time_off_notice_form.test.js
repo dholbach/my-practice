@@ -40,7 +40,10 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
         dataset: { language: "de", url: "/preview/", subjectField: "id_subject_de", bodyField: "id_body_de", error: "no preview" },
         querySelector: (selector) => parts[selector],
     };
-    const fields = { id_subject_de: element({ value: "Closed" }), id_body_de: element({ value: "{salutation}, hi" }) };
+    const form = element();
+    const sendButton = element({ disabled: false });
+    const windowStub = element();
+    const fields = { "time-off-notice-form": form, "send-notice": sendButton, id_subject_de: element({ value: "Closed" }), id_body_de: element({ value: "{salutation}, hi" }) };
     const requests = [];
     const timers = [];
     let onReady = null;
@@ -58,7 +61,7 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
     };
     const reply = answer || { success: true, heading: "Preview for DE", subject: "Closed", parts: [{ text: "Anna", sensitive: true }, { text: ", hi", sensitive: false }] };
     const sandbox = {
-        document, Array, URLSearchParams, Promise,
+        document, window: windowStub, Array, URLSearchParams, Promise,
         fetch: (url, init) => {
             requests.push({ url, body: String(init.body) });
             if (failing) return Promise.reject(new Error("offline"));
@@ -73,7 +76,14 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
     vm.runInContext(POST_JSON, sandbox);
     if (onReady) onReady();
     const settle = () => new Promise((r) => setImmediate(r));
-    return { selectAll, boxes, parts, fields, requests, timers, settle };
+    return { selectAll, boxes, parts, fields, requests, timers, settle, form, sendButton, windowStub };
+}
+{
+    const { form, sendButton, windowStub } = load();
+    form._listeners.submit();
+    check("sending switches the button off", sendButton.disabled === true);
+    windowStub._listeners.pageshow();
+    check("coming back to the page switches it on again", sendButton.disabled === false);
 }
 {
     const { selectAll, boxes } = load();

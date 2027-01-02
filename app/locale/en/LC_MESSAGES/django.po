@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: my-practice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 11:31+0100\n"
+"POT-Creation-Date: 2027-01-02 12:47+0100\n"
 "PO-Revision-Date: 2026-06-22 23:01+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -65,11 +65,11 @@ msgstr ""
 msgid "Status"
 msgstr "Status"
 
-#: my_practice/admin/bank_statement.py:109
+#: my_practice/admin/bank_statement.py:116
 msgid "Unmatch: back to the review queue, reopen the invoices"
 msgstr ""
 
-#: my_practice/admin/bank_statement.py:130
+#: my_practice/admin/bank_statement.py:137
 #, python-format
 msgid "%(count)s transaction is unmatched and back in the review."
 msgid_plural "%(count)s transactions are unmatched and back in the review."
@@ -77,23 +77,23 @@ msgstr[0] ""
 msgstr[1] ""
 
 #
-#: my_practice/admin/bank_statement.py:140
+#: my_practice/admin/bank_statement.py:147
 #, python-format
 msgid "%(count)s could not be unmatched. Details are in the server log."
 msgstr ""
 
-#: my_practice/admin/bank_statement.py:147
+#: my_practice/admin/bank_statement.py:154
 #, python-format
 msgid "%(count)s had no match to undo."
 msgstr ""
 
-#: my_practice/admin/bank_statement.py:151
+#: my_practice/admin/bank_statement.py:158
 msgid "Payer"
 msgstr ""
 
-#: my_practice/admin/bank_statement.py:158 my_practice/admin/financial.py:114
+#: my_practice/admin/bank_statement.py:165 my_practice/admin/financial.py:114
 #: my_practice/models/bank_statement.py:85
-#: my_practice/models/bank_statement.py:288 my_practice/models/financial.py:60
+#: my_practice/models/bank_statement.py:289 my_practice/models/financial.py:60
 #: my_practice/models/financial.py:148
 #: templates/includes/instalment_income_table.html:13
 #: templates/my_practice/bank_import.html:87
@@ -114,12 +114,12 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
-#: my_practice/admin/bank_statement.py:168
+#: my_practice/admin/bank_statement.py:175
 msgid "Match"
 msgstr ""
 
-#: my_practice/admin/bank_statement.py:191 my_practice/admin/session.py:54
-#: my_practice/models/bank_statement.py:283 my_practice/models/invoice.py:216
+#: my_practice/admin/bank_statement.py:198 my_practice/admin/session.py:54
+#: my_practice/models/bank_statement.py:284 my_practice/models/invoice.py:216
 #: my_practice/models/invoice.py:519 my_practice/models/invoice.py:677
 #: templates/my_practice/bank_review.html:264
 #: templates/my_practice/bank_review.html:385
@@ -140,6 +140,7 @@ msgstr ""
 #: my_practice/models/client_alias.py:32 my_practice/models/clinical.py:176
 #: my_practice/models/clinical.py:233 my_practice/models/clinical.py:271
 #: my_practice/models/invoice.py:161 my_practice/models/session.py:77
+#: my_practice/models/timeoff.py:131
 #: templates/includes/instalment_income_table.html:11
 #: templates/my_practice/billing_open_overview.html:59
 #: templates/my_practice/calendar_import.html:97
@@ -182,7 +183,7 @@ msgstr ""
 #: templates/my_practice/inquiry_list.html:204
 #: templates/my_practice/inquiry_list.html:252
 #: templates/my_practice/practice_form.html:101
-#: templates/my_practice/time_off_notice_form.html:56
+#: templates/my_practice/time_off_notice_form.html:62
 msgid "Contact"
 msgstr ""
 
@@ -276,7 +277,7 @@ msgstr ""
 #: my_practice/models/client.py:119 my_practice/models/client_alias.py:41
 #: my_practice/models/financial.py:64 my_practice/models/inquiry.py:146
 #: my_practice/models/invoice.py:210 my_practice/models/operational.py:55
-#: my_practice/models/timeoff.py:54 templates/my_practice/checklist.html:119
+#: my_practice/models/timeoff.py:57 templates/my_practice/checklist.html:119
 #: templates/my_practice/time_off_confirm_delete.html:15
 #: templates/my_practice/withdrawal_list.html:63
 #: templates/my_practice/withdrawal_list.html:114
@@ -668,46 +669,46 @@ msgid_plural "%(count)s tasks set to high priority."
 msgstr[0] ""
 msgstr[1] ""
 
-#: my_practice/email_forms.py:20
+#: my_practice/email_forms.py:22
 msgid "Recipient"
 msgstr ""
 
-#: my_practice/email_forms.py:24
+#: my_practice/email_forms.py:26
 msgid "Subject"
 msgstr ""
 
-#: my_practice/email_forms.py:29
+#: my_practice/email_forms.py:31
 msgid "Message"
 msgstr ""
 
-#: my_practice/email_forms.py:46
-#: templates/my_practice/time_off_notice_form.html:19
+#: my_practice/email_forms.py:48
+#: templates/my_practice/time_off_notice_form.html:20
 msgid "Recipients"
 msgstr ""
 
-#: my_practice/email_forms.py:48
+#: my_practice/email_forms.py:50
 msgid "Subject (German)"
 msgstr ""
 
-#: my_practice/email_forms.py:49
+#: my_practice/email_forms.py:51
 msgid "Message (German)"
 msgstr ""
 
-#: my_practice/email_forms.py:50
+#: my_practice/email_forms.py:52
 msgid "Subject (English)"
 msgstr ""
 
-#: my_practice/email_forms.py:52
+#: my_practice/email_forms.py:54
 msgid "Message (English)"
 msgstr ""
 
-#: my_practice/email_forms.py:113 my_practice/models/client.py:43
+#: my_practice/email_forms.py:135 my_practice/models/client.py:43
 #: my_practice/utils/inquiry_analytics.py:185
 #: templates/my_practice/send_cancellation_email.html:8
 msgid "German"
 msgstr ""
 
-#: my_practice/email_forms.py:120 my_practice/models/client.py:44
+#: my_practice/email_forms.py:142 my_practice/models/client.py:44
 #: my_practice/utils/inquiry_analytics.py:185
 #: templates/my_practice/send_cancellation_email.html:8
 msgid "English"
@@ -865,15 +866,17 @@ msgstr ""
 msgid "Filed in tax return"
 msgstr ""
 
-#: my_practice/forms.py:231 my_practice/models/timeoff.py:39
+#: my_practice/forms.py:231 my_practice/models/timeoff.py:42
+#: my_practice/models/timeoff.py:133
 msgid "Start Date"
 msgstr ""
 
-#: my_practice/forms.py:232 my_practice/models/timeoff.py:40
+#: my_practice/forms.py:232 my_practice/models/timeoff.py:43
+#: my_practice/models/timeoff.py:134
 msgid "End Date"
 msgstr ""
 
-#: my_practice/forms.py:241 my_practice/models/timeoff.py:45
+#: my_practice/forms.py:241 my_practice/models/timeoff.py:48
 #: templates/my_practice/analytics_tab_clients.html:65
 #: templates/my_practice/tax_workday_audit.html:63
 #: templates/my_practice/time_off_confirm_delete.html:11
@@ -882,7 +885,7 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
-#: my_practice/forms.py:242 my_practice/models/timeoff.py:49
+#: my_practice/forms.py:242 my_practice/models/timeoff.py:52
 #: templates/my_practice/calendar_approval_queue.html:95
 #: templates/my_practice/time_off_confirm_delete.html:10
 #: templates/my_practice/time_off_list.html:33
@@ -1278,19 +1281,19 @@ msgstr ""
 msgid "Account IBAN %(csv_iban)s does not match the practice IBAN %(practice_iban)s."
 msgstr ""
 
-#: my_practice/models/bank_statement.py:277
+#: my_practice/models/bank_statement.py:278
 msgid "Bank transaction"
 msgstr ""
 
-#: my_practice/models/bank_statement.py:289
+#: my_practice/models/bank_statement.py:290
 msgid "Part of the transfer applied to this invoice"
 msgstr ""
 
-#: my_practice/models/bank_statement.py:293
+#: my_practice/models/bank_statement.py:294
 msgid "Payment allocation"
 msgstr ""
 
-#: my_practice/models/bank_statement.py:294
+#: my_practice/models/bank_statement.py:295
 msgid "Payment allocations"
 msgstr ""
 
@@ -2279,7 +2282,7 @@ msgstr ""
 #: templates/my_practice/analytics_tab_clients.html:60
 #: templates/my_practice/client_list_cards.html:106
 #: templates/my_practice/invoice_detail.html:127
-#: templates/my_practice/time_off_notice_form.html:51
+#: templates/my_practice/time_off_notice_form.html:57
 msgid "Code"
 msgstr ""
 
@@ -2444,7 +2447,7 @@ msgstr "Source"
 #: templates/my_practice/inquiry_list.html:106
 #: templates/my_practice/inquiry_list.html:203
 #: templates/my_practice/inquiry_list.html:251
-#: templates/my_practice/time_off_notice_form.html:52
+#: templates/my_practice/time_off_notice_form.html:58
 msgid "Language"
 msgstr ""
 
@@ -3330,24 +3333,36 @@ msgstr ""
 msgid "Client tags"
 msgstr ""
 
-#: my_practice/models/timeoff.py:50
+#: my_practice/models/timeoff.py:53
 msgid "Brief description (e.g., 'Sommerurlaub', 'Weihnachten')"
 msgstr ""
 
-#: my_practice/models/timeoff.py:55
+#: my_practice/models/timeoff.py:58
 msgid "Additional information or reminders"
 msgstr ""
 
-#: my_practice/models/timeoff.py:60
+#: my_practice/models/timeoff.py:63 my_practice/models/timeoff.py:125
 msgid "Time Off"
 msgstr ""
 
-#: my_practice/models/timeoff.py:61
+#: my_practice/models/timeoff.py:64
 msgid "Time Off Periods"
 msgstr ""
 
-#: my_practice/models/timeoff.py:69
+#: my_practice/models/timeoff.py:72
 msgid "End date cannot be before start date."
+msgstr ""
+
+#: my_practice/models/timeoff.py:135
+msgid "Sent at"
+msgstr ""
+
+#: my_practice/models/timeoff.py:141
+msgid "Time-off notice"
+msgstr ""
+
+#: my_practice/models/timeoff.py:142
+msgid "Time-off notices"
 msgstr ""
 
 #: my_practice/models/todo.py:70 templates/my_practice/bank_import.html:113
@@ -5021,53 +5036,58 @@ msgstr "Invalid amount"
 msgid "Invalid date"
 msgstr "Invalid date"
 
-#: my_practice/views/timeoff_views.py:57 my_practice/views/todo_views.py:45
+#: my_practice/views/timeoff_views.py:58 my_practice/views/todo_views.py:45
 #, python-brace-format
 msgid "'{obj.title}' created successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:67 my_practice/views/todo_views.py:88
+#: my_practice/views/timeoff_views.py:68 my_practice/views/todo_views.py:88
 #, python-brace-format
 msgid "'{obj.title}' updated successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:78 my_practice/views/todo_views.py:98
+#: my_practice/views/timeoff_views.py:79 my_practice/views/todo_views.py:98
 #, python-brace-format
 msgid "'{obj.title}' deleted successfully."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:100
+#: my_practice/views/timeoff_views.py:101
 msgid "Unknown language."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:108
+#: my_practice/views/timeoff_views.py:109
 msgid "Preview (example recipient)"
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:112
+#: my_practice/views/timeoff_views.py:113
 #, python-format
 msgid "Preview for %(code)s"
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:116
+#: my_practice/views/timeoff_views.py:117
 msgid "This client has no personal salutation, so the generic greeting is used. Set one on the client's edit page."
 msgstr ""
 
-#: my_practice/views/timeoff_views.py:146
+#: my_practice/views/timeoff_views.py:147
 msgid "Select at least one time-off period first."
-msgstr ""
-
-#: my_practice/views/timeoff_views.py:214
-#, python-format
-msgid "Heads-up email sent to %(count)d of %(total)d clients."
 msgstr ""
 
 #: my_practice/views/timeoff_views.py:220
 #, python-format
+msgid "Heads-up email sent to %(count)d of %(total)d clients."
+msgstr ""
+
+#: my_practice/views/timeoff_views.py:226
+#, python-format
+msgid "Already had this email, not sent again: %(clients)s"
+msgstr ""
+
+#: my_practice/views/timeoff_views.py:232
+#, python-format
 msgid "Failed to send to: %(clients)s"
 msgstr "Failed to send to: %(clients)s"
 
-#: my_practice/views/timeoff_views.py:226
+#: my_practice/views/timeoff_views.py:238
 #, python-format
 msgid "Sending stopped after repeated failures. Not sent, try again later: %(clients)s"
 msgstr "Sending stopped after repeated failures. Not sent, try again later: %(clients)s"
@@ -6072,7 +6092,7 @@ msgstr "Yes, delete"
 #: templates/my_practice/tag_form.html:61
 #: templates/my_practice/tax_quarter_overview.html:201
 #: templates/my_practice/time_off_form.html:71
-#: templates/my_practice/time_off_notice_form.html:120
+#: templates/my_practice/time_off_notice_form.html:126
 #: templates/my_practice/todo_confirm_delete.html:35
 #: templates/my_practice/todo_form.html:83
 #: templates/my_practice/withdrawal_form.html:74
@@ -7651,7 +7671,7 @@ msgstr "Working diagnosis"
 
 #: templates/my_practice/client_detail_tab_overview.html:11
 #: templates/my_practice/client_list_cards.html:108
-#: templates/my_practice/time_off_notice_form.html:53
+#: templates/my_practice/time_off_notice_form.html:59
 msgid "Last session"
 msgstr ""
 
@@ -10037,78 +10057,82 @@ msgstr "No past time off recorded."
 
 #: templates/my_practice/time_off_notice_form.html:4
 #: templates/my_practice/time_off_notice_form.html:7
-#: templates/my_practice/time_off_notice_form.html:117
+#: templates/my_practice/time_off_notice_form.html:123
 msgid "Send heads-up email"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:23
+#: templates/my_practice/time_off_notice_form.html:24
 msgid "Depending on your setup, we advise to send at most 20 mails at a time."
 msgstr "Depending on your setup, we advise to send at most 20 mails at a time."
 
-#: templates/my_practice/time_off_notice_form.html:24
+#: templates/my_practice/time_off_notice_form.html:25
 msgid "Don't reload the page until it comes back with a status report."
 msgstr "Don't reload the page until it comes back with a status report."
 
-#: templates/my_practice/time_off_notice_form.html:28
+#: templates/my_practice/time_off_notice_form.html:29
 #, python-format
 msgid "%(counter)s recipient has no personal salutation and would get the generic greeting (marked below)."
 msgid_plural "%(counter)s recipients have no personal salutation and would get the generic greeting (marked below)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/my_practice/time_off_notice_form.html:29
+#: templates/my_practice/time_off_notice_form.html:30
 msgid "Set one on the client's edit page, or untick them."
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:34
+#: templates/my_practice/time_off_notice_form.html:35
 msgid "Not ticked, because they prefer another way of contact. Please tell them there:"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:40
+#: templates/my_practice/time_off_notice_form.html:41
+msgid "Clients who already got an email about this time off are not ticked. Tick them to send it again."
+msgstr ""
+
+#: templates/my_practice/time_off_notice_form.html:46
 #, python-format
 msgid "For %(counter)s recipient no permission to use email is recorded (marked below)."
 msgid_plural "For %(counter)s recipients no permission to use email is recorded (marked below)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/my_practice/time_off_notice_form.html:49
+#: templates/my_practice/time_off_notice_form.html:55
 msgid "Select/unselect all"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:54
+#: templates/my_practice/time_off_notice_form.html:60
 msgid "Next session"
 msgstr "Next session"
 
-#: templates/my_practice/time_off_notice_form.html:55
+#: templates/my_practice/time_off_notice_form.html:61
 msgid "Salutation"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:62
+#: templates/my_practice/time_off_notice_form.html:68
 msgid "Select recipient"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:67
+#: templates/my_practice/time_off_notice_form.html:73
 msgid "No personal salutation: the generic greeting is used. Click to set one."
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:67
+#: templates/my_practice/time_off_notice_form.html:73
 msgid "Generic"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:68
+#: templates/my_practice/time_off_notice_form.html:74
 msgid "No permission"
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:75
+#: templates/my_practice/time_off_notice_form.html:81
 msgid "No active clients with an email address on file."
 msgstr "No active clients with an email address on file."
 
-#: templates/my_practice/time_off_notice_form.html:96
+#: templates/my_practice/time_off_notice_form.html:102
 #, python-brace-format
 msgid "Leave the {salutation} token in place — it is replaced with each client's personal salutation when sending."
 msgstr ""
 
-#: templates/my_practice/time_off_notice_form.html:105
+#: templates/my_practice/time_off_notice_form.html:111
 msgid "The preview could not be loaded."
 msgstr ""
 

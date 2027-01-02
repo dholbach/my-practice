@@ -9,6 +9,9 @@
  * server renders it from the unsaved text (so {salutation} and the like are real),
  * and the salutation, a client's name, comes back flagged so it can sit in a
  * .sensitive-data span for privacy mode. Only text nodes are created, never HTML.
+ *
+ * Sending takes a while, so the button is switched off meanwhile. That is only a hint:
+ * the server sends each client the email once, however often the form arrives.
  */
 
 (function () {
@@ -32,6 +35,18 @@
             refreshAll();
         });
     });
+
+    const form = document.getElementById("time-off-notice-form");
+    const sendButton = document.getElementById("send-notice");
+    if (form && sendButton) {
+        form.addEventListener("submit", () => {
+            sendButton.disabled = true;
+        });
+        // Coming back with the browser's back button restores the page as it was left.
+        window.addEventListener("pageshow", () => {
+            sendButton.disabled = false;
+        });
+    }
 
     const DEBOUNCE_MS = 400;
     const previews = Array.from(document.querySelectorAll("[data-notice-preview]"));

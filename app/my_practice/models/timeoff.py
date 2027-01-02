@@ -1,5 +1,7 @@
 """Time off tracking model for holidays and vacation"""
 
+from collections.abc import Iterable, Sequence
+from datetime import datetime
 from enum import StrEnum
 
 from django.core.exceptions import ValidationError
@@ -8,6 +10,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .base import TimestampedModel
+from .client import Client
 
 
 class TimeOff(TimestampedModel):
@@ -94,3 +97,52 @@ class TimeOff(TimestampedModel):
     def is_past(self) -> bool:
         """Check if time off is in the past"""
         return self.end_date < timezone.localdate()
+
+
+class TimeOffNoticeQuerySet(models.QuerySet["TimeOffNotice"]):
+    def told(self, clients: Iterable[Client], time_offs: Sequence[TimeOff]) -> dict[int, datetime]:
+        """When each client was told about every one of ``time_offs``, by client id.
+
+        Of several emails the earliest counts. A client who missed one of the periods, or
+        was told of other dates than it has now, is not in the result.
+        """
+        dates = {t.pk: (t.start_date, t.end_date) for t in time_offs}
+        sent: dict[int, list[datetime]] = {}
+        for notice in self.filter(client__in=clients, time_off__in=dates):
+            if (notice.start_date, notice.end_date) == dates[notice.time_off_id]:
+                sent.setdefault(notice.client_id, []).append(notice.sent_at)
+        return {client: min(times) for client, times in sent.items() if len(times) == len(dates)}
+
+
+class TimeOffNotice(TimestampedModel):
+    """A client was emailed about a time-off period, and with which dates.
+
+    Written with each email (utils/timeoff_helpers.record_notice), so that a form sent
+    twice, or again after an interruption, does not mail anyone a second time.
+    """
+
+    time_off = models.ForeignKey(
+        TimeOff, on_delete=models.CASCADE, related_name="notices", verbose_name=_("Time Off")
+    )
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.CASCADE,
+        related_name="time_off_notices",
+        verbose_name=_("Client"),
+    )
+    start_date = models.DateField(verbose_name=_("Start Date"))
+    end_date = models.DateField(verbose_name=_("End Date"))
+    sent_at = models.DateTimeField(verbose_name=_("Sent at"))
+
+    objects = TimeOffNoticeQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-sent_at"]
+        verbose_name = _("Time-off notice")
+        verbose_name_plural = _("Time-off notices")
+        constraints = [
+            models.UniqueConstraint(fields=["time_off", "client"], name="timeoffnotice_uniq"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.client.client_code}: {self.start_date} - {self.end_date}"

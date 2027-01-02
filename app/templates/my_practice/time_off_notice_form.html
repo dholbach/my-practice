@@ -9,8 +9,9 @@
 
 {% block content %}
 
-<form method="post">
+<form method="post" id="time-off-notice-form">
     {% csrf_token %}
+    {{ form.opened_at }}
     {% for time_off in time_offs %}
     <input type="hidden" name="ids" value="{{ time_off.pk }}">
     {% endfor %}
@@ -35,6 +36,11 @@
             {% for client in form.other_channel_clients %}<strong>{{ client.client_code }}</strong> ({{ client.get_contact_channel_display }}){% if not forloop.last %}, {% endif %}{% endfor %}
         </div>
         {% endif %}
+        {% if form.told_count %}
+        <div class="alert alert-info">
+            {% trans "Clients who already got an email about this time off are not ticked. Tick them to send it again." %}
+        </div>
+        {% endif %}
         {% if form.no_consent_count %}
         <div class="alert alert-warning">
             {% blocktrans count counter=form.no_consent_count %}For {{ counter }} recipient no permission to use email is recorded (marked below).{% plural %}For {{ counter }} recipients no permission to use email is recorded (marked below).{% endblocktrans %}
@@ -45,7 +51,7 @@
                 <thead>
                     <tr>
                         <th class="py-0.5 px-2">
-                            <input type="checkbox" id="recipients-select-all" class="form-check-input"{% if not form.other_channel_clients %} checked{% endif %}
+                            <input type="checkbox" id="recipients-select-all" class="form-check-input"{% if not form.other_channel_clients and not form.told_count %} checked{% endif %}
                                    title="{% trans 'Select/unselect all' %}" aria-label="{% trans 'Select/unselect all' %}">
                         </th>
                         <th class="py-0.5 px-2">{% trans "Code" %}</th>
@@ -60,7 +66,7 @@
                     {% for client in form.recipients.field.queryset %}
                     <tr>
                         <td class="py-0.5 px-2"><input type="checkbox" name="recipients" value="{{ client.pk }}" class="form-check-input recipient-checkbox" {% if client.pk|stringformat:"s" in checked_ids %}checked{% endif %} aria-label="{% trans 'Select recipient' %}"></td>
-                        <td class="py-0.5 px-2 font-mono font-bold text-base">{{ client.client_code }}</td>
+                        <td class="py-0.5 px-2 font-mono font-bold text-base">{{ client.client_code }}{% if client.told_on %} <span class="badge badge-info py-0.5 px-2" data-told-on>✉️ {{ client.told_on|date:"d.m.Y" }}</span>{% endif %}</td>
                         <td class="py-0.5 px-2"><span class="badge badge-{{ client.language }} py-0.5 px-2">{{ client.language|upper }}</span></td>
                         <td class="py-0.5 px-2">{{ client.last_session_date|date:"Y-m-d"|default:"–" }}</td>
                         <td class="py-0.5 px-2">{{ client.next_session_date|date:"Y-m-d"|default:"–" }}</td>
@@ -113,7 +119,7 @@
     {% endfor %}
 
     <div class="button-group">
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-primary" id="send-notice">
             📧 {% trans "Send heads-up email" %}
         </button>
         <a href="{% url 'timeoff_list' %}" class="btn btn-secondary">

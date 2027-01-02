@@ -71,6 +71,8 @@ ON_DELETE = {
     "SessionLog.session": "CASCADE",
     "SupervisionItem.client": "CASCADE",
     "TaxYearNote.practice": "CASCADE",
+    "TimeOffNotice.client": "CASCADE",
+    "TimeOffNotice.time_off": "CASCADE",
     "UserPractice.practice": "CASCADE",
 }
 
