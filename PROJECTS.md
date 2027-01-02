@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2027-01-02 — v0.29.0**: billing, payment and issued-invoice rules enforced by the database, a history on the invoice page, two sessions on one day, time-off emails once per client, Python packages by hash. Upgrade notes in the changelog.
 - **2027-01-02 — Python packages by hash**: the images and CI install only the files the compiled requirements know, indirect dependencies included.
-- **2027-01-02 — P-048 step 2** (ADR-0018): the database records what happens to an issued invoice: status, payment date, payments, emails, changed notes, deleted drafts, with date and user, and the invoice page shows it.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

@@ -96,7 +96,7 @@ chronological record; this document only tracks current state.
 - ✅ Shut-D (Shutdown Dissociation Scale) shipped in-repo as a second public instrument (Schalinski et al. 2016, CC BY-SA 4.0)
 
 ### Invoice Management
-- ✅ Invoice creation with line items — the form refuses to list the same session on two lines, or to bill a session already on another live invoice, so a session is never billed twice
+- ✅ Invoice creation with line items — two lines for one date bill two sessions, with a notice; a session already on another live invoice is refused, by the form and by the database, so a session is never billed twice
 - ✅ PDF generation (bilingual DE/EN) — redesigned with Newsreader/Hanken Grotesk typography, running footer (IBAN, VAT note, memberships), transparency-correct logo/signature rendering
 - ✅ Email sending with custom templates; smart `{sessions_intro}` placeholder — "sessions in May 2026" when all items in same month, "last N sessions" otherwise
 - ✅ Status tracking (Draft/Sent/Paid/Cancelled)
