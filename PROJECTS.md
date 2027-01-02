@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2027-01-02 — rules in the database** (ADR-0015, ADR-0016): triggers refuse billing a session twice and payment allocations that exceed the transfer or the invoice, or pay another practice's or client's invoice.
 - **2027-01-02 — two sessions on one day** (SES-11): two lines for one date on the invoice form bill two sessions, with a notice, where the form used to refuse them.
-- **2027-01-02 — one live invoice line per session** (ADR-0015): the database refuses billing a session twice, whichever screen or script tries, and a line only takes a session of the invoice's own client. The admin had neither check.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

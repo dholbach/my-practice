@@ -163,11 +163,11 @@ class RemoveAllocationTests(BankMatchingBase):
 
     def test_removing_one_of_two_allocations_keeps_a_covered_invoice_paid(self):
         invoice = self.make_invoice("AA-1")
-        first = self.make_transaction(day=date(2026, 2, 1))
-        allocate_payment(first, [(invoice, Decimal("90.00"))], confidence="manual")
-        PaymentAllocation.objects.create(
-            bank_transaction=self.make_transaction(), invoice=invoice, amount=Decimal("5.00")
-        )
+        for day, amount in ((date(2026, 2, 1), "85.00"), (date(2026, 2, 2), "5.00")):
+            transfer = self.make_transaction(day=day)
+            allocate_payment(transfer, [(invoice, Decimal(amount))], confidence="manual")
+        # Allocated beyond its total, as only rows from before ADR-0016 can be.
+        Invoice.objects.filter(pk=invoice.pk).update(total=Decimal("85.00"))
         remove_allocation(invoice.allocations.get(amount=Decimal("5.00")))
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, "paid")

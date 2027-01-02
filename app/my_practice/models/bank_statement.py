@@ -265,7 +265,8 @@ class PaymentAllocation(TimestampedModel):
     ``utils/payment_allocation.py``, which keeps the invoice status in step.
 
     Has no practice of its own: the transfer and the invoice carry it, and the
-    allocation function checks that both belong to the same one.
+    allocation function checks that both belong to the same one. The database refuses
+    that and the other payment rules on any write (migration 0040, ADR-0016).
     """
 
     # Deleting a transfer (clearbanktransactions, the admin) takes its allocations

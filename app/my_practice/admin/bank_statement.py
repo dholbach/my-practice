@@ -105,6 +105,13 @@ class BankTransactionAdmin(admin.ModelAdmin):
 
     actions = ["unmatch"]
 
+    def get_readonly_fields(self, request, obj=None):
+        """What a transfer already paid rests on its amount and practice (ADR-0016)."""
+        readonly = list(super().get_readonly_fields(request, obj))
+        if obj is not None and obj.allocations.exists():
+            readonly += ["amount", "practice"]
+        return readonly
+
     @admin.action(
         description=gettext_lazy("Unmatch: back to the review queue, reopen the invoices")
     )
