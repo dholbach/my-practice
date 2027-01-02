@@ -2,6 +2,27 @@
 
 Major features and milestones in chronological order.
 
+## 2027-01-02 — v0.29.0 minor release
+
+The database itself now keeps billing right: a session is billed once, payments add up, and an issued invoice stays as it was sent, with a history of what happened to it since.
+
+**Upgrading:** download the new `prod.py` **and** `docker-compose.prod.yml` (`./prod.py update` prints the commands), then run `./prod.py update`. It backs up first. Five migrations (0039–0043) run on the first start. They add rules and two tables and change no existing data. To go back to v0.28.0, restore the backup from before the update together with the old image. Things to know:
+
+- **Older data that breaks a rule stays as it is.** Only new or changed entries are checked. "Cancel & correct" refuses an older invoice that lists one session twice.
+- **The invoice history starts with the update.** What happened to an invoice before is not in it, and its page says so.
+- **Time-off emails sent before the update are not known.** Their recipients are ticked as usual.
+- **Scripts of your own** that change issued invoices with `update()` are now refused.
+
+- **Feature — invoice history**: the page of an issued invoice lists status changes, payment dates, payments, emails and changed notes, with date and user. Kept as long as the invoice (ADR-0018, #1009, #1010).
+- **Feature — issued invoices frozen in the database**: also against bulk updates, which skipped the old protection. Session logs, no-shows and session times stay editable (ADR-0017, #1008).
+- **Fix — double billing**: the database refuses a session on a second live invoice, and a line takes only a session of the invoice's own client. The admin checked neither (ADR-0015, #1001).
+- **Fix — payments**: the database refuses allocations beyond the transfer or the invoice, or for another practice's or client's invoice (ADR-0016, #1004).
+- **Fix — two sessions on one day**: two lines for one date on the invoice form bill two sessions, with a notice, instead of being refused. A cancellation fee takes the no-show (#1003).
+- **Fix — time-off emails**: each client gets a notice once, also after a double click or an interrupted send. The page shows who was told and when; changed dates count as news (#1005).
+- **Security — Python packages by hash**: the image installs only the files the compiled requirements know, indirect dependencies included (#1011).
+- **Docs**: the plan for protected and logged invoices (P-048, #1007); working principles for changes (#1002).
+- **Build / tests**: `./dev.py quality` runs the JavaScript tests too (#1006).
+
 ## 2027-01-01 — v0.28.0 minor release
 
 An issued invoice keeps the PDF it was sent with, drafts follow cancellations in the calendar, and every screen gives the same answer about the same session.

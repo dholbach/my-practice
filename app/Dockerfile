@@ -45,14 +45,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     libopenjp2-7-dev
 
 COPY requirements.txt .
+# --require-hashes: only the files requirements.txt knows are installed, indirect
+# dependencies included, so the image gets the packages CI tested.
 # google-api-python-client bundles a static discovery JSON for every Google
 # API it supports (586 files, ~98MB) — this app only ever calls
 # build("calendar", "v3", ...), so all but that one file are dead weight.
 # The pip cache mount lives outside the image layers: a rebuild after a changed
 # pin (or a dropped connection) only downloads what it doesn't already have.
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --upgrade pip \
-    && pip install --prefix=/install -r requirements.txt \
+    pip install --require-hashes --prefix=/install -r requirements.txt \
     && find /install -path '*/discovery_cache/documents/*.json' ! -name 'calendar.v3.json' -delete
 
 # ── Stage 3: production image ────────────────────────────────────────────────
@@ -81,7 +82,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     ghostscript \
     gettext
 
-RUN --mount=type=cache,target=/root/.cache/pip pip install --upgrade pip
 COPY --from=python-builder /install /usr/local
 
 # App source, already including the compiled CSS and minus the Tailwind
@@ -119,4 +119,4 @@ RUN --mount=type=cache,target=/root/.npm npm install --ignore-scripts
 # Dev Python dependencies (requirements-dev.txt already present from COPY . .).
 # This layer sits above the app source, so any code change reruns it; the cache
 # mounts keep that rerun from re-downloading every package.
-RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements-dev.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install --require-hashes -r requirements-dev.txt

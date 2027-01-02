@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
-- **2027-01-02 — P-048 step 2** (ADR-0018): the database records what happens to an issued invoice: status, payment date, payments, emails, changed notes, deleted drafts, with date and user, and the invoice page shows it.
-- **2027-01-02 — P-048 step 1** (ADR-0017): the database keeps an issued invoice as it was sent, also against bulk updates that skip the signals.
+- **2027-01-02 — v0.29.0**: billing, payment and issued-invoice rules enforced by the database, a history on the invoice page, two sessions on one day, time-off emails once per client, Python packages by hash. Upgrade notes in the changelog.
+- **2027-01-02 — Python packages by hash**: the images and CI install only the files the compiled requirements know, indirect dependencies included.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
@@ -36,7 +36,6 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 - **P-010 Emergency Access Plan**: earlier crisis-field implementation was rolled back (too partial, was blocking other work) — redo needed → [docs/projects/todo/P-010_EMERGENCY_ACCESS_PLAN.md](docs/projects/todo/P-010_EMERGENCY_ACCESS_PLAN.md)
 - **P-011 operational remainder**: install the backup timer on the production host (`sudo bash scripts/install-system-jobs.sh`, #508) and rotate secrets (`FERNET_KEY` via `manage.py encryption rotate`, #500) — the tooling exists now; see `memory/PERSONAL_TODO.md`
 - **Questions for the Steuerberater**: is income on receipt right for instalments (P-008, ADR-0012), and is a history of changes to issued invoices needed, and complete as planned (P-048)?
-- **Session date typos on issued invoices**: a session's date can't be edited anywhere but Django admin (the log form shows it read-only), and a session on an issued invoice is now frozen, so the fix for a plain date typo is cancel-and-reissue. A lighter correction path may be worth adding.
 
 ### Concept / Mid-term
 

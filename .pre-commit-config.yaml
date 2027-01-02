@@ -92,7 +92,7 @@ repos:
         pass_filenames: false
         always_run: true
 
-      # requirements.txt and requirements-dev.txt duplicate every runtime pin
+      # requirements.in and requirements-dev.in duplicate every runtime pin
       # on purpose (Dependabot does not resolve `-r` includes). They had
       # already drifted once — see the script's docstring.
       - id: check-requirements-sync
