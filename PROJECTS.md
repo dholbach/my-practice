@@ -22,8 +22,8 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ## 🔍 Recent Activity
 
+- **2027-01-02 — two sessions on one day** (SES-11): two lines for one date on the invoice form bill two sessions, with a notice, where the form used to refuse them.
 - **2027-01-02 — one live invoice line per session** (ADR-0015): the database refuses billing a session twice, whichever screen or script tries, and a line only takes a session of the invoice's own client. The admin had neither check.
-- **2027-01-01 — v0.28.0**: issued invoices keep the PDF they were sent with, drafts follow cancellations in the calendar, preferred contact per client, and a review's worth of screens that disagreed about the same session. Upgrade notes in the changelog.
 
 > Older entries: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 

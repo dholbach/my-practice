@@ -223,7 +223,7 @@ class InvoiceCreateView(InvoiceFormsetMixin, PracticeScopedCreateView):
                 form.instance.status = Invoice.Status.DRAFT
                 self.object = form.save()
                 items.instance = self.object
-                notes = self.attach_sessions_to_formset(items, self.object.client)
+                notes = self.attach_sessions_to_formset(items)
                 items.save()  # signals handle total + date recalculation
                 _issue_after_items(self.object, target_status, form.cleaned_data["invoice_date"])
                 self.object.refresh_from_db()
@@ -363,10 +363,10 @@ class InvoiceEditView(NextRedirectMixin, InvoiceFormsetMixin, PracticeScopedUpda
                 target_status = form.instance.status
                 form.instance.status = Invoice.Status.DRAFT
                 invoice = form.save()
-                notes = self.attach_sessions_to_formset(formset, invoice.client)
+                formset.instance = invoice
+                notes = self.attach_sessions_to_formset(formset)
 
                 # Save formset (this will trigger signals for each item)
-                formset.instance = invoice
                 formset.save()
 
                 # Signals handle total/date recalculation when items change.
