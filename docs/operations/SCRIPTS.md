@@ -199,7 +199,8 @@ Everything that is not backup or systemd. Most of these are run for you by a hoo
 | `check_image_digests.py` | CI | Fails when a third-party image in a compose file is not pinned by digest, or when the copies of one image disagree |
 | `check_env.py` | pre-commit | Fails on duplicate keys in `.env` and on `.env.example` placeholders marked `# CHANGE ME` that `.env` still holds |
 | `check_pii.py` | pre-commit | Blocks commits containing terms from the local denylist `.git/pii-denylist`; `python3 scripts/check_pii.py --all` scans the whole tree (see [SECURITY.md](SECURITY.md)) |
-| `check_requirements_sync.py` | pre-commit, CI, `dev.py lint` | Fails when a pin in `requirements.txt` is missing from `requirements-dev.txt` or differs in version |
+| `check_requirements_sync.py` | pre-commit, CI, `dev.py lint` | Fails when a pin in a `.in` file is not compiled into its `.txt`, a package has no hash, or the runtime and dev files differ in a version |
+| `compile_requirements.sh` | by hand, after changing a pin | Compiles `app/requirements*.txt` from the `.in` files, with hashes, in the image's Python version |
 | `check_shared_helpers.py` | pre-commit, CI, `dev.py lint` | Fails when the helpers deliberately duplicated in `dev.py` and `prod.py` drift apart |
 | `ci_docs_only.sh` | CI | Writes `code=true\|false` to `$GITHUB_OUTPUT` so jobs can skip expensive steps on docs-only changes ([ADR-0005](../decisions/ADR-0005-ci-docs-only-short-circuit.md)) |
 | `codebase_metrics.py` | by hand, `dev.py review` | Month-by-month code and commit history from git, written to `docs/development/`; `--largest` lists files of 500+ lines |

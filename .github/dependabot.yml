@@ -16,8 +16,9 @@ version: 2
 # security updates are never grouped by this config; they always arrive as
 # their own PR, which is what you want.
 #
-# requirements.txt and requirements-dev.txt duplicate every runtime pin on
-# purpose; Dependabot updates each file the package appears in, and
+# requirements.in and requirements-dev.in duplicate every runtime pin on
+# purpose; Dependabot updates each file the package appears in, compiles the
+# .txt beside it again (pip-compile, hashes included), and
 # scripts/check_requirements_sync.py fails the PR if one is ever missed.
 #
 # `cooldown` holds back any release younger than three days. Patch PRs merge

@@ -808,10 +808,10 @@ def cmd_quality(args):
 
 
 def _print_outdated_dev_packages():
-    """Print outdated host packages that appear in requirements-dev.txt."""
+    """Print outdated host packages that appear in requirements-dev.in."""
     import json
 
-    dev_req = os.path.join(os.path.dirname(__file__), "app", "requirements-dev.txt")
+    dev_req = os.path.join(os.path.dirname(__file__), "app", "requirements-dev.in")
     try:
         with open(dev_req) as f:
             # Extract bare package names, normalise to lowercase with hyphens
@@ -824,7 +824,7 @@ def _print_outdated_dev_packages():
                 if name:
                     dev_names.add(name)
     except FileNotFoundError:
-        print("  (requirements-dev.txt not found)")
+        print("  (requirements-dev.in not found)")
         return
 
     cmd = ["pip3", "list", "--outdated", "--format", "json"]
@@ -904,7 +904,7 @@ def _review_outdated(steps, verbose):
     steps.start("Outdated packages (pip list --outdated)")
     print("App (container / requirements.txt):")
     run_docker_command(["pip", "list", "--outdated", "--format", "columns"])
-    print("Dev tools (host / requirements-dev.txt):")
+    print("Dev tools (host / requirements-dev.in):")
     _print_outdated_dev_packages()
     steps.record("Outdated packages", 0)  # informational only
 
@@ -1268,7 +1268,7 @@ def cmd_install_hooks(_args):
         print("❌ pre-commit is not installed on the host.")
         print("   Install it, then re-run this command:")
         print("     pip install pre-commit    # or: pipx install pre-commit")
-        print("   (it is pinned in app/requirements-dev.txt)")
+        print("   (it is pinned in app/requirements-dev.in)")
         return subprocess.CompletedProcess(args=[], returncode=1)
 
     # An earlier version of this command pointed git at a committed .githooks/

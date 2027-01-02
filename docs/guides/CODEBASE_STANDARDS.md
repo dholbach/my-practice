@@ -627,12 +627,18 @@ cross-file duplication:
 | Pair | Why duplicated | Checker |
 | --- | --- | --- |
 | `dev.py` ↔ `prod.py` | `prod.py` ships as a single stdlib-only file and cannot import a shared module | `scripts/check_shared_helpers.py` |
-| `app/requirements.txt` ↔ `app/requirements-dev.txt` | Dependabot does not resolve `-r` includes when raising a security-update PR | `scripts/check_requirements_sync.py` |
+| `app/requirements.in` ↔ `app/requirements-dev.in`, and the `.txt` files compiled from them | Dependabot does not resolve `-r` includes when raising a security-update PR | `scripts/check_requirements_sync.py` |
 
 The requirements pair had already drifted before the checker existed:
 `requirements.txt` pinned `sqlparse` to close PYSEC-2026-3696..3699 and
 `requirements-dev.txt` — the file CI installs — did not carry the pin, so the
 suite ran against the vulnerable version the production image did not ship.
+
+Change a Python pin in both `.in` files, then run `scripts/compile_requirements.sh`. It writes the
+`.txt` files with every indirect dependency and a hash per file; the images and CI install those
+with `--require-hashes`, so a file that changed under the same version number is refused. Indirect
+dependencies stay as they are until asked for: `scripts/compile_requirements.sh --upgrade-package
+<name>`, or `--upgrade` for all.
 
 Both run in the pre-commit hooks, in `./dev.py quality`, and in CI.
 
