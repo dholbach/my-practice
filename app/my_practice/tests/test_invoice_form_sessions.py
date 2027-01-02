@@ -175,6 +175,170 @@ class NewLineTest(InvoiceFormSessionBase):
         self.assertEqual(len(self.warnings(page)), 1)
 
 
+class SameDayTest(InvoiceFormSessionBase):
+    """Two lines on one date bill two sessions, and the page says so (SES-11)."""
+
+    def setUp(self):
+        super().setUp()
+        self.fee = ServiceType.objects.create(
+            code="cancellation", name="Cancellation fee", practice=self.practice
+        )
+        self.free_day = self.day - timedelta(days=7)
+
+    def line(self, day, service=None, minutes=60, item=None, delete=False):
+        row = {
+            "service_type": (service or self.service_type).pk,
+            "rate": "90.00",
+            "session_date": day.isoformat(),
+            "duration": minutes,
+        }
+        if item:
+            row["id"] = item.pk
+        if delete:
+            row["DELETE"] = "on"
+        return row
+
+    def post(self, *lines, invoice=None):
+        data = {
+            "client": self.client_obj.pk,
+            "invoice_number": invoice.invoice_number if invoice else "XX-2",
+            "invoice_date": timezone.localdate().isoformat(),
+            "status": Invoice.Status.DRAFT,
+            "tax_rate": "0.00",
+            "notes": "",
+            "items-TOTAL_FORMS": len(lines),
+            "items-INITIAL_FORMS": sum("id" in line for line in lines),
+            "items-MIN_NUM_FORMS": 1,
+            "items-MAX_NUM_FORMS": 1000,
+        }
+        for i, line in enumerate(lines):
+            data |= {f"items-{i}-{name}": value for name, value in line.items()}
+        url = (
+            reverse("invoice_edit", kwargs={"pk": invoice.pk})
+            if invoice
+            else reverse("invoice_create")
+        )
+        return self.client.post(url, data, follow=True)
+
+    def warnings(self, response):
+        return [str(m) for m in response.context["messages"] if m.level_tag == "warning"]
+
+    def billed_on(self, number):
+        items = InvoiceItem.objects.filter(invoice__invoice_number=number)
+        return {item.service_type.code: item.session for item in items.order_by("pk")}
+
+    def test_two_new_lines_make_two_sessions_and_say_so(self):
+        response = self.post(self.line(self.free_day), self.line(self.free_day, minutes=90))
+
+        sessions = Session.objects.filter(session_date=self.free_day).billed()
+        self.assertEqual(sorted(s.duration for s in sessions), [60, 90])
+        (warning,) = self.warnings(response)
+        self.assertIn(f"{self.free_day:%d.%m.%Y}", warning)
+        self.assertIn("2", warning)
+
+    def test_an_existing_session_is_used_before_one_is_made(self):
+        existing = self.make_session(self.free_day)
+        self.post(self.line(self.free_day), self.line(self.free_day))
+        sessions = Session.objects.filter(session_date=self.free_day).billed()
+        self.assertEqual(sessions.count(), 2)
+        self.assertIn(existing, sessions)
+
+    def test_a_line_added_beside_one_of_the_same_day(self):
+        item = self.invoice.items.get()
+        response = self.post(
+            self.line(self.day, item=item), self.line(self.day), invoice=self.invoice
+        )
+        self.assertEqual(self.invoice.items.count(), 2)
+        self.assertEqual(Session.objects.filter(session_date=self.day).billed().count(), 2)
+        self.assertEqual(len(self.warnings(response)), 1)
+
+    def test_saving_again_repeats_nothing(self):
+        self.post(
+            self.line(self.day, item=self.invoice.items.get()),
+            self.line(self.day),
+            invoice=self.invoice,
+        )
+        lines = [self.line(self.day, item=item) for item in self.invoice.items.all()]
+        response = self.post(*lines, invoice=self.invoice)
+        self.assertEqual(Session.objects.count(), 2)
+        self.assertEqual(self.warnings(response), [])
+
+    def test_a_stale_page_sent_twice_adds_the_line_once(self):
+        lines = (self.line(self.day, item=self.invoice.items.get()), self.line(self.day))
+        self.post(*lines, invoice=self.invoice)
+        self.post(*lines, invoice=self.invoice)
+        self.assertEqual(self.invoice.items.count(), 2)
+        self.assertEqual(Session.objects.count(), 2)
+
+    def test_no_show_and_a_later_session_in_either_order(self):
+        for number, services in (
+            ("fee first", (self.fee, self.service_type)),
+            ("session first", (self.service_type, self.fee)),
+        ):
+            with self.subTest(number):
+                InvoiceItem.objects.filter(invoice__invoice_number="XX-2").delete()
+                Invoice.objects.filter(invoice_number="XX-2").delete()
+                Session.objects.filter(session_date=self.free_day).delete()
+                no_show = self.make_session(
+                    self.free_day, cancelled=True, cancellation_fee_due=True
+                )
+
+                self.post(*(self.line(self.free_day, service) for service in services))
+
+                billed = self.billed_on("XX-2")
+                self.assertEqual(billed["cancellation"], no_show)
+                self.assertTrue(billed["cancellation"].cancelled)
+                self.assertNotEqual(billed["therapy_60"], no_show)
+                self.assertFalse(billed["therapy_60"].cancelled)
+
+    def test_the_fee_takes_the_no_show_not_the_session_held(self):
+        held = self.make_session(self.free_day)
+        no_show = self.make_session(self.free_day, cancelled=True, cancellation_fee_due=True)
+        self.post(self.line(self.free_day, self.fee), self.line(self.free_day))
+        self.assertEqual(self.billed_on("XX-2"), {"cancellation": no_show, "therapy_60": held})
+
+    def test_a_cancelled_entry_without_a_fee_is_not_the_second_session(self):
+        self.make_session(self.free_day)
+        leftover = self.make_session(self.free_day, cancelled=True)
+        self.post(self.line(self.free_day), self.line(self.free_day))
+        self.assertFalse(leftover.is_billed())
+        self.assertEqual(Session.objects.filter(session_date=self.free_day).billed().count(), 2)
+
+    def test_a_day_billed_on_another_invoice_is_still_refused(self):
+        self.post(self.line(self.day))
+        self.assertFalse(Invoice.objects.filter(invoice_number="XX-2").exists())
+        self.assertEqual(Session.objects.count(), 1)
+
+    def test_two_lines_moved_to_a_day_with_one_unbilled_session(self):
+        second = self.make_session(self.day - timedelta(days=1))
+        InvoiceItem.objects.create(
+            invoice=self.invoice, session=second, service_type=self.service_type, rate=90
+        )
+        unbilled = self.make_session(self.free_day)
+        lines = [self.line(self.free_day, item=item) for item in self.invoice.items.all()]
+        response = self.post(*lines, invoice=self.invoice)
+        sessions = Session.objects.filter(session_date=self.free_day).billed()
+        self.assertEqual(sessions.count(), 2)
+        self.assertIn(unbilled, sessions)
+        self.assertEqual(len(self.warnings(response)), 1)
+
+    def test_a_line_replaced_by_one_of_the_same_day_keeps_the_session(self):
+        self.post(
+            self.line(self.day, item=self.invoice.items.get(), delete=True),
+            self.line(self.day),
+            invoice=self.invoice,
+        )
+        self.assertEqual(self.invoice.items.get().session, self.session)
+        self.assertEqual(Session.objects.count(), 1)
+
+    def test_a_session_of_a_cancelled_invoice_is_billed_again(self):
+        self.invoice.transition_to(Invoice.Status.SENT)
+        self.invoice.transition_to(Invoice.Status.CANCELLED)
+        self.post(self.line(self.day))
+        self.assertEqual(self.billed_on("XX-2"), {"therapy_60": self.session})
+        self.assertEqual(Session.objects.count(), 1)
+
+
 class CorrectionTest(InvoiceFormSessionBase):
     """ "Cancel & correct" can correct the date and the length (ADR-0014)."""
 

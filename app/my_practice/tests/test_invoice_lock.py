@@ -300,9 +300,9 @@ class InvoiceViewLockTests(InvoiceLockFixtureMixin, BaseTestCase):
         )
         self.assertEqual(Invoice.objects.count(), 1, "no draft invoice was left behind")
 
-    def test_create_refuses_the_same_new_session_on_two_lines(self):
-        # Two lines with the same new date resolve to one freshly created session;
-        # saving both would bill it twice.
+    def test_two_new_lines_on_one_date_never_share_a_session(self):
+        # They used to resolve to one freshly created session, which would be billed
+        # twice. Each gets its own (SES-11).
         data = self._form_data(status=Invoice.Status.DRAFT)
         data.update(
             {
@@ -317,9 +317,10 @@ class InvoiceViewLockTests(InvoiceLockFixtureMixin, BaseTestCase):
 
         response = self.client.post(reverse("invoice_create"), data)
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(Invoice.objects.count(), 0, "no draft invoice was left behind")
-        self.assertEqual(InvoiceItem.objects.count(), 0)
+        self.assertRedirects(response, reverse("invoice_list"))
+        sessions = InvoiceItem.objects.values_list("session", flat=True)
+        self.assertEqual(len(sessions), 2)
+        self.assertEqual(len(set(sessions)), 2)
 
     def test_editing_a_draft_and_issuing_it_in_one_submit(self):
         invoice = self.make_invoice()

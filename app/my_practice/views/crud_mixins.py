@@ -2,6 +2,7 @@
 Generic CRUD mixins for reducing view code duplication.
 """
 
+from collections import Counter
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 
@@ -15,6 +16,7 @@ from django.utils.translation import gettext as _
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
 from django.views.generic.base import TemplateResponseMixin
 
+from ..models import Session
 from ..type_aliases import StrOrPromise
 from ..typed_request import AuthenticatedRequest, PracticeRequest
 from ..utils.practice_helpers import is_practice_owner
@@ -156,38 +158,58 @@ class InvoiceFormsetMixin(_AuthenticatedView):
         return context
 
     @staticmethod
-    def attach_sessions_to_formset(formset, client) -> list[str]:
+    def attach_sessions_to_formset(formset) -> list[str]:
         """Give each session-linked formset item its Session, with the row's date and
-        length (session_for_invoice_row). Free-form items (description, no
-        session_date) are left without a session — see Practice.allows_free_form_items.
+        length (session_for_new_line, move_session_with_line). Free-form items
+        (description, no session_date) are left without a session — see
+        Practice.allows_free_form_items.
 
-        Raises ValidationError if that would bill a session twice (refuse_double_billing):
-        find_or_create_session falls back to an existing, possibly billed session once a
-        day has no free one. The caller runs inside a transaction and turns the error
-        into a form error, rolling back.
+        Raises ValidationError if that would bill a session twice (refuse_double_billing).
+        The caller has saved ``formset.instance``, runs inside a transaction and turns
+        the error into a form error, rolling back.
 
-        Returns a message for each row that bills an existing session of another length
-        than the one typed, to show once the invoice is saved.
+        Returns the messages to show once the invoice is saved: for each row that bills an
+        existing session of another length than the one typed, and for each day that a new
+        or moved row made the invoice bill more than once.
         """
         from ..utils.billing_helpers import refuse_double_billing
-        from ..utils.session_log_helpers import session_for_invoice_row
+        from ..utils.session_log_helpers import move_session_with_line, session_for_new_line
 
-        sessions = []
-        notes = []
+        invoice = formset.instance
+        rows = []
         for item_form in formset.forms:
             if not item_form.cleaned_data or item_form.cleaned_data.get("DELETE"):
                 continue
-            session_date = item_form.cleaned_data.get("session_date")
-            if not session_date:
+            if not item_form.cleaned_data.get("session_date"):
                 item_form.instance.session = None
                 continue
-            typed = item_form.cleaned_data.get("duration")
-            session = session_for_invoice_row(
-                item_form.instance.session, client, session_date, typed or 60
-            )
-            item_form.instance.session = session
+            rows.append((item_form.instance, item_form.cleaned_data))
+        # Lines that have a session keep it; of the new ones, a fee picks its no-show
+        # before a session line could.
+        rows.sort(key=lambda row: (row[0].pk is None, not row[1]["service_type"].is_cancellation))
+
+        sessions: list[Session] = []
+        changed_days = set()
+        notes = []
+        for item, data in rows:
+            session_date, typed = data["session_date"], data["duration"]
+            current = item.session
+            if current is not None and current.client_id == invoice.client_id:
+                if current.session_date != session_date:
+                    changed_days.add(session_date)
+                session = move_session_with_line(current, session_date, typed, taken=sessions)
+            else:
+                changed_days.add(session_date)
+                session = session_for_new_line(
+                    invoice,
+                    session_date,
+                    typed,
+                    taken=sessions,
+                    is_fee=data["service_type"].is_cancellation,
+                )
+            item.session = session
             sessions.append(session)
-            if typed and session.duration != typed:
+            if session.duration != typed:
                 notes.append(
                     _(
                         "The line on %(date)s bills the existing session of %(actual)s minutes, "
@@ -199,7 +221,17 @@ class InvoiceFormsetMixin(_AuthenticatedView):
                         "typed": typed,
                     }
                 )
-        refuse_double_billing(sessions, invoice=formset.instance)
+        refuse_double_billing(sessions, invoice=invoice)
+        per_day = Counter(session.session_date for session in sessions)
+        notes.extend(
+            _(
+                "This invoice has %(count)s lines for %(date)s, each for a session of "
+                "its own. If that is a mistake, please delete the extra line and session."
+            )
+            % {"count": per_day[day], "date": day.strftime("%d.%m.%Y")}
+            for day in sorted(changed_days)
+            if per_day[day] > 1
+        )
         return notes
 
     def emit_formset_errors(self, formset) -> None:

@@ -1,13 +1,22 @@
 """Rules behind the session-log views: which session a log belongs to, its duration, and the
 context shown beside the form."""
 
+from collections.abc import Collection
 from datetime import date
 from typing import NamedTuple
 
 from django.contrib import messages
 from django.utils.translation import gettext as _
 
-from ..models import Client, ClinicalFact, Invoice, ScratchItem, Session, SessionLog
+from ..models import (
+    Client,
+    ClinicalFact,
+    Invoice,
+    InvoiceItem,
+    ScratchItem,
+    Session,
+    SessionLog,
+)
 from ..models.case_sheet import ROWS_BY_KIND
 from ..models.invoice import locked_message
 from ..type_aliases import StrOrPromise
@@ -28,16 +37,12 @@ def parse_duration(raw: str | None) -> int | None:
     return minutes if 0 < minutes <= MAX_SESSION_MINUTES else None
 
 
-def find_or_create_session(
-    client: Client, session_date: date, duration: int, *, free_of: str = "log"
-) -> Session:
-    """The session on ``session_date`` a new log (or invoice item) attaches to, created
-    if there is none.
+def find_or_create_session(client: Client, session_date: date, duration: int) -> Session:
+    """The session on ``session_date`` a new log attaches to, created if there is none.
 
     A client can have several sessions on one date (calendar import keys on date +
     time, and a reschedule can leave a cancelled twin behind), so this takes the
-    first live one still free of ``free_of`` ("log" for a session log,
-    "invoice_items" for an invoice item) rather than get_or_create, which raises
+    first live one still without a log rather than get_or_create, which raises
     MultipleObjectsReturned. Cancelled sessions are only considered when no live
     one exists that day.
     """
@@ -46,7 +51,7 @@ def find_or_create_session(
     )
     live = same_day.filter(cancelled=False)
     pool = live if live.exists() else same_day
-    session = pool.filter(**{f"{free_of}__isnull": True}).first() or pool.first()
+    session = pool.filter(log__isnull=True).first() or pool.first()
     if session is None:
         session = Session.objects.create(
             client=client, session_date=session_date, duration=duration
@@ -54,28 +59,77 @@ def find_or_create_session(
     return session
 
 
-def session_for_invoice_row(
-    current: Session | None, client: Client, session_date: date, duration: int
+def session_for_new_line(
+    invoice: Invoice,
+    session_date: date,
+    duration: int,
+    *,
+    taken: Collection[Session] = (),
+    is_fee: bool = False,
 ) -> Session:
-    """The session an invoice form row bills, brought in line with the row.
+    """The session a new line of ``invoice`` bills, created if there is none to bill.
 
-    A new date or length on an existing row changes its session, as a change in the
+    ``taken`` are the sessions the form's other lines bill already. A day can hold two
+    sessions, or a no-show and a session later on, so a further line on a day in
+    ``taken`` gets the day's next unbilled session, or a new one (SES-11). A cancellation
+    fee (``is_fee``) takes the no-show it is due for, not the session that was held.
+
+    Where the day is not in ``taken`` and its only session is billed on another invoice,
+    that one is returned, and refuse_double_billing() turns it down: a second bill for
+    the same day is more likely a mistake than a second session.
+    """
+    day = [
+        session
+        for session in Session.objects.filter(
+            client=invoice.client, session_date=session_date
+        ).order_by("session_time", "pk")
+        if session not in taken
+    ]
+    elsewhere = set(
+        InvoiceItem.objects.filter(session__in=day)
+        .on_live_invoices()
+        .exclude(invoice=invoice)
+        .values_list("session_id", flat=True)
+    )
+    # A session still on this invoice belongs to a line being deleted: the last choice.
+    free = sorted((s for s in day if s.pk not in elsewhere), key=lambda s: s.is_billed())
+    if is_fee:
+        no_show = next((s for s in free if s.cancellation_fee_due), None)
+        if no_show is not None:
+            return no_show
+    held = next((s for s in free if not s.cancelled), None)
+    if held is not None:
+        return held
+    if not any(session.session_date == session_date for session in taken):
+        billed = next((s for s in day if not s.cancelled), None)
+        existing = billed or next(iter(free or day), None)
+        if existing is not None:
+            return existing
+    return Session.objects.create(
+        client=invoice.client, session_date=session_date, duration=duration
+    )
+
+
+def move_session_with_line(
+    current: Session, session_date: date, duration: int, *, taken: Collection[Session] = ()
+) -> Session:
+    """The session an existing invoice line bills, brought in line with the form row.
+
+    A new date or length changes the line's session, as a change in the
     calendar does. Attaching another session instead would leave the first one listed
-    as unbilled. The exception is a date that already has an unbilled session: then
-    the wrong one was on the row, and that one takes its place, at its own length
-    unless a new length was typed too. The row's rate is not touched.
+    as unbilled. The exception is a date that already has an unbilled session no other
+    line has ``taken``: then the wrong one was on the row, and that one takes its place,
+    at its own length unless a new length was typed too. The row's rate is not touched.
 
     A session frozen by an issued invoice raises InvoiceLockedError (signals.py).
     """
-    if current is None or current.client_id != client.pk:
-        return find_or_create_session(client, session_date, duration, free_of="invoice_items")
     session = current
     new_values: dict[str, date | int] = {}
     if session_date != current.session_date:
         same_day = Session.objects.filter(
-            client=client, session_date=session_date, cancelled=False
+            client=current.client_id, session_date=session_date, cancelled=False
         ).order_by("session_time", "pk")
-        other = next((s for s in same_day if not s.is_billed()), None)
+        other = next((s for s in same_day if s not in taken and not s.is_billed()), None)
         if other is not None:
             session = other
         else:
