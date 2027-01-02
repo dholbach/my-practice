@@ -42,7 +42,6 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
     };
     const form = element();
     const sendButton = element({ disabled: false });
-    const windowStub = element();
     const fields = { "time-off-notice-form": form, "send-notice": sendButton, id_subject_de: element({ value: "Closed" }), id_body_de: element({ value: "{salutation}, hi" }) };
     const requests = [];
     const timers = [];
@@ -61,7 +60,7 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
     };
     const reply = answer || { success: true, heading: "Preview for DE", subject: "Closed", parts: [{ text: "Anna", sensitive: true }, { text: ", hi", sensitive: false }] };
     const sandbox = {
-        document, window: windowStub, Array, URLSearchParams, Promise,
+        document, Array, URLSearchParams, Promise,
         fetch: (url, init) => {
             requests.push({ url, body: String(init.body) });
             if (failing) return Promise.reject(new Error("offline"));
@@ -70,19 +69,23 @@ function load({ withSelectAll = true, states = [true, true, true], answer, faili
         setTimeout: (fn) => { timers.push(fn); return timers.length; },
         clearTimeout: () => {},
     };
+    // In a browser the window is the global object, and post_json.js hangs MPHttp on it.
+    const onWindow = {};
+    sandbox.window = sandbox;
+    sandbox.addEventListener = (type, fn) => (onWindow[type] = fn);
     vm.createContext(sandbox);
     // The page's real order: this script first, post_json.js (MPHttp) after it, then the document is ready.
     vm.runInContext(SOURCE, sandbox);
     vm.runInContext(POST_JSON, sandbox);
     if (onReady) onReady();
     const settle = () => new Promise((r) => setImmediate(r));
-    return { selectAll, boxes, parts, fields, requests, timers, settle, form, sendButton, windowStub };
+    return { selectAll, boxes, parts, fields, requests, timers, settle, form, sendButton, onWindow };
 }
 {
-    const { form, sendButton, windowStub } = load();
+    const { form, sendButton, onWindow } = load();
     form._listeners.submit();
     check("sending switches the button off", sendButton.disabled === true);
-    windowStub._listeners.pageshow();
+    onWindow.pageshow();
     check("coming back to the page switches it on again", sendButton.disabled === false);
 }
 {
