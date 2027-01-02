@@ -1,5 +1,8 @@
 # ADR-0001 — `requirements-dev.txt` duplicates every runtime pin
 
+> Since 2027-01-02 the pins are in `requirements.in` and `requirements-dev.in`, and the `.txt` files
+> are compiled from them with hashes. The reason for two files is the same.
+
 ## Context
 
 `app/requirements-dev.txt` needs everything in `app/requirements.txt` plus the

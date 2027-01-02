@@ -31,7 +31,7 @@ cd my-practice
 ./dev.py manage createsuperuser
 ./dev.py manage seed_sample_data   # loads fictional demo data
 
-pip install pre-commit             # host tool, pinned in app/requirements-dev.txt
+pip install pre-commit             # host tool, pinned in app/requirements-dev.in
 ./dev.py install-hooks             # ruff, gitleaks, PII guard, file-sync checks
 ```
 

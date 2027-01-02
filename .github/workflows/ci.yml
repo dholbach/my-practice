@@ -61,7 +61,7 @@ jobs:
           cache: pip
           cache-dependency-path: app/requirements-dev.txt
 
-      # Read the pins from requirements-dev.txt rather than duplicating them
+      # Read the pins from requirements-dev.in rather than duplicating them
       # here. A second copy of the ruff version drifted once already (CI ran
       # 0.15.18 while `./dev.py quality` ran 0.16.3), which silently changes
       # what "lint passes" means between CI and a local run. The same pin is
@@ -70,8 +70,8 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: |
           pip install \
-            "$(grep -E '^ruff==' app/requirements-dev.txt)" \
-            "$(grep -E '^pre-commit==' app/requirements-dev.txt)"
+            "$(grep -E '^ruff==' app/requirements-dev.in)" \
+            "$(grep -E '^pre-commit==' app/requirements-dev.in)"
 
       - name: Lint
         if: steps.scope.outputs.code == 'true'
@@ -267,8 +267,7 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         working-directory: app
         run: |
-          pip install --upgrade pip
-          pip install -r requirements-dev.txt
+          pip install --require-hashes -r requirements-dev.txt
 
       - name: Create data directories
         if: steps.scope.outputs.code == 'true'
