@@ -40,6 +40,7 @@ grep -rho "P-[0-9]\{3\}" --include=*.md --include=*.py --include=*.html \
 
 ### Concept / Mid-term
 
+- **P-048 Issued invoices protected and logged** (#513): the database refuses changes to what a client was sent, and a history shows status changes and payments since; three PRs → [docs/projects/todo/P-048_ISSUED_INVOICES_PROTECTED_AND_LOGGED.md](docs/projects/todo/P-048_ISSUED_INVOICES_PROTECTED_AND_LOGGED.md)
 - **P-006 Clinical documentation that stays up to date**: one clinical page (case sheet over sessions, billing in an Admin view), a lighter log form with context, a "for next time" scratchpad, dated and sourced case sheet lines (`ClinicalFact`), a one-line digest after each log, and a cheap review view; six PRs → [docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md](docs/projects/todo/P-006_CLINICAL_DOCUMENTATION.md)
 
 - **P-122 General Freelance Practice Type**: Phase 1 (free-form invoice items) done — Phase 2 (standard VAT + advance-payment report) deferred until the Kleinunternehmer election is actually dropped → [docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md](docs/projects/todo/P-122_GENERAL_FREELANCE_PRACTICE.md)
