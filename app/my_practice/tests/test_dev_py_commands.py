@@ -109,19 +109,20 @@ class QualityCommandTests(DevCommandTestBase):
     def test_steps_are_numbered_once_each_in_order(self):
         code, output = self.run_command("cmd_quality")
         self.assertEqual(code, 0)
-        self.assertEqual(self.step_numbers(output), [1, 2, 3, 4, 5, 6, 7])
+        self.assertEqual(self.step_numbers(output), [1, 2, 3, 4, 5, 6, 7, 8])
 
     def test_skipped_tests_still_get_their_own_number(self):
         _code, output = self.run_command("cmd_quality", "--no-tests")
         self.assertEqual(self.step_numbers(output), [1, 2, 3, 4, 5, 6, 7])
-        self.assertIn("7. Django tests", output)
+        self.assertIn("7. Django and JavaScript tests", output)
         self.assertIn("Skipped (--no-tests flag)", output)
-        self.assertNotIn("Tests ", output.split("Quality Check Summary:")[1])
+        self.assertNotIn("tests ", output.split("Quality Check Summary:")[1])
 
-    def test_only_tests_runs_one_step(self):
+    def test_only_tests_runs_both_test_steps(self):
         _code, output = self.run_command("cmd_quality", "--only-tests")
-        self.assertEqual(self.step_numbers(output), [1])
+        self.assertEqual(self.step_numbers(output), [1, 2])
         self.assertIn("1. Django tests", output)
+        self.assertIn("2. JavaScript tests", output)
 
     def test_a_failing_check_fails_the_command(self):
         self.docker_codes["python -m ruff check"] = 1
@@ -129,6 +130,14 @@ class QualityCommandTests(DevCommandTestBase):
         self.assertEqual(code, 1)
         self.assertIn("❌ Ruff found issues", output)
         self.assertRegex(output, r"Ruff lint\s+❌ FAILED")
+
+    def test_a_failing_js_suite_fails_the_command(self):
+        """CI runs these suites too, so a break must show up here first."""
+        self.docker_codes = {"node /app/static/js/": 1}
+        code, output = self.run_command("cmd_quality")
+        self.assertEqual(code, 1)
+        self.assertRegex(output, r"JavaScript tests +❌ FAILED")
+        self.assertRegex(output, r"Django tests +✅ PASSED")
 
 
 class ReviewCommandTests(DevCommandTestBase):
