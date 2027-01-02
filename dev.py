@@ -735,21 +735,25 @@ def _quality_css(steps):
 
 
 def _quality_tests(steps, verbose, run):
-    steps.start("Django tests")
     if not run:
+        steps.start("Django and JavaScript tests")
         print("⏭️  Skipped (--no-tests flag)")
         print()
         return
+    steps.start("Django tests")
     # --keepdb reuses the test database between runs
     cmd = ["python", "manage.py", "test", "my_practice", "--keepdb", "--parallel"]
     if not verbose:
         cmd.append("--verbosity=1")
-    steps.record("Tests", run_django_tests(cmd).returncode)
+    steps.record("Django tests", run_django_tests(cmd).returncode)
+
+    steps.start("JavaScript tests")
+    steps.record("JavaScript tests", cmd_test_js([]).returncode)
 
 
 def cmd_quality(args):
     """Run code quality checks (ruff format, ruff lint, dev.py/prod.py helper and
-    requirements sync, Tailwind CSS build, tests)
+    requirements sync, Tailwind CSS build, Django and JavaScript tests)
 
     Options:
         --no-tests: Skip test execution
