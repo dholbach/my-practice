@@ -31,6 +31,7 @@ from ..models import (
     Practice,
     ServiceType,
     Session,
+    allow_issued_invoice_writes,
 )
 from ..utils.billing_helpers import bill_sessions_on_invoice
 from ..utils.google_calendar import CalendarUnreachable, EventLookup
@@ -1751,7 +1752,8 @@ class CalendarSyncKeepsIssuedSessionsFrozenTest(UpsertEventTestBase):
         self.assertIn(self.invoice.invoice_number, self.cmd.stdout.getvalue())
 
     def test_session_on_a_draft_still_follows_the_calendar(self):
-        Invoice.objects.filter(pk=self.invoice.pk).update(status=Invoice.Status.DRAFT)
+        with allow_issued_invoice_writes():
+            Invoice.objects.filter(pk=self.invoice.pk).update(status=Invoice.Status.DRAFT)
         moved = self._event(start=date(2026, 3, 9), duration_minutes=30)
         self.cmd.upsert_event(moved, self.practice, dry_run=False)
         self.session.refresh_from_db()
@@ -1761,7 +1763,8 @@ class CalendarSyncKeepsIssuedSessionsFrozenTest(UpsertEventTestBase):
     def _draft_at_rate(self, rate: str) -> InvoiceItem:
         """The session's invoice as a draft, its item at `rate` (90 is the suggestion)."""
         Client.objects.filter(pk=self.test_client.pk).update(hourly_rate_60=Decimal("90.00"))
-        Invoice.objects.filter(pk=self.invoice.pk).update(status=Invoice.Status.DRAFT)
+        with allow_issued_invoice_writes():
+            Invoice.objects.filter(pk=self.invoice.pk).update(status=Invoice.Status.DRAFT)
         item = self.invoice.items.get()
         item.rate = Decimal(rate)
         item.save()

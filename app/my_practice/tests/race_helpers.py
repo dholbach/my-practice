@@ -25,6 +25,7 @@ from ..models import (
     ServiceType,
     Session,
     UserPractice,
+    allow_issued_invoice_writes,
 )
 
 WAIT_SECONDS = 10
@@ -56,7 +57,8 @@ class RaceTestCase(TransactionTestCase):
             UserPractice.objects.filter(practice=self.practice),
             Practice.objects.filter(pk=self.practice.pk),
         ):
-            rows._raw_delete(rows.db)
+            with allow_issued_invoice_writes():
+                rows._raw_delete(rows.db)
         get_user_model().objects.filter(username=self.USERNAME).delete()
 
     def _wait_until_blocked(self, worker, pid):

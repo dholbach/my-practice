@@ -6,7 +6,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.urls import reverse
 
-from ..models import BankTransaction, Invoice
+from ..models import BankTransaction, Invoice, allow_issued_invoice_writes
 from ..utils.payment_allocation import (
     AllocationError,
     apply_credit,
@@ -75,7 +75,8 @@ class InstalmentHelperTests(BankMatchingBase):
     def test_apply_transfer_fills_the_oldest_invoice_first_and_keeps_the_rest(self):
         older = self.make_invoice("AA-1", invoice_date=date(2026, 1, 1))
         newer = self.make_invoice("AB-2", invoice_date=date(2026, 1, 10))
-        Invoice.objects.filter(pk=newer.pk).update(client=older.client)
+        with allow_issued_invoice_writes():
+            Invoice.objects.filter(pk=newer.pk).update(client=older.client)
         newer.refresh_from_db()
         transaction = self.transfer("100.00")
 
@@ -112,7 +113,8 @@ class InstalmentHelperTests(BankMatchingBase):
         assign_to_client(self.transfer("50.00", date(2026, 2, 1)), client, confidence="manual")
         assign_to_client(self.transfer("50.00", date(2026, 3, 1)), client, confidence="manual")
         invoice = self.make_invoice("AB-2")
-        Invoice.objects.filter(pk=invoice.pk).update(client=client)
+        with allow_issued_invoice_writes():
+            Invoice.objects.filter(pk=invoice.pk).update(client=client)
         invoice.refresh_from_db()
 
         applied = apply_credit(invoice)

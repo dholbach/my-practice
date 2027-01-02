@@ -45,3 +45,4 @@ a new record and add a line at the top of the old one pointing at it.
 | [ADR-0014](ADR-0014-cancelled-invoices-release-their-sessions.md) | A cancelled invoice stops freezing its sessions once its PDF is stored |
 | [ADR-0015](ADR-0015-one-live-invoice-line-per-session.md) | A database trigger refuses a second live invoice line for a session; the checks in Python only word the message |
 | [ADR-0016](ADR-0016-payment-rules-in-the-database.md) | Database triggers refuse a payment allocation that breaks a rule; the checks in Python only word the message |
+| [ADR-0017](ADR-0017-issued-invoices-frozen-in-the-database.md) | Database triggers keep an issued invoice as it was sent; the signals in Python only word the message |

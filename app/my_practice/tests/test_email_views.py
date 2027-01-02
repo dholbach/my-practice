@@ -15,7 +15,7 @@ from django.test import Client as TestClient
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from my_practice.models import Invoice
+from my_practice.models import Invoice, allow_issued_invoice_writes
 
 from .test_helpers import create_test_client, create_test_practice, create_test_user
 
@@ -231,9 +231,10 @@ class SendInvoiceEmailViewTest(TestCase):
             ("written_off", False),
         ):
             with self.subTest(status=status):
-                Invoice.objects.filter(pk=self.invoice.pk).update(
-                    status=status, paid_date=date.today() if status == "paid" else None
-                )
+                with allow_issued_invoice_writes():
+                    Invoice.objects.filter(pk=self.invoice.pk).update(
+                        status=status, paid_date=date.today() if status == "paid" else None
+                    )
                 mail.outbox.clear()
                 self.assertEqual(url in self.client_http.get(detail).content.decode(), sendable)
                 self.client_http.post(url, {"quick_send": "true"})

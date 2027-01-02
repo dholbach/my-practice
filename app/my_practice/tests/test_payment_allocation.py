@@ -3,7 +3,7 @@
 from datetime import date
 from decimal import Decimal
 
-from ..models import Invoice, PaymentAllocation
+from ..models import Invoice, PaymentAllocation, allow_issued_invoice_writes
 from ..utils.payment_allocation import (
     AllocationError,
     allocate_payment,
@@ -52,7 +52,8 @@ class AllocatePaymentTests(BankMatchingBase):
     def test_one_transfer_covers_two_invoices_of_the_same_client(self):
         first = self.make_invoice("AA-1")
         second = self.make_invoice("AB-2")
-        Invoice.objects.filter(pk=second.pk).update(client=first.client)
+        with allow_issued_invoice_writes():
+            Invoice.objects.filter(pk=second.pk).update(client=first.client)
         second.refresh_from_db()
         transaction = self.transfer("150.00")
 
@@ -167,7 +168,8 @@ class RemoveAllocationTests(BankMatchingBase):
             transfer = self.make_transaction(day=day)
             allocate_payment(transfer, [(invoice, Decimal(amount))], confidence="manual")
         # Allocated beyond its total, as only rows from before ADR-0016 can be.
-        Invoice.objects.filter(pk=invoice.pk).update(total=Decimal("85.00"))
+        with allow_issued_invoice_writes():
+            Invoice.objects.filter(pk=invoice.pk).update(total=Decimal("85.00"))
         remove_allocation(invoice.allocations.get(amount=Decimal("5.00")))
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, "paid")
