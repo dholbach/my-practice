@@ -1,6 +1,6 @@
 # P-048: Issued invoices protected by the database, with a history
 
-**Status**: Step 1 built 2027-01-02 (ADR-0017); steps 2 and 3 open
+**Status**: Steps 1 and 2 built 2027-01-02 (ADR-0017, ADR-0018); step 3 open
 **Priority**: Medium (nothing is broken; it gets more useful the earlier it starts recording)
 **Size**: three PRs, one per step below
 **Issue**: [#513](https://github.com/dholbach/my-practice/issues/513)
@@ -133,11 +133,12 @@ A table `InvoiceEvent`, written by triggers:
 - **Append-only:** a trigger refuses changing an entry, and deleting one unless its invoice or
   client goes too, or its ten years are over. Django deletes the entries before the invoice, so
   the trigger checks this at the end of the transaction (`DEFERRABLE INITIALLY DEFERRED`). The
-  admin shows entries read-only.
-- **Tidying up:** an existing scheduled job deletes the entries of deleted drafts after ten years.
+  table is not in the admin: Django would then refuse to delete an expired invoice there.
+- **Tidying up:** `tidy_invoice_history` deletes the entries of deleted drafts after ten years. The
+  hourly job runs it.
 - **Not recorded:** drafts before they are issued, sessions, sample data, and bank transactions
   themselves. Once a transfer has paid something, its amount is fixed (ADR-0016).
-- `DATA_REGISTER.md` and the erasure texts are updated, and ADR-0018 records the choice.
+- `DPIA-template.md` lists the history, and ADR-0018 records the choice.
 
 ---
 
@@ -155,7 +156,7 @@ A table `InvoiceEvent`, written by triggers:
   delete; the ones that get through today must fail first.
 - A no-show documented after billing: what has to stay possible on a session is a test of its own.
 - Each action in step 2 is triggered through a view, the admin, `update()` and a command, and leaves
-  exactly one entry with the right actor.
+  exactly the expected entries with the right actor.
 - GDPR deletion after ten years leaves no entry behind.
 - Dump and restore with entries and with an invoice past its retention.
 
@@ -173,5 +174,5 @@ A table `InvoiceEvent`, written by triggers:
 ## Open questions
 
 1. **Tax advisor:** does the practice need this history at all, and is this list enough? Worth asking
-   together with the question about income on receipt (P-008). Step 1 is useful either way; steps 2
-   and 3 can wait for the answer, but anything that happens before step 2 is not recorded.
+   together with the question about income on receipt (P-008). Steps 1
+   and 2 are built, so that changes are recorded from now on; if the answer is no, step 2 can go.

@@ -29,7 +29,7 @@ income and expense tracking for tax purposes.
 |---|---|---|
 | Client master data | Name, address, email, phone, date of birth | Art. 6(1)(b) GDPR |
 | Session data | Date, duration, service type, fee | Art. 9(2)(h) GDPR |
-| Financial data | Invoice numbers, amounts, payment date | Art. 6(1)(c) GDPR (§ 147 AO) |
+| Financial data | Invoice numbers, amounts, payment date, and a history of changes to issued invoices (what, when, which user) | Art. 6(1)(c) GDPR (§ 147 AO) |
 | Client code | Anonymised reference code (e.g. AB-1) | — |
 | Case sheet | `ClinicalFact.content` (including the diagnosis) | Art. 9(2)(h) GDPR |
 | Session logs | `SessionLog`: summary, session note, interventions, own reflection, ideas for next time | Art. 9(2)(h) GDPR |

@@ -58,6 +58,8 @@ ON_DELETE = {
     "MarketingPeriod.practice": "CASCADE",
     "PaymentAllocation.bank_transaction": "CASCADE",
     "PaymentAllocation.invoice": "PROTECT",
+    "InvoiceEvent.client": "CASCADE",
+    "InvoiceEvent.invoice": "CASCADE",
     "PendingCalendarEvent.matched_client": "SET_NULL",
     "PendingCalendarEvent.practice": "CASCADE",
     "PendingCalendarEvent.session": "SET_NULL",

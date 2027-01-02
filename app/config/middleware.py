@@ -3,7 +3,9 @@ Middleware for development cache control, practice scoping and input the databas
 """
 
 import logging
+from contextlib import suppress
 
+from django.db import DatabaseError, connection
 from django.utils.deprecation import MiddlewareMixin
 
 logger = logging.getLogger(__name__)
@@ -121,6 +123,37 @@ class PracticeScopeMiddleware:
             return any_practice
 
         return None
+
+
+class DatabaseActorMiddleware:
+    """
+    Tell the database who is signed in, for the triggers that write the invoice history
+    (ADR-0018). Without it, in a command or a job, they record "system".
+
+    Only for requests that may write. Cleared afterwards, so that the name can't end up
+    on someone else's change should connections ever be kept between requests.
+    """
+
+    SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.method in self.SAFE_METHODS or not request.user.is_authenticated:
+            return self.get_response(request)
+        self._set_actor(request.user.get_username())
+        try:
+            return self.get_response(request)
+        finally:
+            # Only a broken connection or transaction refuses this, and both lose the name.
+            with suppress(DatabaseError):
+                self._set_actor("")
+
+    @staticmethod
+    def _set_actor(name):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT set_config('my_practice.actor', %s, false)", [name])
 
 
 class TwoFactorRequiredMiddleware:

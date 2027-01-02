@@ -18,6 +18,7 @@ from ..models import (
     CompanyExpense,
     ExpenseCategoryRule,
     Invoice,
+    InvoiceEvent,
     InvoiceItem,
     IssuedInvoicePdf,
     PaymentAllocation,
@@ -44,6 +45,7 @@ class RaceTestCase(TransactionTestCase):
         because the signals refuse to delete an issued invoice.
         """
         for rows in (
+            InvoiceEvent.objects.filter(client__practice=self.practice),
             PaymentAllocation.objects.filter(invoice__practice=self.practice),
             BankTransaction.objects.filter(practice=self.practice),
             InvoiceItem.objects.filter(invoice__practice=self.practice),
